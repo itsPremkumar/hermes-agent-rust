@@ -1,0 +1,154 @@
+[
+  {
+    "name": "replace",
+    "tool": "patch",
+    "args": {
+      "path": "<TMP>\\replace.txt",
+      "old_string": "world",
+      "new_string": "there"
+    },
+    "files": {
+      "replace.txt": "hello world\nfoo bar\nbaz qux\n"
+    },
+    "expected": "{\"success\": true, \"diff\": \"--- a/<TMP>\\\\replace.txt\\n+++ b/<TMP>\\\\replace.txt\\n@@ -1,3 +1,3 @@\\n-hello world\\n+hello there\\n foo bar\\n baz qux\\n\", \"files_modified\": [\"<TMP>\\\\replace.txt\"], \"lint\": {\"status\": \"skipped\", \"message\": \"No linter for .txt files\"}, \"resolved_path\": \"<TMP>\\\\replace.txt\"}"
+  },
+  {
+    "name": "delete",
+    "tool": "patch",
+    "args": {
+      "path": "<TMP>\\delete.txt",
+      "old_string": "remove me\n",
+      "new_string": ""
+    },
+    "files": {
+      "delete.txt": "keep\nremove me\nkeep2\n"
+    },
+    "expected": "{\"success\": true, \"diff\": \"--- a/<TMP>\\\\delete.txt\\n+++ b/<TMP>\\\\delete.txt\\n@@ -1,3 +1,2 @@\\n keep\\n-remove me\\n keep2\\n\", \"files_modified\": [\"<TMP>\\\\delete.txt\"], \"lint\": {\"status\": \"skipped\", \"message\": \"No linter for .txt files\"}, \"resolved_path\": \"<TMP>\\\\delete.txt\"}"
+  },
+  {
+    "name": "no_match",
+    "tool": "patch",
+    "args": {
+      "path": "<TMP>\\nomatch.txt",
+      "old_string": "ZZZnotpresent",
+      "new_string": "qqq"
+    },
+    "files": {
+      "nomatch.txt": "alpha beta\ngamma delta\n"
+    },
+    "expected": "{\"success\": false, \"error\": \"Could not find a match for old_string in the file\", \"_hint\": \"old_string not found. Use read_file to verify the current content, or search_files to locate the text.\"}"
+  },
+  {
+    "name": "ambiguous",
+    "tool": "patch",
+    "args": {
+      "path": "<TMP>\\ambiguous.txt",
+      "old_string": "foo",
+      "new_string": "bar"
+    },
+    "files": {
+      "ambiguous.txt": "foo one foo two\n"
+    },
+    "expected": "{\"success\": false, \"error\": \"Found 2 matches for old_string. Provide more context to make it unique, or use replace_all=True. Matches:\\n  L1: foo one foo two\\n  L1: foo one foo two\"}"
+  },
+  {
+    "name": "replace_all",
+    "tool": "patch",
+    "args": {
+      "path": "<TMP>\\all.txt",
+      "old_string": "foo",
+      "new_string": "bar",
+      "replace_all": true
+    },
+    "files": {
+      "all.txt": "foo one foo two\n"
+    },
+    "expected": "{\"success\": true, \"diff\": \"--- a/<TMP>\\\\all.txt\\n+++ b/<TMP>\\\\all.txt\\n@@ -1 +1 @@\\n-foo one foo two\\n+bar one bar two\\n\", \"files_modified\": [\"<TMP>\\\\all.txt\"], \"lint\": {\"status\": \"skipped\", \"message\": \"No linter for .txt files\"}, \"resolved_path\": \"<TMP>\\\\all.txt\"}"
+  },
+  {
+    "name": "add_file",
+    "tool": "patch",
+    "args": {
+      "mode": "patch",
+      "patch": "*** Begin Patch\n*** Add File: <TMP>\\created.txt\n+line one\n+line two\n*** End Patch"
+    },
+    "files": {},
+    "expected": "{\"success\": true, \"diff\": \"--- /dev/null\\n+++ b/<TMP>\\\\created.txt\\n+line one\\n+line two\", \"files_created\": [\"<TMP>\\\\created.txt\"], \"lint\": {\"<TMP>\\\\created.txt\": {\"status\": \"skipped\", \"message\": \"No linter for .txt files\"}}, \"files_modified\": [\"<TMP>\\\\created.txt\"], \"resolved_path\": \"<TMP>\\\\created.txt\"}"
+  },
+  {
+    "name": "literal",
+    "tool": "search_files",
+    "args": {
+      "pattern": "gamma",
+      "path": "<TMP>\\literal.txt"
+    },
+    "files": {
+      "literal.txt": "alpha gamma\nsecond line\n"
+    },
+    "expected": "{\"total_count\": 1, \"matches\": [{\"path\": \"<TMP>/literal.txt\", \"line\": 1, \"content\": \"alpha gamma\"}]}"
+  },
+  {
+    "name": "regex",
+    "tool": "search_files",
+    "args": {
+      "pattern": "a.*a",
+      "path": "<TMP>\\regex.txt"
+    },
+    "files": {
+      "regex.txt": "alpha gamma\nbanana\nnothing\n"
+    },
+    "expected": "{\"total_count\": 2, \"matches\": [{\"path\": \"<TMP>/regex.txt\", \"line\": 1, \"content\": \"alpha gamma\"}, {\"path\": \"<TMP>/regex.txt\", \"line\": 2, \"content\": \"banana\"}]}"
+  },
+  {
+    "name": "case_insensitive",
+    "tool": "search_files",
+    "args": {
+      "pattern": "(?i)alpha",
+      "path": "<TMP>\\ci.txt"
+    },
+    "files": {
+      "ci.txt": "ALPHA beta\nalpha again\nomega\n"
+    },
+    "expected": "{\"total_count\": 2, \"matches\": [{\"path\": \"<TMP>/ci.txt\", \"line\": 1, \"content\": \"ALPHA beta\"}, {\"path\": \"<TMP>/ci.txt\", \"line\": 2, \"content\": \"alpha again\"}]}"
+  },
+  {
+    "name": "no_matches",
+    "tool": "search_files",
+    "args": {
+      "pattern": "ZZZZnotfound",
+      "path": "<TMP>\\nomatchsearch.txt"
+    },
+    "files": {
+      "nomatchsearch.txt": "alpha beta\ngamma delta\n"
+    },
+    "expected": "{\"total_count\": 0}"
+  },
+  {
+    "name": "multiple_files_single_hit",
+    "tool": "search_files",
+    "args": {
+      "pattern": "unique-needle",
+      "path": "<TMP>\\multi_root"
+    },
+    "files": {
+      "multi_root/needle1.txt": "other text\n",
+      "multi_root/needle2.txt": "other text\n",
+      "multi_root/needle3.txt": "nothing\nunique-needle here\n"
+    },
+    "expected": "{\"total_count\": 1, \"matches\": [{\"path\": \"<TMP>/multi_root\\\\needle3.txt\", \"line\": 2, \"content\": \"unique-needle here\"}]}"
+  },
+  {
+    "name": "files_only",
+    "tool": "search_files",
+    "args": {
+      "pattern": "*.txt",
+      "target": "files",
+      "path": "<TMP>\\files_root"
+    },
+    "files": {
+      "files_root/only.log": "ignored\n",
+      "files_root/only.txt": "content\n"
+    },
+    "expected": "{\"total_count\": 1, \"files\": [\"<TMP>/files_root\\\\only.txt\"]}"
+  }
+]

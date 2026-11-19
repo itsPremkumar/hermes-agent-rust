@@ -1,0 +1,481 @@
+//! Typed JSON-RPC 2.0 request dispatcher.
+//!
+//! The wire types here mirror the golden fixtures generated from the Python
+//! `tui_gateway.contracts` source of truth. Method validation uses the frozen
+//! 262-method catalog (`crate::rpc_methods::METHODS`).
+//!
+//! A deterministic first set of catalog methods has real handlers registered in
+//! [`HANDLERS`] (each entry is documented there with its exact catalog name).
+//! Their results come only from the mirrored catalogs, from a documented real
+//! Rust capability, or from the caller-injected [`RpcContext`] session/agent
+//! facts — never from fabricated data. Every other catalog method resolves to
+//! [`DispatchOutcome::NotImplemented`]; unknown methods resolve to
+//! [`DispatchOutcome::UnknownMethod`].
+//!
+//! Catalog-only handlers use the original [`dispatch`] entry point. Handlers
+//! that need live facts are reached through [`dispatch_with_context`]; calling
+//! them through [`dispatch`] deliberately reports `NotImplemented` rather than
+//! inventing an empty session registry.
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+use crate::backend_catalogs::TOOLSETS;
+use crate::catalog_query::config_key_type;
+use crate::cli_catalog::{COMMANDS, SUBCOMMANDS};
+use crate::config_keys::CONFIG_KEYS;
+use crate::rpc_methods::METHODS;
+use crate::tool_schemas::TOOL_SCHEMAS;
+
+/// Standard JSON-RPC 2.0 "method not found" code.
+pub const METHOD_NOT_FOUND_CODE: i32 = -32601;
+
+/// Implementation-defined code (from the JSON-RPC reserved -32000..-32099
+/// range) used for a catalog method that has no handler registered yet.
+pub const METHOD_NOT_IMPLEMENTED_CODE: i32 = -32004;
+
+/// Python `tui_gateway.session_registry._sess_nowait` domain code for a
+/// session-scoped RPC whose `session_id` is no longer live.
+pub const SESSION_NOT_FOUND_CODE: i32 = 4001;
+
+/// JSON-RPC 2.0 request envelope (golden wire shape).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RpcRequest {
+    pub jsonrpc: String,
+    pub id: Option<Value>,
+    pub method: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub params: Option<Value>,
+}
+
+/// JSON-RPC 2.0 response envelope (golden wire shape).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RpcResponse {
+    pub jsonrpc: String,
+    pub id: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub result: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<RpcError>,
+}
+
+/// JSON-RPC 2.0 error object (golden wire shape).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RpcError {
+    pub code: i32,
+    pub message: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub data: Option<Value>,
+}
+
+/// Outcome of dispatching a request.
+#[derive(Debug, Clone, PartialEq)]
+pub enum DispatchOutcome {
+    /// A registered handler produced a result.
+    Handled(Value),
+    /// The method is absent from the frozen catalog.
+    UnknownMethod,
+    /// The method is in the catalog but has no handler registered yet (or
+    /// needs a context the caller did not supply).
+    NotImplemented(String),
+    /// A registered handler rejected the request with a Python-domain error.
+    Error(RpcError),
+}
+
+/// A synchronous handler for one catalog method that needs no runtime facts.
+pub type PlainHandler = fn(&RpcRequest) -> Value;
+
+/// A synchronous handler that resolves against injected session/agent facts.
+pub type ContextHandler = fn(&RpcRequest, &RpcContext) -> Result<Value, RpcError>;
+
+/// The two kinds of registered handler. Both are table-driven; the variant
+/// records whether [`dispatch_with_context`] is required.
+#[derive(Clone, Copy)]
+pub enum Handler {
+    Plain(PlainHandler),
+    WithContext(ContextHandler),
+}
+
+// ── injected session/agent facts ───────────────────────────────────────────────────────────────
+// Each row mirrors a Pydantic result model from `tui_gateway/contracts`. Field
+// order and explicit-null serialization match `model_dump_json(by_alias=True)`
+// (pinned byte-for-byte by `gen_rpc_session_fixtures.py`).
+
+/// Mirror of `tui_gateway/contracts/sessions.py::SessionListRow`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SessionListRow {
+    pub id: String,
+    pub resolved_id: Option<String>,
+    pub title: String,
+    pub preview: String,
+    pub started_at: f64,
+    pub message_count: i64,
+    pub live_message_count: Option<i64>,
+    pub source: String,
+    #[serde(rename = "_lineage_root_id")]
+    pub lineage_root_id: Option<String>,
+}
+
+/// Mirror of `tui_gateway/contracts/sessions.py::SessionActiveItem`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ActiveSessionItem {
+    pub current: bool,
+    pub id: String,
+    pub last_active: f64,
+    pub message_count: i64,
+    pub model: String,
+    pub preview: String,
+    pub session_key: String,
+    pub source: Option<String>,
+    pub started_at: f64,
+    pub status: String,
+    pub title: String,
+}
+
+/// Mirror of `tui_gateway/contracts/sessions.py::SessionMostRecentResult`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MostRecentSession {
+    pub session_id: Option<String>,
+    pub title: Option<String>,
+    pub started_at: Option<f64>,
+    pub source: Option<String>,
+}
+
+/// One live-session status rendering, keyed by the RPC `session_id`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SessionStatusFact {
+    pub session_id: String,
+    pub output: String,
+}
+
+/// Mirror of `tui_gateway/contracts/tools_commands.py::AgentProcessRow`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AgentProcessRow {
+    pub session_id: String,
+    pub command: String,
+    pub status: String,
+    pub uptime: i64,
+}
+
+/// Runtime facts injected by the Rust session registry. Empty by default: a
+/// handler can only ever return rows the caller actually supplied.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct RpcContext {
+    pub session_summaries: Vec<SessionListRow>,
+    pub active_sessions: Vec<ActiveSessionItem>,
+    pub most_recent: Option<MostRecentSession>,
+    pub session_statuses: Vec<SessionStatusFact>,
+    pub agent_processes: Vec<AgentProcessRow>,
+}
+
+/// Serialize a typed row without unwrapping: a serialization failure is a
+/// real internal error, not a panic.
+fn to_value<T: Serialize>(value: &T) -> Result<Value, RpcError> {
+    serde_json::to_value(value).map_err(|err| RpcError {
+        code: -32603,
+        message: "internal error".to_string(),
+        data: Some(json!({ "detail": err.to_string() })),
+    })
+}
+
+/// Read a string parameter from the request envelope. Missing or non-string
+/// params resolve to `None` so a handler can report "not found" deterministically.
+fn param_str<'a>(req: &'a RpcRequest, key: &str) -> Option<&'a str> {
+    req.params.as_ref()?.get(key)?.as_str()
+}
+
+// ── tool-catalog methods ───────────────────────────────────────────────────────────────────────
+// Catalog names (from method_names.json): tools.list, tools.show, toolsets.list.
+
+/// `tools.list` — every mirrored tool name from `TOOL_SCHEMAS`, in catalog order.
+fn tools_list(_req: &RpcRequest) -> Value {
+    let tools: Vec<&str> = TOOL_SCHEMAS.iter().map(|(name, _)| *name).collect();
+    json!({ "tools": tools })
+}
+
+/// `tools.show` — each mirrored tool's compact JSON schema, parsed into a typed
+/// value. The schema bytes are generated and validated by `gen_tool_schemas.py`.
+fn tools_show(_req: &RpcRequest) -> Value {
+    let tools: Vec<Value> = TOOL_SCHEMAS
+        .iter()
+        .map(|(name, schema)| {
+            let parsed: Value =
+                serde_json::from_str(schema).expect("mirrored tool schema is valid JSON");
+            json!({ "name": name, "schema": parsed })
+        })
+        .collect();
+    let count = tools.len();
+    json!({ "tools": tools, "count": count })
+}
+
+/// `toolsets.list` — the mirrored toolset-to-tools mapping from `TOOLSETS`.
+fn toolsets_list(_req: &RpcRequest) -> Value {
+    let toolsets: Vec<Value> = TOOLSETS
+        .iter()
+        .map(|(name, tools)| json!({ "name": name, "tools": tools }))
+        .collect();
+    json!({ "toolsets": toolsets })
+}
+
+// ── config read methods ────────────────────────────────────────────────────────────────────────
+// Catalog names: config.get, config.show. (config.set is a write — not served.)
+
+/// `config.get` — resolve the `key` param against the 1,141-key mirrored
+/// catalog and return its default's JSON type, or a deterministic not-found.
+fn config_get(req: &RpcRequest) -> Value {
+    let key = param_str(req, "key").unwrap_or("");
+    match config_key_type(key) {
+        Some(kind) => json!({ "key": key, "type": kind, "found": true }),
+        None => json!({ "key": key, "type": Value::Null, "found": false }),
+    }
+}
+
+/// `config.show` — the full mirrored config-key catalog as (key, type) rows.
+fn config_show(_req: &RpcRequest) -> Value {
+    let keys: Vec<Value> = CONFIG_KEYS
+        .iter()
+        .map(|(key, kind)| json!({ "key": key, "type": kind }))
+        .collect();
+    let count = keys.len();
+    json!({ "config_keys": keys, "count": count })
+}
+
+// ── command catalog methods ────────────────────────────────────────────────────────────────────
+// Catalog names: commands.catalog, command.resolve.
+
+/// `commands.catalog` — mirrored top-level subcommands and slash-command rows
+/// from `cli_catalog`.
+fn commands_catalog(_req: &RpcRequest) -> Value {
+    let subcommands: Vec<&str> = SUBCOMMANDS.to_vec();
+    let commands: Vec<Value> = COMMANDS
+        .iter()
+        .map(
+            |(name, category, aliases, args, cli_only, gateway_only, config_gate)| {
+                json!({
+                    "name": name,
+                    "category": category,
+                    "aliases": aliases,
+                    "args": args,
+                    "cli_only": cli_only,
+                    "gateway_only": gateway_only,
+                    "config_gate": config_gate,
+                })
+            },
+        )
+        .collect();
+    json!({ "subcommands": subcommands, "commands": commands })
+}
+
+/// `command.resolve` — resolve the `name` param against the mirrored slash
+/// registry (by canonical name or alias) and then the subcommand list. A
+/// subcommand has no category in the mirror, so its category is null.
+fn command_resolve(req: &RpcRequest) -> Value {
+    let name = param_str(req, "name").unwrap_or("");
+    if let Some(cmd) = COMMANDS
+        .iter()
+        .find(|cmd| cmd.0 == name || cmd.2.contains(&name))
+    {
+        json!({ "name": name, "canonical": cmd.0, "category": cmd.1, "found": true })
+    } else if SUBCOMMANDS.contains(&name) {
+        json!({ "name": name, "canonical": name, "category": Value::Null, "found": true })
+    } else {
+        json!({
+            "name": name,
+            "canonical": Value::Null,
+            "category": Value::Null,
+            "found": false,
+        })
+    }
+}
+
+// ── client capability probe ────────────────────────────────────────────────────────────────────
+// Catalog name: client.capabilities.
+
+/// `client.capabilities` — the Rust transport's real capabilities.
+///
+/// `hermes_contracts` deliberately has no dependency on `hermes_backend` or
+/// `hermes_providers`, so these are documented snapshots of the native surface,
+/// not invented features:
+///   * tools — `hermes_backend/src/tools.rs::Registry::builtin` registers exactly
+///     `current_time`, `echo`, `read_file`, `write_file`, `hermes_home` (5).
+///   * cli_commands — `hermes_backend/src/cli.rs::dispatch` serves exactly
+///     `version`, `status`, `tools`, `sessions`, `help`, `config` (6).
+///   * codecs — `hermes_providers` ships `chat_completions` and
+///     `anthropic_messages` (`ApiMode` in transport.rs) plus the `codex`
+///     codec (codex.rs).
+///
+/// The Rust transport implements no server→client requests, so no such feature
+/// is advertised here.
+fn client_capabilities(_req: &RpcRequest) -> Value {
+    let tools = [
+        "current_time",
+        "echo",
+        "read_file",
+        "write_file",
+        "hermes_home",
+    ];
+    let cli_commands = ["version", "status", "tools", "sessions", "help", "config"];
+    let codecs = ["chat_completions", "anthropic_messages", "codex"];
+    json!({
+        "tools": tools,
+        "cli_commands": cli_commands,
+        "codecs": codecs,
+    })
+}
+
+// ── session / agent read methods (F6-RPC-A) ────────────────────────────────────────────────────
+// Catalog names: session.list, session.active_list, session.most_recent,
+// session.status, agents.list. Every row comes from `RpcContext`; no handler
+// mints a session. Wire shapes are pinned by `gen_rpc_session_fixtures.py`.
+
+/// `session.list` — stored human-facing session summaries, in injected order.
+fn session_list(_req: &RpcRequest, ctx: &RpcContext) -> Result<Value, RpcError> {
+    Ok(json!({ "sessions": to_value(&ctx.session_summaries)? }))
+}
+
+/// `session.active_list` — live sessions in this process, in injected order.
+fn session_active_list(_req: &RpcRequest, ctx: &RpcContext) -> Result<Value, RpcError> {
+    Ok(json!({ "sessions": to_value(&ctx.active_sessions)? }))
+}
+
+/// `session.most_recent` — the caller's most-recent row, or the Python contract's
+/// all-null "none" shape (`SessionMostRecentResult(session_id=None)`).
+fn session_most_recent(_req: &RpcRequest, ctx: &RpcContext) -> Result<Value, RpcError> {
+    match &ctx.most_recent {
+        Some(row) => to_value(row),
+        None => to_value(&MostRecentSession {
+            session_id: None,
+            title: None,
+            started_at: None,
+            source: None,
+        }),
+    }
+}
+
+/// `session.status` — the rendered `/status` text supplied by the caller for
+/// this `session_id`; a missing id produces Python's exact 4001 error (no `data`).
+fn session_status(req: &RpcRequest, ctx: &RpcContext) -> Result<Value, RpcError> {
+    let session_id = param_str(req, "session_id").unwrap_or("");
+    match ctx
+        .session_statuses
+        .iter()
+        .find(|fact| fact.session_id == session_id)
+    {
+        Some(fact) => Ok(json!({ "output": fact.output.clone() })),
+        None => Err(RpcError {
+            code: SESSION_NOT_FOUND_CODE,
+            message: "session not found".to_string(),
+            data: None,
+        }),
+    }
+}
+
+/// `agents.list` — registry-wide background process summaries, in injected order.
+fn agents_list(_req: &RpcRequest, ctx: &RpcContext) -> Result<Value, RpcError> {
+    Ok(json!({ "processes": to_value(&ctx.agent_processes)? }))
+}
+
+/// Handler registry, keyed by the exact method names from the frozen catalog.
+///
+/// Implemented methods (13):
+///   * `tools.list`, `tools.show`, `toolsets.list` — mirrored tool names/schemas.
+///   * `config.get`, `config.show` — read-only config-key lookups.
+///   * `commands.catalog`, `command.resolve` — mirrored command catalog data.
+///   * `client.capabilities` — documented real Rust capabilities.
+///   * `session.list`, `session.active_list`, `session.most_recent`,
+///     `session.status`, `agents.list` — read-only facts from `RpcContext`.
+///
+/// All other catalog methods remain unimplemented. Table-driven on purpose —
+/// no `if name == ...` ladder.
+pub static HANDLERS: &[(&str, Handler)] = &[
+    ("tools.list", Handler::Plain(tools_list)),
+    ("tools.show", Handler::Plain(tools_show)),
+    ("toolsets.list", Handler::Plain(toolsets_list)),
+    ("config.get", Handler::Plain(config_get)),
+    ("config.show", Handler::Plain(config_show)),
+    ("commands.catalog", Handler::Plain(commands_catalog)),
+    ("command.resolve", Handler::Plain(command_resolve)),
+    ("client.capabilities", Handler::Plain(client_capabilities)),
+    ("session.list", Handler::WithContext(session_list)),
+    (
+        "session.active_list",
+        Handler::WithContext(session_active_list),
+    ),
+    (
+        "session.most_recent",
+        Handler::WithContext(session_most_recent),
+    ),
+    ("session.status", Handler::WithContext(session_status)),
+    ("agents.list", Handler::WithContext(agents_list)),
+];
+
+/// Whether `name` is part of the frozen 262-method catalog.
+pub fn is_known_method(name: &str) -> bool {
+    METHODS.contains(&name)
+}
+
+/// Validate `req` against the catalog and run a context-free handler if present.
+/// Context-dependent session/agent methods report `NotImplemented` here; use
+/// [`dispatch_with_context`] to serve them.
+pub fn dispatch(req: &RpcRequest) -> DispatchOutcome {
+    dispatch_impl(req, None)
+}
+
+/// Validate `req` against the catalog and run any registered handler, resolving
+/// session/agent methods only against the facts in `ctx`.
+pub fn dispatch_with_context(req: &RpcRequest, ctx: &RpcContext) -> DispatchOutcome {
+    dispatch_impl(req, Some(ctx))
+}
+
+fn dispatch_impl(req: &RpcRequest, ctx: Option<&RpcContext>) -> DispatchOutcome {
+    if !is_known_method(&req.method) {
+        return DispatchOutcome::UnknownMethod;
+    }
+    let Some((_, handler)) = HANDLERS.iter().find(|(name, _)| *name == req.method) else {
+        return DispatchOutcome::NotImplemented(req.method.clone());
+    };
+    match handler {
+        Handler::Plain(handler) => DispatchOutcome::Handled(handler(req)),
+        Handler::WithContext(handler) => match ctx {
+            None => DispatchOutcome::NotImplemented(req.method.clone()),
+            Some(ctx) => match handler(req, ctx) {
+                Ok(value) => DispatchOutcome::Handled(value),
+                Err(error) => DispatchOutcome::Error(error),
+            },
+        },
+    }
+}
+
+impl RpcResponse {
+    /// Build the wire response for a dispatch outcome, echoing the request id
+    /// and naming the requested method in error data.
+    pub fn from_outcome(req: &RpcRequest, outcome: DispatchOutcome) -> Self {
+        let id = req.id.clone();
+        let (result, error) = match outcome {
+            DispatchOutcome::Handled(value) => (Some(value), None),
+            DispatchOutcome::Error(error) => (None, Some(error)),
+            DispatchOutcome::UnknownMethod => (
+                None,
+                Some(RpcError {
+                    code: METHOD_NOT_FOUND_CODE,
+                    message: "Method not found".to_string(),
+                    data: Some(serde_json::json!({ "requested": req.method })),
+                }),
+            ),
+            DispatchOutcome::NotImplemented(method) => (
+                None,
+                Some(RpcError {
+                    code: METHOD_NOT_IMPLEMENTED_CODE,
+                    message: "Method not implemented".to_string(),
+                    data: Some(serde_json::json!({ "requested": method })),
+                }),
+            ),
+        };
+        Self {
+            jsonrpc: "2.0".to_string(),
+            id,
+            result,
+            error,
+        }
+    }
+}

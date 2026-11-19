@@ -1,0 +1,1522 @@
+[
+  {
+    "id": "unauthorized",
+    "message": "invalid api key",
+    "status": 401,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "auth",
+      "status_code": 401,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": true,
+      "should_fallback": true,
+      "message": "invalid api key"
+    }
+  },
+  {
+    "id": "forbidden",
+    "message": "forbidden",
+    "status": 403,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "auth",
+      "status_code": 403,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": true,
+      "message": "forbidden"
+    }
+  },
+  {
+    "id": "payment",
+    "message": "payment required",
+    "status": 402,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "billing",
+      "status_code": 402,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": true,
+      "should_fallback": true,
+      "message": "payment required"
+    }
+  },
+  {
+    "id": "ratelimit",
+    "message": "rate limit exceeded",
+    "status": 429,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "rate_limit",
+      "status_code": 429,
+      "retryable": true,
+      "should_compress": false,
+      "should_rotate_credential": true,
+      "should_fallback": true,
+      "message": "rate limit exceeded"
+    }
+  },
+  {
+    "id": "notfound",
+    "message": "model not found",
+    "status": 404,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-x",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "model_not_found",
+      "status_code": 404,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": true,
+      "message": "model not found"
+    }
+  },
+  {
+    "id": "server",
+    "message": "internal error",
+    "status": 500,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "server_error",
+      "status_code": 500,
+      "retryable": true,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": false,
+      "message": "internal error"
+    }
+  },
+  {
+    "id": "badgateway",
+    "message": "bad gateway",
+    "status": 502,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "server_error",
+      "status_code": 502,
+      "retryable": true,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": false,
+      "message": "bad gateway"
+    }
+  },
+  {
+    "id": "overloaded",
+    "message": "overloaded",
+    "status": 503,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "overloaded",
+      "status_code": 503,
+      "retryable": true,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": false,
+      "message": "overloaded"
+    }
+  },
+  {
+    "id": "overloaded529",
+    "message": "overloaded",
+    "status": 529,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "overloaded",
+      "status_code": 529,
+      "retryable": true,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": false,
+      "message": "overloaded"
+    }
+  },
+  {
+    "id": "badrequest",
+    "message": "bad request",
+    "status": 400,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "format_error",
+      "status_code": 400,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": true,
+      "message": "bad request"
+    }
+  },
+  {
+    "id": "statusless timeout",
+    "message": "Read timed out",
+    "status": null,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "timeout",
+      "status_code": null,
+      "retryable": true,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": false,
+      "message": "Read timed out"
+    }
+  },
+  {
+    "id": "statusless conn",
+    "message": "connection reset by peer",
+    "status": null,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "timeout",
+      "status_code": null,
+      "retryable": true,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": false,
+      "message": "connection reset by peer"
+    }
+  },
+  {
+    "id": "billing credits",
+    "message": "insufficient credits",
+    "status": 400,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "billing",
+      "status_code": 400,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": true,
+      "should_fallback": true,
+      "message": "insufficient credits"
+    }
+  },
+  {
+    "id": "billing quota",
+    "message": "You exceeded your current quota",
+    "status": 429,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "billing",
+      "status_code": 429,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": true,
+      "should_fallback": true,
+      "message": "You exceeded your current quota"
+    }
+  },
+  {
+    "id": "free tier",
+    "message": "model_not_supported_on_free_tier",
+    "status": 403,
+    "body": null,
+    "provider": "nous",
+    "model": "hermes",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "billing",
+      "status_code": 403,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": true,
+      "should_fallback": true,
+      "message": "model_not_supported_on_free_tier"
+    }
+  },
+  {
+    "id": "spending limit",
+    "message": "personal-team-blocked:spending-limit",
+    "status": 403,
+    "body": null,
+    "provider": "xai",
+    "model": "grok",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "auth",
+      "status_code": 403,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": true,
+      "message": "personal-team-blocked:spending-limit"
+    }
+  },
+  {
+    "id": "upstream rate",
+    "message": "upstream model rate limit exceeded",
+    "status": 429,
+    "body": null,
+    "provider": "openrouter",
+    "model": "x/y",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "rate_limit",
+      "status_code": 429,
+      "retryable": true,
+      "should_compress": false,
+      "should_rotate_credential": true,
+      "should_fallback": true,
+      "message": "upstream model rate limit exceeded"
+    }
+  },
+  {
+    "id": "context length",
+    "message": "maximum context length is 128000 tokens",
+    "status": 400,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "context_overflow",
+      "status_code": 400,
+      "retryable": true,
+      "should_compress": true,
+      "should_rotate_credential": false,
+      "should_fallback": false,
+      "message": "maximum context length is 128000 tokens"
+    }
+  },
+  {
+    "id": "payload large",
+    "message": "request payload too large",
+    "status": 413,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "payload_too_large",
+      "status_code": 413,
+      "retryable": true,
+      "should_compress": true,
+      "should_rotate_credential": false,
+      "should_fallback": false,
+      "message": "request payload too large"
+    }
+  },
+  {
+    "id": "content policy",
+    "message": "Your content violated our safety policy",
+    "status": 400,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "format_error",
+      "status_code": 400,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": true,
+      "message": "Your content violated our safety policy"
+    }
+  },
+  {
+    "id": "role alternation",
+    "message": "conversation roles must alternate",
+    "status": 400,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "role_alternation",
+      "status_code": 400,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": true,
+      "message": "conversation roles must alternate"
+    }
+  },
+  {
+    "id": "thinking signature",
+    "message": "invalid thinking block signature",
+    "status": 400,
+    "body": null,
+    "provider": "anthropic",
+    "model": "claude",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "thinking_signature",
+      "status_code": 400,
+      "retryable": true,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": false,
+      "message": "invalid thinking block signature"
+    }
+  },
+  {
+    "id": "ssl",
+    "message": "certificate verify failed",
+    "status": null,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "ssl_cert_verification",
+      "status_code": null,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": true,
+      "message": "certificate verify failed"
+    }
+  },
+  {
+    "id": "json decode",
+    "message": "Expecting value: line 1 column 1",
+    "status": null,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "unknown",
+      "status_code": null,
+      "retryable": true,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": false,
+      "message": "Expecting value: line 1 column 1"
+    }
+  },
+  {
+    "id": "empty stream",
+    "message": "provider_stream_empty_frame",
+    "status": null,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "unknown",
+      "status_code": null,
+      "retryable": true,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": false,
+      "message": "provider_stream_empty_frame"
+    }
+  },
+  {
+    "id": "nonjson stream",
+    "message": "provider_stream_non_json_data",
+    "status": null,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "unknown",
+      "status_code": null,
+      "retryable": true,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": false,
+      "message": "provider_stream_non_json_data"
+    }
+  },
+  {
+    "id": "structured billing",
+    "message": "API error",
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "insufficient_quota",
+        "message": "quota"
+      }
+    },
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "format_error",
+      "status_code": 400,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": true,
+      "message": "quota"
+    }
+  },
+  {
+    "id": "structured 402 usage",
+    "message": "API error",
+    "status": 402,
+    "body": {
+      "error": {
+        "code": "usage_window_and_credits_exhausted",
+        "message": "spent"
+      }
+    },
+    "provider": "nous",
+    "model": "hermes",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "billing",
+      "status_code": 402,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": true,
+      "should_fallback": false,
+      "message": "spent"
+    }
+  },
+  {
+    "id": "structured 429 upstream",
+    "message": "API error",
+    "status": 429,
+    "body": {
+      "error": {
+        "code": "upstream_rate_limit",
+        "message": "upstream"
+      }
+    },
+    "provider": "openrouter",
+    "model": "x/y",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "rate_limit",
+      "status_code": 429,
+      "retryable": true,
+      "should_compress": false,
+      "should_rotate_credential": true,
+      "should_fallback": true,
+      "message": "upstream"
+    }
+  },
+  {
+    "id": "statusless body 429",
+    "message": "API error",
+    "status": null,
+    "body": {
+      "error": {
+        "status_code": 429,
+        "message": "body status"
+      }
+    },
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "rate_limit",
+      "status_code": 429,
+      "retryable": true,
+      "should_compress": false,
+      "should_rotate_credential": true,
+      "should_fallback": true,
+      "message": "body status"
+    }
+  },
+  {
+    "id": "gemini block",
+    "message": "API error",
+    "status": 400,
+    "body": {
+      "error": {
+        "code": 400,
+        "status": "UNAVAILABLE",
+        "message": "blocked"
+      }
+    },
+    "provider": "gemini",
+    "model": "gemini-2",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "format_error",
+      "status_code": 400,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": true,
+      "message": "blocked"
+    }
+  },
+  {
+    "id": "multimodal tool",
+    "message": "invalid content type in tool message",
+    "status": 400,
+    "body": null,
+    "provider": "openai",
+    "model": "xiaomi/mimo",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "format_error",
+      "status_code": 400,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": true,
+      "message": "invalid content type in tool message"
+    }
+  },
+  {
+    "id": "content policy",
+    "message": "Responses cannot be generated due to safety settings",
+    "status": 400,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "content_policy_blocked",
+      "status_code": 400,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": true,
+      "message": "Responses cannot be generated due to safety settings"
+    }
+  },
+  {
+    "id": "guardrail",
+    "message": "Request blocked: prompt injection patterns detected",
+    "status": 403,
+    "body": null,
+    "provider": "openrouter",
+    "model": "x/y",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "guardrail_blocked",
+      "status_code": 403,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": true,
+      "message": "Request blocked: prompt injection patterns detected"
+    }
+  },
+  {
+    "id": "model entitlement",
+    "message": "model is not supported when using codex with a chatgpt account",
+    "status": 400,
+    "body": null,
+    "provider": "openai-codex",
+    "model": "gpt-5",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "model_entitlement",
+      "status_code": 400,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": true,
+      "should_fallback": true,
+      "message": "model is not supported when using codex with a chatgpt account"
+    }
+  },
+  {
+    "id": "image too large",
+    "message": "image exceeds the maximum allowed size",
+    "status": 400,
+    "body": null,
+    "provider": "gemini",
+    "model": "gemini-2",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "image_too_large",
+      "status_code": 400,
+      "retryable": true,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": false,
+      "message": "image exceeds the maximum allowed size"
+    }
+  },
+  {
+    "id": "image corrupt",
+    "message": "invalid png image",
+    "status": 400,
+    "body": null,
+    "provider": "xai",
+    "model": "grok",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "image_corrupt",
+      "status_code": 400,
+      "retryable": true,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": false,
+      "message": "invalid png image"
+    }
+  },
+  {
+    "id": "encrypted replay",
+    "message": "invalid_encrypted_content in previous response item",
+    "status": 400,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-5",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "invalid_encrypted_content",
+      "status_code": 400,
+      "retryable": true,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": false,
+      "message": "invalid_encrypted_content in previous response item"
+    }
+  },
+  {
+    "id": "reasoning mandatory",
+    "message": "reasoning is mandatory for this model",
+    "status": 400,
+    "body": null,
+    "provider": "kimi",
+    "model": "kimi-k2",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "reasoning_mandatory",
+      "status_code": 400,
+      "retryable": true,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": false,
+      "message": "reasoning is mandatory for this model"
+    }
+  },
+  {
+    "id": "upstream blocked",
+    "message": "Request blocked by WAF",
+    "status": 403,
+    "body": null,
+    "provider": "openrouter",
+    "model": "x/y",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "upstream_blocked",
+      "status_code": 403,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": true,
+      "message": "Request blocked by WAF"
+    }
+  },
+  {
+    "id": "upstream rate",
+    "message": "upstream model rate limit",
+    "status": 429,
+    "body": null,
+    "provider": "openrouter",
+    "model": "x/y",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "rate_limit",
+      "status_code": 429,
+      "retryable": true,
+      "should_compress": false,
+      "should_rotate_credential": true,
+      "should_fallback": true,
+      "message": "upstream model rate limit"
+    }
+  },
+  {
+    "id": "auth permanent",
+    "message": "refresh token revoked",
+    "status": 401,
+    "body": null,
+    "provider": "openai-codex",
+    "model": "gpt-5",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "auth",
+      "status_code": 401,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": true,
+      "should_fallback": true,
+      "message": "refresh token revoked"
+    }
+  },
+  {
+    "id": "long context tier",
+    "message": "this model requires the extra usage tier",
+    "status": 400,
+    "body": null,
+    "provider": "anthropic",
+    "model": "claude",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "format_error",
+      "status_code": 400,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": true,
+      "message": "this model requires the extra usage tier"
+    }
+  },
+  {
+    "id": "llama grammar",
+    "message": "regex pattern is not supported by grammar",
+    "status": 400,
+    "body": null,
+    "provider": "lmstudio",
+    "model": "local",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "format_error",
+      "status_code": 400,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": true,
+      "message": "regex pattern is not supported by grammar"
+    }
+  },
+  {
+    "id": "multimodal list",
+    "message": "invalid content type in tool message",
+    "status": 400,
+    "body": null,
+    "provider": "xiaomi",
+    "model": "mimo",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "format_error",
+      "status_code": 400,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": true,
+      "message": "invalid content type in tool message"
+    }
+  },
+  {
+    "id": "auth permanent welcome 403",
+    "message": "Forbidden",
+    "status": 403,
+    "body": null,
+    "provider": "nous",
+    "model": "nous/welcome",
+    "base_url": "https://welcome-api.nousresearch.com/v1",
+    "error_class": "APIError",
+    "off_route_host": "welcome-api.nousresearch.com",
+    "welcome_route_kind": "tier_disabled",
+    "ctx_flags": {
+      "anonymous": true,
+      "welcome_host": true,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "auth_permanent",
+      "status_code": 403,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": true,
+      "message": "Forbidden (endpoint: welcome-api.nousresearch.com)"
+    }
+  },
+  {
+    "id": "auth permanent welcome 402",
+    "message": "Payment required",
+    "status": 402,
+    "body": null,
+    "provider": "nous",
+    "model": "nous/welcome",
+    "base_url": "https://welcome-api.nousresearch.com/v1",
+    "error_class": "APIError",
+    "off_route_host": "welcome-api.nousresearch.com",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": true,
+      "welcome_host": true,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "auth_permanent",
+      "status_code": 402,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": true,
+      "message": "Payment required (endpoint: welcome-api.nousresearch.com)"
+    }
+  },
+  {
+    "id": "upstream rate limit wrapper",
+    "message": "Provider returned error",
+    "status": 429,
+    "body": {
+      "error": {
+        "message": "Provider returned error",
+        "metadata": {
+          "provider_name": "anthropic"
+        }
+      }
+    },
+    "provider": "openrouter",
+    "model": "x/y",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": true
+    },
+    "expected": {
+      "reason": "upstream_rate_limit",
+      "status_code": 429,
+      "retryable": true,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": true,
+      "message": "Provider returned error"
+    }
+  },
+  {
+    "id": "long context tier gate",
+    "message": "extra usage required for long context",
+    "status": 429,
+    "body": null,
+    "provider": "anthropic",
+    "model": "claude",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "long_context_tier",
+      "status_code": 429,
+      "retryable": true,
+      "should_compress": true,
+      "should_rotate_credential": false,
+      "should_fallback": false,
+      "message": "extra usage required for long context"
+    }
+  },
+  {
+    "id": "oauth long context beta",
+    "message": "Long context beta is not yet available for this account",
+    "status": 400,
+    "body": null,
+    "provider": "anthropic",
+    "model": "claude",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "oauth_long_context_beta_forbidden",
+      "status_code": 400,
+      "retryable": true,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": false,
+      "message": "Long context beta is not yet available for this account"
+    }
+  },
+  {
+    "id": "llama cpp grammar",
+    "message": "Error parsing grammar: unsupported regex",
+    "status": 400,
+    "body": null,
+    "provider": "lmstudio",
+    "model": "local",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "llama_cpp_grammar_pattern",
+      "status_code": 400,
+      "retryable": true,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": false,
+      "message": "Error parsing grammar: unsupported regex"
+    }
+  },
+  {
+    "id": "llama cpp grammar lookaround",
+    "message": "Invalid JSON schema: regex lookaround is not supported",
+    "status": 400,
+    "body": null,
+    "provider": "lmstudio",
+    "model": "local",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "llama_cpp_grammar_pattern",
+      "status_code": 400,
+      "retryable": true,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": false,
+      "message": "Invalid JSON schema: regex lookaround is not supported"
+    }
+  },
+  {
+    "id": "multimodal tool content",
+    "message": "Tool message content must be a string",
+    "status": 400,
+    "body": null,
+    "provider": "xiaomi",
+    "model": "mimo",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "multimodal_tool_content_unsupported",
+      "status_code": 400,
+      "retryable": true,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": false,
+      "message": "Tool message content must be a string"
+    }
+  },
+  {
+    "id": "incomplete response",
+    "message": "No usable choices in response",
+    "status": null,
+    "body": null,
+    "provider": "openai",
+    "model": "gpt-4o",
+    "base_url": "",
+    "error_class": "InvalidProviderResponseError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "incomplete_response",
+      "status_code": null,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": true,
+      "message": "No usable choices in response"
+    }
+  },
+  {
+    "id": "provider policy block",
+    "message": "Account blocked for a previous policy violation",
+    "status": null,
+    "body": null,
+    "provider": "openrouter",
+    "model": "x/y",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "provider_policy_blocked",
+      "status_code": null,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": true,
+      "message": "Account blocked for a previous policy violation"
+    }
+  },
+  {
+    "id": "provider policy block 404",
+    "message": "No endpoints available matching your data policy",
+    "status": 404,
+    "body": null,
+    "provider": "openrouter",
+    "model": "x/y",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "provider_policy_blocked",
+      "status_code": 404,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": true,
+      "message": "No endpoints available matching your data policy"
+    }
+  },
+  {
+    "id": "data policy denied",
+    "message": "API error",
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "data_policy_denied",
+        "message": "connector result needs no-training model"
+      }
+    },
+    "provider": "openrouter",
+    "model": "x/y",
+    "base_url": "",
+    "error_class": "APIError",
+    "off_route_host": "",
+    "welcome_route_kind": "",
+    "ctx_flags": {
+      "anonymous": false,
+      "welcome_host": false,
+      "openrouter_upstream": false
+    },
+    "expected": {
+      "reason": "data_policy_denied",
+      "status_code": 400,
+      "retryable": false,
+      "should_compress": false,
+      "should_rotate_credential": false,
+      "should_fallback": false,
+      "message": "connector result needs no-training model"
+    }
+  }
+]

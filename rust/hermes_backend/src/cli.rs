@@ -1,0 +1,464 @@
+//! Native CLI command dispatcher (F5-REAL-CLI).
+//!
+//! The Rust backend serves only commands it can genuinely run: `version`,
+//! `status`, `tools`, `sessions`, `config get/set/unset`, `model`, `doctor` and
+//! `help`. Every other command is either reported as `NotImplemented` (when it
+//! appears in the mirrored CLI catalog) or rejected with a typed error (when
+//! unknown). We never fabricate output for a command we cannot actually run.
+//!
+//! Catalog data comes from the generated fixtures under `migration/fixtures`,
+//! embedded at compile time so the library and binary targets need no extra
+//! dependency on `hermes_contracts` (it is only a dev-dependency of this crate).
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+use serde_json::Value;
+use thiserror::Error;
+
+use crate::BackendError;
+
+/// Immutable snapshot of the catalogs the dispatcher is allowed to read.
+struct Catalog {
+    /// 75 top-level `hermes <command>` names (`cli_catalog.json::subcommands`).
+    subcommands: Vec<String>,
+    /// Names from `cli_catalog.json::commands` (slash-command registry).
+    command_names: Vec<String>,
+    /// 1,141 known config key paths and their mirrored JSON type
+    /// (`config_keys.json`).
+    config_keys: Vec<(String, String)>,
+}
+
+fn catalog() -> &'static Catalog {
+    static CATALOG: OnceLock<Catalog> = OnceLock::new();
+    CATALOG.get_or_init(|| {
+        let cli: Value =
+            serde_json::from_str(include_str!("../../../migration/fixtures/cli_catalog.json"))
+                .expect("mirrored cli_catalog.json must be valid JSON");
+        let subcommands = cli["subcommands"]
+            .as_array()
+            .expect("cli_catalog.json.subcommands is an array")
+            .iter()
+            .filter_map(Value::as_str)
+            .map(str::to_string)
+            .collect();
+        let command_names = cli["commands"]
+            .as_array()
+            .expect("cli_catalog.json.commands is an array")
+            .iter()
+            .filter_map(|entry| entry.get("name").and_then(Value::as_str))
+            .map(str::to_string)
+            .collect();
+
+        let keys: Value =
+            serde_json::from_str(include_str!("../../../migration/fixtures/config_keys.json"))
+                .expect("mirrored config_keys.json must be valid JSON");
+        let config_keys = keys
+            .as_array()
+            .expect("config_keys.json is an array")
+            .iter()
+            .filter_map(|entry| {
+                let path = entry.get("path")?.as_str()?;
+                let kind = entry.get("type")?.as_str()?;
+                Some((path.to_string(), kind.to_string()))
+            })
+            .collect();
+
+        Catalog {
+            subcommands,
+            command_names,
+            config_keys,
+        }
+    })
+}
+
+/// How a dispatch call ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OutcomeKind {
+    /// Real backend data was produced; `CommandOutcome::lines` is the output.
+    Served,
+    /// The command exists in the mirrored catalog but the Rust backend cannot
+    /// serve it yet. `lines` is empty — no fabricated output.
+    NotImplemented,
+}
+
+/// Result of serving one CLI command.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CommandOutcome {
+    pub kind: OutcomeKind,
+    /// Canonical command name this outcome describes.
+    pub command: String,
+    /// Machine-readable output lines (empty for `NotImplemented`).
+    pub lines: Vec<String>,
+}
+
+impl CommandOutcome {
+    fn served(command: &str, lines: Vec<String>) -> Self {
+        Self {
+            kind: OutcomeKind::Served,
+            command: command.to_string(),
+            lines,
+        }
+    }
+
+    fn not_implemented(command: &str) -> Self {
+        Self {
+            kind: OutcomeKind::NotImplemented,
+            command: command.to_string(),
+            lines: Vec::new(),
+        }
+    }
+
+    pub fn is_not_implemented(&self) -> bool {
+        self.kind == OutcomeKind::NotImplemented
+    }
+
+    /// Exact machine output: every line followed by `\n`, matching `println!`.
+    /// Empty for an unimplemented command.
+    pub fn render(&self) -> String {
+        let mut out = String::new();
+        for line in &self.lines {
+            out.push_str(line);
+            out.push('\n');
+        }
+        out
+    }
+}
+
+/// Typed failures from the CLI dispatcher.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+pub enum CliError {
+    #[error("unknown command: {0}")]
+    UnknownCommand(String),
+    #[error("unknown config key: {0}")]
+    UnknownConfigKey(String),
+    #[error("'{command}' expects {expected}")]
+    MissingArgument { command: String, expected: String },
+    /// Config writes require an explicitly injected path. Deriving one from
+    /// `home` would write the user's real `~/.hermes`, which is forbidden.
+    #[error("no config path injected; refusing to touch the real home")]
+    NoConfigPath,
+    #[error("I/O error: {0}")]
+    Io(String),
+}
+
+impl From<std::io::Error> for CliError {
+    fn from(err: std::io::Error) -> Self {
+        Self::Io(err.to_string())
+    }
+}
+
+// Let binaries using `crate::Result` propagate dispatcher errors with `?`.
+impl From<CliError> for BackendError {
+    fn from(err: CliError) -> Self {
+        BackendError::Config(err.to_string())
+    }
+}
+
+pub type Result<T> = std::result::Result<T, CliError>;
+
+/// Everything the dispatcher needs, and nothing it should invent.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CliContext {
+    pub home: PathBuf,
+    pub profile: Option<String>,
+    pub model: String,
+    pub max_turns: usize,
+    pub tool_count: usize,
+    /// Explicit config file for `config set`/`unset`. `None` means refused —
+    /// the dispatcher never derives a path from `home`.
+    pub config_path: Option<PathBuf>,
+    /// Native `(name, description)` pairs backing the full `tools` listing.
+    pub tool_specs: Vec<(String, String)>,
+}
+
+/// Serve one command from a fixed context.
+pub fn dispatch(command: &str, args: &[String], ctx: &CliContext) -> Result<CommandOutcome> {
+    match command {
+        "version" => Ok(cmd_version(ctx)),
+        "status" => Ok(cmd_status(ctx)),
+        "tools" => Ok(cmd_tools(ctx)),
+        "sessions" => cmd_sessions(ctx),
+        "model" => Ok(cmd_model(args, ctx)),
+        "doctor" => Ok(cmd_doctor(ctx)),
+        "help" => Ok(cmd_help()),
+        "config" => cmd_config(args, ctx),
+        other if is_catalogued(other) => Ok(CommandOutcome::not_implemented(other)),
+        other => Err(CliError::UnknownCommand(other.to_string())),
+    }
+}
+
+fn is_catalogued(command: &str) -> bool {
+    let cat = catalog();
+    cat.subcommands.iter().any(|c| c == command) || cat.command_names.iter().any(|c| c == command)
+}
+
+fn cmd_version(ctx: &CliContext) -> CommandOutcome {
+    CommandOutcome::served(
+        "version",
+        vec![
+            format!("hermes-backend {}", env!("CARGO_PKG_VERSION")),
+            format!("home: {}", ctx.home.display()),
+            format!("model: {}", ctx.model),
+            format!("max turns: {}", ctx.max_turns),
+            format!("tools: {}", ctx.tool_count),
+        ],
+    )
+}
+
+fn cmd_status(ctx: &CliContext) -> CommandOutcome {
+    let profile = ctx.profile.as_deref().unwrap_or("default");
+    CommandOutcome::served(
+        "status",
+        vec![
+            format!("home: {}", ctx.home.display()),
+            format!("profile: {profile}"),
+            format!("model: {}", ctx.model),
+            format!("tools: {}", ctx.tool_count),
+        ],
+    )
+}
+
+fn cmd_tools(ctx: &CliContext) -> CommandOutcome {
+    // Restore the prior native behaviour: one `name` line plus an indented
+    // `description` line for every registered tool. The data is supplied by
+    // the caller from the real registry — nothing is invented here.
+    if ctx.tool_specs.is_empty() {
+        return CommandOutcome::served("tools", vec![format!("tools: {}", ctx.tool_count)]);
+    }
+    let mut lines = Vec::with_capacity(ctx.tool_specs.len() * 2);
+    for (name, description) in &ctx.tool_specs {
+        lines.push(name.clone());
+        lines.push(format!("  {description}"));
+    }
+    CommandOutcome::served("tools", lines)
+}
+
+fn cmd_sessions(ctx: &CliContext) -> Result<CommandOutcome> {
+    let dir = sessions_dir(ctx);
+    let mut ids = Vec::new();
+    match fs::read_dir(&dir) {
+        Ok(entries) => {
+            for entry in entries {
+                let path = entry?.path();
+                if path.extension().and_then(|e| e.to_str()) == Some("json") {
+                    if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
+                        ids.push(stem.to_string());
+                    }
+                }
+            }
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+        Err(err) => return Err(err.into()),
+    }
+    ids.sort_unstable();
+    Ok(CommandOutcome::served("sessions", ids))
+}
+
+fn sessions_dir(ctx: &CliContext) -> PathBuf {
+    match &ctx.profile {
+        Some(profile) => ctx.home.join("profiles").join(profile).join("sessions"),
+        None => ctx.home.join("sessions"),
+    }
+}
+
+fn cmd_model(args: &[String], ctx: &CliContext) -> CommandOutcome {
+    let mut lines = Vec::new();
+    if let Some(requested) = args.first() {
+        lines.push(format!("requested: {requested}"));
+    }
+    lines.push(format!("model: {}", ctx.model));
+    // No model-metadata catalog is mirrored yet, so the name cannot be
+    // validated here. Say so plainly instead of pretending it was checked.
+    lines.push(
+        "catalog: unavailable (no mirrored model metadata catalog; name not validated)".to_string(),
+    );
+    CommandOutcome::served("model", lines)
+}
+
+fn cmd_doctor(ctx: &CliContext) -> CommandOutcome {
+    let mut lines = Vec::new();
+
+    // Check 1: the explicitly injected config path is readable. `None` is a
+    // skipped check, never a fabricated "ok".
+    match &ctx.config_path {
+        Some(path) => match fs::read_to_string(path) {
+            Ok(_) => lines.push(format!("config: readable ({})", path.display())),
+            Err(err) => lines.push(format!("config: unreadable ({}) - {err}", path.display())),
+        },
+        None => lines.push("config: no path injected (skipped)".to_string()),
+    }
+
+    // Check 2: the profile's sessions directory can actually be created.
+    let dir = sessions_dir(ctx);
+    match fs::create_dir_all(&dir) {
+        Ok(()) => lines.push(format!("sessions: creatable ({})", dir.display())),
+        Err(err) => lines.push(format!(
+            "sessions: not creatable ({}) - {err}",
+            dir.display()
+        )),
+    }
+
+    // Check 3: the native registry size (no network / credential checks).
+    lines.push(format!("tools: {}", ctx.tool_count));
+
+    CommandOutcome::served("doctor", lines)
+}
+
+fn cmd_help() -> CommandOutcome {
+    let cat = catalog();
+    let mut lines = Vec::with_capacity(cat.subcommands.len() + 2);
+    lines.push(format!("commands: {}", cat.subcommands.len()));
+    lines.extend(cat.subcommands.iter().map(|name| format!("  {name}")));
+    lines.push(
+        "served natively: version, status, tools, sessions, config get, config set, \
+         config unset, model, doctor, help"
+            .to_string(),
+    );
+    CommandOutcome::served("help", lines)
+}
+
+fn cmd_config(args: &[String], ctx: &CliContext) -> Result<CommandOutcome> {
+    let Some((sub, rest)) = args.split_first() else {
+        return Ok(CommandOutcome::not_implemented("config"));
+    };
+    match sub.as_str() {
+        "get" => {
+            let [key] = rest else {
+                return Err(CliError::MissingArgument {
+                    command: "config get".to_string(),
+                    expected: "<key>".to_string(),
+                });
+            };
+            let Some(kind) = mirrored_key_type(key) else {
+                return Err(CliError::UnknownConfigKey(key.clone()));
+            };
+            Ok(CommandOutcome::served(
+                "config",
+                vec![format!("{key} = <not set> (mirrored type: {kind})")],
+            ))
+        }
+        "set" => {
+            let [key, value] = rest else {
+                return Err(CliError::MissingArgument {
+                    command: "config set".to_string(),
+                    expected: "<key> <value>".to_string(),
+                });
+            };
+            require_known_key(key)?;
+            let path = ctx.config_path.as_ref().ok_or(CliError::NoConfigPath)?;
+            config_write(path, key, value)?;
+            Ok(CommandOutcome::served(
+                "config",
+                vec![format!("set {key} = {value} in {}", path.display())],
+            ))
+        }
+        "unset" => {
+            let [key] = rest else {
+                return Err(CliError::MissingArgument {
+                    command: "config unset".to_string(),
+                    expected: "<key>".to_string(),
+                });
+            };
+            require_known_key(key)?;
+            let path = ctx.config_path.as_ref().ok_or(CliError::NoConfigPath)?;
+            let removed = config_remove(path, key)?;
+            let status = if removed { "removed" } else { "not set" };
+            Ok(CommandOutcome::served(
+                "config",
+                vec![format!("unset {key}: {status} in {}", path.display())],
+            ))
+        }
+        other => Ok(CommandOutcome::not_implemented(&format!("config {other}"))),
+    }
+}
+
+fn mirrored_key_type(key: &str) -> Option<&'static str> {
+    catalog()
+        .config_keys
+        .iter()
+        .find(|(path, _)| path == key)
+        .map(|(_, kind)| kind.as_str())
+}
+
+fn require_known_key(key: &str) -> Result<()> {
+    if mirrored_key_type(key).is_some() {
+        Ok(())
+    } else {
+        Err(CliError::UnknownConfigKey(key.to_string()))
+    }
+}
+
+/// Read a config file as lines. A missing file is an empty store; any other
+/// I/O failure is surfaced as a typed error rather than silently ignored.
+fn read_config_lines(path: &Path) -> Result<Vec<String>> {
+    match fs::read_to_string(path) {
+        Ok(text) => Ok(text.lines().map(str::to_string).collect()),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(err) => Err(err.into()),
+    }
+}
+
+/// Set a dotted key in the injected config file. The native injected store
+/// uses one `key: value` pair per line (comments and blank lines preserved);
+/// a duplicated key is updated in place, otherwise the line is appended.
+fn config_write(path: &Path, key: &str, value: &str) -> Result<()> {
+    let mut lines = read_config_lines(path)?;
+    let mut found = false;
+    for line in &mut lines {
+        let trimmed = line.trim_start();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        if trimmed
+            .split_once(':')
+            .is_some_and(|(k, _)| k.trim() == key)
+        {
+            *line = format!("{key}: {value}");
+            found = true;
+            break;
+        }
+    }
+    if !found {
+        lines.push(format!("{key}: {value}"));
+    }
+    write_config_lines(path, &lines)
+}
+
+/// Remove a dotted key from the injected config file. Returns whether a line
+/// was actually removed.
+fn config_remove(path: &Path, key: &str) -> Result<bool> {
+    let lines = read_config_lines(path)?;
+    let mut kept = Vec::with_capacity(lines.len());
+    let mut removed = false;
+    for line in lines {
+        let trimmed = line.trim_start();
+        let is_target = !trimmed.is_empty()
+            && !trimmed.starts_with('#')
+            && trimmed
+                .split_once(':')
+                .is_some_and(|(k, _)| k.trim() == key);
+        if is_target {
+            removed = true;
+        } else {
+            kept.push(line);
+        }
+    }
+    if removed {
+        write_config_lines(path, &kept)?;
+    }
+    Ok(removed)
+}
+
+fn write_config_lines(path: &Path, lines: &[String]) -> Result<()> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    let mut text = lines.join("\n");
+    if !text.is_empty() {
+        text.push('\n');
+    }
+    fs::write(path, text)?;
+    Ok(())
+}

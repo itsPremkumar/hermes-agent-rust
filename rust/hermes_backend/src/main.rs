@@ -1,0 +1,204 @@
+//! Native Hermes backend CLI.
+//!
+//!   hermes_backend version
+//!   hermes_backend tools
+//!   hermes_backend sessions
+//!   hermes_backend model
+//!   hermes_backend doctor
+//!   hermes_backend config get <key>
+//!   hermes_backend --config-path <file> config set <key> <value>
+//!   hermes_backend --config-path <file> config unset <key>
+//!   hermes_backend help
+//!   hermes_backend run --prompt "hello"
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use clap::{Parser, Subcommand};
+use tracing::Level;
+
+use hermes_backend::cli::{self, CliContext};
+use hermes_backend::llm::{system_prompt, user_message};
+use hermes_backend::{
+    Config, LlmClient, Message, Registry, Result, SessionStore, ToolContext, final_answer,
+    new_session_id, run_turn, valid_session_id,
+};
+
+/// Print a served outcome; a `NotImplemented` outcome is reported, never faked.
+fn emit(outcome: cli::CommandOutcome) {
+    if outcome.is_not_implemented() {
+        eprintln!("not implemented: {}", outcome.command);
+        return;
+    }
+    for line in outcome.lines {
+        println!("{line}");
+    }
+}
+
+#[derive(Debug, Parser)]
+#[command(
+    name = "hermes-backend",
+    version,
+    about = "Rust backend core for Hermes Agent"
+)]
+struct Cli {
+    /// Explicit config file for native config writes. Never derived from the
+    /// home directory; without it `config set`/`unset` refuse to run.
+    #[arg(long, global = true)]
+    config_path: Option<PathBuf>,
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Debug, Subcommand)]
+enum Command {
+    /// Show build and configuration information.
+    Version,
+    /// List registered native tools with their descriptions.
+    Tools,
+    /// List persisted sessions.
+    Sessions,
+    /// Show the configured model (no mirrored model catalog yet).
+    Model,
+    /// Report checks the native backend actually performs.
+    Doctor,
+    /// Read or change configuration. Writes need `--config-path`.
+    Config {
+        #[command(subcommand)]
+        action: ConfigAction,
+    },
+    /// List native commands and the ones served by this backend.
+    Help,
+    /// Run one user turn through the agent loop.
+    Run {
+        #[arg(short, long)]
+        prompt: String,
+        /// Optional session id (auto-generated when omitted).
+        #[arg(long)]
+        session: Option<String>,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+enum ConfigAction {
+    /// Read a mirrored config key (read-only).
+    Get { key: String },
+    /// Set a mirrored config key in the injected config file.
+    Set { key: String, value: String },
+    /// Remove a mirrored config key from the injected config file.
+    Unset { key: String },
+}
+
+#[tokio::main]
+async fn main() -> ExitCode {
+    tracing_subscriber::fmt()
+        .with_max_level(Level::INFO)
+        .with_target(false)
+        .init();
+
+    match run().await {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(err) => {
+            eprintln!("error: {err}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+async fn run() -> Result<()> {
+    let parsed_cli = Cli::parse();
+    let config = Config::from_env()?;
+    let root = std::env::current_dir()?;
+    let context = ToolContext {
+        allowed_root: root,
+        home: config.home.clone(),
+        read_max_chars: 100_000,
+    };
+    let registry = Registry::builtin(context);
+    let tool_specs: Vec<(String, String)> = registry
+        .specs()
+        .into_iter()
+        .map(|spec| (spec.function.name, spec.function.description))
+        .collect();
+    let cli_ctx = CliContext {
+        home: config.home.clone(),
+        profile: config.profile.clone(),
+        model: config.model.clone(),
+        max_turns: config.max_turns,
+        tool_count: tool_specs.len(),
+        config_path: parsed_cli.config_path.clone(),
+        tool_specs,
+    };
+
+    match parsed_cli.command {
+        Command::Version => emit(cli::dispatch("version", &[], &cli_ctx)?),
+        Command::Tools => emit(cli::dispatch("tools", &[], &cli_ctx)?),
+        Command::Sessions => emit(cli::dispatch("sessions", &[], &cli_ctx)?),
+        Command::Model => emit(cli::dispatch("model", &[], &cli_ctx)?),
+        Command::Doctor => emit(cli::dispatch("doctor", &[], &cli_ctx)?),
+        Command::Config { action } => match action {
+            ConfigAction::Get { key } => emit(cli::dispatch(
+                "config",
+                &["get".to_string(), key],
+                &cli_ctx,
+            )?),
+            ConfigAction::Set { key, value } => emit(cli::dispatch(
+                "config",
+                &["set".to_string(), key, value],
+                &cli_ctx,
+            )?),
+            ConfigAction::Unset { key } => emit(cli::dispatch(
+                "config",
+                &["unset".to_string(), key],
+                &cli_ctx,
+            )?),
+        },
+        Command::Help => emit(cli::dispatch("help", &[], &cli_ctx)?),
+        Command::Run { prompt, session } => {
+            let id = session.unwrap_or_else(new_session_id);
+            if !valid_session_id(&id) {
+                return Err(hermes_backend::BackendError::Session(format!(
+                    "invalid session id: {id}"
+                )));
+            }
+
+            let mut messages: Vec<Message> = vec![
+                Message::text("system", &system_prompt()),
+                user_message(&prompt),
+            ];
+
+            let finish = if config.has_credentials() {
+                let client =
+                    LlmClient::with_mode(&config.base_url, &config.api_key, config.api_mode())?;
+                let outcome = run_turn(
+                    &client,
+                    &config.model,
+                    &registry,
+                    &mut messages,
+                    config.max_turns,
+                )
+                .await?;
+                outcome.finish_reason
+            } else {
+                tracing::warn!(
+                    "OPENAI_API_KEY is unset; running offline (no LLM calls). \
+                     Tools are still registered and sessions are persisted."
+                );
+                None
+            };
+
+            if let Some(answer) = final_answer(&messages) {
+                println!("{answer}");
+            }
+            if let Some(reason) = finish {
+                println!("[finish_reason: {reason}]");
+            }
+
+            let store = SessionStore::new(config.sessions_dir())?;
+            let path: PathBuf = store.save(&id, &messages)?;
+            println!("session: {}", path.display());
+        }
+    }
+
+    Ok(())
+}

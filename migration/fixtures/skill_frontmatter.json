@@ -1,0 +1,82 @@
+[
+  {
+    "name": "valid_minimal",
+    "input": "---\nname: pdf\ndescription: Read and edit PDF files.\n---\n# PDF Skill\nBody line.\n",
+    "expected": "{\"body\":\"# PDF Skill\\nBody line.\\n\",\"frontmatter\":{\"description\":\"Read and edit PDF files.\",\"name\":\"pdf\"}}",
+    "activatable": {
+      "win32": true,
+      "darwin": true,
+      "linux": true
+    }
+  },
+  {
+    "name": "full_fields",
+    "input": "---\nname: google-workspace\ndescription: Manage mail and calendar via the Google Workspace API.\nversion: \"1.2.0\"\nauthor: \"Jane Doe (@jane)\"\nlicense: MIT\nplatforms:\n  - linux\n  - macos\nenvironments: [docker]\nrequires_apps: [gmail]\ntags: [productivity, google]\ncategory: productivity\nmetadata:\n  hermes:\n    tags: [google, workspace]\n    category: productivity\n    related_skills: [gmail, gcal]\n    config:\n      api_key: \"set via .env\"\n---\n# Workspace\n",
+    "expected": "{\"body\":\"# Workspace\\n\",\"frontmatter\":{\"author\":\"Jane Doe (@jane)\",\"category\":\"productivity\",\"description\":\"Manage mail and calendar via the Google Workspace API.\",\"environments\":[\"docker\"],\"license\":\"MIT\",\"metadata\":{\"hermes\":{\"category\":\"productivity\",\"config\":{\"api_key\":\"set via .env\"},\"related_skills\":[\"gmail\",\"gcal\"],\"tags\":[\"google\",\"workspace\"]}},\"name\":\"google-workspace\",\"platforms\":[\"linux\",\"macos\"],\"requires_apps\":[\"gmail\"],\"tags\":[\"productivity\",\"google\"],\"version\":\"1.2.0\"}}",
+    "activatable": {
+      "win32": false,
+      "darwin": true,
+      "linux": true
+    }
+  },
+  {
+    "name": "missing_name",
+    "input": "---\ndescription: A skill with no declared name.\nversion: \"0.1\"\n---\nBody.\n",
+    "expected": "{\"body\":\"Body.\\n\",\"frontmatter\":{\"description\":\"A skill with no declared name.\",\"version\":\"0.1\"}}",
+    "activatable": {
+      "win32": true,
+      "darwin": true,
+      "linux": true
+    }
+  },
+  {
+    "name": "invalid_yaml",
+    "input": "---\nname: broken\ndescription: \"unclosed quote\nplatforms: [linux\n---\nBody.\n",
+    "expected": "{\"body\":\"Body.\\n\",\"frontmatter\":{\"description\":\"\\\"unclosed quote\",\"name\":\"broken\",\"platforms\":\"[linux\"}}",
+    "activatable": {
+      "win32": false,
+      "darwin": false,
+      "linux": false
+    }
+  },
+  {
+    "name": "description_colons_quotes",
+    "input": "---\nname: quoting\ndescription: \"Use when: handling \\\"quoted\\\" input — café\"\n---\nBody.\n",
+    "expected": "{\"body\":\"Body.\\n\",\"frontmatter\":{\"description\":\"Use when: handling \\\"quoted\\\" input — café\",\"name\":\"quoting\"}}",
+    "activatable": {
+      "win32": true,
+      "darwin": true,
+      "linux": true
+    }
+  },
+  {
+    "name": "unicode",
+    "input": "---\nname: café-skill\ndescription: \"日本語のスキル — naïve 🚀\"\ntags: [α, β]\n---\n日本語の本文.\n",
+    "expected": "{\"body\":\"日本語の本文.\\n\",\"frontmatter\":{\"description\":\"日本語のスキル — naïve 🚀\",\"name\":\"café-skill\",\"tags\":[\"α\",\"β\"]}}",
+    "activatable": {
+      "win32": true,
+      "darwin": true,
+      "linux": true
+    }
+  },
+  {
+    "name": "no_frontmatter",
+    "input": "# Just Markdown\nNo frontmatter here.\n",
+    "expected": "{\"body\":\"# Just Markdown\\nNo frontmatter here.\\n\",\"frontmatter\":{}}",
+    "activatable": {
+      "win32": true,
+      "darwin": true,
+      "linux": true
+    }
+  },
+  {
+    "name": "bom_padded_fence",
+    "input": "﻿---\nname: bom\ndescription: BOM tolerance.\n---   \n  Body after padded fence.\n",
+    "expected": "{\"body\":\"  Body after padded fence.\\n\",\"frontmatter\":{\"description\":\"BOM tolerance.\",\"name\":\"bom\"}}",
+    "activatable": {
+      "win32": true,
+      "darwin": true,
+      "linux": true
+    }
+  }
+]

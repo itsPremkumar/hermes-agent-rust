@@ -1,0 +1,38 @@
+//! `hermes_core` — pure Rust port of Hermes' CPU-bound backend helpers.
+//!
+//! Compile-time safety is enforced at crate level:
+//!   * `forbid(unsafe_code)` — no unsafe blocks anywhere.
+//!   * `deny(warnings)` — every warning is a build failure (mirrors `clippy -D warnings`).
+//!
+//! This crate has NO Python dependency. The PyO3 bridge lives in the separate
+//! `hermes_py` crate, so the core can be tested and benchmarked standalone.
+
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+pub mod compression;
+pub mod cron_model;
+pub mod query_safety;
+pub mod skill_frontmatter;
+pub mod tokens;
+pub mod tool_search;
+
+pub use compression::{
+    bullets, dedupe_append, extract_pruned_skill_names, failure_suffix, is_summary_refusal,
+    last_assistant_index, last_index_with_role, payload_failure_suffix,
+    reasoning_details_text_chars, result_failure_suffix, serialized_length_for_budget,
+    short_error_text, skill_pruned_marker, synthetic_user_row,
+};
+pub use query_safety::{
+    LikeQuery, compile_like_boolean_query, contains_cjk, count_cjk, escape_like,
+    has_short_cjk_token, is_cjk, like_params, non_operator_tokens, or_relaxed_query,
+    quote_fts_tokens, sanitize_fts5_query, search_message_fields, strip_cjk_wildcards,
+    trigram_eligible_tokens,
+};
+pub use tokens::{
+    CHARS_PER_TOKEN, estimate_tokens_from_json, listing_token_budget, should_activate,
+};
+pub use tool_search::{
+    CatalogEntry, CorpusStats, bm25_score, corpus_stats, gate_token, required_term_coverage,
+    search, search_with_scores, tokenize,
+};

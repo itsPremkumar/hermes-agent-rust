@@ -1,0 +1,25 @@
+[package]
+name = "hermes_backend"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dev-dependencies]
+hermes_contracts = { path = "../hermes_contracts" }
+
+[dependencies]
+hermes_core = { path = "../hermes_core" }
+hermes_providers = { path = "../hermes_providers" }
+clap.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json = { workspace = true, features = ["preserve_order"] }
+tokio.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[lints.rust]
+# clap and tracing-subscriber are consumed by the binary target, not the lib.
+unused_crate_dependencies = "allow"

@@ -1,0 +1,357 @@
+[
+  {
+    "name": "daily_utc",
+    "kind": "next_run",
+    "expr": "0 9 * * *",
+    "timezone": "UTC",
+    "after_ms": 1772352000000,
+    "expected": "1772355600000"
+  },
+  {
+    "name": "quarter_hour_step",
+    "kind": "next_run",
+    "expr": "*/15 * * * *",
+    "timezone": "UTC",
+    "after_ms": 1772352420000,
+    "expected": "1772352900000"
+  },
+  {
+    "name": "strictly_after",
+    "kind": "next_run",
+    "expr": "0 9 * * *",
+    "timezone": "UTC",
+    "after_ms": 1772355600000,
+    "expected": "1772442000000"
+  },
+  {
+    "name": "weekday_range_offset",
+    "kind": "next_run",
+    "expr": "0 4 * * 1-5",
+    "timezone": "+05:30",
+    "after_ms": 1772346600000,
+    "expected": "1772404200000"
+  },
+  {
+    "name": "weekday_list",
+    "kind": "next_run",
+    "expr": "0 9 * * 0,6",
+    "timezone": "UTC",
+    "after_ms": 1772359200000,
+    "expected": "1772874000000"
+  },
+  {
+    "name": "step_range",
+    "kind": "next_run",
+    "expr": "1-50/15 * * * *",
+    "timezone": "UTC",
+    "after_ms": 1772323260000,
+    "expected": "1772324160000"
+  },
+  {
+    "name": "dst_spring_forward",
+    "kind": "next_run",
+    "expr": "30 2 * * *",
+    "timezone": "America/New_York",
+    "after_ms": 1772951400000,
+    "expected": "1772955000000"
+  },
+  {
+    "name": "dst_fall_back",
+    "kind": "next_run",
+    "expr": "30 1 * * *",
+    "timezone": "America/New_York",
+    "after_ms": 1793510100000,
+    "expected": "1793511000000"
+  },
+  {
+    "name": "misfire_classification",
+    "kind": "misfire",
+    "grace_minutes": 5,
+    "now_ms": 1781524800000,
+    "expected": "[{\"class\":\"on_time\",\"lateness_ms\":0,\"misfired\":false},{\"class\":\"on_time\",\"lateness_ms\":120000,\"misfired\":false},{\"class\":\"on_time\",\"lateness_ms\":300000,\"misfired\":false},{\"class\":\"catch_up\",\"lateness_ms\":360000,\"misfired\":true},{\"class\":\"catch_up\",\"lateness_ms\":600000,\"misfired\":true}]"
+  },
+  {
+    "name": "due_selection",
+    "kind": "classify_due",
+    "now_ms": 1781524800000,
+    "grace_ms": 600000,
+    "jobs": [
+      {
+        "id": "on_time",
+        "profile": "default",
+        "schedule": "0 9 * * *",
+        "schedule_kind": "cron",
+        "enabled": true,
+        "state": "scheduled",
+        "paused_at": null,
+        "catch_up": true,
+        "grace_minutes": null,
+        "next_run_ms": 1781524740000
+      },
+      {
+        "id": "late",
+        "profile": "default",
+        "schedule": "0 9 * * *",
+        "schedule_kind": "cron",
+        "enabled": true,
+        "state": "scheduled",
+        "paused_at": null,
+        "catch_up": true,
+        "grace_minutes": null,
+        "next_run_ms": 1781524440000
+      },
+      {
+        "id": "misfire_catchup",
+        "profile": "default",
+        "schedule": "0 9 * * *",
+        "schedule_kind": "cron",
+        "enabled": true,
+        "state": "scheduled",
+        "paused_at": null,
+        "catch_up": true,
+        "grace_minutes": null,
+        "next_run_ms": 1781523900000
+      },
+      {
+        "id": "misfire_skip",
+        "profile": "default",
+        "schedule": "0 9 * * *",
+        "schedule_kind": "cron",
+        "enabled": true,
+        "state": "scheduled",
+        "paused_at": null,
+        "catch_up": false,
+        "grace_minutes": null,
+        "next_run_ms": 1781523900000
+      },
+      {
+        "id": "future",
+        "profile": "default",
+        "schedule": "0 9 * * *",
+        "schedule_kind": "cron",
+        "enabled": true,
+        "state": "scheduled",
+        "paused_at": null,
+        "catch_up": true,
+        "grace_minutes": null,
+        "next_run_ms": 1781524860000
+      },
+      {
+        "id": "disabled",
+        "profile": "default",
+        "schedule": "0 9 * * *",
+        "schedule_kind": "cron",
+        "enabled": false,
+        "state": "scheduled",
+        "paused_at": null,
+        "catch_up": true,
+        "grace_minutes": null,
+        "next_run_ms": 1781524740000
+      },
+      {
+        "id": "terminal",
+        "profile": "default",
+        "schedule": "0 9 * * *",
+        "schedule_kind": "once",
+        "enabled": true,
+        "state": "completed",
+        "paused_at": null,
+        "catch_up": true,
+        "grace_minutes": null,
+        "next_run_ms": 1781524740000
+      },
+      {
+        "id": "paused",
+        "profile": "default",
+        "schedule": "0 9 * * *",
+        "schedule_kind": "cron",
+        "enabled": true,
+        "state": "paused",
+        "paused_at": null,
+        "catch_up": true,
+        "grace_minutes": null,
+        "next_run_ms": 1781524740000
+      },
+      {
+        "id": "missing_next",
+        "profile": "default",
+        "schedule": "0 9 * * *",
+        "schedule_kind": "cron",
+        "enabled": true,
+        "state": "scheduled",
+        "paused_at": null,
+        "catch_up": true,
+        "grace_minutes": null,
+        "next_run_ms": null
+      }
+    ],
+    "expected": "[{\"id\":\"late\",\"lateness\":\"late\",\"lateness_ms\":360000,\"profile\":\"default\",\"scheduled_ms\":1781524440000},{\"id\":\"misfire_catchup\",\"lateness\":\"catch_up\",\"lateness_ms\":900000,\"profile\":\"default\",\"scheduled_ms\":1781523900000},{\"id\":\"on_time\",\"lateness\":\"on_time\",\"lateness_ms\":60000,\"profile\":\"default\",\"scheduled_ms\":1781524740000}]"
+  },
+  {
+    "name": "grace_policy",
+    "kind": "grace",
+    "samples": [
+      {
+        "schedule": {
+          "kind": "interval",
+          "minutes": 5
+        },
+        "grace_minutes": null,
+        "grace_ms": 150000
+      },
+      {
+        "schedule": {
+          "kind": "interval",
+          "minutes": 60
+        },
+        "grace_minutes": null,
+        "grace_ms": 1800000
+      },
+      {
+        "schedule": {
+          "kind": "interval",
+          "minutes": 1440
+        },
+        "grace_minutes": null,
+        "grace_ms": 7200000
+      },
+      {
+        "schedule": {
+          "kind": "unknown"
+        },
+        "grace_minutes": null,
+        "grace_ms": 120000
+      },
+      {
+        "schedule": {
+          "kind": "interval",
+          "minutes": 60
+        },
+        "grace_minutes": 0,
+        "grace_ms": 120000
+      },
+      {
+        "schedule": {
+          "kind": "interval",
+          "minutes": 60
+        },
+        "grace_minutes": 30,
+        "grace_ms": 1800000
+      }
+    ],
+    "expected": "[{\"grace_minutes\":null,\"grace_ms\":150000,\"schedule\":{\"kind\":\"interval\",\"minutes\":5}},{\"grace_minutes\":null,\"grace_ms\":1800000,\"schedule\":{\"kind\":\"interval\",\"minutes\":60}},{\"grace_minutes\":null,\"grace_ms\":7200000,\"schedule\":{\"kind\":\"interval\",\"minutes\":1440}},{\"grace_minutes\":null,\"grace_ms\":120000,\"schedule\":{\"kind\":\"unknown\"}},{\"grace_minutes\":0,\"grace_ms\":120000,\"schedule\":{\"kind\":\"interval\",\"minutes\":60}},{\"grace_minutes\":30,\"grace_ms\":1800000,\"schedule\":{\"kind\":\"interval\",\"minutes\":60}}]"
+  },
+  {
+    "name": "timezone_and_validation",
+    "kind": "helpers",
+    "timezone_probes": [
+      {
+        "epoch_ms": 1768478400000,
+        "timezone": "UTC",
+        "offset_seconds": 0
+      },
+      {
+        "epoch_ms": 1782907200000,
+        "timezone": "+05:30",
+        "offset_seconds": 19800
+      },
+      {
+        "epoch_ms": 1782907200000,
+        "timezone": "Asia/Kolkata",
+        "offset_seconds": 19800
+      },
+      {
+        "epoch_ms": 1768478400000,
+        "timezone": "America/New_York",
+        "offset_seconds": -18000
+      },
+      {
+        "epoch_ms": 1782907200000,
+        "timezone": "America/New_York",
+        "offset_seconds": -14400
+      },
+      {
+        "epoch_ms": 1768478400000,
+        "timezone": "Europe/Berlin",
+        "offset_seconds": 3600
+      },
+      {
+        "epoch_ms": 1782907200000,
+        "timezone": "Europe/Berlin",
+        "offset_seconds": 7200
+      },
+      {
+        "epoch_ms": 1782907200000,
+        "timezone": "America/Los_Angeles",
+        "offset_seconds": -25200
+      }
+    ],
+    "validation": [
+      {
+        "id": "job1",
+        "schedule": "0 9 * * *",
+        "schedule_kind": "cron",
+        "timezone": "UTC",
+        "grace_minutes": null,
+        "valid": true
+      },
+      {
+        "id": "",
+        "schedule": "0 9 * * *",
+        "schedule_kind": "cron",
+        "timezone": "UTC",
+        "grace_minutes": null,
+        "valid": false
+      },
+      {
+        "id": "job1",
+        "schedule": "",
+        "schedule_kind": "cron",
+        "timezone": "UTC",
+        "grace_minutes": null,
+        "valid": false
+      },
+      {
+        "id": "job1",
+        "schedule": "0 99 * * *",
+        "schedule_kind": "cron",
+        "timezone": "UTC",
+        "grace_minutes": null,
+        "valid": false
+      },
+      {
+        "id": "job1",
+        "schedule": "0 9 * * *",
+        "schedule_kind": "cron",
+        "timezone": "Mars/Olympus_Mons",
+        "grace_minutes": null,
+        "valid": false
+      },
+      {
+        "id": "job1",
+        "schedule": "0 9 * * *",
+        "schedule_kind": "cron",
+        "timezone": "UTC",
+        "grace_minutes": 1500,
+        "valid": false
+      },
+      {
+        "id": "job1",
+        "schedule": "0 9 * * *",
+        "schedule_kind": "cron",
+        "timezone": "UTC",
+        "grace_minutes": 0,
+        "valid": true
+      },
+      {
+        "id": "job1",
+        "schedule": "0 9 * * *",
+        "schedule_kind": "interval",
+        "timezone": "UTC",
+        "grace_minutes": 5,
+        "valid": false
+      }
+    ],
+    "expected": "{\"offsets\":[0,19800,19800,-18000,-14400,3600,7200,-25200],\"valid\":[true,false,false,false,false,false,true,false]}"
+  }
+]

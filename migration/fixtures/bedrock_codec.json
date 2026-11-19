@@ -1,0 +1,1222 @@
+{
+  "scope_notes": "Converse request/response slice; cachePoints, guardrailConfig, reasoning switches and ARN resolution are PARTIAL",
+  "projected_out_keys": [
+    "raw boto3 bytes (images/redacted) projected as base64 strings"
+  ],
+  "tools": [
+    {
+      "name": "empty",
+      "tools": [],
+      "expected": []
+    },
+    {
+      "name": "basic",
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "description": "Read a file",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": [
+        {
+          "toolSpec": {
+            "name": "read_file",
+            "description": "Read a file",
+            "inputSchema": {
+              "json": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "default_schema",
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "no_params",
+            "description": ""
+          }
+        }
+      ],
+      "expected": [
+        {
+          "toolSpec": {
+            "name": "no_params",
+            "description": "",
+            "inputSchema": {
+              "json": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "invalid_and_duplicate",
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": ""
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "a",
+            "description": ""
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "a",
+            "description": ""
+          }
+        }
+      ],
+      "expected": [
+        {
+          "toolSpec": {
+            "name": "",
+            "description": "",
+            "inputSchema": {
+              "json": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        },
+        {
+          "toolSpec": {
+            "name": "a",
+            "description": "",
+            "inputSchema": {
+              "json": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        },
+        {
+          "toolSpec": {
+            "name": "a",
+            "description": "",
+            "inputSchema": {
+              "json": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "name": "system_and_user",
+      "model": "anthropic.claude-3-5-sonnet-20241022-v2:0",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "Be terse."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "expected": {
+        "system": [
+          {
+            "text": "Be terse."
+          }
+        ],
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "text": "hello"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "tool_pair",
+      "model": "anthropic.claude-3-5-sonnet-20241022-v2:0",
+      "messages": [
+        {
+          "role": "user",
+          "content": "read it"
+        },
+        {
+          "role": "assistant",
+          "content": "sure",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\": \"a.txt\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_1",
+          "content": "body"
+        }
+      ],
+      "expected": {
+        "system": null,
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "text": "read it"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "text": "sure"
+              },
+              {
+                "toolUse": {
+                  "toolUseId": "call_1",
+                  "name": "read_file",
+                  "input": {
+                    "path": "a.txt"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "toolResult": {
+                  "toolUseId": "call_1",
+                  "content": [
+                    {
+                      "text": "body"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "assistant_reasoning_details",
+      "model": "anthropic.claude-3-5-sonnet-20241022-v2:0",
+      "messages": [
+        {
+          "role": "user",
+          "content": "think"
+        },
+        {
+          "role": "assistant",
+          "content": "done",
+          "reasoning_details": [
+            {
+              "type": "thinking",
+              "thinking": "hmm",
+              "signature": "sig1"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "system": null,
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "text": "think"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "reasoningContent": {
+                  "reasoningText": {
+                    "text": "hmm",
+                    "signature": "sig1"
+                  }
+                }
+              },
+              {
+                "text": "done"
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "text": "(empty)"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "multimodal_user",
+      "model": "anthropic.claude-3-5-sonnet-20241022-v2:0",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "what is this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgo="
+              }
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "https://example.com/x.png"
+              }
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "system": null,
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "text": "what is this"
+              },
+              {
+                "image": {
+                  "format": "png",
+                  "source": {
+                    "bytes": "iVBORw0KGgo="
+                  }
+                }
+              },
+              {
+                "text": "[Image: https://example.com/x.png]"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "adjacent_roles_and_padding",
+      "model": "anthropic.claude-3-5-sonnet-20241022-v2:0",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "a"
+        },
+        {
+          "role": "assistant",
+          "content": "b"
+        },
+        {
+          "role": "user",
+          "content": "one"
+        },
+        {
+          "role": "user",
+          "content": "two"
+        }
+      ],
+      "expected": {
+        "system": null,
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "text": "(empty)"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "text": "a"
+              },
+              {
+                "text": "b"
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "assistant_ordered_blocks_replay",
+      "model": "anthropic.claude-3-5-sonnet-20241022-v2:0",
+      "messages": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "bedrock_content_blocks": [
+            {
+              "text": "hi"
+            },
+            {
+              "reasoningContent": {
+                "text": "why",
+                "signature": "s"
+              }
+            },
+            {
+              "toolUse": {
+                "toolUseId": "t1",
+                "name": "f",
+                "input": {
+                  "x": 1
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "system": null,
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "text": "go"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "text": "hi"
+              },
+              {
+                "reasoningContent": {
+                  "reasoningText": {
+                    "text": "why",
+                    "signature": "s"
+                  }
+                }
+              },
+              {
+                "toolUse": {
+                  "toolUseId": "t1",
+                  "name": "f",
+                  "input": {
+                    "x": 1
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "text": "(empty)"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "responses": [
+    {
+      "name": "text",
+      "response": {
+        "output": {
+          "message": {
+            "content": [
+              {
+                "text": "answer"
+              }
+            ]
+          }
+        },
+        "usage": {
+          "inputTokens": 50,
+          "outputTokens": 100,
+          "cacheReadInputTokens": 5,
+          "cacheWriteInputTokens": 7
+        },
+        "stopReason": "end_turn",
+        "modelId": "anthropic.claude-3-5-sonnet-20241022-v2:0"
+      },
+      "expected": {
+        "content": "answer",
+        "tool_calls": null,
+        "finish_reason": "stop",
+        "reasoning": null,
+        "reasoning_details": null,
+        "usage": {
+          "prompt_tokens": 62,
+          "completion_tokens": 100,
+          "total_tokens": 162,
+          "cache_read_input_tokens": 5,
+          "cache_creation_input_tokens": 7
+        },
+        "model": "anthropic.claude-3-5-sonnet-20241022-v2:0",
+        "bedrock_content_blocks": [
+          {
+            "text": "answer"
+          }
+        ]
+      },
+      "finish": "stop"
+    },
+    {
+      "name": "tool_use",
+      "response": {
+        "output": {
+          "message": {
+            "content": [
+              {
+                "text": "using tool"
+              },
+              {
+                "toolUse": {
+                  "toolUseId": "t1",
+                  "name": "read_file",
+                  "input": {
+                    "path": "a.txt"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "usage": {
+          "inputTokens": 50,
+          "outputTokens": 100,
+          "cacheReadInputTokens": 5,
+          "cacheWriteInputTokens": 7
+        },
+        "stopReason": "tool_use",
+        "modelId": "anthropic.claude-3-5-sonnet-20241022-v2:0"
+      },
+      "expected": {
+        "content": "using tool",
+        "tool_calls": [
+          {
+            "id": "t1",
+            "name": "read_file",
+            "arguments": "{\"path\": \"a.txt\"}"
+          }
+        ],
+        "finish_reason": "tool_calls",
+        "reasoning": null,
+        "reasoning_details": null,
+        "usage": {
+          "prompt_tokens": 62,
+          "completion_tokens": 100,
+          "total_tokens": 162,
+          "cache_read_input_tokens": 5,
+          "cache_creation_input_tokens": 7
+        },
+        "model": "anthropic.claude-3-5-sonnet-20241022-v2:0",
+        "bedrock_content_blocks": [
+          {
+            "text": "using tool"
+          },
+          {
+            "toolUse": {
+              "toolUseId": "t1",
+              "name": "read_file",
+              "input": {
+                "path": "a.txt"
+              }
+            }
+          }
+        ]
+      },
+      "finish": "tool_calls"
+    },
+    {
+      "name": "reasoning_text",
+      "response": {
+        "output": {
+          "message": {
+            "content": [
+              {
+                "reasoningContent": {
+                  "reasoningText": {
+                    "text": "let me think",
+                    "signature": "s1"
+                  }
+                }
+              },
+              {
+                "text": "answer"
+              }
+            ]
+          }
+        },
+        "usage": {
+          "inputTokens": 50,
+          "outputTokens": 100,
+          "cacheReadInputTokens": 5,
+          "cacheWriteInputTokens": 7
+        },
+        "stopReason": "end_turn",
+        "modelId": "anthropic.claude-3-5-sonnet-20241022-v2:0"
+      },
+      "expected": {
+        "content": "answer",
+        "tool_calls": null,
+        "finish_reason": "stop",
+        "reasoning": "let me think",
+        "reasoning_details": [
+          {
+            "type": "thinking",
+            "thinking": "let me think",
+            "signature": "s1"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 62,
+          "completion_tokens": 100,
+          "total_tokens": 162,
+          "cache_read_input_tokens": 5,
+          "cache_creation_input_tokens": 7
+        },
+        "model": "anthropic.claude-3-5-sonnet-20241022-v2:0",
+        "bedrock_content_blocks": [
+          {
+            "reasoningContent": {
+              "text": "let me think",
+              "signature": "s1"
+            }
+          },
+          {
+            "text": "answer"
+          }
+        ]
+      },
+      "finish": "stop"
+    },
+    {
+      "name": "redacted_reasoning",
+      "response": {
+        "output": {
+          "message": {
+            "content": [
+              {
+                "reasoningContent": {
+                  "redactedContent": "iVBORw0KGgo="
+                }
+              },
+              {
+                "text": "ok"
+              }
+            ]
+          }
+        },
+        "usage": {
+          "inputTokens": 50,
+          "outputTokens": 100,
+          "cacheReadInputTokens": 5,
+          "cacheWriteInputTokens": 7
+        },
+        "stopReason": "end_turn",
+        "modelId": "anthropic.claude-3-5-sonnet-20241022-v2:0"
+      },
+      "expected": {
+        "content": "ok",
+        "tool_calls": null,
+        "finish_reason": "stop",
+        "reasoning": null,
+        "reasoning_details": [
+          {
+            "type": "redacted_thinking",
+            "data": "iVBORw0KGgo="
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 62,
+          "completion_tokens": 100,
+          "total_tokens": 162,
+          "cache_read_input_tokens": 5,
+          "cache_creation_input_tokens": 7
+        },
+        "model": "anthropic.claude-3-5-sonnet-20241022-v2:0",
+        "bedrock_content_blocks": [
+          {
+            "reasoningContent": {
+              "redactedContentBase64": "iVBORw0KGgo="
+            }
+          },
+          {
+            "text": "ok"
+          }
+        ]
+      },
+      "finish": "stop"
+    },
+    {
+      "name": "tool_use_with_reasoning",
+      "response": {
+        "output": {
+          "message": {
+            "content": [
+              {
+                "reasoningContent": {
+                  "reasoningText": {
+                    "text": "plan"
+                  }
+                }
+              },
+              {
+                "toolUse": {
+                  "toolUseId": "t2",
+                  "name": "run",
+                  "input": {
+                    "cmd": "ls"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "usage": {
+          "inputTokens": 50,
+          "outputTokens": 100,
+          "cacheReadInputTokens": 5,
+          "cacheWriteInputTokens": 7
+        },
+        "stopReason": "tool_use",
+        "modelId": "anthropic.claude-3-5-sonnet-20241022-v2:0"
+      },
+      "expected": {
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "t2",
+            "name": "run",
+            "arguments": "{\"cmd\": \"ls\"}"
+          }
+        ],
+        "finish_reason": "tool_calls",
+        "reasoning": "plan",
+        "reasoning_details": [
+          {
+            "type": "thinking",
+            "thinking": "plan"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 62,
+          "completion_tokens": 100,
+          "total_tokens": 162,
+          "cache_read_input_tokens": 5,
+          "cache_creation_input_tokens": 7
+        },
+        "model": "anthropic.claude-3-5-sonnet-20241022-v2:0",
+        "bedrock_content_blocks": [
+          {
+            "reasoningContent": {
+              "text": "plan"
+            }
+          },
+          {
+            "toolUse": {
+              "toolUseId": "t2",
+              "name": "run",
+              "input": {
+                "cmd": "ls"
+              }
+            }
+          }
+        ]
+      },
+      "finish": "tool_calls"
+    },
+    {
+      "name": "guardrail_stop",
+      "response": {
+        "output": {
+          "message": {
+            "content": [
+              {
+                "text": "blocked"
+              }
+            ]
+          }
+        },
+        "usage": {
+          "inputTokens": 50,
+          "outputTokens": 100,
+          "cacheReadInputTokens": 5,
+          "cacheWriteInputTokens": 7
+        },
+        "stopReason": "guardrail_intervened",
+        "modelId": "anthropic.claude-3-5-sonnet-20241022-v2:0"
+      },
+      "expected": {
+        "content": "blocked",
+        "tool_calls": null,
+        "finish_reason": "content_filter",
+        "reasoning": null,
+        "reasoning_details": null,
+        "usage": {
+          "prompt_tokens": 62,
+          "completion_tokens": 100,
+          "total_tokens": 162,
+          "cache_read_input_tokens": 5,
+          "cache_creation_input_tokens": 7
+        },
+        "model": "anthropic.claude-3-5-sonnet-20241022-v2:0",
+        "bedrock_content_blocks": [
+          {
+            "text": "blocked"
+          }
+        ]
+      },
+      "finish": "content_filter"
+    },
+    {
+      "name": "max_tokens",
+      "response": {
+        "output": {
+          "message": {
+            "content": [
+              {
+                "text": "partial"
+              }
+            ]
+          }
+        },
+        "usage": {
+          "inputTokens": 50,
+          "outputTokens": 100,
+          "cacheReadInputTokens": 5,
+          "cacheWriteInputTokens": 7
+        },
+        "stopReason": "max_tokens",
+        "modelId": "anthropic.claude-3-5-sonnet-20241022-v2:0"
+      },
+      "expected": {
+        "content": "partial",
+        "tool_calls": null,
+        "finish_reason": "length",
+        "reasoning": null,
+        "reasoning_details": null,
+        "usage": {
+          "prompt_tokens": 62,
+          "completion_tokens": 100,
+          "total_tokens": 162,
+          "cache_read_input_tokens": 5,
+          "cache_creation_input_tokens": 7
+        },
+        "model": "anthropic.claude-3-5-sonnet-20241022-v2:0",
+        "bedrock_content_blocks": [
+          {
+            "text": "partial"
+          }
+        ]
+      },
+      "finish": "length"
+    },
+    {
+      "name": "empty_content",
+      "response": {
+        "output": {
+          "message": {
+            "content": []
+          }
+        },
+        "usage": {},
+        "stopReason": "end_turn",
+        "modelId": ""
+      },
+      "expected": {
+        "content": null,
+        "tool_calls": null,
+        "finish_reason": "stop",
+        "reasoning": null,
+        "reasoning_details": null,
+        "usage": {
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0
+        },
+        "model": "",
+        "bedrock_content_blocks": null
+      },
+      "finish": "stop"
+    }
+  ],
+  "finish_reasons": [
+    {
+      "stop_reason": "end_turn",
+      "expected": "stop"
+    },
+    {
+      "stop_reason": "stop_sequence",
+      "expected": "stop"
+    },
+    {
+      "stop_reason": "tool_use",
+      "expected": "tool_calls"
+    },
+    {
+      "stop_reason": "max_tokens",
+      "expected": "length"
+    },
+    {
+      "stop_reason": "content_filtered",
+      "expected": "content_filter"
+    },
+    {
+      "stop_reason": "guardrail_intervened",
+      "expected": "content_filter"
+    }
+  ],
+  "model_region": [
+    {
+      "model_id": "us.openai.gpt-5.4",
+      "region_prefix": "us",
+      "normalized": "openai.gpt-5.4"
+    },
+    {
+      "model_id": "GLOBAL.OpenAI.GPT-5.4",
+      "region_prefix": "global",
+      "normalized": "openai.gpt-5.4"
+    },
+    {
+      "model_id": "anthropic.claude-3-5-sonnet-20241022-v2:0",
+      "region_prefix": "",
+      "normalized": "anthropic.claude-3-5-sonnet-20241022-v2:0"
+    },
+    {
+      "model_id": "EU.meta.llama-3-3-70b-instruct",
+      "region_prefix": "eu",
+      "normalized": "meta.llama-3-3-70b-instruct"
+    },
+    {
+      "model_id": "openai.gpt-5.4",
+      "region_prefix": "",
+      "normalized": "openai.gpt-5.4"
+    },
+    {
+      "model_id": "apac.amazon.nova-pro-v1:0",
+      "region_prefix": "apac",
+      "normalized": "amazon.nova-pro-v1:0"
+    }
+  ],
+  "guardrail": [
+    {
+      "name": "converse_intervened",
+      "raw": {
+        "stopReason": "guardrail_intervened",
+        "output": {
+          "message": {
+            "content": [
+              {
+                "text": "blocked"
+              }
+            ]
+          }
+        }
+      },
+      "intervened": true
+    },
+    {
+      "name": "invoke_model_action",
+      "raw": {
+        "amazon-bedrock-guardrailAction": "INTERVENED",
+        "output": {
+          "message": {
+            "content": [
+              {
+                "text": "…"
+              }
+            ]
+          }
+        }
+      },
+      "intervened": true
+    }
+  ],
+  "requests": [
+    {
+      "name": "basic",
+      "model": "anthropic.claude-3-5-sonnet-20241022-v2:0",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hi"
+        }
+      ],
+      "tools": null,
+      "inference_config": {
+        "maxTokens": 100
+      },
+      "expected": {
+        "modelId": "anthropic.claude-3-5-sonnet-20241022-v2:0",
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "text": "hi"
+              }
+            ]
+          }
+        ],
+        "inferenceConfig": {
+          "maxTokens": 100
+        }
+      }
+    },
+    {
+      "name": "with_tools",
+      "model": "anthropic.claude-3-5-sonnet-20241022-v2:0",
+      "messages": [
+        {
+          "role": "user",
+          "content": "go"
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "description": "Read",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path"
+              ]
+            }
+          }
+        }
+      ],
+      "inference_config": {
+        "maxTokens": 512,
+        "temperature": 0.7
+      },
+      "expected": {
+        "modelId": "anthropic.claude-3-5-sonnet-20241022-v2:0",
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "text": "go"
+              }
+            ]
+          }
+        ],
+        "toolConfig": {
+          "tools": [
+            {
+              "toolSpec": {
+                "name": "read_file",
+                "description": "Read",
+                "inputSchema": {
+                  "json": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "path"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "inferenceConfig": {
+          "maxTokens": 512,
+          "temperature": 0.7
+        }
+      }
+    },
+    {
+      "name": "system_and_history",
+      "model": "anthropic.claude-3-5-sonnet-20241022-v2:0",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Be terse."
+        },
+        {
+          "role": "user",
+          "content": "hello"
+        },
+        {
+          "role": "assistant",
+          "content": "hi there"
+        },
+        {
+          "role": "user",
+          "content": "again"
+        }
+      ],
+      "tools": null,
+      "inference_config": {
+        "maxTokens": 64,
+        "stopSequences": [
+          "END"
+        ]
+      },
+      "expected": {
+        "modelId": "anthropic.claude-3-5-sonnet-20241022-v2:0",
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "text": "hi there"
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "text": "again"
+              }
+            ]
+          }
+        ],
+        "system": [
+          {
+            "text": "Be terse."
+          }
+        ],
+        "inferenceConfig": {
+          "maxTokens": 64,
+          "stopSequences": [
+            "END"
+          ]
+        }
+      }
+    },
+    {
+      "name": "empty_inference",
+      "model": "anthropic.claude-3-5-sonnet-20241022-v2:0",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hi"
+        }
+      ],
+      "tools": null,
+      "inference_config": {},
+      "expected": {
+        "modelId": "anthropic.claude-3-5-sonnet-20241022-v2:0",
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "text": "hi"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

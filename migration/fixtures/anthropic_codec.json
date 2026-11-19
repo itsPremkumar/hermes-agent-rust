@@ -1,0 +1,1006 @@
+{
+  "model_names": [
+    {
+      "model": "claude-opus-4.6",
+      "preserve_dots": false,
+      "expected": "claude-opus-4-6"
+    },
+    {
+      "model": "claude-opus-4.6",
+      "preserve_dots": true,
+      "expected": "claude-opus-4.6"
+    },
+    {
+      "model": "anthropic/claude-sonnet-4-5",
+      "preserve_dots": false,
+      "expected": "claude-sonnet-4-5"
+    },
+    {
+      "model": "CLAUDE/Claude-Opus-4.7",
+      "preserve_dots": false,
+      "expected": "CLAUDE/Claude-Opus-4.7"
+    },
+    {
+      "model": "us.anthropic.claude-opus-4-6-20250514",
+      "preserve_dots": false,
+      "expected": "us.anthropic.claude-opus-4-6-20250514"
+    },
+    {
+      "model": "gpt-5.4",
+      "preserve_dots": false,
+      "expected": "gpt-5.4"
+    },
+    {
+      "model": "qwen3.5-plus",
+      "preserve_dots": true,
+      "expected": "qwen3.5-plus"
+    },
+    {
+      "model": "claude-3-5-haiku-20241022",
+      "preserve_dots": false,
+      "expected": "claude-3-5-haiku-20241022"
+    }
+  ],
+  "tools": [
+    {
+      "tools": [],
+      "expected": []
+    },
+    {
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "description": "Read a file",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "expected": [
+        {
+          "name": "read_file",
+          "description": "Read a file",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "search",
+            "description": "",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "q": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "n": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "n"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": [
+        {
+          "name": "search",
+          "description": "",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "q": {
+                "type": "string"
+              },
+              "n": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "n"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "dup",
+            "description": "",
+            "parameters": {}
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "dup",
+            "description": "",
+            "parameters": {}
+          }
+        }
+      ],
+      "expected": [
+        {
+          "name": "dup",
+          "description": "",
+          "input_schema": {
+            "type": "object",
+            "properties": {}
+          }
+        }
+      ]
+    },
+    {
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "cached",
+            "description": "",
+            "parameters": {}
+          },
+          "cache_control": {
+            "type": "ephemeral"
+          }
+        }
+      ],
+      "expected": [
+        {
+          "name": "cached",
+          "description": "",
+          "input_schema": {
+            "type": "object",
+            "properties": {}
+          },
+          "cache_control": {
+            "type": "ephemeral"
+          }
+        }
+      ]
+    },
+    {
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "odd",
+            "description": "",
+            "parameters": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expected": [
+        {
+          "name": "odd",
+          "description": "",
+          "input_schema": {
+            "type": "object",
+            "properties": {}
+          }
+        }
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "name": "system_and_user",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are helpful."
+        },
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "base_url": "https://api.anthropic.com/v1/messages",
+      "model": "claude-opus-4-6",
+      "route": "native",
+      "preserve_prior": true,
+      "expected_system": "You are helpful.",
+      "expected_messages": [
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ]
+    },
+    {
+      "name": "system_blocks_with_cache",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "sys",
+              "cache_control": {
+                "type": "ephemeral"
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "hi"
+            }
+          ]
+        }
+      ],
+      "base_url": "https://api.anthropic.com/v1/messages",
+      "model": "claude-opus-4-6",
+      "route": "native",
+      "preserve_prior": true,
+      "expected_system": [
+        {
+          "type": "text",
+          "text": "sys",
+          "cache_control": {
+            "type": "ephemeral"
+          }
+        }
+      ],
+      "expected_messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "hi"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "assistant_text_and_tool_use",
+      "messages": [
+        {
+          "role": "user",
+          "content": "read it"
+        },
+        {
+          "role": "assistant",
+          "content": "sure",
+          "tool_calls": [
+            {
+              "id": "call 1!",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\": \"a.txt\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call 1!",
+          "content": "body"
+        }
+      ],
+      "base_url": "https://api.anthropic.com/v1/messages",
+      "model": "claude-opus-4-6",
+      "route": "native",
+      "preserve_prior": true,
+      "expected_system": null,
+      "expected_messages": [
+        {
+          "role": "user",
+          "content": "read it"
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "sure"
+            },
+            {
+              "type": "tool_use",
+              "id": "call_1_",
+              "name": "read_file",
+              "input": {
+                "path": "a.txt"
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "call_1_",
+              "content": "body"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "parallel_tool_results_merge",
+      "messages": [
+        {
+          "role": "user",
+          "content": "two"
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c1",
+              "function": {
+                "name": "a",
+                "arguments": "{}"
+              }
+            },
+            {
+              "id": "c2",
+              "function": {
+                "name": "b",
+                "arguments": "{}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c1",
+          "content": "one"
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c2",
+          "content": "two"
+        }
+      ],
+      "base_url": "https://api.anthropic.com/v1/messages",
+      "model": "claude-opus-4-6",
+      "route": "native",
+      "preserve_prior": true,
+      "expected_system": null,
+      "expected_messages": [
+        {
+          "role": "user",
+          "content": "two"
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "c1",
+              "name": "a",
+              "input": {}
+            },
+            {
+              "type": "tool_use",
+              "id": "c2",
+              "name": "b",
+              "input": {}
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "c1",
+              "content": "one"
+            },
+            {
+              "type": "tool_result",
+              "tool_use_id": "c2",
+              "content": "two"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "blank_and_empty",
+      "messages": [
+        {
+          "role": "system",
+          "content": ""
+        },
+        {
+          "role": "assistant",
+          "content": "   "
+        },
+        {
+          "role": "user",
+          "content": ""
+        }
+      ],
+      "base_url": "https://api.anthropic.com/v1/messages",
+      "model": "claude-opus-4-6",
+      "route": "native",
+      "preserve_prior": true,
+      "expected_system": "",
+      "expected_messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "(empty)"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "(empty)"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": "(empty message)"
+        }
+      ]
+    },
+    {
+      "name": "role_merge",
+      "messages": [
+        {
+          "role": "user",
+          "content": "one"
+        },
+        {
+          "role": "user",
+          "content": "two"
+        },
+        {
+          "role": "assistant",
+          "content": "a"
+        },
+        {
+          "role": "assistant",
+          "content": "b"
+        }
+      ],
+      "base_url": "https://api.anthropic.com/v1/messages",
+      "model": "claude-opus-4-6",
+      "route": "native",
+      "preserve_prior": true,
+      "expected_system": null,
+      "expected_messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "one"
+            },
+            {
+              "type": "text",
+              "text": "two"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "a"
+            },
+            {
+              "type": "text",
+              "text": "b"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "orphan_tool_use_stripped",
+      "messages": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "gone",
+              "function": {
+                "name": "a",
+                "arguments": "{}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": "next"
+        }
+      ],
+      "base_url": "https://api.anthropic.com/v1/messages",
+      "model": "claude-opus-4-6",
+      "route": "native",
+      "preserve_prior": true,
+      "expected_system": null,
+      "expected_messages": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "(tool call removed)"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": "next"
+        }
+      ]
+    },
+    {
+      "name": "signed_thinking_native",
+      "messages": [
+        {
+          "role": "user",
+          "content": "think"
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "hmm",
+              "signature": "sig"
+            },
+            {
+              "type": "text",
+              "text": "done"
+            }
+          ]
+        }
+      ],
+      "base_url": "https://api.anthropic.com/v1/messages",
+      "model": "claude-opus-4-6",
+      "route": "native",
+      "preserve_prior": true,
+      "expected_system": null,
+      "expected_messages": [
+        {
+          "role": "user",
+          "content": "think"
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "hmm",
+              "signature": "sig"
+            },
+            {
+              "type": "text",
+              "text": "done"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "responses": [
+    {
+      "name": "text",
+      "response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "hello"
+          }
+        ],
+        "stop_reason": "end_turn",
+        "usage": null,
+        "stop_details": null
+      },
+      "strip_tool_prefix": false,
+      "expected": {
+        "content": "hello",
+        "tool_calls": null,
+        "finish_reason": "stop",
+        "reasoning": null,
+        "provider_data": null
+      },
+      "cache_stats": null,
+      "valid": true,
+      "finish": "stop"
+    },
+    {
+      "name": "tool_use",
+      "response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "using tool"
+          },
+          {
+            "type": "tool_use",
+            "id": "tu_1",
+            "name": "read_file",
+            "input": {
+              "path": "a.txt"
+            }
+          }
+        ],
+        "stop_reason": "tool_use",
+        "usage": null,
+        "stop_details": null
+      },
+      "strip_tool_prefix": false,
+      "expected": {
+        "content": "using tool",
+        "tool_calls": [
+          {
+            "id": "tu_1",
+            "name": "read_file",
+            "arguments": "{\"path\": \"a.txt\"}"
+          }
+        ],
+        "finish_reason": "tool_calls",
+        "reasoning": null,
+        "provider_data": null
+      },
+      "cache_stats": null,
+      "valid": true,
+      "finish": "tool_calls"
+    },
+    {
+      "name": "thinking",
+      "response": {
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "reason",
+            "signature": "sig"
+          },
+          {
+            "type": "text",
+            "text": "answer"
+          }
+        ],
+        "stop_reason": "end_turn",
+        "usage": null,
+        "stop_details": null
+      },
+      "strip_tool_prefix": false,
+      "expected": {
+        "content": "answer",
+        "tool_calls": null,
+        "finish_reason": "stop",
+        "reasoning": "reason",
+        "provider_data": {
+          "reasoning_details": [
+            {
+              "type": "thinking",
+              "thinking": "reason",
+              "signature": "sig"
+            }
+          ]
+        }
+      },
+      "cache_stats": null,
+      "valid": true,
+      "finish": "stop"
+    },
+    {
+      "name": "cache_stats",
+      "response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "cached"
+          }
+        ],
+        "stop_reason": "end_turn",
+        "usage": {
+          "cache_read_input_tokens": 12,
+          "cache_creation_input_tokens": 3
+        },
+        "stop_details": null
+      },
+      "strip_tool_prefix": false,
+      "expected": {
+        "content": "cached",
+        "tool_calls": null,
+        "finish_reason": "stop",
+        "reasoning": null,
+        "provider_data": null
+      },
+      "cache_stats": {
+        "cached_tokens": 12,
+        "creation_tokens": 3
+      },
+      "valid": true,
+      "finish": "stop"
+    },
+    {
+      "name": "stop_reasons",
+      "response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "x"
+          }
+        ],
+        "stop_reason": "max_tokens",
+        "usage": null,
+        "stop_details": null
+      },
+      "strip_tool_prefix": false,
+      "expected": {
+        "content": "x",
+        "tool_calls": null,
+        "finish_reason": "length",
+        "reasoning": null,
+        "provider_data": null
+      },
+      "cache_stats": null,
+      "valid": true,
+      "finish": "length"
+    },
+    {
+      "name": "interleaved",
+      "response": {
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "one",
+            "signature": "s1"
+          },
+          {
+            "type": "tool_use",
+            "id": "t1",
+            "name": "a",
+            "input": {}
+          },
+          {
+            "type": "thinking",
+            "thinking": "two",
+            "signature": "s2"
+          },
+          {
+            "type": "text",
+            "text": "done"
+          }
+        ],
+        "stop_reason": "tool_use",
+        "usage": null,
+        "stop_details": null
+      },
+      "strip_tool_prefix": false,
+      "expected": {
+        "content": "done",
+        "tool_calls": [
+          {
+            "id": "t1",
+            "name": "a",
+            "arguments": "{}"
+          }
+        ],
+        "finish_reason": "tool_calls",
+        "reasoning": "one\n\ntwo",
+        "provider_data": {
+          "reasoning_details": [
+            {
+              "type": "thinking",
+              "thinking": "one",
+              "signature": "s1"
+            },
+            {
+              "type": "thinking",
+              "thinking": "two",
+              "signature": "s2"
+            }
+          ],
+          "anthropic_content_blocks": [
+            {
+              "type": "thinking",
+              "thinking": "one",
+              "signature": "s1"
+            },
+            {
+              "type": "tool_use",
+              "id": "t1",
+              "name": "a",
+              "input": {}
+            },
+            {
+              "type": "thinking",
+              "thinking": "two",
+              "signature": "s2"
+            },
+            {
+              "type": "text",
+              "text": "done"
+            }
+          ]
+        }
+      },
+      "cache_stats": null,
+      "valid": true,
+      "finish": "tool_calls"
+    },
+    {
+      "name": "guardrail",
+      "response": {
+        "content": [
+          {
+            "type": "text",
+            "text": "blocked"
+          }
+        ],
+        "stop_reason": "end_turn",
+        "usage": null,
+        "stop_details": null
+      },
+      "strip_tool_prefix": false,
+      "expected": {
+        "content": "blocked",
+        "tool_calls": null,
+        "finish_reason": "stop",
+        "reasoning": null,
+        "provider_data": null
+      },
+      "cache_stats": null,
+      "valid": true,
+      "finish": "stop"
+    }
+  ],
+  "kwargs": [
+    {
+      "name": "basic",
+      "model": "claude-opus-4-6",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hi"
+        }
+      ],
+      "tools": null,
+      "max_tokens": null,
+      "reasoning_config": null,
+      "base_url": "https://api.anthropic.com/v1/messages",
+      "expected": {
+        "model": "claude-opus-4-6",
+        "messages": [
+          {
+            "role": "user",
+            "content": "hi"
+          }
+        ],
+        "max_tokens": 128000
+      }
+    },
+    {
+      "name": "tools_and_thinking",
+      "model": "claude-opus-4-6",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hi"
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "description": "Read",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "max_tokens": 1000,
+      "reasoning_config": {
+        "enabled": true,
+        "effort": "high"
+      },
+      "tool_choice": "auto",
+      "base_url": "https://api.anthropic.com/v1/messages",
+      "expected": {
+        "model": "claude-opus-4-6",
+        "messages": [
+          {
+            "role": "user",
+            "content": "hi"
+          }
+        ],
+        "max_tokens": 1000,
+        "tools": [
+          {
+            "name": "read_file",
+            "description": "Read",
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        ],
+        "tool_choice": {
+          "type": "auto"
+        },
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "high"
+        }
+      }
+    }
+  ]
+}

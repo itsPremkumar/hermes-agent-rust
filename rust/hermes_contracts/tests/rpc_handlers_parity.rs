@@ -1,0 +1,234 @@
+//! F6-RPC-handlers gate: every registered dispatch handler must return an exact,
+//! deterministic value sourced from a mirrored catalog (or a documented real
+//! Rust capability), every registered name must exist in the frozen 262-method
+//! catalog, and every other known method must still be `NotImplemented`.
+
+use std::fs;
+use std::path::PathBuf;
+
+use hermes_contracts::backend_catalogs::TOOLSETS;
+use hermes_contracts::cli_catalog::{COMMANDS, SUBCOMMANDS};
+use hermes_contracts::config_keys::CONFIG_KEYS;
+use hermes_contracts::rpc_dispatch::{
+    DispatchOutcome, HANDLERS, RpcRequest, dispatch, is_known_method,
+};
+use hermes_contracts::tool_schemas::TOOL_SCHEMAS;
+use serde_json::{Value, json};
+
+fn request(method: &str, params: Option<Value>) -> RpcRequest {
+    RpcRequest {
+        jsonrpc: "2.0".to_string(),
+        id: Some(json!(1)),
+        method: method.to_string(),
+        params,
+    }
+}
+
+fn result(method: &str, params: Option<Value>) -> Value {
+    match dispatch(&request(method, params)) {
+        DispatchOutcome::Handled(value) => value,
+        other => panic!("{method} was not handled: {other:?}"),
+    }
+}
+
+#[test]
+fn implemented_methods_are_all_in_the_262_catalog() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../migration/fixtures/contracts/method_names.json");
+    let text = fs::read_to_string(path).expect("method fixture exists");
+    let names: Vec<String> = serde_json::from_str(&text).expect("fixture is a JSON array");
+    assert_eq!(names.len(), 262, "catalog size drifted");
+
+    // Exactly the methods this crate claims to serve (documented in HANDLERS).
+    let expected: &[&str] = &[
+        "tools.list",
+        "tools.show",
+        "toolsets.list",
+        "config.get",
+        "config.show",
+        "commands.catalog",
+        "command.resolve",
+        "client.capabilities",
+        // F6-RPC-A: read-only session/agent methods backed by RpcContext.
+        "session.list",
+        "session.active_list",
+        "session.most_recent",
+        "session.status",
+        "agents.list",
+    ];
+    assert_eq!(HANDLERS.len(), expected.len(), "handler set drifted");
+
+    for (name, _) in HANDLERS {
+        assert!(
+            names.iter().any(|n| n == name),
+            "{name} absent from catalog"
+        );
+        assert!(is_known_method(name), "{name} fails is_known_method");
+    }
+    for name in expected {
+        assert!(
+            HANDLERS.iter().any(|(registered, _)| registered == name),
+            "{name} is not registered"
+        );
+    }
+}
+
+#[test]
+fn tools_list_returns_mirrored_tool_names() {
+    let names: Vec<&str> = TOOL_SCHEMAS.iter().map(|(name, _)| *name).collect();
+    assert_eq!(result("tools.list", None), json!({ "tools": names }));
+}
+
+#[test]
+fn tools_show_returns_mirrored_tool_schemas() {
+    let tools: Vec<Value> = TOOL_SCHEMAS
+        .iter()
+        .map(|(name, schema)| {
+            let parsed: Value =
+                serde_json::from_str(schema).expect("mirrored schema is valid JSON");
+            json!({ "name": name, "schema": parsed })
+        })
+        .collect();
+    let count = tools.len();
+    assert_eq!(
+        result("tools.show", None),
+        json!({ "tools": tools, "count": count })
+    );
+}
+
+#[test]
+fn toolsets_list_returns_mirrored_toolsets() {
+    let toolsets: Vec<Value> = TOOLSETS
+        .iter()
+        .map(|(name, tools)| json!({ "name": name, "tools": tools }))
+        .collect();
+    assert_eq!(
+        result("toolsets.list", None),
+        json!({ "toolsets": toolsets })
+    );
+}
+
+#[test]
+fn config_get_resolves_known_and_unknown_keys() {
+    assert_eq!(
+        result("config.get", Some(json!({ "key": "model" }))),
+        json!({ "key": "model", "type": "str", "found": true })
+    );
+    assert_eq!(
+        result("config.get", Some(json!({ "key": "no.such.key" }))),
+        json!({ "key": "no.such.key", "type": Value::Null, "found": false })
+    );
+    assert_eq!(
+        result("config.get", None),
+        json!({ "key": "", "type": Value::Null, "found": false })
+    );
+}
+
+#[test]
+fn config_show_returns_the_full_1141_key_catalog() {
+    let keys: Vec<Value> = CONFIG_KEYS
+        .iter()
+        .map(|(key, kind)| json!({ "key": key, "type": kind }))
+        .collect();
+    assert_eq!(keys.len(), 1141, "config catalog size drifted");
+    assert_eq!(
+        result("config.show", None),
+        json!({ "config_keys": keys, "count": 1141 })
+    );
+}
+
+#[test]
+fn commands_catalog_returns_mirrored_subcommands_and_slash_commands() {
+    let subcommands: Vec<&str> = SUBCOMMANDS.to_vec();
+    let commands: Vec<Value> = COMMANDS
+        .iter()
+        .map(
+            |(name, category, aliases, args, cli_only, gateway_only, config_gate)| {
+                json!({
+                    "name": name,
+                    "category": category,
+                    "aliases": aliases,
+                    "args": args,
+                    "cli_only": cli_only,
+                    "gateway_only": gateway_only,
+                    "config_gate": config_gate,
+                })
+            },
+        )
+        .collect();
+    assert_eq!(
+        result("commands.catalog", None),
+        json!({ "subcommands": subcommands, "commands": commands })
+    );
+}
+
+#[test]
+fn command_resolves_canonical_alias_subcommand_and_unknown() {
+    // Canonical slash command, with its real mirrored category.
+    assert_eq!(
+        result("command.resolve", Some(json!({ "name": "config" }))),
+        json!({ "name": "config", "canonical": "config", "category": "Configuration", "found": true })
+    );
+    // Alias "compact" resolves to "compress" from the mirrored alias list.
+    assert_eq!(
+        result("command.resolve", Some(json!({ "name": "compact" }))),
+        json!({ "name": "compact", "canonical": "compress", "category": "Session", "found": true })
+    );
+    // "acp" is a top-level subcommand but not a slash command: no category.
+    assert_eq!(
+        result("command.resolve", Some(json!({ "name": "acp" }))),
+        json!({ "name": "acp", "canonical": "acp", "category": Value::Null, "found": true })
+    );
+    assert_eq!(
+        result(
+            "command.resolve",
+            Some(json!({ "name": "no-such-command" }))
+        ),
+        json!({
+            "name": "no-such-command",
+            "canonical": Value::Null,
+            "category": Value::Null,
+            "found": false,
+        })
+    );
+}
+
+#[test]
+fn client_capabilities_are_exact_and_documented() {
+    // These are the real Rust transport capabilities documented in
+    // rpc_dispatch.rs (hermes_backend tools/CLI + hermes_providers codecs).
+    assert_eq!(
+        result("client.capabilities", None),
+        json!({
+            "tools": ["current_time", "echo", "read_file", "write_file", "hermes_home"],
+            "cli_commands": ["version", "status", "tools", "sessions", "help", "config"],
+            "codecs": ["chat_completions", "anthropic_messages", "codex"],
+        })
+    );
+}
+
+#[test]
+fn unimplemented_known_methods_still_return_not_implemented() {
+    for name in hermes_contracts::rpc_methods::METHODS {
+        if HANDLERS.iter().any(|(registered, _)| registered == name) {
+            continue;
+        }
+        assert_eq!(
+            dispatch(&request(name, None)),
+            DispatchOutcome::NotImplemented((*name).to_string()),
+            "{name} unexpectedly produced a result"
+        );
+    }
+}
+
+#[test]
+fn write_methods_remain_unimplemented() {
+    // Mutating methods must never be served by the deterministic dispatcher.
+    for name in ["config.set", "command.dispatch", "tools.configure"] {
+        assert_eq!(
+            dispatch(&request(name, None)),
+            DispatchOutcome::NotImplemented(name.to_string()),
+            "{name} must stay unimplemented"
+        );
+    }
+}

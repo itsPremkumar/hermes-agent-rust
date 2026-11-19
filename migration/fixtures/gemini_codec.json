@@ -1,0 +1,1107 @@
+{
+  "scope_notes": "native generateContent slice; Interactions wire is PARTIAL (see generator docstring)",
+  "projected_out_keys": [
+    "id",
+    "created",
+    "object",
+    "model",
+    "usage in normalized responses"
+  ],
+  "tools": [
+    {
+      "name": "empty",
+      "tools": [],
+      "expected": []
+    },
+    {
+      "name": "basic",
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "description": "Read a file",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": [
+        {
+          "functionDeclarations": [
+            {
+              "name": "read_file",
+              "description": "Read a file",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "type_array_and_required",
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "search",
+            "description": "Search",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "n": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "q": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "n",
+                "ghost"
+              ]
+            }
+          }
+        }
+      ],
+      "expected": [
+        {
+          "functionDeclarations": [
+            {
+              "name": "search",
+              "description": "Search",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "n": {
+                    "type": "integer",
+                    "nullable": true
+                  },
+                  "q": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "n"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "invalid_and_duplicate",
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": ""
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "dup",
+            "description": ""
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "dup",
+            "description": ""
+          }
+        }
+      ],
+      "expected": [
+        {
+          "functionDeclarations": [
+            {
+              "name": "dup"
+            },
+            {
+              "name": "dup"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "name": "system_and_user",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Be terse."
+        },
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "include_ids": false,
+      "is_gemini3": false,
+      "expected": {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          }
+        ],
+        "system_instruction": {
+          "role": "system",
+          "parts": [
+            {
+              "text": "Be terse."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "tool_pair",
+      "messages": [
+        {
+          "role": "user",
+          "content": "read it"
+        },
+        {
+          "role": "assistant",
+          "content": "sure",
+          "tool_calls": [
+            {
+              "id": "call_1",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\": \"a.txt\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_1",
+          "content": "body"
+        }
+      ],
+      "include_ids": false,
+      "is_gemini3": false,
+      "expected": {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "read it"
+              }
+            ]
+          },
+          {
+            "role": "model",
+            "parts": [
+              {
+                "text": "sure"
+              },
+              {
+                "functionCall": {
+                  "name": "read_file",
+                  "args": {
+                    "path": "a.txt"
+                  }
+                },
+                "thoughtSignature": "skip_thought_signature_validator"
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "parts": [
+              {
+                "functionResponse": {
+                  "name": "read_file",
+                  "response": {
+                    "output": "body"
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "system_instruction": null
+      }
+    },
+    {
+      "name": "gemini3_ids_and_structured_result",
+      "messages": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c1",
+              "function": {
+                "name": "a",
+                "arguments": "{}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c1",
+          "content": "{\"ok\": true}"
+        }
+      ],
+      "include_ids": true,
+      "is_gemini3": true,
+      "expected": {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "go"
+              }
+            ]
+          },
+          {
+            "role": "model",
+            "parts": [
+              {
+                "functionCall": {
+                  "name": "a",
+                  "args": {},
+                  "id": "c1"
+                },
+                "thoughtSignature": "skip_thought_signature_validator"
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "parts": [
+              {
+                "functionResponse": {
+                  "name": "a",
+                  "response": {
+                    "ok": true
+                  },
+                  "id": "c1"
+                }
+              }
+            ]
+          }
+        ],
+        "system_instruction": null
+      }
+    },
+    {
+      "name": "assistant_text_signature_replay",
+      "messages": [
+        {
+          "role": "user",
+          "content": "think"
+        },
+        {
+          "role": "assistant",
+          "content": "done",
+          "extra_content": {
+            "google": {
+              "thought_signature": "sig1"
+            }
+          }
+        }
+      ],
+      "include_ids": false,
+      "is_gemini3": false,
+      "expected": {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "think"
+              }
+            ]
+          },
+          {
+            "role": "model",
+            "parts": [
+              {
+                "text": "done",
+                "thoughtSignature": "sig1"
+              }
+            ]
+          }
+        ],
+        "system_instruction": null
+      }
+    },
+    {
+      "name": "multimodal_user",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "what is this"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,iVBORw0KGgo="
+              }
+            }
+          ]
+        }
+      ],
+      "include_ids": false,
+      "is_gemini3": false,
+      "expected": {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "what is this"
+              },
+              {
+                "inlineData": {
+                  "mimeType": "image/png",
+                  "data": "iVBORw0KGgo="
+                }
+              }
+            ]
+          }
+        ],
+        "system_instruction": null
+      }
+    },
+    {
+      "name": "adjacent_roles_and_interrupted",
+      "messages": [
+        {
+          "role": "user",
+          "content": "one"
+        },
+        {
+          "role": "user",
+          "content": "two"
+        },
+        {
+          "role": "assistant",
+          "content": "a"
+        },
+        {
+          "role": "assistant",
+          "content": "b"
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c1",
+          "name": "old",
+          "content": "result"
+        },
+        {
+          "role": "user",
+          "content": "after tool"
+        }
+      ],
+      "include_ids": false,
+      "is_gemini3": false,
+      "expected": {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "one"
+              },
+              {
+                "text": "two"
+              }
+            ]
+          },
+          {
+            "role": "model",
+            "parts": [
+              {
+                "text": "a"
+              },
+              {
+                "text": "b"
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "parts": [
+              {
+                "functionResponse": {
+                  "name": "old",
+                  "response": {
+                    "output": "result"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "role": "model",
+            "parts": [
+              {
+                "text": "[The previous response was interrupted before it completed.]"
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "after tool"
+              }
+            ]
+          }
+        ],
+        "system_instruction": null
+      }
+    }
+  ],
+  "responses": [
+    {
+      "name": "text",
+      "response": {
+        "candidates": [
+          {
+            "content": {
+              "parts": [
+                {
+                  "text": "answer"
+                }
+              ]
+            },
+            "finishReason": "STOP"
+          }
+        ],
+        "usageMetadata": {
+          "promptTokenCount": 50,
+          "candidatesTokenCount": 100,
+          "thoughtsTokenCount": 20,
+          "totalTokenCount": 170,
+          "cachedContentTokenCount": 5
+        }
+      },
+      "expected": {
+        "content": "answer",
+        "tool_calls": null,
+        "finish_reason": "stop",
+        "reasoning": null,
+        "provider_data": null
+      },
+      "finish": "stop"
+    },
+    {
+      "name": "thought_and_text",
+      "response": {
+        "candidates": [
+          {
+            "content": {
+              "parts": [
+                {
+                  "text": "reason",
+                  "thought": true
+                },
+                {
+                  "text": "answer"
+                }
+              ]
+            },
+            "finishReason": "STOP"
+          }
+        ]
+      },
+      "expected": {
+        "content": "answer",
+        "tool_calls": null,
+        "finish_reason": "stop",
+        "reasoning": "reason",
+        "provider_data": null
+      },
+      "finish": "stop"
+    },
+    {
+      "name": "tool_call_with_signature",
+      "response": {
+        "candidates": [
+          {
+            "content": {
+              "parts": [
+                {
+                  "functionCall": {
+                    "name": "read_file",
+                    "args": {
+                      "path": "a.txt"
+                    },
+                    "id": "fc_sig"
+                  },
+                  "thoughtSignature": "sig2"
+                }
+              ]
+            },
+            "finishReason": "STOP"
+          }
+        ]
+      },
+      "expected": {
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "fc_sig",
+            "name": "read_file",
+            "arguments": "{\"path\": \"a.txt\"}",
+            "provider_data": {
+              "google": {
+                "thought_signature": "sig2"
+              }
+            }
+          }
+        ],
+        "finish_reason": "tool_calls",
+        "reasoning": null,
+        "provider_data": null
+      },
+      "finish": "stop"
+    },
+    {
+      "name": "thought_only",
+      "response": {
+        "candidates": [
+          {
+            "content": {
+              "parts": [
+                {
+                  "text": "hidden",
+                  "thought": true
+                }
+              ]
+            },
+            "finishReason": "MAX_TOKENS"
+          }
+        ]
+      },
+      "expected": {
+        "content": null,
+        "tool_calls": null,
+        "finish_reason": "length",
+        "reasoning": "hidden",
+        "provider_data": null
+      },
+      "finish": "length"
+    },
+    {
+      "name": "no_candidates",
+      "response": {},
+      "expected": {
+        "content": "",
+        "tool_calls": null,
+        "finish_reason": "stop",
+        "reasoning": null,
+        "provider_data": null
+      },
+      "finish": "stop"
+    },
+    {
+      "name": "safety_finish",
+      "response": {
+        "candidates": [
+          {
+            "content": {
+              "parts": [
+                {
+                  "text": "partial"
+                }
+              ]
+            },
+            "finishReason": "SAFETY"
+          }
+        ]
+      },
+      "expected": {
+        "content": "partial",
+        "tool_calls": null,
+        "finish_reason": "content_filter",
+        "reasoning": null,
+        "provider_data": null
+      },
+      "finish": "content_filter"
+    },
+    {
+      "name": "multi_part_text_and_call",
+      "response": {
+        "candidates": [
+          {
+            "content": {
+              "parts": [
+                {
+                  "text": "using tool"
+                },
+                {
+                  "functionCall": {
+                    "name": "a",
+                    "args": {
+                      "x": 1
+                    },
+                    "id": "fc_1"
+                  }
+                }
+              ]
+            },
+            "finishReason": "STOP"
+          }
+        ]
+      },
+      "expected": {
+        "content": "using tool",
+        "tool_calls": [
+          {
+            "id": "fc_1",
+            "name": "a",
+            "arguments": "{\"x\": 1}",
+            "provider_data": null
+          }
+        ],
+        "finish_reason": "tool_calls",
+        "reasoning": null,
+        "provider_data": null
+      },
+      "finish": "stop"
+    },
+    {
+      "name": "recitation_finish",
+      "response": {
+        "candidates": [
+          {
+            "content": {
+              "parts": [
+                {
+                  "text": "x"
+                }
+              ]
+            },
+            "finishReason": "RECITATION"
+          }
+        ]
+      },
+      "expected": {
+        "content": "x",
+        "tool_calls": null,
+        "finish_reason": "content_filter",
+        "reasoning": null,
+        "provider_data": null
+      },
+      "finish": "content_filter"
+    }
+  ],
+  "finish_reasons": [
+    {
+      "status": "STOP",
+      "expected": "stop"
+    },
+    {
+      "status": "MAX_TOKENS",
+      "expected": "length"
+    },
+    {
+      "status": "SAFETY",
+      "expected": "content_filter"
+    },
+    {
+      "status": "RECITATION",
+      "expected": "content_filter"
+    },
+    {
+      "status": "OTHER",
+      "expected": "stop"
+    },
+    {
+      "status": "CONTINUATION",
+      "expected": "length"
+    }
+  ],
+  "stream": [
+    {
+      "name": "text_delta",
+      "event": {
+        "candidates": [
+          {
+            "content": {
+              "parts": [
+                {
+                  "text": "hello"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "indices_before": {},
+      "expected": [
+        {
+          "content": "hello",
+          "reasoning": null,
+          "tool_calls": null,
+          "text_signature": null,
+          "finish_reason": null,
+          "usage": null
+        }
+      ],
+      "indices_after": {}
+    },
+    {
+      "name": "thought_delta",
+      "event": {
+        "candidates": [
+          {
+            "content": {
+              "parts": [
+                {
+                  "text": "thinking",
+                  "thought": true
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "indices_before": {},
+      "expected": [
+        {
+          "content": null,
+          "reasoning": "thinking",
+          "tool_calls": null,
+          "text_signature": null,
+          "finish_reason": null,
+          "usage": null
+        }
+      ],
+      "indices_after": {}
+    },
+    {
+      "name": "function_call_delta",
+      "event": {
+        "candidates": [
+          {
+            "content": {
+              "parts": [
+                {
+                  "functionCall": {
+                    "name": "a",
+                    "args": {
+                      "x": 1
+                    },
+                    "id": "fc_9"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "indices_before": {},
+      "expected": [
+        {
+          "content": null,
+          "reasoning": null,
+          "tool_calls": [
+            {
+              "index": 0,
+              "id": "fc_9",
+              "name": "a",
+              "arguments": "{\"x\": 1}",
+              "extra_content": null
+            }
+          ],
+          "text_signature": null,
+          "finish_reason": null,
+          "usage": null
+        }
+      ],
+      "indices_after": {
+        "{\"provider_call_id\": \"fc_9\"}": {
+          "index": 0,
+          "id": "fc_9",
+          "last_arguments": "{\"x\": 1}"
+        }
+      }
+    },
+    {
+      "name": "finish_with_usage",
+      "event": {
+        "candidates": [
+          {
+            "content": {
+              "parts": []
+            },
+            "finishReason": "STOP"
+          }
+        ],
+        "usageMetadata": {
+          "promptTokenCount": 50,
+          "candidatesTokenCount": 100,
+          "thoughtsTokenCount": 20,
+          "totalTokenCount": 170,
+          "cachedContentTokenCount": 5
+        }
+      },
+      "indices_before": {},
+      "expected": [
+        {
+          "content": null,
+          "reasoning": null,
+          "tool_calls": null,
+          "text_signature": null,
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 50,
+            "completion_tokens": 120,
+            "total_tokens": 170,
+            "prompt_tokens_details": {
+              "cached_tokens": 5
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 20
+            }
+          }
+        }
+      ],
+      "indices_after": {}
+    }
+  ],
+  "prompt_feedback": [
+    {
+      "name": "safety_block",
+      "raw": {
+        "promptFeedback": {
+          "blockReason": "SAFETY"
+        }
+      },
+      "blocked": true
+    },
+    {
+      "name": "no_block",
+      "raw": {
+        "candidates": [
+          {
+            "content": {
+              "parts": [
+                {
+                  "text": "ok"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "blocked": false
+    }
+  ],
+  "requests": [
+    {
+      "name": "basic",
+      "model": "gemini-3.8-flash",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hi"
+        }
+      ],
+      "tools": null,
+      "reasoning_config": null,
+      "expected": {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "hi"
+              }
+            ]
+          }
+        ],
+        "generationConfig": {
+          "maxOutputTokens": 65535
+        }
+      }
+    },
+    {
+      "name": "high",
+      "model": "gemini-3.8-flash",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hi"
+        }
+      ],
+      "tools": null,
+      "reasoning_config": {
+        "enabled": true,
+        "effort": "high"
+      },
+      "expected": {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "hi"
+              }
+            ]
+          }
+        ],
+        "generationConfig": {
+          "maxOutputTokens": 65535,
+          "thinkingConfig": {
+            "includeThoughts": true,
+            "thinkingLevel": "high"
+          }
+        }
+      }
+    },
+    {
+      "name": "disabled_2_5",
+      "model": "gemini-2.5-pro",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hi"
+        }
+      ],
+      "tools": null,
+      "reasoning_config": {
+        "enabled": false
+      },
+      "expected": {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "hi"
+              }
+            ]
+          }
+        ],
+        "generationConfig": {
+          "maxOutputTokens": 65535,
+          "thinkingConfig": {
+            "thinkingBudget": 0,
+            "includeThoughts": false
+          }
+        }
+      }
+    },
+    {
+      "name": "tools_gemma",
+      "model": "gemma-3",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hi"
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "description": "Read",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path"
+              ]
+            }
+          }
+        }
+      ],
+      "reasoning_config": {
+        "enabled": true,
+        "effort": "high"
+      },
+      "expected": {
+        "contents": [
+          {
+            "role": "user",
+            "parts": [
+              {
+                "text": "hi"
+              }
+            ]
+          }
+        ],
+        "tools": [
+          {
+            "functionDeclarations": [
+              {
+                "name": "read_file",
+                "description": "Read",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "generationConfig": {
+          "maxOutputTokens": 65535
+        }
+      }
+    }
+  ]
+}

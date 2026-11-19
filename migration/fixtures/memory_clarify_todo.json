@@ -1,0 +1,500 @@
+{
+  "schemas": {
+    "clarify": {
+      "name": "clarify",
+      "description": "Ask the user one or more questions when you need a decision or feedback. Pass every question in `questions` (1-5 entries) — a single question is a one-entry array, and several INDEPENDENT questions belong in ONE call (one form beats a chain of clarify calls; if one answer would change another question, ask separately). Per question: single-select (up to 4 choices — put your recommended option FIRST, the UI marks it '(Recommended)' and auto-appends an 'Other' free-text row), multi-select (multi_select=true), or open-ended (omit choices). Options go ONLY in `choices`, never enumerated inside the question text (choices render as pickable rows; options written into the question are dead prose the user can't click). Result: {responses: [...], outcome} in question order. Each response has status answered, skipped or unanswered (user_response is null unless answered); outcome is submitted, cancelled, timed_out or undelivered, with a notice saying why when the wait ended without a submit. Prefer deciding low-stakes questions yourself; don't use this for dangerous-command confirmation (the terminal tool handles that).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "questions": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 5,
+            "description": "The question(s). Each: question text (options excluded), optional choices (recommended first; omit for free-text), optional multi_select. Responses come back in question order with the question text echoed.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "question": {
+                  "type": "string"
+                },
+                "choices": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 4
+                },
+                "multi_select": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "question"
+              ]
+            }
+          }
+        },
+        "required": [
+          "questions"
+        ]
+      }
+    },
+    "memory": {
+      "name": "memory",
+      "description": "Save durable facts to persistent memory that survive across sessions. Memory is injected into every future turn, so keep entries compact and high-signal.\n\nHOW: make ALL your changes to one target in ONE call via an 'operations' array (each item: {action, content?, old_text?}). The batch applies atomically and the char limit is checked only on the FINAL result — so a single call can remove/patch stale entries to free room AND add new ones, even when an add alone would overflow. The response reports current/limit chars and confirms completion; one batch call finishes the update, so don't repeat it.\n\nWHEN: only for facts that apply to EVERY session regardless of task: who the user is, stable environment facts, standing conventions with no task home. Anything learned while doing a task (procedures, pitfalls, and the user's preferences and corrections for that kind of work) belongs in the task's skill via skill_manage, where it loads only when relevant; memory is injected into every turn and must stay small.\n\nIF FULL: an add is rejected with the current entries shown. Reissue as ONE batch that removes or shortens enough stale entries and adds the new one together.\n\nTARGETS: 'user' = who the user is (name, role, preferences, style). 'memory' = your notes (environment, conventions, tool quirks, lessons).\n\nSKIP: trivial/obvious info, easily re-discovered facts, raw data dumps, task progress, completed-work logs, temporary TODO state (use session_search for those). Reusable procedures belong in a skill, not memory.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "enum": [
+              "memory",
+              "user"
+            ],
+            "description": "Which memory store: 'memory' for personal notes, 'user' for user profile."
+          },
+          "operations": {
+            "type": "array",
+            "description": "Changes applied atomically in one call against the final char budget; a single change is a one-item list.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "add",
+                    "patch",
+                    "remove"
+                  ]
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Required for 'add' and 'patch'. For 'add', the new entry. For 'patch', the text that replaces old_text; the rest of the entry is kept."
+                },
+                "old_text": {
+                  "type": "string",
+                  "description": "REQUIRED for 'patch' and 'remove': text from one entry. 'patch' replaces exactly this span (it must occur once in the entry); 'remove' deletes the whole entry. Omit for 'add'."
+                }
+              },
+              "required": [
+                "action"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "target",
+          "operations"
+        ]
+      }
+    },
+    "todo_list": {
+      "name": "todo_list",
+      "description": "Track a task list for multi-step work (3+ steps). Use for complex tasks with 3+ steps or when the user provides multiple tasks. For 'all N items' tasks, enumerate every instance as its own checklist item so none are silently dropped. Call with no parameters to read the current list.\nList order is priority. Only ONE item in_progress at a time. Break large phases into subtasks via parent. Mark an item completed only after the work is verified done, never based on intent. If something fails, cancel it and add a revised item. Always returns the full current list.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "todos": {
+            "type": "array",
+            "description": "Task items to write.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Task description"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "in_progress",
+                    "completed",
+                    "cancelled"
+                  ]
+                },
+                "parent": {
+                  "type": "string",
+                  "description": "Optional id of another item, making this a nested subtask. Omit for top-level."
+                }
+              },
+              "required": [
+                "id",
+                "content",
+                "status"
+              ]
+            }
+          },
+          "merge": {
+            "type": "boolean",
+            "description": "true: update existing items by id, add new ones. false (default): replace the entire list with a fresh plan.",
+            "default": false
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "memory_add_success",
+      "tool": "memory",
+      "initial_files": {},
+      "args": {
+        "target": "memory",
+        "operations": [
+          {
+            "action": "add",
+            "content": "User prefers dark mode"
+          }
+        ]
+      },
+      "expected": "{\"success\": true, \"done\": true, \"target\": \"memory\", \"usage\": \"1% — 22/2,200 chars\", \"entry_count\": 1, \"message\": \"Applied 1 operation(s).\", \"note\": \"Write saved. This update is complete — do not repeat it.\"}",
+      "final_files": {
+        "MEMORY.md": "User prefers dark mode"
+      }
+    },
+    {
+      "name": "memory_patch_search",
+      "tool": "memory",
+      "initial_files": {
+        "MEMORY.md": "User prefers dark mode"
+      },
+      "args": {
+        "target": "memory",
+        "operations": [
+          {
+            "action": "patch",
+            "old_text": "dark",
+            "content": "light"
+          }
+        ]
+      },
+      "expected": "{\"success\": true, \"done\": true, \"target\": \"memory\", \"usage\": \"1% — 23/2,200 chars\", \"entry_count\": 1, \"message\": \"Applied 1 operation(s).\", \"patched_entries\": {\"1\": \"User prefers dark mode\"}, \"patched_entries_after\": {\"1\": \"User prefers light mode\"}, \"note\": \"Write saved. This update is complete — do not repeat it.\"}",
+      "final_files": {
+        "MEMORY.md": "User prefers light mode"
+      }
+    },
+    {
+      "name": "memory_remove_entry",
+      "tool": "memory",
+      "initial_files": {
+        "MEMORY.md": "alpha\n§\nbeta"
+      },
+      "args": {
+        "target": "memory",
+        "operations": [
+          {
+            "action": "remove",
+            "old_text": "alpha"
+          }
+        ]
+      },
+      "expected": "{\"success\": true, \"done\": true, \"target\": \"memory\", \"usage\": \"0% — 4/2,200 chars\", \"entry_count\": 1, \"message\": \"Applied 1 operation(s).\", \"removed_entries\": {\"1\": \"alpha\"}, \"note\": \"Write saved. This update is complete — do not repeat it.\"}",
+      "final_files": {
+        "MEMORY.md": "beta"
+      }
+    },
+    {
+      "name": "memory_batch_add_remove",
+      "tool": "memory",
+      "initial_files": {
+        "MEMORY.md": "stale fact"
+      },
+      "args": {
+        "target": "memory",
+        "operations": [
+          {
+            "action": "remove",
+            "old_text": "stale fact"
+          },
+          {
+            "action": "add",
+            "content": "fresh fact"
+          }
+        ]
+      },
+      "expected": "{\"success\": true, \"done\": true, \"target\": \"memory\", \"usage\": \"0% — 10/2,200 chars\", \"entry_count\": 1, \"message\": \"Applied 2 operation(s).\", \"removed_entries\": {\"1\": \"stale fact\"}, \"note\": \"Write saved. This update is complete — do not repeat it.\"}",
+      "final_files": {
+        "MEMORY.md": "fresh fact"
+      }
+    },
+    {
+      "name": "memory_add_over_budget_lists_entries",
+      "tool": "memory",
+      "initial_files": {
+        "MEMORY.md": "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ"
+      },
+      "args": {
+        "target": "memory",
+        "operations": [
+          {
+            "action": "add",
+            "content": "new small fact"
+          }
+        ]
+      },
+      "expected": "{\"success\": false, \"error\": \"Memory at 2,190/2,200 chars; adding this entry (14 chars) would exceed the limit by 7 chars. Retry as ONE 'operations' batch that removes or shortens (patch) stale entries from current_entries below to free at least 7 chars AND adds this entry — the limit is checked only on the batch result.\", \"current_entries\": [\"ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ\"], \"usage\": \"2,190/2,200\"}",
+      "final_files": {
+        "MEMORY.md": "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ"
+      }
+    },
+    {
+      "name": "clarify_single_answered",
+      "tool": "clarify",
+      "questions": [
+        {
+          "question": "Which color?",
+          "choices": [
+            "Blue",
+            "Red"
+          ]
+        }
+      ],
+      "reply": {
+        "answers": {
+          "q0": "Blue (Recommended)"
+        },
+        "outcome": "submitted"
+      },
+      "expected": "{\"responses\": [{\"question\": \"Which color?\", \"choices_offered\": [\"Blue\", \"Red\"], \"status\": \"answered\", \"user_response\": \"Blue\"}], \"outcome\": \"submitted\"}",
+      "expected_shown": [
+        {
+          "qid": "q0",
+          "question": "Which color?",
+          "choices": [
+            "Blue (Recommended)",
+            "Red"
+          ],
+          "choices_offered": [
+            "Blue",
+            "Red"
+          ],
+          "multi_select": false
+        }
+      ]
+    },
+    {
+      "name": "clarify_multi_mixed",
+      "tool": "clarify",
+      "questions": [
+        {
+          "question": "Ship it?",
+          "choices": [
+            "Yes",
+            "No"
+          ]
+        },
+        {
+          "question": "Why?"
+        }
+      ],
+      "reply": {
+        "answers": {
+          "q0": null,
+          "q1": "Because the deadline moved"
+        },
+        "outcome": "cancelled",
+        "notice": "User closed the form"
+      },
+      "expected": "{\"responses\": [{\"question\": \"Ship it?\", \"choices_offered\": [\"Yes\", \"No\"], \"status\": \"skipped\", \"user_response\": null}, {\"question\": \"Why?\", \"choices_offered\": null, \"status\": \"answered\", \"user_response\": \"Because the deadline moved\"}], \"outcome\": \"cancelled\", \"notice\": \"User closed the form\"}",
+      "expected_shown": [
+        {
+          "qid": "q0",
+          "question": "Ship it?",
+          "choices": [
+            "Yes (Recommended)",
+            "No"
+          ],
+          "choices_offered": [
+            "Yes",
+            "No"
+          ],
+          "multi_select": false
+        },
+        {
+          "qid": "q1",
+          "question": "Why?",
+          "choices": null,
+          "choices_offered": null,
+          "multi_select": false
+        }
+      ]
+    },
+    {
+      "name": "clarify_multi_select",
+      "tool": "clarify",
+      "questions": [
+        {
+          "question": "Pick features",
+          "choices": [
+            "Alpha",
+            "Beta",
+            "Gamma"
+          ],
+          "multi_select": true
+        }
+      ],
+      "reply": {
+        "answers": {
+          "q0": "[\"Alpha (Recommended)\", \"Gamma\"]"
+        },
+        "outcome": "submitted"
+      },
+      "expected": "{\"responses\": [{\"question\": \"Pick features\", \"choices_offered\": [\"Alpha\", \"Beta\", \"Gamma\"], \"status\": \"answered\", \"user_response\": [\"Alpha\", \"Gamma\"]}], \"outcome\": \"submitted\"}",
+      "expected_shown": [
+        {
+          "qid": "q0",
+          "question": "Pick features",
+          "choices": [
+            "Alpha (Recommended)",
+            "Beta",
+            "Gamma"
+          ],
+          "choices_offered": [
+            "Alpha",
+            "Beta",
+            "Gamma"
+          ],
+          "multi_select": true
+        }
+      ]
+    },
+    {
+      "name": "clarify_unavailable",
+      "tool": "clarify",
+      "questions": [
+        {
+          "question": "Which color?",
+          "choices": [
+            "Blue",
+            "Red"
+          ]
+        }
+      ],
+      "reply": null,
+      "expected": "{\"error\": \"Clarify tool is not available in this execution context.\"}",
+      "expected_shown": null
+    },
+    {
+      "name": "clarify_invalid_empty",
+      "tool": "clarify",
+      "questions": [],
+      "reply": null,
+      "expected": "{\"error\": \"questions must be a non-empty array. Pass questions=[{question, choices?, multi_select?}]; a single question is a one-entry array.\"}",
+      "expected_shown": null
+    },
+    {
+      "name": "todo_add_then_read",
+      "tool": "todo_list",
+      "steps": [
+        {
+          "args": {
+            "todos": [
+              {
+                "id": "1",
+                "content": "Write the plan",
+                "status": "in_progress"
+              },
+              {
+                "id": "2",
+                "content": "Review the plan",
+                "status": "pending"
+              }
+            ]
+          },
+          "expected": "{\"todos\": [{\"id\": \"1\", \"content\": \"Write the plan\", \"status\": \"in_progress\"}, {\"id\": \"2\", \"content\": \"Review the plan\", \"status\": \"pending\"}], \"revision\": 1, \"summary\": {\"total\": 2, \"pending\": 1, \"in_progress\": 1, \"completed\": 0, \"cancelled\": 0}}"
+        },
+        {
+          "args": {},
+          "expected": "{\"todos\": [{\"id\": \"1\", \"content\": \"Write the plan\", \"status\": \"in_progress\"}, {\"id\": \"2\", \"content\": \"Review the plan\", \"status\": \"pending\"}], \"revision\": 1, \"summary\": {\"total\": 2, \"pending\": 1, \"in_progress\": 1, \"completed\": 0, \"cancelled\": 0}}"
+        }
+      ]
+    },
+    {
+      "name": "todo_complete_via_merge",
+      "tool": "todo_list",
+      "steps": [
+        {
+          "args": {
+            "todos": [
+              {
+                "id": "a",
+                "content": "Implement",
+                "status": "in_progress"
+              },
+              {
+                "id": "b",
+                "content": "Verify",
+                "status": "pending"
+              }
+            ]
+          },
+          "expected": "{\"todos\": [{\"id\": \"a\", \"content\": \"Implement\", \"status\": \"in_progress\"}, {\"id\": \"b\", \"content\": \"Verify\", \"status\": \"pending\"}], \"revision\": 1, \"summary\": {\"total\": 2, \"pending\": 1, \"in_progress\": 1, \"completed\": 0, \"cancelled\": 0}}"
+        },
+        {
+          "args": {
+            "todos": [
+              {
+                "id": "a",
+                "status": "completed"
+              },
+              {
+                "id": "b",
+                "status": "in_progress"
+              }
+            ],
+            "merge": true
+          },
+          "expected": "{\"todos\": [{\"id\": \"a\", \"content\": \"Implement\", \"status\": \"completed\"}, {\"id\": \"b\", \"content\": \"Verify\", \"status\": \"in_progress\"}], \"revision\": 2, \"summary\": {\"total\": 2, \"pending\": 0, \"in_progress\": 1, \"completed\": 1, \"cancelled\": 0}}"
+        }
+      ]
+    },
+    {
+      "name": "todo_clear",
+      "tool": "todo_list",
+      "steps": [
+        {
+          "args": {
+            "todos": [
+              {
+                "id": "x",
+                "content": "One",
+                "status": "pending"
+              }
+            ]
+          },
+          "expected": "{\"todos\": [{\"id\": \"x\", \"content\": \"One\", \"status\": \"pending\"}], \"revision\": 1, \"summary\": {\"total\": 1, \"pending\": 1, \"in_progress\": 0, \"completed\": 0, \"cancelled\": 0}}"
+        },
+        {
+          "args": {
+            "todos": []
+          },
+          "expected": "{\"todos\": [], \"revision\": 2, \"summary\": {\"total\": 0, \"pending\": 0, \"in_progress\": 0, \"completed\": 0, \"cancelled\": 0}}"
+        }
+      ]
+    },
+    {
+      "name": "todo_invalid_empty_content",
+      "tool": "todo_list",
+      "steps": [
+        {
+          "args": {
+            "todos": [
+              {
+                "id": "bad",
+                "content": "   ",
+                "status": "pending"
+              }
+            ]
+          },
+          "expected": "{\"error\": \"Todo item 'bad' has empty or missing content. Each item must have a non-empty description.\"}"
+        }
+      ]
+    }
+  ]
+}

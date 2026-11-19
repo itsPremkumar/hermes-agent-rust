@@ -1,0 +1,345 @@
+================================================================================
+COPY/PASTE THIS ENTIRE PROMPT INTO THE AGENT THAT WILL CONTINUE THE WORK
+================================================================================
+
+You are completing the FULL, PRODUCTION-EQUIVALENT Python -> Rust rewrite of the
+NousResearch/hermes-agent BACKEND. The end state is a native Rust backend with
+NO Python runtime dependency in normal production. Python stays temporarily as
+the running implementation, parity oracle and rollback path. PyO3/hermes_rs is
+a TEMPORARY measured bridge, never the final architecture. Embedded Python is
+not permitted as the end state.
+
+Work autonomously through the remaining waves. Do not stop to ask permission.
+Do not report a partial port as the final answer. Do not claim completion until
+EVERY §17.8 gate passes. If you run out of time, state exactly which waves/rows
+remain and continue in the next session — but keep the work moving and keep the
+progress file updated after every started/completed task.
+
+--------------------------------------------------------------------------------
+0. READ THESE FIRST (in this order; do not write code before items 1-4)
+--------------------------------------------------------------------------------
+Repo root: C:\Users\PREM KUMAR\Videos\hermes-agent   (Windows; shell PowerShell)
+Official:  https://github.com/NousResearch/hermes-agent (main)
+
+1. RUST_MIGRATION_PLAN.md — THE authoritative living document.
+   - §17 = AUTHORITATIVE FULL REPLACEMENT PROGRAM; supersedes conflicting
+     scope/completion statements elsewhere in the file.
+   - §17.4 = waves F0-F10 with exit gates. §17.5 = capability ledger.
+   - §17.8 = definition of complete. Quote it verbatim before claiming done.
+   - §9 = status tracker. §9.1 = PENDING REGISTER with explicit reasons.
+   - §11 = append-only STARTED/COMPLETED log. §20 = frozen F0 decisions.
+   - §§12-19 = completed-work evidence. READ THEM ALL before acting.
+2. AGENTS.md, CONTRIBUTING.md, and the area AGENTS.md of every directory you
+   touch (repo rules, architecture, style, test policy, boundary lints).
+3. pyproject.toml, uv.lock, pm/lock.json, justfile, .python-version
+   (Python 3.14, pinned uv 0.13.5, pnpm, just 1.59).
+4. The entire Rust workspace: rust/Cargo.toml and every crate under rust/.
+5. The Python backend you are replacing: agent/, hermes_cli/, gateway/, tools/,
+   persistence/, cron/, tui_gateway/, plugins/, acp_adapter/, skills/,
+   scripts/, run_agent.py, model_tools.py, toolsets.py, sqlite_support.py,
+   cli.py, hermes_constants.py.
+
+--------------------------------------------------------------------------------
+1. VERIFIED CURRENT STATE — DO NOT REDO
+--------------------------------------------------------------------------------
+Master gate (must end with "BUILD + PARITY OK"):
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File "migration\build.ps1"
+Last green run: BUILD + PARITY OK, 553 passed (up from 547).
+
+COMPLETED (evidence in RUST_MIGRATION_PLAN.md §§12-19):
+- F0 Foundation: 7-crate Cargo workspace; native hermes_backend.exe slice;
+  hermes_rs PyO3 bridge (temporary); frozen binary layout.
+- F1 Contracts/config/identity: CLOSED. Comment-preserving YAML round-trip,
+  .env tokenizer + python-dotenv parser + _bootstrap_env ladder + writers,
+  golden wire fixtures, 36 differential config tests. PLUS F1.7: 1,141
+  DEFAULT_CONFIG key paths mirrored into hermes_contracts::config_keys.
+- F2 Persistence/memory: CLOSED core. Generated schema_sql.rs (byte-frozen),
+  init/migrations v16-v33, WAL policy, single-writer holder, session/message
+  writes with exact \x00json: encoding, backup/restore, portability
+  export/import, retention sweeps, FTS/trigram sync.
+- F3 PARTIAL: SSE codec, stale/timeout policy, registry lookup, credential-pool
+  core, 45-case error classifier (8 extended reasons), HTTP transport with
+  retry/SSE streaming, Anthropic Messages codec (F3.7), native LlmClient wire
+  dialect selection (F3.8 Rust side), bundled provider+toolset catalogs (F3.9).
+- F4.1: 19 live tool JSON schemas mirrored byte-exactly.
+- F5.1/F5.2: 75 subcommands + 105 slash commands mirrored; 4 freshness guards.
+- F6.1: full 262-method RPC catalog mirrored.
+
+RUNTIME VERIFIED (prototype slice only — not a capability claim):
+- rust/target-hermes/release/hermes_backend.exe runs: version, tools, sessions,
+  offline run (temp HERMES_HOME), and a full live turn against a local fake
+  OpenAI-compatible server ("Hello from the Rust backend", exit 0).
+- It has only 4 prototype tools (current_time, echo, read_file, hermes_home).
+
+NOT DONE: everything else. Treat every item below as required work. The
+PENDING REGISTER in §9.1 lists deferred items with their concrete reasons.
+
+--------------------------------------------------------------------------------
+2. DEFINITION OF "FULLY WORKING" — ANTI-PROTOTYPE CLAUSES
+--------------------------------------------------------------------------------
+A capability is not done until ALL of these are true:
+1. A Rust implementation exists and is reachable from the final Rust binary.
+2. Differential parity against the pinned Python passes byte-for-byte on
+   recorded fixtures AND on real end-to-end journeys in temp homes/DBs.
+3. Every caller is routed to Rust; the Python owner is deleted or compile-time
+   disabled. No dual-owned behavior remains.
+4. The §17.5 ledger row shows Rust implementation, contract, evidence, rollout
+   and Python-retirement proof. "not routed"/"not eligible" are FAIL states.
+5. No temporary feature flag, no hermes_rs dependency in the runtime path, no
+   Python subprocess/service, no HERMES_RUST_* env switch remains for normal
+   operation. Flags are config and all are removed at F10.
+6. Real-time behavior verified: every CLI command, gateway adapter, RPC method,
+   tool, cron job, plugin kind, skill activation and ACP flow works with real
+   inputs on Windows, macOS and Linux.
+7. SECTION 17.8 GATES ALL PASS. Until then describe status as partial port,
+   prototype or hybrid runtime — never "fully Rust".
+
+Stub functions, TODO bodies, unimplemented!(), hardcoded happy paths, fake
+sinks left in production, or "tests cover the pure part only" do NOT count.
+
+--------------------------------------------------------------------------------
+3. NON-NEGOTIABLE RULES
+--------------------------------------------------------------------------------
+1. Strangler Fig while migrating: single deployable at all times; Python stays
+   production until §17.8. No big-bang cutover.
+2. Port COMPLETE vertical capability slices (integration, docs, tests,
+   observability, rollback). Leaf helper ports are optimizations only.
+3. NEVER mutate the user's real ~/.hermes or real state.db. All Rust write
+   paths tested on temp/copy DBs; real DB opens are READ-ONLY.
+4. Never dual-execute side effects. Recorded fixtures + fakes only. Live
+   shadowing only for pure/read-only/idempotent work.
+5. No unwrap()/expect() in production paths. #![forbid(unsafe_code)] and
+   #![deny(warnings)] in EVERY crate. cargo clippy -- -D warnings clean.
+6. Dependencies: upper bounds >=floor,<next_major; committed Cargo.lock;
+   cargo deny check green (deny.toml = cargo-deny 0.21, advisories version=2).
+7. Explicit profile identity (hermes_config::ProfileContext) for turns,
+   background work, callbacks, cron, gateway delivery, task hops, children.
+   Process-global env is NOT the active profile.
+8. Prompt-cache invariant: never swap system prompt, toolset or memory
+   mid-conversation (compaction excepted).
+9. Rust-native async inside Rust. Never pass executors, borrowed Python objects
+   or per-event values across FFI. FFI calls coarse, stateful and rare.
+10. Freeze contracts: CLI names/aliases/flags/exit codes/machine output,
+    JSON-RPC frames, generated TypeScript, tool JSON schemas, SQLite schema,
+    ACP, plugin ctx API. Generate TS from canonical contracts; never hand-edit.
+11. Every failure logs at debug and falls back to Python DURING migration;
+    at F10 all bridges/fallbacks removed. Errors never contain secrets.
+12. Progress protocol: before coding set task IN PROGRESS in §9 and append
+    "YYYY-MM-DD HH:MM — STARTED <ID>: ..." to §11; on completion append
+    "— COMPLETED <ID>: <desc> — evidence: <actual command output>". Update the
+    "Last updated" line at the top. RUST_MIGRATION_PLAN.md is the ONLY progress
+    file. Never claim COMPLETED on assumption.
+13. Prefer 1-2 invariant tests per fix, proven red on base. Rebase onto main
+    before merging.
+
+--------------------------------------------------------------------------------
+4. WORK ORDER — START HERE, THEN CONTINUE IN ORDER
+--------------------------------------------------------------------------------
+F4.2 (FIRST): First real tool handler — read_file.
+  - Schema already mirrored in F4.1 (fixtures/contracts/tool_spec_read_file.json).
+  - Record fixtures from tools/file_tools.py::read_file_tool with temp files:
+    plain read, offset/limit, blank lines, truncation + next_offset, missing file.
+  - Implement native handler in hermes_backend::tools with path-escape guard
+    and bounded output; serve the mirrored schema.
+  - Exit: byte-identical outputs for all recorded cases; replay + freshness tests.
+    Then repeat for write_file, patch, search_files, terminal, ... until every
+    TOOLSETS tool has a real Rust handler and dispatch parity.
+
+F4.3: Tool dispatch parity — port model_tools.handle_function_call semantics:
+  name resolution, argument validation, error wrapping, JSON-string returns.
+  Route hermes_backend::agent_loop through it.
+
+F4.4: Turn loop + prompt-cache invariant — port agent/conversation_loop.py
+  phases; deterministic multi-turn transcript parity; invariant tests that the
+  system prompt is byte-stable and toolset/memory never swap mid-conversation.
+
+F5: Real CLI handlers for the 75 subcommands + 105 slash commands mirrored in
+  F5.1/F5.2. Start: version, status, config get/set, tools, sessions. Build the
+  command/exit-code/machine-output matrix from pinned Python.
+
+F6: Typed dispatcher for the 262 mirrored RPC methods (start session.*,
+  config.*, tools.*), WebSocket/stdio transports, golden frames/errors,
+  reconnect/stream/cancel; dashboard API; ACP adapter.
+
+F3 remainder: Codex Responses codec (mirror the F3.7 Anthropic approach), then
+  Bedrock Converse, Gemini native/Interactions, Nous relay. Auth flows (device
+  code, PKCE, oauth-external, aws_sdk, vertex), rotation/seeding/auth.json on
+  fake sinks; remaining 9 classifier reasons with richer Ctx fixtures;
+  auxiliary clients and media.
+
+F7: Gateway routing/authz/profile multiplex/delivery + every first-party
+  adapter (discord, slack, telegram, matrix, feishu, whatsapp, wecom, relay).
+  Exit: per-adapter fixtures; two-profile isolation; no wrong-bot delivery.
+
+F8: cron/scheduler + jobs/delivery; plugin host/API; skill parsing/activation/
+  curator. Exit: restart/DST/misfire/duplicate-delivery; plugin conformance.
+
+F9: Rust owns all entry points/services; installers, Docker, Nix, Windows
+  service, updater. Exit: clean install/upgrade/rollback; no Python runtime.
+
+F10: Remove Python runtime dispatch, PyO3 bridge, all temporary flags. Exit:
+  process tree has no Python; all entry points Rust; stability window complete.
+
+--------------------------------------------------------------------------------
+5. SAFE MIGRATION LOOP (repeat for EVERY capability)
+--------------------------------------------------------------------------------
+1. Map the Python owner: callers, behavior, config, I/O, profile scope, security
+   boundary, contracts. Write it into the §17.5 ledger BEFORE coding.
+2. Capture sanitized fixtures/tests in temp homes and temp/copied DBs. Never
+   use production credentials. Never mutate a user's live state.
+3. Implement the COMPLETE capability in Rust (code + integration + docs + tests
+   + observability + tested rollback).
+4. Differential-run deterministic/read-only work. NEVER shadow side effects:
+   use fake sinks and recorded inputs for tools, sends, writes, auth, cron.
+5. Canary by explicit deployment/profile boundary; monitor errors, latency,
+   data integrity; prove rollback on a test profile before promotion.
+6. Route ALL callers to Rust, prove gates green, then delete the Python owner
+   and its flags. Update ledger + §9 + §11 with evidence.
+
+Performance rule learned the hard way: FFI marshalling dominates. Use persistent
+native objects (like hermes_py::Searcher) built once, queried many times. Never
+marshall a whole catalog/DB on every call. Re-benchmark after every optimization.
+
+--------------------------------------------------------------------------------
+6. QUALITY / SUPPLY CHAIN
+--------------------------------------------------------------------------------
+- #![forbid(unsafe_code)] by default; narrow FFI exceptions with written SAFETY.
+- #![deny(warnings)], cargo fmt --check, cargo clippy -- -D warnings,
+  cargo deny check, cargo test --workspace --all-targets in EVERY gate run.
+- No unwrap()/expect() in production paths; thiserror per crate; typed errors
+  never contain secret material.
+- proptest for pure functions; criterion for performance claims; benchmarks do
+  not replace correctness.
+- Threat models for shell/filesystem, network, browser, plugin loading,
+  secrets, RPC auth, profile isolation, gateway ingress. Follow SECURITY.md.
+- Test on Windows/macOS/Linux; staged CI: compile -> contracts -> integration ->
+  frontend compatibility -> full suites -> security -> packaging. Use documented
+  runners (just test, scripts/run_tests.sh), never bare pytest for repo suites.
+- Windows pytest: parametrize IDs must stay SHORT (id="short"), else the suite
+  crashes above ~32k chars.
+- Generated files — regenerate, NEVER hand-edit:
+  rust/hermes_persistence/src/schema_sql.rs  <- migration/gen_schema_sql.py
+  migration/fixtures/contracts/*              <- migration/gen_contract_fixtures.py
+  migration/fixtures/sse_parity.json          <- migration/test_sse_parity.py
+  migration/fixtures/provider_policy.json     <- migration/gen_provider_policy_fixtures.py
+  migration/fixtures/provider_registry.json   <- migration/gen_provider_registry_fixtures.py
+  migration/fixtures/credential_pool.json     <- migration/gen_credential_pool_fixtures.py
+  migration/fixtures/error_classifier.json    <- migration/gen_error_classifier_fixtures.py
+  migration/fixtures/anthropic_codec.json     <- migration/gen_anthropic_codec_fixtures.py
+  migration/fixtures/tool_schemas.json        <- migration/gen_tool_schemas.py
+  migration/fixtures/cli_catalog.json         <- migration/gen_cli_catalog.py
+  migration/fixtures/config_keys.json         <- migration/gen_config_keys.py
+  migration/fixtures/backend_catalogs.json    <- migration/gen_backend_catalogs.py
+  rust/hermes_contracts/src/{rpc_methods,tool_schemas,cli_catalog,config_keys,backend_catalogs}.rs
+                                              <- their gen_*.py scripts
+  If Python source of truth changes: regenerate + re-run the full gate.
+
+--------------------------------------------------------------------------------
+7. HARD-WON PARITY SEMANTICS (do not re-derive)
+--------------------------------------------------------------------------------
+- YAML merge = atomic_roundtrip_yaml_save: recursive dict/list element-wise
+  merge; unchanged nodes keep original BYTES; changed scalars inherit old quote
+  style except YAML-1.1-ambiguous words (double-quoted as values, single as
+  keys); comment column preserved (min 1 space); deletion removes the entry's
+  lines + FOLLOWING post-comment region, keeps comments ABOVE; blank lines
+  normalize except inside block scalars; null renders `key:`; new keys append.
+  Anchors/aliases/tags refused for editing.
+- .env: two parsers (canonical tokenizer + python-dotenv strict _end_of_line
+  error bindings dropped); ladder = shell baseline -> home .env (override) ->
+  .op.env gap-fill (skipped with OP_SERVICE_ACCOUNT_TOKEN) -> project .env
+  (gap-fill iff home .env exists) -> managed .env override LAST;
+  ${VAR}/${VAR:-default} with bare-key None shadowing; save replaces FIRST
+  defining line only.
+- SQLite: raw strings r#"..."#; statement splitter implements
+  sqlite3.complete_statement (trigger `;` only completes after END);
+  schema_version is a TABLE; data migrations v16/v18/v20/v22/v23/v25/v33;
+  content list/dict -> "\x00json:" + PYTHON json.dumps shape (", " / ": ");
+  literal sentinel strings double-encoded; observed coerced to int flag;
+  splice application sorted descending by (start, end, seq);
+  preflight snapshots use chronological stamp + AtomicU64 counter; prune only
+  *.bak; tombstones = state_meta "retired:<id>" with expires, reclaim only
+  expires-markers older than 604800s; orphan UPDATE re-applies scope ?1..?4 and
+  values ?5/?6.
+- Provider policy: reasoning floors longest-slug-first with aggregator prefix
+  strip; Bedrock region prefixes + digit/dash/dot swaps; stale giveup message
+  exact; interrupted-wait gate 30s; run-budget cap min(timeout, max(60, rem/2)).
+- Registry: last-writer-wins; user layer shadows shared; `custom:` + named-custom
+  fallback; list_providers shared-minus-shadowed then layer; host claims need
+  dot boundary.
+- Credentials: Anthropic sk-ant-oat -> oauth; TTL 401=300, 429/default=3600,
+  sole=60, billing uncapped; endpoint safety via normalized route URL.
+- Anthropic codec: tool_use ids sanitized to [A-Za-z0-9_-]; tool arguments are
+  Python json.dumps strings (", " / ": "); thinking blocks signed against
+  preceding blocks; blank text blocks dropped with cache_control relocated;
+  tool_result must be in the IMMEDIATELY following user message.
+- serde_json needs preserve_order in config/contracts/pyo3/providers (dict order
+  parity). Pydantic dumps nulls explicitly (no skip_serializing_if for Option).
+- PowerShell: never pipe cargo output with 2>&1 inside build.ps1.
+- Bash heredocs mangle backslash escapes — use Edit tool or script files.
+
+--------------------------------------------------------------------------------
+8. EXACT COMMANDS (Windows / PowerShell)
+--------------------------------------------------------------------------------
+cd "C:\Users\PREM KUMAR\Videos\hermes-agent"
+
+# Master gate — MUST end with "BUILD + PARITY OK" (currently 553 passed; it MUST increase):
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "migration\build.ps1"
+
+$env:CARGO_TARGET_DIR = "C:\Users\PREM KUMAR\Videos\hermes-agent\rust\target-hermes"
+cd rust
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace --all-targets
+cargo deny check
+cargo build --release
+cd ..
+cp rust/target-hermes/release/hermes_rs.dll migration/_native/hermes_rs.pyd
+
+. .\activate.ps1
+hermes --version
+hermes doctor
+rust/target-hermes/release/hermes_backend.exe version
+rust/target-hermes/release/hermes_backend.exe tools
+rust/target-hermes/release/hermes_backend.exe run --prompt "hi"
+
+Pinned test Python (find gen-* dir containing pytest if it moved):
+  C:\Users\PREM KUMAR\AppData\Local\hermes\installs\70eb0342ec19bb84\test-environment\gen-0e68c597822b4ba88c7b026c592b2484\venv\Scripts\python.exe
+
+--------------------------------------------------------------------------------
+9. DEFINITION OF COMPLETE (§17.8) — quote before claiming success
+--------------------------------------------------------------------------------
+1. Ledger has no unclassified or required-Python-only backend capability; every
+   required item has Rust implementation, owner, contract tests, rollout and
+   retirement proof. No "not routed"/"not eligible" rows remain.
+2. All three console scripts (hermes, hermes-agent, hermes-acp) and every
+   documented service/desktop launch path use Rust. Setup/config/auth/update/
+   tools/providers/memory/persistence/agent/gateway/RPC/cron/plugins/skills/ACP
+   works from clean installs with real inputs, in real time.
+3. Normal production install and process tree require NO CPython, PyO3, Python
+   subprocess or Python-owned service. Migration utilities are outside runtime
+   and documented.
+4. Existing user state upgrades without loss; wire contracts compatible or
+   versioned; rollback rehearsed on a test profile.
+5. Rust, JS/client compatibility, platform (Windows/macOS/Linux), security,
+   package and end-to-end suites pass; deviations documented.
+6. Rust completes the maintainer-defined release stability window with rollback
+   available; only then remove Python runtime packaging/dispatch.
+7. Docs, installers, locks, release automation, diagnostics and support text
+   describe the shipped Rust runtime.
+
+Until ALL of these pass, describe status as prototype, partial port, or hybrid
+runtime — never "full working backend".
+
+--------------------------------------------------------------------------------
+10. YOUR FIRST ACTION
+--------------------------------------------------------------------------------
+Read §17 and §9/§9.1/§11 of RUST_MIGRATION_PLAN.md. Then:
+1. Audit the tracker and pending register for inconsistencies; fix them in the
+   progress file only.
+2. Start F4.2: first real tool handler (read_file) with recorded fixtures from
+   the pinned Python, temp files only, byte-parity replay, and a freshness test.
+3. Keep the gate green after every change and update §9/§11 with real evidence.
+4. Continue F4.3 -> F4.4 -> F5 -> F6 -> F3 remainder -> F7 -> F8 -> F9 -> F10.
+Report honestly after each wave: DONE, PARTIAL, and what remains. Do not stop
+and do not claim completion early.
+================================================================================

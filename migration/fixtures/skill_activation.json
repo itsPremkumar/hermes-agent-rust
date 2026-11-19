@@ -1,0 +1,187 @@
+[
+  {
+    "name": "no_gates",
+    "frontmatter": {},
+    "platform": "win32",
+    "env_keys": [],
+    "app": "",
+    "expected": {
+      "platform": true,
+      "environment": true,
+      "apps": true,
+      "all": true
+    }
+  },
+  {
+    "name": "platform_or_match",
+    "frontmatter": {
+      "platforms": [
+        "macos",
+        "windows"
+      ]
+    },
+    "platform": "win32",
+    "env_keys": [],
+    "app": "",
+    "expected": {
+      "platform": true,
+      "environment": true,
+      "apps": true,
+      "all": true
+    }
+  },
+  {
+    "name": "platform_mismatch",
+    "frontmatter": {
+      "platforms": [
+        "macos",
+        "linux"
+      ]
+    },
+    "platform": "win32",
+    "env_keys": [],
+    "app": "",
+    "expected": {
+      "platform": false,
+      "environment": true,
+      "apps": true,
+      "all": false
+    }
+  },
+  {
+    "name": "env_present",
+    "frontmatter": {
+      "environments": [
+        "docker"
+      ]
+    },
+    "platform": "win32",
+    "env_keys": [
+      "docker"
+    ],
+    "app": "",
+    "expected": {
+      "platform": true,
+      "environment": true,
+      "apps": true,
+      "all": true
+    }
+  },
+  {
+    "name": "env_absent",
+    "frontmatter": {
+      "environments": [
+        "docker"
+      ]
+    },
+    "platform": "win32",
+    "env_keys": [],
+    "app": "",
+    "expected": {
+      "platform": true,
+      "environment": false,
+      "apps": true,
+      "all": false
+    }
+  },
+  {
+    "name": "env_unknown_fails_open",
+    "frontmatter": {
+      "environments": [
+        "vault"
+      ]
+    },
+    "platform": "win32",
+    "env_keys": [],
+    "app": "",
+    "expected": {
+      "platform": true,
+      "environment": true,
+      "apps": true,
+      "all": true
+    }
+  },
+  {
+    "name": "app_match",
+    "frontmatter": {
+      "requires_apps": [
+        "gmail"
+      ]
+    },
+    "platform": "win32",
+    "env_keys": [],
+    "app": "gmail",
+    "expected": {
+      "platform": true,
+      "environment": true,
+      "apps": true,
+      "all": true
+    }
+  },
+  {
+    "name": "app_and_mismatch",
+    "frontmatter": {
+      "requires_apps": [
+        "gmail",
+        "drive"
+      ]
+    },
+    "platform": "win32",
+    "env_keys": [],
+    "app": "gmail",
+    "expected": {
+      "platform": true,
+      "environment": true,
+      "apps": false,
+      "all": false
+    }
+  },
+  {
+    "name": "combined_all_pass",
+    "frontmatter": {
+      "platforms": "windows",
+      "environments": [
+        "docker"
+      ],
+      "requires_apps": [
+        "gmail"
+      ]
+    },
+    "platform": "win32",
+    "env_keys": [
+      "docker"
+    ],
+    "app": "gmail",
+    "expected": {
+      "platform": true,
+      "environment": true,
+      "apps": true,
+      "all": true
+    }
+  },
+  {
+    "name": "combined_app_blocks",
+    "frontmatter": {
+      "platforms": [
+        "windows"
+      ],
+      "environments": [
+        "docker"
+      ],
+      "requires_apps": [
+        "drive"
+      ]
+    },
+    "platform": "win32",
+    "env_keys": [
+      "docker"
+    ],
+    "app": "gmail",
+    "expected": {
+      "platform": true,
+      "environment": true,
+      "apps": false,
+      "all": false
+    }
+  }
+]

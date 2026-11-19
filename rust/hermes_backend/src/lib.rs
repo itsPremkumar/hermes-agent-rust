@@ -1,0 +1,29 @@
+//! `hermes_backend` — the native Rust backend core.
+//!
+//! This crate owns the backend vertical slice: configuration, LLM transport,
+//! tool registry/dispatch, the agent turn loop, and session persistence.
+//! It is additive: the Python backend remains the default until explicitly
+//! replaced, and the SQLite `state.db` format is untouched.
+
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+pub mod agent_loop;
+pub mod cli;
+pub mod config;
+pub mod dispatch;
+pub mod error;
+pub mod llm;
+pub mod plugin_host;
+pub mod session;
+pub mod time;
+pub mod tools;
+
+pub use agent_loop::{ChatClient, TurnOutcome, final_answer, run as run_turn};
+pub use cli::{CliContext, CliError, CommandOutcome, OutcomeKind};
+pub use config::Config;
+pub use dispatch::{coerce_args, resolve_alias, tool_error};
+pub use error::{BackendError, Result};
+pub use llm::{LlmClient, Message, ToolSpec};
+pub use session::{SessionStore, new_session_id, valid_session_id};
+pub use tools::{Registry, ToolContext};

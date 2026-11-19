@@ -1,0 +1,80 @@
+{
+  "aliases": {
+    "cronjob": "cronjob_manage",
+    "process": "process_manage",
+    "tip": "show_tip",
+    "todo": "todo_list",
+    "tour": "gui_tour"
+  },
+  "coercions": [
+    {
+      "name": "read_file",
+      "args": {
+        "path": "a.txt",
+        "offset": "2",
+        "limit": "3"
+      },
+      "expected": {
+        "path": "a.txt",
+        "offset": 2,
+        "limit": 3
+      }
+    },
+    {
+      "name": "read_file",
+      "args": {
+        "path": "a.txt",
+        "offset": 2,
+        "limit": 3
+      },
+      "expected": {
+        "path": "a.txt",
+        "offset": 2,
+        "limit": 3
+      }
+    },
+    {
+      "name": "read_file",
+      "args": {
+        "path": "a.txt",
+        "offset": "bad"
+      },
+      "expected": {
+        "path": "a.txt",
+        "offset": "bad"
+      }
+    },
+    {
+      "name": "echo",
+      "args": {
+        "message": "hi"
+      },
+      "expected": {
+        "message": "hi"
+      }
+    },
+    {
+      "name": "echo",
+      "args": {
+        "message": "hi",
+        "extra": "x"
+      },
+      "expected": {
+        "message": "hi",
+        "extra": "x"
+      }
+    },
+    {
+      "name": "search_files",
+      "args": {
+        "query": "foo",
+        "paths": "[\"a\",\"b\"]"
+      },
+      "expected": {
+        "query": "foo",
+        "paths": "[\"a\",\"b\"]"
+      }
+    }
+  ],
+  "tool_error": "{\"error\": \"boom\", \"code\": \"E\"}"
+}

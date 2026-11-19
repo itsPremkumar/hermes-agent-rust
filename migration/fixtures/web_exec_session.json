@@ -1,0 +1,440 @@
+{
+  "schemas": {
+    "execute_code": {
+      "name": "execute_code",
+      "description": "Run Python that calls Hermes tools programmatically. Use when you need 3+ tool calls with logic between them: filtering/reducing large outputs before they enter context, branching, or loops (N pages/files, retry on failure). Use normal tool calls for single calls, results you must reason over in full, or anything needing user interaction.\n\nCalls run in a persistent session kernel: variables, imports, and loaded data survive across execute_code calls, so build on earlier work instead of re-loading it. A timed-out or interrupted call loses that state.\n\nAvailable via `from hermes_tools import ...` (each returns a dict):\n\n  web_search(query: str, limit: int = 5)\n    Returns {\"data\": {\"web\": [{\"url\", \"title\", \"description\"}, ...]}}\n  web_extract(urls: list[str], char_limit: int = None)\n    Returns {\"results\": [{\"url\", \"title\", \"content\", \"error\"}, ...]} where content is markdown.\n    No LLM summarization. Pages over char_limit (default 15000) are head+tail truncated; full text stored on disk (path in the content footer).\n  read_file(path: str, offset: int = 1, limit: int = 2000)\n    Lines are 1-indexed. Returns {\"content\": \"...\", \"total_lines\": N}\n  write_file(path: str, content: str)\n    Always overwrites the entire file; an existing file must be read_file'd first or the write is refused.\n  search_files(pattern: str, target=\"content\", path=\".\", file_glob=None, limit=50, order=\"discovery\")\n    target: \"content\" (search inside files) or \"files\" (find files by name). Returns {\"matches\": [...]}\n  patch(path: str, old_string: str, new_string: str, replace_all: bool = False)\n  terminal(command: str, timeout=None, workdir=None)\n    Foreground only (no background/pty). Returns {\"output\": \"...\", \"exit_code\": N}\n\nLimits: 5-minute timeout, max 50 tool calls per call. Stdout over 50KB shows head/tail inline; the FULL text is auto-saved to a file whose path rides in the result.\n\nScripts run in the session's working directory. Interpreter: the project's activated venv/conda python when one is active (VIRTUAL_ENV/CONDA_PREFIX — matches terminal()); otherwise Hermes's own python (the common case — stdlib plus Hermes's deps; check `import x` before relying on project packages).\n\nHelpers require imports: `from hermes_tools import json_parse, shell_quote, retry`. json_parse(text) — tolerant json.loads for terminal() output; shell_quote(s) — shlex.quote for dynamic shell args; retry(fn, max_attempts=3, delay=2) — exponential backoff.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Python code to execute; print your final result to stdout."
+          },
+          "reset": {
+            "type": "boolean",
+            "description": "Discard the kernel's persistent state and start fresh before running this code."
+          }
+        },
+        "required": [
+          "code"
+        ]
+      }
+    },
+    "session_search": {
+      "name": "session_search",
+      "description": "Search or read past Hermes conversations (FTS5), or scroll inside one. Four shapes, picked by args: `query` = discovery (top-N matching sessions, top result fully hydrated); `session_id` + `around_message_id` = scroll (window of messages around an anchor); `session_id` alone = read a whole session — how you resolve an `@session:<profile>/<id>` link (split on '/' into profile + id); no args = browse recent sessions. Results are actual DB messages, no LLM. Searches conversation history ONLY — when the user gave a direct source (URL, file, contact, live system), inspect that first; never conclude 'not found' from history alone. Use for questions about past conversations: 'what did we do about X', 'where did we leave Y'. When referring the user to a session, write its `link` value verbatim inline (it renders as a titled link).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Search query (discovery shape). Keywords, phrases, or boolean expressions to find in past sessions. Omit to browse recent sessions. Ignored when session_id + around_message_id are set (scroll shape)."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Max sessions to return. Discovery defaults to 3; browse/no-args defaults to 10. Max 10. Bump discovery to 5–10 when the topic likely spans several sessions and you want to pick the right one to scroll into."
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "newest",
+              "oldest"
+            ],
+            "description": "Discovery shape only. Temporal bias on top of FTS5 ranking: omit for relevance-only (exploratory recall), 'newest' for \"where did we leave X\", 'oldest' for \"how did X start\"."
+          },
+          "detail": {
+            "type": "string",
+            "enum": [
+              "adaptive",
+              "full"
+            ],
+            "description": "Discovery shape only. 'adaptive' (default) fully hydrates the top-ranked result and returns only the exact anchor message for lower-ranked results. 'full' returns bookends and the complete anchored window for every result.",
+            "default": "adaptive"
+          },
+          "after": {
+            "type": "string",
+            "description": "Discovery shape only. Inclusive lower bound on session start time. ISO date/datetime (e.g. 2026-06-01) or relative duration (7d, 24h, 2w = within the last N). Use only when the user names a time frame. sort is a ranking bias, not a bound."
+          },
+          "before": {
+            "type": "string",
+            "description": "Discovery shape only. Exclusive upper bound on session start time. ISO date/datetime (a date-only value is midnight UTC that day) or relative duration (7d = older than a week). Use only when the user names a time frame."
+          },
+          "exclude_session_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Discovery shape only. Session ids already inspected this task. Those sessions and their lineage are omitted so a later query explores instead of repeating the same hit. Cap 20."
+          },
+          "session_id": {
+            "type": "string",
+            "description": "Scroll shape. Session to read inside. Use the session_id returned from a prior discovery call. Must be paired with around_message_id."
+          },
+          "around_message_id": {
+            "type": "integer",
+            "description": "Scroll shape. Message id to center the window on — use match_message_id from a discovery result, or any id from a prior window."
+          },
+          "window": {
+            "type": "integer",
+            "description": "Scroll shape only. Messages to return on each side of the anchor (anchor itself always included). Clamped to [1, 20]. Default 5.",
+            "default": 5
+          },
+          "role_filter": {
+            "type": "string",
+            "description": "Optional. Comma-separated roles to include. Discovery defaults to 'user,assistant' (tool output is usually noise). Pass 'user,assistant,tool' to include tool output (debugging tool behaviour) or 'tool' to search tool output only."
+          },
+          "profile": {
+            "type": "string",
+            "description": "Optional. Read sessions from another Hermes profile's database (read-only). Use when resolving an `@session:<profile>/<id>` link: pass the profile segment here with session_id as the id segment. Omit to use the current profile."
+          }
+        },
+        "required": []
+      }
+    },
+    "web_extract": {
+      "name": "web_extract",
+      "description": "Extract content from web page URLs. Returns clean page content in markdown/text (no LLM summarization — fast). Also works with PDF URLs (arxiv papers, documents) — pass the PDF link directly. Pages within the char budget (default 15000) return whole; larger pages return a head+tail window with a footer telling you the full text's saved file path and the read_file call to page through the omitted middle. Inline images appear as [IMAGE: alt] placeholders; real image URLs are kept as links. If a URL fails, times out, or needs JS, login or clicks, use a browser tool instead.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of URLs to extract content from (max 5 URLs per call)",
+            "maxItems": 5
+          },
+          "char_limit": {
+            "type": "integer",
+            "description": "Optional per-page character budget sent back (default 15000). Pages larger than this are head+tail truncated with the full text stored to disk. Raise it when you need more of a long page inline.",
+            "minimum": 2000
+          }
+        },
+        "required": [
+          "urls"
+        ]
+      }
+    },
+    "web_search": {
+      "name": "web_search",
+      "description": "Search the web: returns titles, URLs and snippets (5 by default). Read pages with web_extract. The query is passed through to the configured backend, so operators such as site:domain, filetype:pdf, intitle:word, -term, and \"exact phrase\" may work when the backend supports them.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "The search query to look up on the web. You may include backend-supported operators such as site:example.com, filetype:pdf, intitle:word, -term, or \"exact phrase\"."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of results to return. Defaults to 5.",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 5
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "web_search_query",
+      "tool": "web_search",
+      "args": {
+        "query": "python http library",
+        "limit": 2
+      },
+      "raw": {
+        "success": true,
+        "data": {
+          "web": [
+            {
+              "title": "Requests docs",
+              "url": "https://docs.python-requests.org",
+              "description": "HTTP library",
+              "position": 1
+            },
+            {
+              "title": "urllib",
+              "url": "https://docs.python.org/3/library/urllib.html",
+              "description": "stdlib",
+              "position": 2
+            }
+          ]
+        }
+      },
+      "expected": "{\n  \"success\": true,\n  \"data\": {\n    \"web\": [\n      {\n        \"title\": \"Requests docs\",\n        \"url\": \"https://docs.python-requests.org\",\n        \"description\": \"HTTP library\",\n        \"position\": 1\n      },\n      {\n        \"title\": \"urllib\",\n        \"url\": \"https://docs.python.org/3/library/urllib.html\",\n        \"description\": \"stdlib\",\n        \"position\": 2\n      }\n    ]\n  }\n}"
+    },
+    {
+      "name": "web_search_no_results",
+      "tool": "web_search",
+      "args": {
+        "query": "zzzznonexistent",
+        "limit": 5
+      },
+      "raw": {
+        "success": true,
+        "data": {
+          "web": []
+        }
+      },
+      "expected": "{\n  \"success\": true,\n  \"data\": {\n    \"web\": []\n  }\n}"
+    },
+    {
+      "name": "web_search_error",
+      "tool": "web_search",
+      "args": {
+        "query": "anything",
+        "limit": 5
+      },
+      "raw": {
+        "success": false,
+        "error": "Search backend unavailable"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Search backend unavailable\"\n}"
+    },
+    {
+      "name": "web_extract_url",
+      "tool": "web_extract",
+      "args": {
+        "urls": [
+          "https://example.com/a"
+        ]
+      },
+      "raw": [
+        {
+          "url": "https://example.com/a",
+          "title": "A",
+          "content": "hello",
+          "error": null
+        }
+      ],
+      "expected": "{\n  \"results\": [\n    {\n      \"url\": \"https://example.com/a\",\n      \"title\": \"A\",\n      \"content\": \"hello\",\n      \"error\": null\n    }\n  ]\n}"
+    },
+    {
+      "name": "web_extract_text",
+      "tool": "web_extract",
+      "args": {
+        "urls": [
+          "https://example.com/a",
+          "https://example.com/b"
+        ]
+      },
+      "raw": [
+        {
+          "url": "https://example.com/a",
+          "title": "A",
+          "content": "alpha",
+          "error": null
+        },
+        {
+          "url": "https://example.com/b",
+          "title": "B",
+          "content": "beta",
+          "error": null
+        }
+      ],
+      "expected": "{\n  \"results\": [\n    {\n      \"url\": \"https://example.com/a\",\n      \"title\": \"A\",\n      \"content\": \"alpha\",\n      \"error\": null\n    },\n    {\n      \"url\": \"https://example.com/b\",\n      \"title\": \"B\",\n      \"content\": \"beta\",\n      \"error\": null\n    }\n  ]\n}"
+    },
+    {
+      "name": "web_extract_limit",
+      "tool": "web_extract",
+      "args": {
+        "urls": [
+          "https://example.com/long"
+        ],
+        "char_limit": 2000
+      },
+      "raw": [
+        {
+          "url": "https://example.com/long",
+          "title": "Long",
+          "content": "head\n\n[... full text saved to ...]",
+          "error": null
+        }
+      ],
+      "expected": "{\n  \"results\": [\n    {\n      \"url\": \"https://example.com/long\",\n      \"title\": \"Long\",\n      \"content\": \"head\\n\\n[... full text saved to ...]\",\n      \"error\": null\n    }\n  ]\n}"
+    },
+    {
+      "name": "web_extract_empty",
+      "tool": "web_extract",
+      "args": {
+        "urls": [
+          "https://example.com/blocked"
+        ]
+      },
+      "raw": [],
+      "expected": "{\"error\": \"Content was inaccessible or not found\"}"
+    },
+    {
+      "name": "execute_code_simple",
+      "tool": "execute_code",
+      "args": {
+        "code": "print('hello')"
+      },
+      "raw": {
+        "status": "success",
+        "payload": {
+          "status": "ok",
+          "stdout": "hello\n",
+          "stderr": "",
+          "traceback": "",
+          "execution_count": 1
+        },
+        "reused": false,
+        "state_reset": false,
+        "tool_calls_made": 0,
+        "duration_seconds": 0.0,
+        "stderr_drain": "",
+        "raw_drain": "",
+        "timeout": 30
+      },
+      "expected": "{\"status\": \"success\", \"output\": \"hello\\n\", \"exit_code\": 0, \"tool_calls_made\": 0, \"duration_seconds\": 0.0, \"kernel\": {\"mode\": \"session\", \"reused\": false, \"execution_count\": 1, \"state_reset\": false}}"
+    },
+    {
+      "name": "execute_code_syntax_error",
+      "tool": "execute_code",
+      "args": {
+        "code": "def f(:"
+      },
+      "raw": {
+        "status": "success",
+        "payload": {
+          "status": "error",
+          "stdout": "",
+          "stderr": "",
+          "traceback": "SyntaxError: invalid syntax",
+          "execution_count": 1
+        },
+        "reused": false,
+        "state_reset": false,
+        "tool_calls_made": 0,
+        "duration_seconds": 0.0,
+        "stderr_drain": "",
+        "raw_drain": "",
+        "timeout": 30
+      },
+      "expected": "{\"status\": \"error\", \"output\": \"\\n--- stderr ---\\nSyntaxError: invalid syntax\", \"exit_code\": 1, \"tool_calls_made\": 0, \"duration_seconds\": 0.0, \"kernel\": {\"mode\": \"session\", \"reused\": false, \"execution_count\": 1, \"state_reset\": false}, \"error\": \"SyntaxError: invalid syntax\"}"
+    },
+    {
+      "name": "execute_code_timeout",
+      "tool": "execute_code",
+      "args": {
+        "code": "while True: pass"
+      },
+      "raw": {
+        "status": "timeout",
+        "payload": {
+          "status": "ok",
+          "stdout": "working",
+          "stderr": "",
+          "traceback": "",
+          "execution_count": 1
+        },
+        "reused": false,
+        "state_reset": false,
+        "tool_calls_made": 0,
+        "duration_seconds": 0.0,
+        "stderr_drain": "",
+        "raw_drain": "",
+        "timeout": 30
+      },
+      "expected": "{\"status\": \"timeout\", \"output\": \"working\\n\\n⏰ Cell timed out after 30s; the session kernel was killed and its state was lost. The next execute_code call starts a fresh kernel.\", \"exit_code\": -1, \"tool_calls_made\": 0, \"duration_seconds\": 0.0, \"kernel\": {\"mode\": \"session\", \"reused\": false, \"execution_count\": 1, \"state_reset\": false}, \"error\": \"Cell timed out after 30s; the session kernel was killed and its state was lost. The next execute_code call starts a fresh kernel.\"}"
+    },
+    {
+      "name": "session_search_query",
+      "tool": "session_search",
+      "args": {
+        "query": "deploy",
+        "detail": "adaptive"
+      },
+      "raw": {
+        "results": [
+          {
+            "session_id": "sess_abc123",
+            "when": "November 19, 2026 at 09:30 AM",
+            "source": "cli",
+            "model": "claude",
+            "title": "Deploy notes",
+            "matched_role": "user",
+            "match_message_id": 7,
+            "snippet": ">>>deploy<<< the service",
+            "bookend_start": [],
+            "messages": [
+              {
+                "id": 7,
+                "role": "user",
+                "content": "deploy the service",
+                "timestamp": 1760000000
+              }
+            ],
+            "bookend_end": [],
+            "messages_before": 1,
+            "messages_after": 2,
+            "detail": "compact",
+            "link": "@session:default/sess_abc123"
+          }
+        ],
+        "sessions_searched": 1,
+        "link_hint": "write link verbatim"
+      },
+      "expected": "{\"success\": true, \"mode\": \"discover\", \"query\": \"deploy\", \"detail\": \"adaptive\", \"results\": [{\"session_id\": \"sess_abc123\", \"when\": \"November 19, 2026 at 09:30 AM\", \"source\": \"cli\", \"model\": \"claude\", \"title\": \"Deploy notes\", \"matched_role\": \"user\", \"match_message_id\": 7, \"snippet\": \">>>deploy<<< the service\", \"bookend_start\": [], \"messages\": [{\"id\": 7, \"role\": \"user\", \"content\": \"deploy the service\", \"timestamp\": 1760000000}], \"bookend_end\": [], \"messages_before\": 1, \"messages_after\": 2, \"detail\": \"compact\", \"link\": \"@session:default/sess_abc123\"}], \"count\": 1, \"sessions_searched\": 1, \"link_hint\": \"write link verbatim\"}"
+    },
+    {
+      "name": "session_search_hit",
+      "tool": "session_search",
+      "args": {
+        "query": "api key",
+        "detail": "full"
+      },
+      "raw": {
+        "results": [
+          {
+            "session_id": "sess_abc123",
+            "when": "November 19, 2026 at 09:30 AM",
+            "source": "cli",
+            "model": "claude",
+            "title": "Deploy notes",
+            "matched_role": "user",
+            "match_message_id": 7,
+            "snippet": ">>>deploy<<< the service",
+            "bookend_start": [],
+            "messages": [
+              {
+                "id": 7,
+                "role": "user",
+                "content": "deploy the service",
+                "timestamp": 1760000000
+              }
+            ],
+            "bookend_end": [],
+            "messages_before": 1,
+            "messages_after": 2,
+            "detail": "full",
+            "link": "@session:default/sess_abc123"
+          }
+        ],
+        "sessions_searched": 1,
+        "link_hint": "write link verbatim"
+      },
+      "expected": "{\"success\": true, \"mode\": \"discover\", \"query\": \"api key\", \"detail\": \"full\", \"results\": [{\"session_id\": \"sess_abc123\", \"when\": \"November 19, 2026 at 09:30 AM\", \"source\": \"cli\", \"model\": \"claude\", \"title\": \"Deploy notes\", \"matched_role\": \"user\", \"match_message_id\": 7, \"snippet\": \">>>deploy<<< the service\", \"bookend_start\": [], \"messages\": [{\"id\": 7, \"role\": \"user\", \"content\": \"deploy the service\", \"timestamp\": 1760000000}], \"bookend_end\": [], \"messages_before\": 1, \"messages_after\": 2, \"detail\": \"full\", \"link\": \"@session:default/sess_abc123\"}], \"count\": 1, \"sessions_searched\": 1, \"link_hint\": \"write link verbatim\"}"
+    },
+    {
+      "name": "session_search_no_hit",
+      "tool": "session_search",
+      "args": {
+        "query": "zzzznotfound",
+        "detail": "adaptive"
+      },
+      "raw": {
+        "results": [],
+        "message": "No matching sessions found. FTS5 ANDs all terms by default — broaden with OR (`alpha OR beta`), exact-match with quoted phrases, exclude with NOT, or prefix-match with `deploy*`."
+      },
+      "expected": "{\"success\": true, \"mode\": \"discover\", \"query\": \"zzzznotfound\", \"detail\": \"adaptive\", \"results\": [], \"count\": 0, \"message\": \"No matching sessions found. FTS5 ANDs all terms by default — broaden with OR (`alpha OR beta`), exact-match with quoted phrases, exclude with NOT, or prefix-match with `deploy*`.\"}"
+    }
+  ]
+}

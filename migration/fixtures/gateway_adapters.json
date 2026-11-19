@@ -1,0 +1,599 @@
+{
+  "adapters": [
+    {
+      "name": "discord",
+      "transport": "websocket",
+      "config_keys": [
+        "DISCORD_ALLOWED_USERS",
+        "DISCORD_ALLOW_ALL_USERS",
+        "DISCORD_BOT_TOKEN",
+        "DISCORD_HOME_CHANNEL",
+        "DISCORD_HOME_CHANNEL_NAME"
+      ],
+      "inbound": {
+        "fake_event": {
+          "type": "MESSAGE_CREATE",
+          "message": {
+            "id": "m1",
+            "channel_id": "c1",
+            "guild_id": "g1",
+            "content": "ping",
+            "author": {
+              "id": "u1",
+              "username": "alice",
+              "bot": false
+            }
+          },
+          "user_id": "u2",
+          "emoji": {
+            "name": "thumbsup"
+          }
+        },
+        "normalizer": null,
+        "event_fields": [
+          "emoji",
+          "message",
+          "type",
+          "user_id"
+        ],
+        "message_fields": [
+          "auto_skill",
+          "channel_context",
+          "channel_prompt",
+          "media_text_inlined",
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "raw_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp"
+        ],
+        "status": "PARTIAL",
+        "missing": [
+          "live discord.Message / interaction object from the discord.py gateway client"
+        ]
+      },
+      "outbound": {
+        "fake_message": {
+          "chat_id": "c1",
+          "content": "pong"
+        },
+        "builder": "plugins/platforms/discord/adapter.py:send",
+        "payload_fields": [
+          "content",
+          "message_ids",
+          "reference"
+        ],
+        "status": "PARTIAL",
+        "missing": [
+          "live discord.TextChannel / webhook client"
+        ]
+      },
+      "status": "PARTIAL"
+    },
+    {
+      "name": "slack",
+      "transport": "websocket",
+      "config_keys": [
+        "SLACK_ALLOWED_USERS",
+        "SLACK_ALLOW_ALL_USERS",
+        "SLACK_APP_TOKEN",
+        "SLACK_BOT_TOKEN",
+        "SLACK_HOME_CHANNEL",
+        "SLACK_HOME_CHANNEL_NAME",
+        "SLACK_THREAD_REQUIRE_MENTION"
+      ],
+      "inbound": {
+        "fake_event": {
+          "type": "event_callback",
+          "event": {
+            "type": "message",
+            "channel": "C1",
+            "user": "U1",
+            "text": "hello",
+            "ts": "1",
+            "thread_ts": "0",
+            "blocks": [
+              {
+                "type": "rich_text",
+                "elements": []
+              }
+            ]
+          }
+        },
+        "normalizer": "plugins.platforms.slack.adapter:_extract_text_from_slack_blocks",
+        "event_fields": [
+          "event",
+          "type"
+        ],
+        "message_fields": [
+          "auto_skill",
+          "channel_context",
+          "channel_prompt",
+          "media_text_inlined",
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "raw_message",
+          "reply_expected",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text"
+        ],
+        "status": "PARTIAL",
+        "missing": [
+          "Bot Framework context / app client for the full handler"
+        ]
+      },
+      "outbound": {
+        "fake_message": {
+          "chat_id": "C1",
+          "content": "hello"
+        },
+        "builder": "plugins/platforms/slack/adapter.py:_post_chunks",
+        "payload_fields": [
+          "channel",
+          "mrkdwn",
+          "text"
+        ],
+        "status": "PARTIAL",
+        "missing": [
+          "live Slack WebClient (chat.postMessage)"
+        ]
+      },
+      "status": "PARTIAL"
+    },
+    {
+      "name": "telegram",
+      "transport": "http",
+      "config_keys": [
+        "TELEGRAM_ALLOWED_USERS",
+        "TELEGRAM_ALLOW_ALL_USERS",
+        "TELEGRAM_BOT_TOKEN",
+        "TELEGRAM_HOME_CHANNEL",
+        "TELEGRAM_HOME_CHANNEL_NAME",
+        "TELEGRAM_WEBHOOK_SECRET"
+      ],
+      "inbound": {
+        "fake_event": {
+          "update_id": 1,
+          "message": {
+            "message_id": 2,
+            "chat": {
+              "id": 3,
+              "type": "private"
+            },
+            "from": {
+              "id": 4,
+              "first_name": "A"
+            },
+            "text": "hi"
+          }
+        },
+        "normalizer": "plugins.platforms.telegram.adapter:TelegramAdapter._normalize_chat_type",
+        "event_fields": [
+          "message",
+          "update_id"
+        ],
+        "message_fields": [
+          "auto_skill",
+          "channel_prompt",
+          "edit_revision",
+          "message_id",
+          "message_type",
+          "platform_update_id",
+          "raw_message",
+          "reply_expected",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp",
+          "user_id",
+          "user_name"
+        ],
+        "status": "PARTIAL",
+        "missing": [
+          "python-telegram-bot Update/Message objects for the full handler"
+        ]
+      },
+      "outbound": {
+        "fake_message": {
+          "chat_id": "3",
+          "content": "hi"
+        },
+        "builder": "plugins/platforms/telegram/standalone.py:_telegram_send_text_chunk",
+        "payload_fields": [
+          "chat_id",
+          "outcome",
+          "parse_mode",
+          "text"
+        ],
+        "status": "PARTIAL",
+        "missing": [
+          "live python-telegram-bot Bot client"
+        ]
+      },
+      "status": "PARTIAL"
+    },
+    {
+      "name": "matrix",
+      "transport": "http",
+      "config_keys": [
+        "MATRIX_ACCESS_TOKEN",
+        "MATRIX_ALLOWED_USERS",
+        "MATRIX_ALLOW_ALL_USERS",
+        "MATRIX_HOMESERVER",
+        "MATRIX_HOME_CHANNEL",
+        "MATRIX_HOME_CHANNEL_NAME",
+        "MATRIX_PASSWORD"
+      ],
+      "inbound": {
+        "fake_event": {
+          "type": "m.room.message",
+          "event_id": "$e1",
+          "room_id": "!r:server",
+          "sender": "@u:server",
+          "content": {
+            "msgtype": "m.text",
+            "body": "hello"
+          }
+        },
+        "normalizer": "plugins.platforms.matrix.adapter:_normalize_matrix_bang_command",
+        "event_fields": [
+          "content",
+          "event_id",
+          "room_id",
+          "sender",
+          "type"
+        ],
+        "message_fields": [
+          "message_id",
+          "raw_message",
+          "reply_to_author_id",
+          "reply_to_author_name",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "user_id",
+          "user_name"
+        ],
+        "status": "PARTIAL",
+        "missing": [
+          "live mautrix room/client objects for the full handler"
+        ]
+      },
+      "outbound": {
+        "fake_message": {
+          "chat_id": "!r:server",
+          "content": "hello"
+        },
+        "builder": "plugins/platforms/matrix/adapter.py:_build_text_message_content",
+        "payload_fields": [
+          "body",
+          "msgtype",
+          "user_ids"
+        ],
+        "status": "PARTIAL",
+        "missing": [
+          "live mautrix AsyncClient"
+        ]
+      },
+      "status": "PARTIAL"
+    },
+    {
+      "name": "feishu",
+      "transport": "websocket",
+      "config_keys": [
+        "FEISHU_ALLOWED_USERS",
+        "FEISHU_ALLOW_ALL_USERS",
+        "FEISHU_APP_ID",
+        "FEISHU_APP_SECRET",
+        "FEISHU_DOMAIN",
+        "FEISHU_HOME_CHANNEL",
+        "FEISHU_HOME_CHANNEL_NAME"
+      ],
+      "inbound": {
+        "fake_event": {
+          "message_type": "text",
+          "raw_content": "{\"text\":\"hi <at user_id=\\\"@_all\\\">@all</at>\"}",
+          "mentions": [],
+          "message_id": "om1"
+        },
+        "normalizer": "plugins.platforms.feishu.adapter:normalize_feishu_message",
+        "event_fields": [
+          "mentions",
+          "message_id",
+          "message_type",
+          "raw_content"
+        ],
+        "message_fields": [
+          "image_keys",
+          "media_refs",
+          "mentions",
+          "metadata",
+          "preferred_message_type",
+          "raw_type",
+          "relation_kind",
+          "text_content"
+        ],
+        "status": "OK",
+        "missing": []
+      },
+      "outbound": {
+        "fake_message": {
+          "chat_id": "oc1",
+          "content": "hi"
+        },
+        "builder": "plugins/platforms/feishu/adapter.py:_build_outbound_payload",
+        "payload_fields": [
+          "text"
+        ],
+        "status": "PARTIAL",
+        "missing": [
+          "live lark-oapi client / message resource"
+        ]
+      },
+      "status": "PARTIAL"
+    },
+    {
+      "name": "whatsapp",
+      "transport": "http",
+      "config_keys": [
+        "WHATSAPP_ALLOWED_USERS",
+        "WHATSAPP_ALLOW_ALL_USERS",
+        "WHATSAPP_ENABLED",
+        "WHATSAPP_HOME_CHANNEL",
+        "WHATSAPP_HOME_CHANNEL_NAME"
+      ],
+      "inbound": {
+        "fake_event": {
+          "id": "w1",
+          "from": "12345@s.whatsapp.net",
+          "body": "hello",
+          "type": "chat",
+          "chatId": "12345@s.whatsapp.net",
+          "timestamp": 1
+        },
+        "normalizer": "gateway.platforms.whatsapp_common:WhatsAppBehaviorMixin._normalize_whatsapp_id",
+        "event_fields": [
+          "body",
+          "chatId",
+          "from",
+          "id",
+          "timestamp",
+          "type"
+        ],
+        "message_fields": [
+          "media_text_inlined",
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "metadata",
+          "raw_message",
+          "reply_expected",
+          "reply_to_author_id",
+          "reply_to_is_own_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text"
+        ],
+        "status": "PARTIAL",
+        "missing": [
+          "live local Node.js WhatsApp bridge HTTP API"
+        ]
+      },
+      "outbound": {
+        "fake_message": {
+          "chat_id": "12345@s.whatsapp.net",
+          "content": "hi"
+        },
+        "builder": "plugins/platforms/whatsapp/adapter.py:send",
+        "payload_fields": [
+          "chatId",
+          "message",
+          "message_ids"
+        ],
+        "status": "PARTIAL",
+        "missing": [
+          "live local Node.js WhatsApp bridge HTTP API"
+        ]
+      },
+      "status": "PARTIAL"
+    },
+    {
+      "name": "wecom",
+      "transport": "websocket",
+      "config_keys": [
+        "WECOM_ALLOWED_USERS",
+        "WECOM_BOT_ID",
+        "WECOM_CALLBACK_AGENT_ID",
+        "WECOM_CALLBACK_CORP_ID",
+        "WECOM_CALLBACK_CORP_SECRET",
+        "WECOM_CALLBACK_ENCODING_AES_KEY",
+        "WECOM_CALLBACK_TOKEN",
+        "WECOM_HOME_CHANNEL",
+        "WECOM_SECRET",
+        "WECOM_WEBSOCKET_URL"
+      ],
+      "inbound": {
+        "fake_event": {
+          "msgid": "wc1",
+          "from": {
+            "id": "u1",
+            "name": "A"
+          },
+          "chatid": "c1",
+          "msgtype": "text",
+          "text": {
+            "content": "hello"
+          }
+        },
+        "normalizer": "plugins.platforms.wecom.adapter:_normalize_entry",
+        "event_fields": [
+          "chatid",
+          "from",
+          "msgid",
+          "msgtype",
+          "text"
+        ],
+        "message_fields": [
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "raw_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp"
+        ],
+        "status": "PARTIAL",
+        "missing": [
+          "live WeCom WebSocket / callback client for the full handler"
+        ]
+      },
+      "outbound": {
+        "fake_message": {
+          "chat_id": "c1",
+          "content": "hi"
+        },
+        "builder": "plugins/platforms/wecom/adapter.py:_markdown_body",
+        "payload_fields": [
+          "content",
+          "markdown",
+          "msgtype"
+        ],
+        "status": "PARTIAL",
+        "missing": [
+          "live WeCom webhook / callback client"
+        ]
+      },
+      "status": "PARTIAL"
+    },
+    {
+      "name": "relay",
+      "transport": "websocket",
+      "config_keys": [
+        "GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS",
+        "GATEWAY_RELAY_BOT_IDS",
+        "GATEWAY_RELAY_DELIVERY_KEY",
+        "GATEWAY_RELAY_DISPLAY_NAME",
+        "GATEWAY_RELAY_ENDPOINT",
+        "GATEWAY_RELAY_ID",
+        "GATEWAY_RELAY_INSTANCE_ID",
+        "GATEWAY_RELAY_PLATFORMS",
+        "GATEWAY_RELAY_ROUTE_KEYS",
+        "GATEWAY_RELAY_SECRET",
+        "GATEWAY_RELAY_URL",
+        "GATEWAY_RELAY_WAKE_URL",
+        "relay_endpoint",
+        "relay_id",
+        "relay_instance_id",
+        "relay_secret",
+        "relay_url",
+        "relay_wake_url"
+      ],
+      "inbound": {
+        "fake_event": {
+          "text": "hi",
+          "message_type": "text",
+          "message_id": "m1",
+          "source": {
+            "platform": "discord",
+            "chat_id": "C1",
+            "chat_type": "dm",
+            "user_id": "U1",
+            "user_name": "alice"
+          },
+          "media_urls": [
+            "http://x/a.png"
+          ],
+          "media": [
+            {
+              "url": "http://x/a.png",
+              "mime": "image/png",
+              "filename": "a.png"
+            }
+          ]
+        },
+        "normalizer": "gateway.relay.ws_transport:_event_from_wire",
+        "event_fields": [
+          "media",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "source",
+          "text"
+        ],
+        "message_fields": [
+          "_admitted_before_drain",
+          "_gateway_accepted",
+          "_notification_reply_muted",
+          "allow_gateway_control",
+          "auto_skill",
+          "channel_context",
+          "channel_prompt",
+          "edit_revision",
+          "inherit_channel_pin",
+          "internal",
+          "ledger_message_id",
+          "media_filenames",
+          "media_text_inlined",
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "metadata",
+          "platform_update_id",
+          "prompt_response",
+          "raw_message",
+          "reply_anchor_override",
+          "reply_expected",
+          "reply_to_author_id",
+          "reply_to_author_name",
+          "reply_to_is_own_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp",
+          "user_id",
+          "user_name"
+        ],
+        "status": "OK",
+        "missing": []
+      },
+      "outbound": {
+        "fake_message": {
+          "chat_id": "C1",
+          "content": "hi"
+        },
+        "builder": "gateway/relay/adapter.py:_draft_frame",
+        "payload_fields": [
+          "chat_id",
+          "content",
+          "draft_id",
+          "final",
+          "metadata",
+          "op"
+        ],
+        "status": "PARTIAL",
+        "missing": [
+          "live WebSocket transport (send frame)"
+        ]
+      },
+      "status": "PARTIAL"
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+//! `hermes_providers` — provider stream codec layer (F3 core).
+//!
+//! Ports the pure, parity-testable half of `agent/chat_completion_helpers.py`:
+//! SSE event parsing, provider error normalization, and streamed-error
+//! detection. These are the functions the fallback chain classifies every
+//! streamed byte with; parity here is what makes failover decisions identical.
+//!
+//! The transport (HTTP client, retries, failover loop) composes on top and is
+//! exercised through `hermes_backend::llm` until the F3 transport wave.
+
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+pub mod anthropic;
+pub mod bedrock;
+pub mod classifier;
+pub mod codex;
+pub mod credentials;
+pub mod gemini;
+pub mod policy;
+pub mod transport;
+
+pub use anthropic::{
+    BuildOptions, ThinkingRoute, build_kwargs as build_anthropic_kwargs,
+    cache_stats as anthropic_cache_stats, convert_messages as convert_messages_to_anthropic,
+    convert_tools as convert_tools_to_anthropic, map_finish_reason, normalize_model_name,
+    normalize_response as normalize_anthropic_response, py_json_dumps, sanitize_tool_id,
+    validate_response as validate_anthropic_response,
+};
+pub use bedrock::{
+    BedrockNormalized as BedrockNormalizedResponse, build_request as build_bedrock_request,
+    convert_messages as convert_messages_to_bedrock, convert_tools as convert_tools_to_bedrock,
+    guardrail_intervened as bedrock_guardrail_intervened,
+    map_finish_reason as map_bedrock_finish_reason,
+    normalize_model_id as normalize_bedrock_model_id,
+    normalize_response as normalize_bedrock_response,
+    region_prefix_for as bedrock_region_prefix_for,
+};
+pub use codex::{
+    NormalizedResponse as CodexNormalizedResponse, build_request as build_codex_request,
+    convert_messages as convert_messages_to_codex, convert_tools as convert_tools_to_codex,
+    map_finish_reason as map_codex_finish_reason, normalize_response as normalize_codex_response,
+};
+pub use gemini::{
+    GeminiNormalized, GeminiStreamState, StreamDelta as GeminiStreamDelta,
+    build_request as build_gemini_request, convert_messages as convert_messages_to_gemini,
+    convert_tools as convert_tools_to_gemini, map_finish_reason as map_gemini_finish_reason,
+    normalize_response as normalize_gemini_response,
+    prompt_feedback_blocked as gemini_prompt_feedback_blocked,
+    translate_stream_event as translate_gemini_stream_event,
+};
+pub use transport::{ApiMode, RetryAction, Transport, TransportError, decide_retry};
+
+pub use classifier::{ClassifiedError, ErrorInput, FailoverReason, classify_api_error};
+pub mod registry;
+pub mod sse;
+
+pub use credentials::{
+    endpoint_serves, exhausted_ttl, is_manual_source, next_priority, norm_url,
+    normalize_custom_pool_name, normalize_pool_auth_type, pool_strategy, retain_sources,
+};
+
+pub use registry::{ProviderProfile, Registry};
+
+pub use policy::{
+    bedrock_floor, bound_codex_stale_timeout, cap_to_run_budget, codex_stale_timeout_floor,
+    reasoning_floor, record_interrupted_provider_wait, scale_stale_timeout_for_context,
+    stale_giveup_message,
+};
+
+pub use sse::{
+    EMPTY_FRAME_ERROR_CODE, ERROR_FINISH_REASONS, NON_JSON_ERROR_CODE, ProviderStreamError,
+    SSE_FIELDS, STREAM_ERROR_TEXT_LIMIT, SseEvent, json_object_from_text,
+    parse_provider_sse_events, payload_has_error_shape, provider_error_body,
+    provider_stream_error_from_text, provider_stream_text_may_be_sse, status_code_from_payload,
+    status_code_from_value,
+};

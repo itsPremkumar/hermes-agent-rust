@@ -1,0 +1,189 @@
+{
+  "schemas": {
+    "process_manage": {
+      "name": "process_manage",
+      "description": "Poll, wait on, send input to, or kill terminal(background=true) processes. Completed results remain retrievable by session_id when resuming their owning conversation (up to 7 days, newest 64 results per profile; rolling output tail). poll: status + new output. log: full output, paged. wait: block until exit or timeout (partial output on timeout). write vs submit: submit appends Enter — use it to answer prompts; write sends raw bytes, no newline. close: EOF stdin. kill: terminate. handoff (subagents only): transfer a running process you started to your parent agent, which then receives its completion; `data` = one sentence on its purpose. Subagent-owned processes are otherwise killed when the subagent finishes and their notifications never reach the parent.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "poll",
+              "log",
+              "wait",
+              "kill",
+              "write",
+              "submit",
+              "close",
+              "handoff"
+            ]
+          },
+          "session_id": {
+            "type": "string",
+            "description": "From terminal background output; any unique prefix works ('4dae' for proc_4dae56ca81f6). Required except for 'list'."
+          },
+          "data": {
+            "type": "string",
+            "description": "Stdin text for write/submit; purpose sentence for handoff."
+          },
+          "timeout": {
+            "type": "integer",
+            "description": "Max seconds for 'wait'.",
+            "minimum": 1
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Log line offset (default: last 200)."
+          },
+          "acknowledge": {
+            "type": "boolean",
+            "description": "'poll' on an exited process: you handled its result, so skip its notify_on_complete turn."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Max log lines.",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    "terminal": {
+      "name": "terminal",
+      "description": "Run shell commands on the OS/shell/backend named in your environment section. The working directory, files and exported variables persist between calls: activate a virtualenv or export once, not before every command.\n\nUse read_file, search_files, patch and write_file instead of cat/head/tail, grep/find/ls, sed/awk and echo/heredoc. Output is auto-truncated with the full text saved to a file; never pipe through head/tail to shorten it.\n\nForeground (default) returns as soon as the command finishes. To wait a fixed time, run the wait in the foreground; never background a sleep or polling loop. Health-check a background server in a separate call and manage jobs with process_manage. When a command changes directory, trust the result's \"cwd\" instead of prefixing later commands with cd.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string"
+          },
+          "background": {
+            "type": "boolean",
+            "description": "Only for commands that must keep running after this call returns; returns a session_id.",
+            "default": false
+          },
+          "timeout": {
+            "type": "integer",
+            "description": "Max seconds (default 180, foreground max 600). Finishing early returns at once, so set it generously. Above 600s the command runs as a tracked background process with notify_on_complete=true (the result says so; do not re-run it).",
+            "minimum": 1
+          },
+          "workdir": {
+            "type": "string",
+            "description": "Absolute working directory for this command only."
+          },
+          "pty": {
+            "type": "boolean",
+            "description": "With background=true: pseudo-terminal for interactive CLIs (REPLs, coding agents); drive it with process_manage write/submit. Local backend only.",
+            "default": false
+          },
+          "notify": {
+            "description": "With background=true. true: one notification on exit; use it for anything that ends (builds, tests, deploys), or the job runs silently. ['pattern', ...]: notify when a line matches, only for one-shot readiness on processes that never exit; rate-limited. Omit for servers/daemons.",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "heartbeat": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "With background=true: also notify every N seconds (min 60) with new output; quiet ticks are skipped. For bounded jobs you must react to mid-run, never servers. Implies notify=true; 0 = off."
+          },
+          "persist_on_release": {
+            "type": "boolean",
+            "default": false,
+            "description": "With background=true: survive session end, /new, compression and other cleanup (not host exit). Only for jobs the user explicitly wants to outlive the conversation."
+          }
+        },
+        "required": [
+          "command"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "terminal_simple_output",
+      "tool": "terminal",
+      "args": {
+        "command": "echo hello"
+      },
+      "raw": {
+        "output": "hello\n",
+        "returncode": 0
+      },
+      "expected": "{\"output\": \"hello\", \"exit_code\": 0, \"error\": null}"
+    },
+    {
+      "name": "terminal_nonzero_exit",
+      "tool": "terminal",
+      "args": {
+        "command": "grep -r needle ."
+      },
+      "raw": {
+        "output": "",
+        "returncode": 1
+      },
+      "expected": "{\"output\": \"\", \"exit_code\": 1, \"error\": null, \"exit_code_meaning\": \"No matches found (not an error)\"}"
+    },
+    {
+      "name": "terminal_background_session",
+      "tool": "terminal",
+      "args": {
+        "command": "sleep 60",
+        "background": true,
+        "notify": true
+      },
+      "raw": {
+        "session_id": "proc_ab12cd34",
+        "pid": 4242,
+        "cwd": "/tmp/hermes_tp_fixture"
+      },
+      "expected": "{\"output\": \"Background process started\", \"session_id\": \"proc_ab12cd34\", \"pid\": 4242, \"exit_code\": 0, \"error\": null, \"notify_on_complete\": true}"
+    },
+    {
+      "name": "process_list_empty",
+      "tool": "process_manage",
+      "args": {
+        "action": "list"
+      },
+      "raw": {
+        "processes": []
+      },
+      "expected": "{\"processes\": []}"
+    },
+    {
+      "name": "process_invalid_action",
+      "tool": "process_manage",
+      "args": {
+        "action": "bogus"
+      },
+      "raw": null,
+      "expected": "{\"error\": \"Unknown process action: bogus. Use: list, poll, log, wait, kill, write, submit, close, handoff\"}"
+    },
+    {
+      "name": "process_unknown_id",
+      "tool": "process_manage",
+      "args": {
+        "action": "poll",
+        "session_id": "proc_missing"
+      },
+      "raw": {
+        "status": "not_found",
+        "error": "No process with ID proc_missing"
+      },
+      "expected": "{\"status\": \"not_found\", \"error\": \"No process with ID proc_missing\"}"
+    }
+  ]
+}
