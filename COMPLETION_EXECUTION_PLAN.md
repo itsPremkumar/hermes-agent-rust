@@ -11,16 +11,16 @@
 
 | Item | State |
 |---|---|
-| Gate | `BUILD + PARITY OK — 561 passed` (fmt / clippy -D warnings / cargo deny / cargo test all green) |
+| Gate | `BUILD + PARITY OK — 588 passed` (fmt / clippy -D warnings / cargo deny / cargo test all green; `CARGO_BUILD_JOBS=2` + `CARGO_INCREMENTAL=0` required — 6 GB box OOMs at default parallelism) |
 | Crates | 7 (`hermes_core`, `hermes_contracts`, `hermes_config`, `hermes_persistence`, `hermes_providers`, `hermes_py`, `hermes_backend`) |
 | Native binary | `hermes_backend.exe` runs: version/tools/sessions/offline run/live turn via fake server |
-| Real tools | 7: `current_time`, `echo`, `read_file`, `write_file`, `patch`, `search_files`, `hermes_home` |
-| CLI | 6 real commands; catalog of 75 subcommands + 105 slash commands mirrored |
-| RPC | 8 real methods; 262-method catalog mirrored; typed dispatcher + golden frames |
-| Providers | SSE/policy/registry/credentials/classifier (all 30 reasons)/HTTP transport/Anthropic codec/Codex generic codec |
+| Real tools | 16 registered: `current_time`, `echo`, `read_file`, `write_file`, `patch`, `search_files`, `terminal`, `process_manage`, `web_search`, `web_extract`, `execute_code`, `session_search`, `hermes_home`, `memory`, `clarify`, `todo_list` (10 real + 6 fake-sink/fail-closed) |
+| CLI | ~11 real commands; catalog of 75 subcommands + 105 slash commands mirrored |
+| RPC | 13 real methods; 262-method catalog mirrored; typed dispatcher + golden frames |
+| Providers | SSE/policy/registry/credentials/classifier (all 30 reasons)/HTTP transport + Anthropic/Gemini/Codex/Bedrock codecs |
 | Persistence | schema + migrations v16–v33 + WAL + writes + backup/restore + portability + retention + FTS |
 | Config | YAML round-trip, .env parser/ladder, 1,141 DEFAULT_CONFIG keys mirrored |
-| Real completion | **≈32–35% by capability; 0 of 7 §17.8 final gates pass** |
+| Real completion | **≈35–38% by capability; 0 of 7 §17.8 final gates pass** |
 
 Remaining work is itemised in `RUST_MIGRATION_PLAN.md §9.1` and §4 below.
 
