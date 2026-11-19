@@ -1,0 +1,1006 @@
+{
+  "schema": {
+    "wire": {
+      "type": "function",
+      "function": {
+        "name": "delegate_task",
+        "description": "Spawn isolated subagents. Each gets its own conversation, terminal session, and toolset, and only its final summary returns to you.\n\nSessions without a later-result consumer (including one-shot CLI and cron) join parallel children and return results in this tool call. Otherwise runs in the background: dispatch returns live transcript paths and results re-enter as a new message when subagents finish (one message per call). Background results are delivered only BETWEEN your turns: finish whatever does not depend on them, then give a one-line status and END YOUR TURN. Never wait or poll on transcripts, artifact files, or CI for a child.\n\nUSE FOR: reasoning-heavy subtasks, work that would flood your context, or independent parallel workstreams.\nDO NOT USE FOR (use these instead):\n- Mechanical multi-step work with no reasoning needed -> execute_code\n- A single tool call -> call the tool directly\n- Tasks needing user interaction -> subagents cannot ask questions\n- Durable work that must survive this session -> cronjob or terminal(background=True, notify=True); /stop, /new, or process exit halts running subagents (whole tree); each returns an 'interrupted' completion with partial output.\n\nRULES:\n- Children know nothing of this conversation: pass everything needed via 'context', including any required output language, tone, or style (e.g. \"respond in Chinese\").\n- Child summaries are SELF-REPORTS, not verified facts: a child claiming \"uploaded successfully\" or \"file written\" may be wrong. For external side effects (uploads, remote writes, publishing), require a verifiable handle (URL, ID, absolute path) and verify it yourself before telling the user the operation succeeded.\n- Children cannot close tracked work: a child asked to close it returns findings instead; the parent applies the transition.\n- Children cannot call delegate_task, clarify, or memory.\n- Children inherit the parent model unless pinned via delegation.provider / delegation.model in config.yaml.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "tasks": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "goal": {
+                    "type": "string",
+                    "description": "What this subagent should accomplish. Be specific and self-contained."
+                  },
+                  "context": {
+                    "type": "string",
+                    "description": "Background THIS child needs: file paths, error messages, constraints. Each child sees only its own context — repeat shared background in every task that needs it."
+                  },
+                  "output_schema": {
+                    "type": "object",
+                    "description": "JSON Schema this child's final answer must validate against (told to the child up front; parent validates with one bounded correction retry; result gains schema_valid, plus schema_errors on failure — the child's raw text is still returned as summary, never discarded). Keep it forgiving — require only fields you will read.",
+                    "properties": {},
+                    "required": []
+                  },
+                  "images": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Images this child must SEE (max 8): local file paths or http(s) URLs — e.g. a screenshot the user sent, a design mock, a chart. Vision-capable children receive the pixels on their first turn; non-vision children get path hints for vision_analyze. Text files do NOT belong here — put paths in 'context' instead."
+                  }
+                },
+                "required": [
+                  "goal"
+                ]
+              },
+              "description": "One entry per subagent; several run in parallel, up to 10 for this user (set via delegation.max_concurrent_children). Required when spawning."
+            },
+            "action": {
+              "type": "string",
+              "enum": [
+                "spawn",
+                "list",
+                "steer",
+                "stop",
+                "continue"
+              ],
+              "description": "Default 'spawn'. Live control of running children: 'list' = ids/goals/status/transcripts; 'steer' = queue course-correction text into one child without stopping it; 'stop' = end one child early (partial result still returns); 'continue' = give a FINISHED child a follow-up: it resumes its own conversation and returns like a spawn. Control actions return immediately; tasks are ignored unless spawning."
+            },
+            "subagent_id": {
+              "type": "string",
+              "description": "Required for action='steer'/'stop'/'continue' (ids from the spawn response or action='list')."
+            },
+            "message": {
+              "type": "string",
+              "description": "Required for action='steer': the course correction, appended to the child's next tool result mid-run. Be directive and specific. For 'continue': the child's next instruction."
+            }
+          },
+          "required": []
+        }
+      }
+    },
+    "oneshot_variant": {
+      "name": "delegate_task",
+      "description": "Spawn isolated subagents. Each gets its own conversation, terminal session, and toolset, and only its final summary returns to you.\n\nParallel children are joined and their results return in this tool call.\n\nUSE FOR: reasoning-heavy subtasks, work that would flood your context, or independent parallel workstreams.\nDO NOT USE FOR (use these instead):\n- Mechanical multi-step work with no reasoning needed -> execute_code\n- A single tool call -> call the tool directly\n- Tasks needing user interaction -> subagents cannot ask questions\n- Durable work that must survive this session -> cronjob or terminal(background=True, notify=True); /stop, /new, or process exit halts running subagents (whole tree); each returns an 'interrupted' completion with partial output.\n\nRULES:\n- Children know nothing of this conversation: pass everything needed via 'context', including any required output language, tone, or style (e.g. \"respond in Chinese\").\n- Child summaries are SELF-REPORTS, not verified facts: a child claiming \"uploaded successfully\" or \"file written\" may be wrong. For external side effects (uploads, remote writes, publishing), require a verifiable handle (URL, ID, absolute path) and verify it yourself before telling the user the operation succeeded.\n- Children cannot close tracked work: a child asked to close it returns findings instead; the parent applies the transition.\n- Children cannot call delegate_task, clarify, or memory.\n- Children inherit the parent model unless pinned via delegation.provider / delegation.model in config.yaml.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "tasks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "goal": {
+                  "type": "string",
+                  "description": "What this subagent should accomplish. Be specific and self-contained."
+                },
+                "context": {
+                  "type": "string",
+                  "description": "Background THIS child needs: file paths, error messages, constraints. Each child sees only its own context — repeat shared background in every task that needs it."
+                },
+                "output_schema": {
+                  "type": "object",
+                  "description": "JSON Schema this child's final answer must validate against (told to the child up front; parent validates with one bounded correction retry; result gains schema_valid, plus schema_errors on failure — the child's raw text is still returned as summary, never discarded). Keep it forgiving — require only fields you will read.",
+                  "properties": {},
+                  "required": []
+                },
+                "images": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Images this child must SEE (max 8): local file paths or http(s) URLs — e.g. a screenshot the user sent, a design mock, a chart. Vision-capable children receive the pixels on their first turn; non-vision children get path hints for vision_analyze. Text files do NOT belong here — put paths in 'context' instead."
+                }
+              },
+              "required": [
+                "goal"
+              ]
+            },
+            "description": "One entry per subagent; several run in parallel, up to 10 for this user (set via delegation.max_concurrent_children). Required when spawning."
+          }
+        },
+        "required": []
+      }
+    },
+    "static_description": "Spawn one or more subagents in isolated contexts. Description is rebuilt at every get_definitions() call to reflect the user's current delegation limits.",
+    "toolset": "delegation"
+  },
+  "derivations": {
+    "normalize_role": [
+      {
+        "in": null,
+        "out": "leaf"
+      },
+      {
+        "in": "",
+        "out": "leaf"
+      },
+      {
+        "in": "leaf",
+        "out": "leaf"
+      },
+      {
+        "in": " Leaf ",
+        "out": "leaf"
+      },
+      {
+        "in": "ORCHESTRATOR",
+        "out": "orchestrator"
+      },
+      {
+        "in": "admiral",
+        "out": "leaf"
+      }
+    ],
+    "strip_model_hidden_task_fields": [
+      {
+        "in": [
+          {
+            "goal": "g0",
+            "acp_command": "cmd",
+            "acp_args": [
+              "-x"
+            ]
+          },
+          {
+            "goal": "g1"
+          }
+        ],
+        "out": [
+          {
+            "goal": "g0"
+          },
+          {
+            "goal": "g1"
+          }
+        ]
+      },
+      {
+        "in": [
+          {
+            "goal": "g0"
+          },
+          {
+            "goal": "g1"
+          }
+        ],
+        "out": [
+          {
+            "goal": "g0"
+          },
+          {
+            "goal": "g1"
+          }
+        ]
+      },
+      {
+        "in": "not-a-list",
+        "out": "not-a-list"
+      }
+    ],
+    "model_background_value": [
+      {
+        "depth": 0,
+        "out": true
+      },
+      {
+        "depth": 1,
+        "out": false
+      },
+      {
+        "depth": null,
+        "out": true
+      }
+    ],
+    "tasks_param_description": "One entry per subagent; several run in parallel, up to 10 for this user (set via delegation.max_concurrent_children). Required when spawning.",
+    "top_level_description": "Spawn isolated subagents. Each gets its own conversation, terminal session, and toolset, and only its final summary returns to you.\n\nSessions without a later-result consumer (including one-shot CLI and cron) join parallel children and return results in this tool call. Otherwise runs in the background: dispatch returns live transcript paths and results re-enter as a new message when subagents finish (one message per call). Background results are delivered only BETWEEN your turns: finish whatever does not depend on them, then give a one-line status and END YOUR TURN. Never wait or poll on transcripts, artifact files, or CI for a child.\n\nUSE FOR: reasoning-heavy subtasks, work that would flood your context, or independent parallel workstreams.\nDO NOT USE FOR (use these instead):\n- Mechanical multi-step work with no reasoning needed -> execute_code\n- A single tool call -> call the tool directly\n- Tasks needing user interaction -> subagents cannot ask questions\n- Durable work that must survive this session -> cronjob or terminal(background=True, notify=True); /stop, /new, or process exit halts running subagents (whole tree); each returns an 'interrupted' completion with partial output.\n\nRULES:\n- Children know nothing of this conversation: pass everything needed via 'context', including any required output language, tone, or style (e.g. \"respond in Chinese\").\n- Child summaries are SELF-REPORTS, not verified facts: a child claiming \"uploaded successfully\" or \"file written\" may be wrong. For external side effects (uploads, remote writes, publishing), require a verifiable handle (URL, ID, absolute path) and verify it yourself before telling the user the operation succeeded.\n- Children cannot close tracked work: a child asked to close it returns findings instead; the parent applies the transition.\n- Children cannot call delegate_task, clarify, memory, or cronjob.\n- Children inherit the parent model unless pinned via delegation.provider / delegation.model in config.yaml.",
+    "credential_overrides": [
+      {
+        "creds": {
+          "model": null,
+          "provider": null,
+          "base_url": null,
+          "api_key": null,
+          "api_mode": null,
+          "request_overrides": null
+        },
+        "routing_cfg": {
+          "fallback_providers": []
+        },
+        "out": {
+          "override_provider": null,
+          "override_base_url": null,
+          "override_api_key": null,
+          "override_api_mode": null,
+          "override_request_overrides": null,
+          "override_acp_command": null,
+          "override_acp_args": null,
+          "override_service_tier": null,
+          "routing_cfg": {
+            "fallback_providers": []
+          }
+        }
+      },
+      {
+        "creds": {
+          "model": "stub-model",
+          "provider": "custom",
+          "base_url": "https://api.example.com/v1",
+          "api_key": null,
+          "api_mode": "anthropic_messages",
+          "request_overrides": {
+            "temperature": 0.2
+          },
+          "command": null,
+          "args": [],
+          "service_tier": null
+        },
+        "routing_cfg": null,
+        "out": {
+          "override_provider": "custom",
+          "override_base_url": "https://api.example.com/v1",
+          "override_api_key": null,
+          "override_api_mode": "anthropic_messages",
+          "override_request_overrides": {
+            "temperature": 0.2
+          },
+          "override_acp_command": null,
+          "override_acp_args": [],
+          "override_service_tier": null,
+          "routing_cfg": null
+        }
+      }
+    ],
+    "route_overrides": [
+      {
+        "out": {
+          "override_provider": "custom",
+          "override_base_url": "https://api.example.com/v1",
+          "override_api_key": null,
+          "override_api_mode": "anthropic_messages",
+          "override_request_overrides": {
+            "temperature": 0.2
+          },
+          "override_acp_command": null,
+          "override_acp_args": [],
+          "override_service_tier": null,
+          "routing_cfg": {
+            "fallback_providers": []
+          },
+          "override_reasoning_effort": "high",
+          "profile_home": null
+        }
+      }
+    ],
+    "output_contract": [
+      {
+        "context": null,
+        "schema": {
+          "type": "object",
+          "properties": {
+            "verdict": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "verdict"
+          ]
+        },
+        "out": "OUTPUT CONTRACT (machine-validated):\nYour FINAL response must be ONLY the JSON value that validates against this JSON Schema — no prose before or after it, no code fence, no explanation. Anything else costs a correction turn and, if it fails again, is handed to the caller unvalidated.\n{\n  \"type\": \"object\",\n  \"properties\": {\n    \"verdict\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"verdict\"\n  ]\n}"
+      },
+      {
+        "context": "Prior findings.",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "verdict": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "verdict"
+          ]
+        },
+        "out": "Prior findings.\n\nOUTPUT CONTRACT (machine-validated):\nYour FINAL response must be ONLY the JSON value that validates against this JSON Schema — no prose before or after it, no code fence, no explanation. Anything else costs a correction turn and, if it fails again, is handed to the caller unvalidated.\n{\n  \"type\": \"object\",\n  \"properties\": {\n    \"verdict\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"verdict\"\n  ]\n}"
+      }
+    ],
+    "oneshot_spawn_budget": [
+      {
+        "single_query": false,
+        "requested": 3,
+        "spent": 0,
+        "out": null,
+        "spawned_after": 0
+      },
+      {
+        "single_query": true,
+        "requested": 1,
+        "spent": 0,
+        "out": null,
+        "spawned_after": 1
+      },
+      {
+        "single_query": true,
+        "requested": 2,
+        "spent": 1,
+        "out": "Delegation budget for this one-shot run is exhausted (1/2 subagents used; delegation.oneshot_max_children). Do the remaining work yourself in this session — reviewing your own diff and running the tests inline is expected here, not a delegated review.",
+        "spawned_after": 1
+      }
+    ]
+  },
+  "python_only_refusals": [
+    {
+      "name": "parent_agent_missing",
+      "why": "the native registry always supplies a host context",
+      "expected": "{\"error\": \"delegate_task requires a parent agent context.\"}"
+    },
+    {
+      "name": "spawn_paused",
+      "why": "the native backend has no operator pause flag",
+      "expected": "{\"error\": \"Delegation spawning is paused. Clear the pause via the TUI (`p` in /agents) or the `delegation.pause` RPC before retrying.\"}"
+    },
+    {
+      "name": "depth_limit",
+      "why": "the native handler always runs at depth 0",
+      "expected": "{\"error\": \"Delegation depth limit reached (depth=1, max_spawn_depth=1). Raise delegation.max_spawn_depth in config.yaml if deeper nesting is required (no hard ceiling, but each level multiplies API cost).\"}"
+    },
+    {
+      "name": "oneshot_spawn_budget_exhausted",
+      "why": "the native handler is never a one-shot Python session",
+      "expected": "{\"error\": \"Delegation budget for this one-shot run is exhausted (0/2 subagents used; delegation.oneshot_max_children). Do the remaining work yourself in this session — reviewing your own diff and running the tests inline is expected here, not a delegated review.\"}"
+    },
+    {
+      "name": "undeclared_task_param",
+      "why": "per-task delegation-backend routing is not ported (default backend only)",
+      "expected": "{\"error\": \"Task 0: the delegation backend is 'default', which does not take 'priority', and no installed delegation backend does, so this task was not started. Resend it without 'priority'; if this session's delegate_task tool offers 'priority', run `/delegation default --now` to rebuild this session's delegate_task for 'default', or start a new session with /new.\"}"
+    },
+    {
+      "name": "invalid_meta_schema",
+      "why": "jsonschema meta-validation text is interpreter-dependent",
+      "expected": "{\"error\": \"Task 0 output_schema invalid: output_schema is not a valid JSON Schema: 'bogus' is not valid under any of the given schemas\\n\\nFailed validating 'anyOf' in metaschema['allOf'][3]['properties']['type']:\\n    {'anyOf': [{'$ref': '#/$defs/simpleTypes'},\\n               {'type': 'array',\\n                'items': {'$ref': '#/$defs/simpleTypes'},\\n                'minItems': 1,\\n                'uniqueItems': True}]}\\n\\nOn schema['type']:\\n    'bogus'\"}"
+    }
+  ],
+  "cases": [
+    {
+      "name": "no_tasks_at_all",
+      "args": {},
+      "expected": "{\"error\": \"No tasks provided. Pass tasks=[{goal: '...', context: '...'}, ...] — one entry per subagent (a single task is a one-entry array).\"}"
+    },
+    {
+      "name": "empty_tasks_no_goal",
+      "args": {
+        "tasks": []
+      },
+      "expected": "{\"error\": \"No tasks provided. Pass tasks=[{goal: '...', context: '...'}, ...] — one entry per subagent (a single task is a one-entry array).\"}"
+    },
+    {
+      "name": "tasks_blank_string",
+      "args": {
+        "tasks": "   "
+      },
+      "expected": "{\"error\": \"Provide either 'goal' (single task) or 'tasks' (batch).\"}"
+    },
+    {
+      "name": "tasks_unparseable_string",
+      "args": {
+        "tasks": "not json at all"
+      },
+      "expected": "{\"error\": \"tasks must be a JSON array of task objects; received a string that could not be parsed as JSON (Expecting value).\"}"
+    },
+    {
+      "name": "tasks_json_object_string",
+      "args": {
+        "tasks": "{\"goal\":\"Write the summary\"}"
+      },
+      "expected": "{\"error\": \"tasks must be a JSON array of task objects; parsed dict instead.\"}"
+    },
+    {
+      "name": "task_not_object",
+      "args": {
+        "tasks": [
+          "write the analysis"
+        ]
+      },
+      "expected": "{\"error\": \"Task 0 must be an object, got str.\"}"
+    },
+    {
+      "name": "missing_goal",
+      "args": {
+        "tasks": [
+          {
+            "context": "c"
+          }
+        ]
+      },
+      "expected": "{\"error\": \"Task 0 is missing a 'goal'.\"}"
+    },
+    {
+      "name": "blank_goal",
+      "args": {
+        "tasks": [
+          {
+            "goal": "   "
+          }
+        ]
+      },
+      "expected": "{\"error\": \"Task 0 is missing a 'goal'.\"}"
+    },
+    {
+      "name": "too_many_tasks",
+      "args": {
+        "tasks": [
+          {
+            "goal": "Review module 0 for regressions"
+          },
+          {
+            "goal": "Review module 1 for regressions"
+          },
+          {
+            "goal": "Review module 2 for regressions"
+          },
+          {
+            "goal": "Review module 3 for regressions"
+          },
+          {
+            "goal": "Review module 4 for regressions"
+          },
+          {
+            "goal": "Review module 5 for regressions"
+          },
+          {
+            "goal": "Review module 6 for regressions"
+          },
+          {
+            "goal": "Review module 7 for regressions"
+          },
+          {
+            "goal": "Review module 8 for regressions"
+          },
+          {
+            "goal": "Review module 9 for regressions"
+          },
+          {
+            "goal": "Review module 10 for regressions"
+          }
+        ]
+      },
+      "expected": "{\"error\": \"Too many tasks: 11 provided, but max_concurrent_children is 10. Either reduce the task count, split into multiple delegate_task calls, or increase delegation.max_concurrent_children in config.yaml.\"}"
+    },
+    {
+      "name": "placeholder_goal",
+      "args": {
+        "tasks": [
+          {
+            "goal": "TODO"
+          },
+          {
+            "goal": "Write the full analysis of the module"
+          }
+        ]
+      },
+      "expected": "{\"error\": \"Task 0 has a placeholder goal ('TODO'). Replace it with a specific, self-contained description of what the subagent should accomplish.\"}"
+    },
+    {
+      "name": "template_marker_goal",
+      "args": {
+        "tasks": [
+          {
+            "goal": "Review <feature_name> end to end"
+          }
+        ]
+      },
+      "expected": "{\"error\": \"Task 0 goal contains an unexpanded template marker ('<feature_name>'). Substitute the real value before calling delegate_task — subagents cannot resolve placeholders.\"}"
+    },
+    {
+      "name": "too_short_batch_goal",
+      "args": {
+        "tasks": [
+          {
+            "goal": "short"
+          },
+          {
+            "goal": "Write the complete migration plan for the module"
+          }
+        ]
+      },
+      "expected": "{\"error\": \"Task 0 goal is too short ('short'). Write a specific, self-contained goal of at least 10 characters so the subagent knows exactly what to do.\"}"
+    },
+    {
+      "name": "images_entry_not_string",
+      "args": {
+        "tasks": [
+          {
+            "goal": "Describe the attached screenshot in detail",
+            "images": [
+              42
+            ]
+          }
+        ]
+      },
+      "expected": "{\"error\": \"Task 0 'images' entries must be non-empty strings (local file paths or http(s) URLs).\"}"
+    },
+    {
+      "name": "images_over_limit",
+      "args": {
+        "tasks": [
+          {
+            "goal": "Describe the design mocks in detail",
+            "images": [
+              "img0.png",
+              "img1.png",
+              "img2.png",
+              "img3.png",
+              "img4.png",
+              "img5.png",
+              "img6.png",
+              "img7.png",
+              "img8.png"
+            ]
+          }
+        ]
+      },
+      "expected": "{\"error\": \"Task 0 has 9 images; the per-task limit is 8. Trim to the images the child actually needs to see.\"}"
+    },
+    {
+      "name": "unknown_action",
+      "args": {
+        "action": " Bogus "
+      },
+      "expected": "{\"error\": \"Unknown action ' Bogus '. Use spawn (default), list, steer, stop, or continue.\"}"
+    },
+    {
+      "name": "action_list_empty",
+      "args": {
+        "action": "list"
+      },
+      "expected": "{\"action\": \"list\", \"count\": 0, \"subagents\": [], \"note\": \"No live subagents right now. Children that already finished have delivered (or will deliver) their results as normal completion messages — there is nothing to steer or stop.\"}"
+    },
+    {
+      "name": "action_steer_missing_id",
+      "args": {
+        "action": "steer"
+      },
+      "expected": "{\"error\": \"action='steer' requires subagent_id (from the spawn dispatch response or action='list').\"}"
+    },
+    {
+      "name": "action_stop_missing_id",
+      "args": {
+        "action": "stop"
+      },
+      "expected": "{\"error\": \"action='stop' requires subagent_id (from the spawn dispatch response or action='list').\"}"
+    },
+    {
+      "name": "action_steer_unknown_id",
+      "args": {
+        "action": "steer",
+        "subagent_id": "sa-4242-abcd"
+      },
+      "expected": "{\"error\": \"No live subagent 'sa-4242-abcd' in this conversation's spawn tree. It may have already finished (its result arrives as a normal completion message). Use action='list' to see live children.\"}"
+    },
+    {
+      "name": "action_stop_unknown_id",
+      "args": {
+        "action": "stop",
+        "subagent_id": "sa-4242-abcd"
+      },
+      "expected": "{\"error\": \"No live subagent 'sa-4242-abcd' in this conversation's spawn tree. It may have already finished (its result arrives as a normal completion message). Use action='list' to see live children.\"}"
+    },
+    {
+      "name": "action_continue_missing_args",
+      "args": {
+        "action": "continue"
+      },
+      "expected": "{\"error\": \"action='continue' requires subagent_id (a finished child of yours) and a non-empty 'message' (its next instruction).\"}"
+    },
+    {
+      "name": "action_continue_unknown_id",
+      "args": {
+        "action": "continue",
+        "subagent_id": "sa-4242-abcd",
+        "message": "try again"
+      },
+      "expected": "{\"error\": \"No finished subagent 'sa-4242-abcd' in this conversation's spawn tree can be continued (unknown id, not yours, or no longer retained). Spawn a new task instead.\"}"
+    },
+    {
+      "name": "spawn_single_goal",
+      "kind": "spawn",
+      "args": {
+        "goal": "Summarize the repository README in one paragraph"
+      },
+      "runner_tasks": [
+        {
+          "goal": "Summarize the repository README in one paragraph",
+          "context": null,
+          "role": "leaf"
+        }
+      ],
+      "runner_payload": {
+        "entries": [
+          {
+            "task_index": 0,
+            "status": "completed",
+            "summary": "fake child 0 finished: Summarize the repository README in one paragraph",
+            "api_calls": 2,
+            "duration_seconds": 1.25,
+            "model": "stub-child-model",
+            "exit_reason": "completed",
+            "truncated": false,
+            "tokens": {
+              "input": 120,
+              "output": 45
+            },
+            "tool_trace": [],
+            "_child_role": "leaf",
+            "_child_cost_usd": 0.0,
+            "cost_usd": 0.0,
+            "cost_status": "unknown"
+          }
+        ],
+        "subagent_ids": {
+          "0": "sa-0-f4ce00d1"
+        },
+        "total_duration_seconds": 0.0
+      },
+      "expected": "{\"results\": [{\"task_index\": 0, \"status\": \"completed\", \"summary\": \"fake child 0 finished: Summarize the repository README in one paragraph\", \"api_calls\": 2, \"duration_seconds\": 1.25, \"model\": \"stub-child-model\", \"exit_reason\": \"completed\", \"truncated\": false, \"tokens\": {\"input\": 120, \"output\": 45}, \"tool_trace\": [], \"cost_usd\": 0.0, \"cost_status\": \"unknown\", \"subagent_id\": \"sa-0-f4ce00d1\"}], \"total_duration_seconds\": 0.0, \"note\": \"background=true is not available in this session — it cannot receive a detached subagent result after the turn ends (a finite chat using -Q, --oneshot, or non-TTY stdio, `hermes -z`, a /bg background task, a cron job, a Kanban worker, or a stateless HTTP endpoint). The subagent(s) ran SYNCHRONOUSLY and the result is included above.\"}"
+    },
+    {
+      "name": "spawn_tasks_batch_two",
+      "kind": "spawn",
+      "args": {
+        "tasks": [
+          {
+            "goal": "Review the storage module for locking bugs",
+            "context": "Focus on persistence/sqlite."
+          },
+          {
+            "goal": "Review the gateway adapters for encoding bugs"
+          }
+        ]
+      },
+      "runner_tasks": [
+        {
+          "goal": "Review the storage module for locking bugs",
+          "context": "Focus on persistence/sqlite."
+        },
+        {
+          "goal": "Review the gateway adapters for encoding bugs"
+        }
+      ],
+      "runner_payload": {
+        "entries": [
+          {
+            "task_index": 0,
+            "status": "completed",
+            "summary": "fake child 0 finished: Review the storage module for locking bugs",
+            "api_calls": 2,
+            "duration_seconds": 1.25,
+            "model": "stub-child-model",
+            "exit_reason": "completed",
+            "truncated": false,
+            "tokens": {
+              "input": 120,
+              "output": 45
+            },
+            "tool_trace": [],
+            "_child_role": "leaf",
+            "_child_cost_usd": 0.0,
+            "cost_usd": 0.0,
+            "cost_status": "unknown",
+            "delegate_context": "Focus on persistence/sqlite."
+          },
+          {
+            "task_index": 1,
+            "status": "completed",
+            "summary": "fake child 1 finished: Review the gateway adapters for encoding bugs",
+            "api_calls": 2,
+            "duration_seconds": 1.25,
+            "model": "stub-child-model",
+            "exit_reason": "completed",
+            "truncated": false,
+            "tokens": {
+              "input": 120,
+              "output": 45
+            },
+            "tool_trace": [],
+            "_child_role": "leaf",
+            "_child_cost_usd": 0.0,
+            "cost_usd": 0.0,
+            "cost_status": "unknown"
+          }
+        ],
+        "subagent_ids": {
+          "0": "sa-0-f4ce00d1",
+          "1": "sa-1-f4ce00d1"
+        },
+        "total_duration_seconds": 0.0
+      },
+      "expected": "{\"results\": [{\"task_index\": 0, \"status\": \"completed\", \"summary\": \"fake child 0 finished: Review the storage module for locking bugs\", \"api_calls\": 2, \"duration_seconds\": 1.25, \"model\": \"stub-child-model\", \"exit_reason\": \"completed\", \"truncated\": false, \"tokens\": {\"input\": 120, \"output\": 45}, \"tool_trace\": [], \"cost_usd\": 0.0, \"cost_status\": \"unknown\", \"delegate_context\": \"Focus on persistence/sqlite.\", \"subagent_id\": \"sa-0-f4ce00d1\"}, {\"task_index\": 1, \"status\": \"completed\", \"summary\": \"fake child 1 finished: Review the gateway adapters for encoding bugs\", \"api_calls\": 2, \"duration_seconds\": 1.25, \"model\": \"stub-child-model\", \"exit_reason\": \"completed\", \"truncated\": false, \"tokens\": {\"input\": 120, \"output\": 45}, \"tool_trace\": [], \"cost_usd\": 0.0, \"cost_status\": \"unknown\", \"subagent_id\": \"sa-1-f4ce00d1\"}], \"total_duration_seconds\": 0.0, \"note\": \"background=true is not available in this session — it cannot receive a detached subagent result after the turn ends (a finite chat using -Q, --oneshot, or non-TTY stdio, `hermes -z`, a /bg background task, a cron job, a Kanban worker, or a stateless HTTP endpoint). The subagent(s) ran SYNCHRONOUSLY and the result is included above.\"}"
+    },
+    {
+      "name": "spawn_hidden_fields_stripped",
+      "kind": "spawn",
+      "args": {
+        "tasks": [
+          {
+            "goal": "Continue the vendored CLI investigation",
+            "acp_command": "definitely-stripped",
+            "acp_args": [
+              "--flag"
+            ]
+          }
+        ]
+      },
+      "runner_tasks": [
+        {
+          "goal": "Continue the vendored CLI investigation"
+        }
+      ],
+      "runner_payload": {
+        "entries": [
+          {
+            "task_index": 0,
+            "status": "completed",
+            "summary": "fake child 0 finished: Continue the vendored CLI investigation",
+            "api_calls": 2,
+            "duration_seconds": 1.25,
+            "model": "stub-child-model",
+            "exit_reason": "completed",
+            "truncated": false,
+            "tokens": {
+              "input": 120,
+              "output": 45
+            },
+            "tool_trace": [],
+            "_child_role": "leaf",
+            "_child_cost_usd": 0.0,
+            "cost_usd": 0.0,
+            "cost_status": "unknown"
+          }
+        ],
+        "subagent_ids": {
+          "0": "sa-0-f4ce00d1"
+        },
+        "total_duration_seconds": 0.0
+      },
+      "expected": "{\"results\": [{\"task_index\": 0, \"status\": \"completed\", \"summary\": \"fake child 0 finished: Continue the vendored CLI investigation\", \"api_calls\": 2, \"duration_seconds\": 1.25, \"model\": \"stub-child-model\", \"exit_reason\": \"completed\", \"truncated\": false, \"tokens\": {\"input\": 120, \"output\": 45}, \"tool_trace\": [], \"cost_usd\": 0.0, \"cost_status\": \"unknown\", \"subagent_id\": \"sa-0-f4ce00d1\"}], \"total_duration_seconds\": 0.0, \"note\": \"background=true is not available in this session — it cannot receive a detached subagent result after the turn ends (a finite chat using -Q, --oneshot, or non-TTY stdio, `hermes -z`, a /bg background task, a cron job, a Kanban worker, or a stateless HTTP endpoint). The subagent(s) ran SYNCHRONOUSLY and the result is included above.\"}"
+    },
+    {
+      "name": "spawn_output_schema_forwarded",
+      "kind": "spawn",
+      "args": {
+        "tasks": [
+          {
+            "goal": "Return the review verdict as JSON",
+            "output_schema": {
+              "type": "object",
+              "properties": {
+                "verdict": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "verdict"
+              ]
+            }
+          }
+        ]
+      },
+      "runner_tasks": [
+        {
+          "goal": "Return the review verdict as JSON",
+          "output_schema": {
+            "type": "object",
+            "properties": {
+              "verdict": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "verdict"
+            ]
+          }
+        }
+      ],
+      "runner_payload": {
+        "entries": [
+          {
+            "task_index": 0,
+            "status": "completed",
+            "summary": "fake child 0 finished: Return the review verdict as JSON",
+            "api_calls": 2,
+            "duration_seconds": 1.25,
+            "model": "stub-child-model",
+            "exit_reason": "completed",
+            "truncated": false,
+            "tokens": {
+              "input": 120,
+              "output": 45
+            },
+            "tool_trace": [],
+            "_child_role": "leaf",
+            "_child_cost_usd": 0.0,
+            "cost_usd": 0.0,
+            "cost_status": "unknown",
+            "delegate_context": "OUTPUT CONTRACT (machine-validated):\nYour FINAL response must be ONLY the JSON value that validates against this JSON Schema — no prose before or after it, no code fence, no explanation. Anything else costs a correction turn and, if it fails again, is handed to the caller unvalidated.\n{\n  \"type\": \"object\",\n  \"properties\": {\n    \"verdict\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"verdict\"\n  ]\n}",
+            "delegate_output_schema": {
+              "type": "object",
+              "properties": {
+                "verdict": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "verdict"
+              ]
+            }
+          }
+        ],
+        "subagent_ids": {
+          "0": "sa-0-f4ce00d1"
+        },
+        "total_duration_seconds": 0.0
+      },
+      "expected": "{\"results\": [{\"task_index\": 0, \"status\": \"completed\", \"summary\": \"fake child 0 finished: Return the review verdict as JSON\", \"api_calls\": 2, \"duration_seconds\": 1.25, \"model\": \"stub-child-model\", \"exit_reason\": \"completed\", \"truncated\": false, \"tokens\": {\"input\": 120, \"output\": 45}, \"tool_trace\": [], \"cost_usd\": 0.0, \"cost_status\": \"unknown\", \"delegate_context\": \"OUTPUT CONTRACT (machine-validated):\\nYour FINAL response must be ONLY the JSON value that validates against this JSON Schema — no prose before or after it, no code fence, no explanation. Anything else costs a correction turn and, if it fails again, is handed to the caller unvalidated.\\n{\\n  \\\"type\\\": \\\"object\\\",\\n  \\\"properties\\\": {\\n    \\\"verdict\\\": {\\n      \\\"type\\\": \\\"string\\\"\\n    }\\n  },\\n  \\\"required\\\": [\\n    \\\"verdict\\\"\\n  ]\\n}\", \"delegate_output_schema\": {\"type\": \"object\", \"properties\": {\"verdict\": {\"type\": \"string\"}}, \"required\": [\"verdict\"]}, \"subagent_id\": \"sa-0-f4ce00d1\"}], \"total_duration_seconds\": 0.0, \"note\": \"background=true is not available in this session — it cannot receive a detached subagent result after the turn ends (a finite chat using -Q, --oneshot, or non-TTY stdio, `hermes -z`, a /bg background task, a cron job, a Kanban worker, or a stateless HTTP endpoint). The subagent(s) ran SYNCHRONOUSLY and the result is included above.\"}"
+    },
+    {
+      "name": "spawn_images_normalized",
+      "kind": "spawn",
+      "args": {
+        "tasks": [
+          {
+            "goal": "Describe the attached chart in detail",
+            "images": [
+              " frame.png ",
+              "mock.png"
+            ]
+          }
+        ]
+      },
+      "runner_tasks": [
+        {
+          "goal": "Describe the attached chart in detail",
+          "images": [
+            " frame.png ",
+            "mock.png"
+          ]
+        }
+      ],
+      "runner_payload": {
+        "entries": [
+          {
+            "task_index": 0,
+            "status": "completed",
+            "summary": "fake child 0 finished: Describe the attached chart in detail",
+            "api_calls": 2,
+            "duration_seconds": 1.25,
+            "model": "stub-child-model",
+            "exit_reason": "completed",
+            "truncated": false,
+            "tokens": {
+              "input": 120,
+              "output": 45
+            },
+            "tool_trace": [],
+            "_child_role": "leaf",
+            "_child_cost_usd": 0.0,
+            "cost_usd": 0.0,
+            "cost_status": "unknown",
+            "delegate_images": [
+              "frame.png",
+              "mock.png"
+            ]
+          }
+        ],
+        "subagent_ids": {
+          "0": "sa-0-f4ce00d1"
+        },
+        "total_duration_seconds": 0.0
+      },
+      "expected": "{\"results\": [{\"task_index\": 0, \"status\": \"completed\", \"summary\": \"fake child 0 finished: Describe the attached chart in detail\", \"api_calls\": 2, \"duration_seconds\": 1.25, \"model\": \"stub-child-model\", \"exit_reason\": \"completed\", \"truncated\": false, \"tokens\": {\"input\": 120, \"output\": 45}, \"tool_trace\": [], \"cost_usd\": 0.0, \"cost_status\": \"unknown\", \"delegate_images\": [\"frame.png\", \"mock.png\"], \"subagent_id\": \"sa-0-f4ce00d1\"}], \"total_duration_seconds\": 0.0, \"note\": \"background=true is not available in this session — it cannot receive a detached subagent result after the turn ends (a finite chat using -Q, --oneshot, or non-TTY stdio, `hermes -z`, a /bg background task, a cron job, a Kanban worker, or a stateless HTTP endpoint). The subagent(s) ran SYNCHRONOUSLY and the result is included above.\"}"
+    },
+    {
+      "name": "spawn_orphans_accounted",
+      "kind": "spawn",
+      "args": {
+        "tasks": [
+          {
+            "goal": "Watch the build output until it finishes"
+          }
+        ]
+      },
+      "runner_tasks": [
+        {
+          "goal": "Watch the build output until it finishes"
+        }
+      ],
+      "runner_payload": {
+        "entries": [
+          {
+            "task_index": 0,
+            "status": "completed",
+            "summary": "fake child 0 finished: Watch the build output until it finishes",
+            "api_calls": 2,
+            "duration_seconds": 1.25,
+            "model": "stub-child-model",
+            "exit_reason": "completed",
+            "truncated": false,
+            "tokens": {
+              "input": 120,
+              "output": 45
+            },
+            "tool_trace": [],
+            "_child_role": "leaf",
+            "_child_cost_usd": 0.0,
+            "cost_usd": 0.0,
+            "cost_status": "unknown",
+            "orphaned_processes": [
+              {
+                "session_id": "proc_deadbeef",
+                "command": "cargo build",
+                "runtime_seconds": 12
+              }
+            ]
+          }
+        ],
+        "subagent_ids": {
+          "0": "sa-0-f4ce00d1"
+        },
+        "total_duration_seconds": 0.0
+      },
+      "expected": "{\"results\": [{\"task_index\": 0, \"status\": \"completed\", \"summary\": \"fake child 0 finished: Watch the build output until it finishes\", \"api_calls\": 2, \"duration_seconds\": 1.25, \"model\": \"stub-child-model\", \"exit_reason\": \"completed\", \"truncated\": false, \"tokens\": {\"input\": 120, \"output\": 45}, \"tool_trace\": [], \"cost_usd\": 0.0, \"cost_status\": \"unknown\", \"orphaned_processes\": [{\"session_id\": \"proc_deadbeef\", \"command\": \"cargo build\", \"runtime_seconds\": 12}], \"subagent_id\": \"sa-0-f4ce00d1\"}], \"total_duration_seconds\": 0.0, \"process_notes\": [\"Child left 1 background process(es) running that were TERMINATED with it (subagent process notices never reach you): proc_deadbeef `cargo build` (12s). Re-launch in this session anything you still need.\"], \"note\": \"background=true is not available in this session — it cannot receive a detached subagent result after the turn ends (a finite chat using -Q, --oneshot, or non-TTY stdio, `hermes -z`, a /bg background task, a cron job, a Kanban worker, or a stateless HTTP endpoint). The subagent(s) ran SYNCHRONOUSLY and the result is included above.\"}"
+    },
+    {
+      "name": "spawn_failed_child",
+      "kind": "spawn",
+      "args": {
+        "tasks": [
+          {
+            "goal": "Migrate the legacy config parser to the new schema"
+          }
+        ]
+      },
+      "runner_tasks": [
+        {
+          "goal": "Migrate the legacy config parser to the new schema"
+        }
+      ],
+      "runner_payload": {
+        "entries": [
+          {
+            "task_index": 0,
+            "status": "failed",
+            "summary": "Child run raised: boom",
+            "api_calls": 2,
+            "duration_seconds": 1.25,
+            "model": "stub-child-model",
+            "exit_reason": "error",
+            "truncated": false,
+            "tokens": {
+              "input": 120,
+              "output": 45
+            },
+            "tool_trace": [],
+            "_child_role": "leaf",
+            "_child_cost_usd": 0.0,
+            "cost_usd": 0.0,
+            "cost_status": "unknown",
+            "error": "Child run raised: boom"
+          }
+        ],
+        "subagent_ids": {
+          "0": "sa-0-f4ce00d1"
+        },
+        "total_duration_seconds": 0.0
+      },
+      "expected": "{\"results\": [{\"task_index\": 0, \"status\": \"failed\", \"summary\": \"Child run raised: boom\", \"api_calls\": 2, \"duration_seconds\": 1.25, \"model\": \"stub-child-model\", \"exit_reason\": \"error\", \"truncated\": false, \"tokens\": {\"input\": 120, \"output\": 45}, \"tool_trace\": [], \"cost_usd\": 0.0, \"cost_status\": \"unknown\", \"error\": \"Child run raised: boom\", \"subagent_id\": \"sa-0-f4ce00d1\"}], \"total_duration_seconds\": 0.0, \"note\": \"background=true is not available in this session — it cannot receive a detached subagent result after the turn ends (a finite chat using -Q, --oneshot, or non-TTY stdio, `hermes -z`, a /bg background task, a cron job, a Kanban worker, or a stateless HTTP endpoint). The subagent(s) ran SYNCHRONOUSLY and the result is included above.\"}"
+    }
+  ]
+}

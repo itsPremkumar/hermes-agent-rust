@@ -3655,6 +3655,877 @@ impl Tool for TodoList {
     }
 }
 
+// ── F4-Tools batch G — delegate_task ────────────────────────────────────────
+// The pinned schema is the definition `model_tools.get_tool_definitions()`
+// exposes for delegate_task (the dynamic override path runs, and the default
+// assembly's schema sanitizer adds `properties: {}` / `required: []` to the
+// bare `output_schema` object node). Child spawning sits behind the
+// `ChildRunner` seam: the production registry wires `NoChildRunner`, which
+// fails closed with a typed error exactly like terminal/process_manage without
+// an executor; parity tests inject a fake through `Registry::builtin_with_sink`.
+//
+// Ported exactly: action dispatch (continue/list/steer/stop/spawn), the control
+// plane against an empty live registry, task-list normalization (JSON-string
+// recovery, per-task shape, batch quality gate), per-task output-schema and
+// image validation, role normalization, and the aggregation shape for joined
+// children (subagent_id stamping, process accounting lines, the synchronous
+// fallback note).
+//
+// Documented parity gaps: delegation.* config plumbing (defaults used:
+// max_concurrent_children 10, max_spawn_depth 1); the operator pause flag,
+// hosted-feature refusal, spawn-depth limit and one-shot spawn budget (the
+// native backend has no pause flag, no hosted scope, always runs at depth 0
+// and is never a one-shot Python session — their exact recorded bytes live in
+// the fixture's python_only_refusals); per-task delegation-backend routing
+// (delegation.backend providers, undeclared-parameter refusals, profile
+// routes, auto-resume duplicate refusal — every task takes the default
+// backend's inherit route, which never refuses); live transcripts and
+// delegation ids; async background dispatch; jsonschema meta-validation of
+// output_schema payloads; Python's AttributeError text for a non-string task
+// goal (treated here as a missing goal); and exotic malformed `tasks` JSON
+// strings, whose error vocabulary beyond the mapped common messages keeps
+// serde_json's wording.
+
+/// Python `_MIN_BATCH_GOAL_LEN`: batch fan-outs refuse terse goals (#81141).
+const MIN_BATCH_GOAL_LEN: usize = 10;
+/// Per-task image ceiling from `tools/delegate_tool_tasks.py`.
+const MAX_TASK_IMAGES: usize = 8;
+/// `delegation.max_concurrent_children` default (config plumbing is not ported).
+const DEFAULT_MAX_CONCURRENT_CHILDREN: usize = 10;
+/// `_SYNC_FALLBACK_NOTES["no_async"]`: the native backend has no async
+/// completion queue, so joined children always run synchronously and Python's
+/// explanation rides on every spawn result.
+const SYNC_FALLBACK_NOTE_NO_ASYNC: &str = "background=true is not available in this session — it cannot receive a detached subagent result after the turn ends (a finite chat using -Q, --oneshot, or non-TTY stdio, `hermes -z`, a /bg background task, a cron job, a Kanban worker, or a stateless HTTP endpoint). The subagent(s) ran SYNCHRONOUSLY and the result is included above.";
+
+/// The delegate_task description exactly as `get_tool_definitions()` serves it
+/// (composed by `_build_top_level_description` under default config, then the
+/// default-assembly sibling trim drops `cronjob` — cronjob_manage is an
+/// agent-loop tool absent from the served set).
+const DELEGATE_TASK_DESCRIPTION: &str = r#"Spawn isolated subagents. Each gets its own conversation, terminal session, and toolset, and only its final summary returns to you.
+
+Sessions without a later-result consumer (including one-shot CLI and cron) join parallel children and return results in this tool call. Otherwise runs in the background: dispatch returns live transcript paths and results re-enter as a new message when subagents finish (one message per call). Background results are delivered only BETWEEN your turns: finish whatever does not depend on them, then give a one-line status and END YOUR TURN. Never wait or poll on transcripts, artifact files, or CI for a child.
+
+USE FOR: reasoning-heavy subtasks, work that would flood your context, or independent parallel workstreams.
+DO NOT USE FOR (use these instead):
+- Mechanical multi-step work with no reasoning needed -> execute_code
+- A single tool call -> call the tool directly
+- Tasks needing user interaction -> subagents cannot ask questions
+- Durable work that must survive this session -> cronjob or terminal(background=True, notify=True); /stop, /new, or process exit halts running subagents (whole tree); each returns an 'interrupted' completion with partial output.
+
+RULES:
+- Children know nothing of this conversation: pass everything needed via 'context', including any required output language, tone, or style (e.g. "respond in Chinese").
+- Child summaries are SELF-REPORTS, not verified facts: a child claiming "uploaded successfully" or "file written" may be wrong. For external side effects (uploads, remote writes, publishing), require a verifiable handle (URL, ID, absolute path) and verify it yourself before telling the user the operation succeeded.
+- Children cannot close tracked work: a child asked to close it returns findings instead; the parent applies the transition.
+- Children cannot call delegate_task, clarify, or memory.
+- Children inherit the parent model unless pinned via delegation.provider / delegation.model in config.yaml."#;
+
+/// The served `parameters` (dynamic override applied: tasks description with the
+/// real concurrency limit, `group` removed from task items, sanitizer-added
+/// `properties`/`required` on the bare `output_schema` object).
+fn delegate_task_parameters() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "tasks": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "goal": {"type": "string", "description": "What this subagent should accomplish. Be specific and self-contained."},
+                        "context": {"type": "string", "description": "Background THIS child needs: file paths, error messages, constraints. Each child sees only its own context — repeat shared background in every task that needs it."},
+                        "output_schema": {"type": "object", "description": "JSON Schema this child's final answer must validate against (told to the child up front; parent validates with one bounded correction retry; result gains schema_valid, plus schema_errors on failure — the child's raw text is still returned as summary, never discarded). Keep it forgiving — require only fields you will read.", "properties": {}, "required": []},
+                        "images": {"type": "array", "items": {"type": "string"}, "description": "Images this child must SEE (max 8): local file paths or http(s) URLs — e.g. a screenshot the user sent, a design mock, a chart. Vision-capable children receive the pixels on their first turn; non-vision children get path hints for vision_analyze. Text files do NOT belong here — put paths in 'context' instead."}
+                    },
+                    "required": ["goal"]
+                },
+                "description": "One entry per subagent; several run in parallel, up to 10 for this user (set via delegation.max_concurrent_children). Required when spawning."
+            },
+            "action": {"type": "string", "enum": ["spawn", "list", "steer", "stop", "continue"], "description": "Default 'spawn'. Live control of running children: 'list' = ids/goals/status/transcripts; 'steer' = queue course-correction text into one child without stopping it; 'stop' = end one child early (partial result still returns); 'continue' = give a FINISHED child a follow-up: it resumes its own conversation and returns like a spawn. Control actions return immediately; tasks are ignored unless spawning."},
+            "subagent_id": {"type": "string", "description": "Required for action='steer'/'stop'/'continue' (ids from the spawn response or action='list')."},
+            "message": {"type": "string", "description": "Required for action='steer': the course correction, appended to the child's next tool result mid-run. Be directive and specific. For 'continue': the child's next instruction."}
+        },
+        "required": []
+    })
+}
+
+// ── the child-run seam ──────────────────────────────────────────────────────
+
+/// One completed runner run: per-task result entries in the shape Python's
+/// `_run_single_child` returns, the built children's ids (the aggregator stamps
+/// them onto the entries by task index), and the wall time the runner spent
+/// (Python's `round(monotonic() - overall_start, 2)`).
+#[derive(Debug, Clone)]
+pub struct ChildBatchOutcome {
+    pub entries: Vec<Value>,
+    pub subagent_ids: HashMap<String, String>,
+    pub total_duration_seconds: f64,
+}
+
+/// Seam behind Python's `_build_child_agent` / `_run_single_child` pair: the
+/// validated task list goes in, per-task result entries come out. Production
+/// wires `NoChildRunner` (fail closed); parity tests inject a fake through
+/// `Registry::builtin_with_sink`, whose sink receives the validated tasks as
+/// `SinkRequest { tool: "delegate_task", args: [task, ...] }`.
+pub trait ChildRunner: Send + Sync {
+    fn run(&self, tasks: &[Value]) -> Result<ChildBatchOutcome>;
+}
+
+/// Production stub: the native backend cannot spawn subagents, so a spawn that
+/// passes validation fails with a typed error instead of faking a run.
+pub struct NoChildRunner;
+impl ChildRunner for NoChildRunner {
+    fn run(&self, _tasks: &[Value]) -> Result<ChildBatchOutcome> {
+        Err(BackendError::Tool(
+            "delegate_task: no child runner configured; native subagent spawning is not implemented"
+                .to_string(),
+        ))
+    }
+}
+
+/// Sink-backed runner (parity tests inject the fake here; the production
+/// `no_executor` sink fails closed at the call).
+struct SinkChildRunner {
+    sink: CommandSink,
+}
+
+impl ChildRunner for SinkChildRunner {
+    fn run(&self, tasks: &[Value]) -> Result<ChildBatchOutcome> {
+        let raw = (self.sink)(&SinkRequest {
+            tool: "delegate_task",
+            args: Value::Array(tasks.to_vec()),
+        })?;
+        child_batch_from_raw(&raw)
+    }
+}
+
+/// Parse the runner payload: `{"entries": [...], "subagent_ids": {"<task_index>": "<id>"},
+/// "total_duration_seconds": <number>}`. A malformed payload is a typed error,
+/// never a guessed result.
+fn child_batch_from_raw(raw: &Value) -> Result<ChildBatchOutcome> {
+    let object = raw.as_object().ok_or_else(|| {
+        BackendError::Tool("delegate_task: runner returned a non-object payload".to_string())
+    })?;
+    let entries: Vec<Value> = object
+        .get("entries")
+        .and_then(Value::as_array)
+        .ok_or_else(|| {
+            BackendError::Tool("delegate_task: runner payload has no 'entries' array".to_string())
+        })?
+        .clone();
+    for entry in &entries {
+        if entry.get("task_index").and_then(Value::as_i64).is_none() {
+            return Err(BackendError::Tool(
+                "delegate_task: runner entry without an integer 'task_index'".to_string(),
+            ));
+        }
+    }
+    let mut subagent_ids = HashMap::new();
+    if let Some(map) = object.get("subagent_ids").and_then(Value::as_object) {
+        for (key, value) in map {
+            if let Some(id) = value.as_str() {
+                subagent_ids.insert(key.clone(), id.to_string());
+            }
+        }
+    }
+    let total_duration_seconds = object
+        .get("total_duration_seconds")
+        .and_then(Value::as_f64)
+        .unwrap_or(0.0);
+    Ok(ChildBatchOutcome {
+        entries,
+        subagent_ids,
+        total_duration_seconds,
+    })
+}
+
+// ── pure derivations ────────────────────────────────────────────────────────
+
+/// Python `_normalize_role`: 'leaf' | 'orchestrator'; None/empty/unknown -> 'leaf'.
+fn normalize_role(role: Option<&Value>) -> String {
+    let normalized = role
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+        .map(str::to_lowercase)
+        .unwrap_or_else(|| "leaf".to_string());
+    if normalized == "leaf" || normalized == "orchestrator" {
+        normalized
+    } else {
+        "leaf".to_string()
+    }
+}
+
+/// Python `_strip_model_hidden_task_fields`: drop trusted-config-only task
+/// fields (`acp_command` / `acp_args`) from model-supplied tasks.
+fn strip_model_hidden_task_fields(tasks: &Value) -> Value {
+    const HIDDEN: [&str; 2] = ["acp_command", "acp_args"];
+    let Some(items) = tasks.as_array() else {
+        return tasks.clone();
+    };
+    let any_hidden = items.iter().any(|task| {
+        task.as_object()
+            .is_some_and(|object| HIDDEN.iter().any(|key| object.contains_key(*key)))
+    });
+    if !any_hidden {
+        return tasks.clone();
+    }
+    Value::Array(
+        items
+            .iter()
+            .map(|task| match task.as_object() {
+                Some(object) => Value::Object(
+                    object
+                        .iter()
+                        .filter(|(key, _)| !HIDDEN.contains(&key.as_str()))
+                        .map(|(key, value)| (key.clone(), value.clone()))
+                        .collect(),
+                ),
+                None => task.clone(),
+            })
+            .collect(),
+    )
+}
+
+/// Python `repr(str)` for the refusal messages (`{goal!r}`): single quotes,
+/// switching to double quotes when the text holds a `'` and no `"`.
+fn py_repr(text: &str) -> String {
+    let quote = if text.contains('\'') && !text.contains('"') {
+        '"'
+    } else {
+        '\''
+    };
+    let mut out = String::with_capacity(text.len() + 2);
+    out.push(quote);
+    for c in text.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\x{:02x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push(quote);
+    out
+}
+
+/// Python `_PLACEHOLDER_GOAL_RE` on the whitespace-normalized goal:
+/// `^(todo|task\s*\d+)$`, case-insensitive. ASCII digits only (Python's `\d`
+/// also matches Unicode decimal digits — a documented micro-gap).
+fn is_placeholder_goal(goal: &str) -> bool {
+    let normalized = goal
+        .to_lowercase()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    if normalized == "todo" {
+        return true;
+    }
+    let Some(rest) = normalized.strip_prefix("task") else {
+        return false;
+    };
+    let digits = rest.trim_start();
+    !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit())
+}
+
+/// Match `[A-Za-z][A-Za-z0-9]*(?:[ _-][A-Za-z0-9]+)+` and return the index of
+/// the closing bracket. The separator class is disjoint from the alnum run, so
+/// the greedy scan cannot backtrack past a group boundary.
+fn match_marker_body(chars: &[char], close: char) -> Option<usize> {
+    let mut index = 0usize;
+    if !chars.first().is_some_and(|c| c.is_ascii_alphabetic()) {
+        return None;
+    }
+    index += 1;
+    while chars.get(index).is_some_and(|c| c.is_ascii_alphanumeric()) {
+        index += 1;
+    }
+    let mut groups = 0usize;
+    loop {
+        if !matches!(chars.get(index), Some(' ') | Some('_') | Some('-')) {
+            break;
+        }
+        let mut cursor = index + 1;
+        while chars.get(cursor).is_some_and(|c| c.is_ascii_alphanumeric()) {
+            cursor += 1;
+        }
+        if cursor == index + 1 {
+            break;
+        }
+        index = cursor;
+        groups += 1;
+    }
+    if groups == 0 {
+        return None;
+    }
+    if chars.get(index) == Some(&close) {
+        Some(index)
+    } else {
+        None
+    }
+}
+
+/// Python `_TEMPLATE_MARKER_RE` search: `<feature_name>` / `{file path}` /
+/// `<FEATURE-NAME>` shapes — bare single-word brackets stay legitimate goals.
+fn template_marker(goal: &str) -> Option<String> {
+    let chars: Vec<char> = goal.chars().collect();
+    for start in 0..chars.len() {
+        let open = chars[start];
+        if open != '<' && open != '{' {
+            continue;
+        }
+        let close = if open == '<' { '>' } else { '}' };
+        if let Some(end) = match_marker_body(&chars[start + 1..], close) {
+            return Some(chars[start..=start + 1 + end].iter().collect());
+        }
+    }
+    None
+}
+
+/// Python `_validate_batch_tasks`: the batch-only quality gate.
+fn validate_batch_tasks(task_list: &[Value]) -> Option<String> {
+    for (index, task) in task_list.iter().enumerate() {
+        let goal = task
+            .get("goal")
+            .map(py_str)
+            .unwrap_or_default()
+            .trim()
+            .to_string();
+        if is_placeholder_goal(&goal) {
+            return Some(format!(
+                "Task {index} has a placeholder goal ({}). Replace it with a specific, self-contained description of what the subagent should accomplish.",
+                py_repr(&goal)
+            ));
+        }
+        if let Some(marker) = template_marker(&goal) {
+            return Some(format!(
+                "Task {index} goal contains an unexpanded template marker ({}). Substitute the real value before calling delegate_task — subagents cannot resolve placeholders.",
+                py_repr(&marker)
+            ));
+        }
+        if goal.chars().count() < MIN_BATCH_GOAL_LEN && task_list.len() >= 2 {
+            return Some(format!(
+                "Task {index} goal is too short ({}). Write a specific, self-contained goal of at least {MIN_BATCH_GOAL_LEN} characters so the subagent knows exactly what to do.",
+                py_repr(&goal)
+            ));
+        }
+    }
+    None
+}
+
+/// Python `json.JSONDecodeError.msg` vocabulary for the malformed-`tasks`
+/// error. serde_json's renderer differs ("expected value at line 1 column 1");
+/// the position suffix is stripped and the common messages are mapped.
+fn python_json_error_msg(error: &serde_json::Error) -> String {
+    let full = error.to_string();
+    let base = match full.find(" at line ") {
+        Some(index) => full[..index].to_string(),
+        None => full,
+    };
+    match base.as_str() {
+        "expected value" | "expected ident" | "EOF while parsing a value" => {
+            "Expecting value".to_string()
+        }
+        "key must be a string" => "Expecting property name enclosed in double quotes".to_string(),
+        "expected `:`" => "Expecting ':' delimiter".to_string(),
+        "expected `,` or `]`" | "expected `,` or `}`" => "Expecting ',' delimiter".to_string(),
+        "trailing characters" => "Extra data".to_string(),
+        other => other.to_string(),
+    }
+}
+
+/// Python `_recover_tasks_from_json_string`: `(Some(list), None)` for a
+/// JSON-array string, `(None, Some(error))` for a bad string, `(None, None)`
+/// for anything that is not a string.
+fn recover_tasks_from_json_string(tasks: &Value) -> (Option<Vec<Value>>, Option<String>) {
+    let Some(raw) = tasks.as_str() else {
+        return (None, None);
+    };
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return (
+            None,
+            Some("Provide either 'goal' (single task) or 'tasks' (batch).".to_string()),
+        );
+    }
+    match serde_json::from_str::<Value>(trimmed) {
+        Ok(Value::Array(items)) => (Some(items), None),
+        Ok(parsed) => (
+            None,
+            Some(format!(
+                "tasks must be a JSON array of task objects; parsed {} instead.",
+                py_type_name(&parsed)
+            )),
+        ),
+        Err(error) => (
+            None,
+            Some(format!(
+                "tasks must be a JSON array of task objects; received a string that could not be parsed as JSON ({}).",
+                python_json_error_msg(&error)
+            )),
+        ),
+    }
+}
+
+/// Python `_normalize_task_list` — `(task_list, None)` from `tasks=[...]` or
+/// the legacy single `goal`, else the refusal text. The batch quality gate
+/// runs only on the `tasks` branch, mirroring Python's `isinstance(tasks, list)`.
+struct NormalizedTasks {
+    tasks: Vec<Value>,
+}
+
+fn normalize_task_list(
+    goal: &Value,
+    context: &Value,
+    tasks: &Value,
+    output_schema: &Value,
+    top_role: &str,
+    max_children: usize,
+) -> std::result::Result<NormalizedTasks, String> {
+    let (recovered, error) = recover_tasks_from_json_string(tasks);
+    if let Some(error) = error {
+        return Err(error);
+    }
+    // A string tasks value that parsed replaces it; a non-string non-array
+    // value is no batch at all; an empty array means "no batch" (Python
+    // clears it so a lone goal still wraps).
+    let batch = match (&recovered, tasks.as_array()) {
+        (Some(items), _) => Some(items.clone()),
+        (None, Some(items)) => Some(items.clone()),
+        (None, None) => None,
+    }
+    .filter(|items| !items.is_empty());
+
+    if let Some(items) = &batch {
+        if items.len() > max_children {
+            return Err(format!(
+                "Too many tasks: {n} provided, but max_concurrent_children is {max}. Either reduce the task count, split into multiple delegate_task calls, or increase delegation.max_concurrent_children in config.yaml.",
+                n = items.len(),
+                max = max_children
+            ));
+        }
+        for (index, task) in items.iter().enumerate() {
+            let Some(object) = task.as_object() else {
+                return Err(format!(
+                    "Task {index} must be an object, got {}.",
+                    py_type_name(task)
+                ));
+            };
+            let goal_text = object
+                .get("goal")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim();
+            if goal_text.is_empty() {
+                return Err(format!("Task {index} is missing a 'goal'."));
+            }
+        }
+        if let Some(error) = validate_batch_tasks(items) {
+            return Err(error);
+        }
+        return Ok(NormalizedTasks {
+            tasks: items.clone(),
+        });
+    }
+
+    let Some(goal_text) = goal.as_str().filter(|text| !text.trim().is_empty()) else {
+        return Err(
+            "No tasks provided. Pass tasks=[{goal: '...', context: '...'}, ...] — one entry per subagent (a single task is a one-entry array)."
+                .to_string(),
+        );
+    };
+    let mut wrapped = Map::new();
+    wrapped.insert("goal".to_string(), Value::String(goal_text.to_string()));
+    wrapped.insert("context".to_string(), context.clone());
+    wrapped.insert("role".to_string(), Value::String(top_role.to_string()));
+    if !output_schema.is_null() {
+        wrapped.insert("output_schema".to_string(), output_schema.clone());
+    }
+    Ok(NormalizedTasks {
+        tasks: vec![Value::Object(wrapped)],
+    })
+}
+
+/// Python `coerce_output_schema` for the reachable error paths; dict payloads
+/// pass through (jsonschema meta-validation is not ported — its message text is
+/// interpreter-dependent and lives in python_only_refusals).
+fn coerce_output_schema(raw: &Value) -> std::result::Result<Option<Value>, String> {
+    if raw.is_null() {
+        return Ok(None);
+    }
+    if let Some(text) = raw.as_str() {
+        let parsed: Value = serde_json::from_str(text).map_err(|_| {
+            "output_schema must be a JSON Schema object, got a non-JSON string.".to_string()
+        })?;
+        if !parsed.is_object() {
+            return Err("output_schema must be a JSON Schema object.".to_string());
+        }
+        return Ok(Some(parsed));
+    }
+    match raw {
+        Value::Object(object) => Ok(Some(Value::Object(object.clone()))),
+        other => Err(format!(
+            "output_schema must be a JSON Schema object, got {}.",
+            py_type_name(other)
+        )),
+    }
+}
+
+/// Python `_coerce_task_schemas` validation pass: a malformed per-task (or
+/// single-task top-level) schema fails the whole call before any child spawns.
+fn validate_task_schemas(
+    task_list: &[Value],
+    top_schema: Option<&Value>,
+) -> std::result::Result<(), String> {
+    for (index, task) in task_list.iter().enumerate() {
+        let mut raw = task.get("output_schema").filter(|value| !value.is_null());
+        if raw.is_none() && task_list.len() == 1 {
+            raw = top_schema;
+        }
+        coerce_output_schema(raw.unwrap_or(&Value::Null))
+            .map_err(|error| format!("Task {index} output_schema invalid: {error}"))?;
+    }
+    Ok(())
+}
+
+/// Python `_normalize_task_images`: `(cleaned, None)` for a task's optional
+/// `images`, else the refusal. A bare string wraps into a one-entry list.
+fn normalize_task_images(
+    task: &Value,
+    index: usize,
+) -> std::result::Result<Option<Vec<String>>, String> {
+    let Some(raw) = task.get("images").filter(|value| !value.is_null()) else {
+        return Ok(None);
+    };
+    let items: Vec<Value> = if let Some(text) = raw.as_str() {
+        vec![Value::String(text.to_string())]
+    } else if let Some(list) = raw.as_array() {
+        list.clone()
+    } else {
+        return Err(format!(
+            "Task {index} 'images' must be an array of local file paths or http(s) URLs."
+        ));
+    };
+    let mut cleaned = Vec::with_capacity(items.len());
+    for item in &items {
+        let Some(text) = item.as_str() else {
+            return Err(format!(
+                "Task {index} 'images' entries must be non-empty strings (local file paths or http(s) URLs)."
+            ));
+        };
+        if text.trim().is_empty() {
+            return Err(format!(
+                "Task {index} 'images' entries must be non-empty strings (local file paths or http(s) URLs)."
+            ));
+        }
+        cleaned.push(text.trim().to_string());
+    }
+    if cleaned.len() > MAX_TASK_IMAGES {
+        return Err(format!(
+            "Task {index} has {n} images; the per-task limit is {MAX_TASK_IMAGES}. Trim to the images the child actually needs to see.",
+            n = cleaned.len()
+        ));
+    }
+    Ok((!cleaned.is_empty()).then_some(cleaned))
+}
+
+/// Python `_coerce_task_images`: a malformed list fails the whole call; the
+/// legacy top-level `images` applies to a single task only.
+fn validate_task_images(
+    task_list: &[Value],
+    top_images: Option<&Value>,
+) -> std::result::Result<(), String> {
+    for (index, task) in task_list.iter().enumerate() {
+        let mut effective = task.clone();
+        if task.get("images").is_none_or(Value::is_null) && task_list.len() == 1 {
+            if let Some(top) = top_images {
+                if let Some(object) = effective.as_object_mut() {
+                    object.insert("images".to_string(), top.clone());
+                }
+            }
+        }
+        normalize_task_images(&effective, index)?;
+    }
+    Ok(())
+}
+
+/// Python `tools.process_registry_notifications._process_accounting_lines`:
+/// runtime truth about a child's background processes, as prose the parent
+/// cannot miss inside the JSON.
+fn process_accounting_lines(entry: &Value) -> Vec<String> {
+    // Python `.get(key)` renders a missing key as "None" inside the f-string,
+    // while `.get(key, default)` renders it as the default; a null value and a
+    // missing key are treated alike here (the recorded process records always
+    // carry strings/numbers).
+    fn field(map: Option<&Map<String, Value>>, key: &str, fallback: &str) -> String {
+        match map.and_then(|map| map.get(key)) {
+            Some(Value::String(text)) => text.clone(),
+            Some(Value::Number(number)) => number.to_string(),
+            Some(Value::Bool(flag)) => flag.to_string(),
+            Some(Value::Null) | None => fallback.to_string(),
+            Some(other) => py_json_dumps_utf8(other),
+        }
+    }
+
+    let mut lines = Vec::new();
+    if let Some(handoffs) = entry.get("handed_off_processes").and_then(Value::as_array) {
+        for handoff in handoffs {
+            let map = handoff.as_object();
+            let command = field(map, "command", "");
+            let truncated: String = command.chars().take(120).collect();
+            lines.push(format!(
+                "Handed off to you: {sid} ({truncated}) — {note}. You own it now; its completion notice will arrive here.",
+                sid = field(map, "session_id", "None"),
+                note = field(map, "note", "")
+            ));
+        }
+    }
+    if let Some(orphans) = entry.get("orphaned_processes").and_then(Value::as_array) {
+        if !orphans.is_empty() {
+            let details = orphans
+                .iter()
+                .map(|orphan| {
+                    let map = orphan.as_object();
+                    let command = field(map, "command", "");
+                    let truncated: String = command.chars().take(100).collect();
+                    format!(
+                        "{sid} `{truncated}` ({runtime}s)",
+                        sid = field(map, "session_id", "None"),
+                        runtime = field(map, "runtime_seconds", "None")
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("; ");
+            lines.push(format!(
+                "Child left {n} background process(es) running that were TERMINATED with it (subagent \
+                 process notices never reach you): {details}. Re-launch in this session anything you \
+                 still need.",
+                n = orphans.len()
+            ));
+        }
+    }
+    if let Some(unread) = entry.get("unread_completions").and_then(Value::as_array) {
+        for item in unread {
+            let map = item.as_object();
+            let command = field(map, "command", "");
+            let truncated: String = command.chars().take(100).collect();
+            lines.push(format!(
+                "Child's process {sid} `{truncated}` finished (exit code {code}) but the child never read \
+                 its result; output tail:\n{tail}",
+                sid = field(map, "session_id", "None"),
+                code = field(map, "exit_code", "None"),
+                tail = field(map, "output_tail", "")
+            ));
+        }
+    }
+    lines
+}
+
+/// Python `round(value, 2)` for the runner-supplied elapsed time; a tie at the
+/// second decimal cannot arise for the recorded values.
+fn py_round2(value: f64) -> Value {
+    let rounded = (value * 100.0).round() / 100.0;
+    serde_json::Number::from_f64(rounded)
+        .map(Value::Number)
+        .unwrap_or(Value::Null)
+}
+
+// ── the handler ─────────────────────────────────────────────────────────────
+
+/// Python `_handle_control_action` against an empty live registry — the native
+/// backend can never have running children, so `list` answers empty and
+/// steer/stop refuse by id. `action` is already normalized.
+fn control_action(action: &str, args: &Value) -> String {
+    if action == "list" {
+        return py_json_dumps_utf8(&json!({
+            "action": "list",
+            "count": 0,
+            "subagents": [],
+            "note": "No live subagents right now. Children that already finished have delivered (or will deliver) their results as normal completion messages — there is nothing to steer or stop.",
+        }));
+    }
+    let sid = args
+        .get("subagent_id")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim();
+    if sid.is_empty() {
+        return crate::dispatch::tool_error(
+            &format!(
+                "action='{action}' requires subagent_id (from the spawn dispatch response or action='list')."
+            ),
+            &[],
+        );
+    }
+    crate::dispatch::tool_error(
+        &format!(
+            "No live subagent '{sid}' in this conversation's spawn tree. It may have already finished \
+             (its result arrives as a normal completion message). Use action='list' to see live children."
+        ),
+        &[],
+    )
+}
+
+/// Python `continue_subagent` on the native state: no finished child is ever
+/// retained here, so a well-formed continue is always the NOT_FOUND refusal.
+fn continue_subagent_refusal(args: &Value) -> Result<String> {
+    let sid = args
+        .get("subagent_id")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim();
+    let message = args
+        .get("message")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim();
+    if sid.is_empty() || message.is_empty() {
+        return Ok(crate::dispatch::tool_error(
+            "action='continue' requires subagent_id (a finished child of yours) and a non-empty 'message' (its next instruction).",
+            &[],
+        ));
+    }
+    Ok(crate::dispatch::tool_error(
+        &format!(
+            "No finished subagent '{sid}' in this conversation's spawn tree can be continued (unknown \
+             id, not yours, or no longer retained). Spawn a new task instead."
+        ),
+        &[],
+    ))
+}
+
+/// Python `_execute_and_aggregate` for the shape the native backend reaches:
+/// children joined synchronously (no async completion queue, hence the
+/// fallback note), no live transcripts and no delegation id. `subagent_id` is
+/// stamped onto each entry from the runner's per-task id (appended last, like
+/// Python's dict mutation), and process accounting lines promote to
+/// `process_notes` when any child left background processes behind.
+fn aggregate_spawn_result(outcome: ChildBatchOutcome) -> String {
+    // `_fire_subagent_stop_hooks` pops the model-hidden intermediates before
+    // the result is serialized; the cost they carry folds into the parent
+    // session's ledger, which the native backend does not keep.
+    const MODEL_HIDDEN_ENTRY_KEYS: [&str; 2] = ["_child_role", "_child_cost_usd"];
+    let mut entries = outcome.entries;
+    entries.sort_by_key(|entry| entry.get("task_index").and_then(Value::as_i64).unwrap_or(0));
+    for entry in &mut entries {
+        if let Some(object) = entry.as_object_mut() {
+            // Rebuild rather than `Map::remove`: that is a swap-remove and
+            // would reorder the surviving keys away from Python's.
+            let pruned: Map<String, Value> = object
+                .iter()
+                .filter(|(key, _)| !MODEL_HIDDEN_ENTRY_KEYS.contains(&key.as_str()))
+                .map(|(key, value)| (key.clone(), value.clone()))
+                .collect();
+            *object = pruned;
+        }
+        let index = entry
+            .get("task_index")
+            .and_then(Value::as_i64)
+            .unwrap_or(-1)
+            .to_string();
+        let Some(sid) = outcome.subagent_ids.get(&index) else {
+            continue;
+        };
+        if sid.is_empty() {
+            continue;
+        }
+        if let Some(object) = entry.as_object_mut() {
+            object.insert("subagent_id".to_string(), Value::String(sid.clone()));
+        }
+    }
+    let process_notes: Vec<Value> = entries
+        .iter()
+        .flat_map(|entry| {
+            process_accounting_lines(entry)
+                .into_iter()
+                .map(Value::String)
+        })
+        .collect();
+    let mut combined = Map::new();
+    combined.insert("results".to_string(), Value::Array(entries));
+    combined.insert(
+        "total_duration_seconds".to_string(),
+        py_round2(outcome.total_duration_seconds),
+    );
+    if !process_notes.is_empty() {
+        combined.insert("process_notes".to_string(), Value::Array(process_notes));
+    }
+    combined.insert(
+        "note".to_string(),
+        Value::String(SYNC_FALLBACK_NOTE_NO_ASYNC.to_string()),
+    );
+    py_json_dumps_utf8(&Value::Object(combined))
+}
+
+/// Native `delegate_task` handler — returns the exact bytes of Python's tool
+/// result for every state the native backend can reach.
+fn delegate_task_impl(args: &Value, runner: &dyn ChildRunner) -> Result<String> {
+    let action = args.get("action").and_then(Value::as_str).unwrap_or("");
+    let normalized_action = action.trim().to_lowercase();
+    if normalized_action == "continue" {
+        return continue_subagent_refusal(args);
+    }
+    if matches!(normalized_action.as_str(), "list" | "steer" | "stop") {
+        return Ok(control_action(&normalized_action, args));
+    }
+    if !normalized_action.is_empty() && normalized_action != "spawn" {
+        return Ok(crate::dispatch::tool_error(
+            &format!(
+                "Unknown action '{action}'. Use spawn (default), list, steer, stop, or continue."
+            ),
+            &[],
+        ));
+    }
+
+    // Spawn path. Python's pre-runner guards (hosted-feature refusal, operator
+    // pause, spawn-depth limit, one-shot budget) are unreachable here — see the
+    // batch-G header for the gap register. The registry lambda strips the
+    // trusted-config-only task fields before the handler sees them.
+    let top_role = normalize_role(args.get("role"));
+    let top_schema = args.get("output_schema").filter(|value| !value.is_null());
+    let top_images = args.get("images").filter(|value| !value.is_null());
+    let stripped_tasks = strip_model_hidden_task_fields(args.get("tasks").unwrap_or(&Value::Null));
+    let tasks = match normalize_task_list(
+        args.get("goal").unwrap_or(&Value::Null),
+        args.get("context").unwrap_or(&Value::Null),
+        &stripped_tasks,
+        args.get("output_schema").unwrap_or(&Value::Null),
+        &top_role,
+        DEFAULT_MAX_CONCURRENT_CHILDREN,
+    ) {
+        Ok(tasks) => tasks,
+        Err(error) => return Ok(crate::dispatch::tool_error(&error, &[])),
+    };
+    if let Err(error) = validate_task_schemas(&tasks.tasks, top_schema) {
+        return Ok(crate::dispatch::tool_error(&error, &[]));
+    }
+    if let Err(error) = validate_task_images(&tasks.tasks, top_images) {
+        return Ok(crate::dispatch::tool_error(&error, &[]));
+    }
+    let outcome = runner.run(&tasks.tasks)?;
+    Ok(aggregate_spawn_result(outcome))
+}
+
+struct DelegateTask {
+    runner: Arc<dyn ChildRunner>,
+}
+impl Tool for DelegateTask {
+    fn name(&self) -> &'static str {
+        "delegate_task"
+    }
+    fn description(&self) -> &'static str {
+        DELEGATE_TASK_DESCRIPTION
+    }
+    fn parameters(&self) -> Value {
+        delegate_task_parameters()
+    }
+    fn execute(&self, args: &Value, _ctx: &ToolContext) -> Result<String> {
+        delegate_task_impl(args, self.runner.as_ref())
+    }
+}
+
 pub struct Registry {
     tools: Vec<Box<dyn Tool>>,
     ctx: ToolContext,
@@ -3662,15 +4533,21 @@ pub struct Registry {
 
 impl Registry {
     /// Build the registry with all built-in tools (self-registering here).
-    /// No executor is configured: terminal/process_manage calls fail with a
-    /// typed error until a caller injects one via `builtin_with_sink`.
+    /// No executor and no child runner are configured: terminal/process_manage
+    /// and delegate_task spawn calls fail with typed errors until a caller
+    /// injects them via `builtin_with_sink`.
     pub fn builtin(ctx: ToolContext) -> Self {
-        Self::builtin_with_sink(ctx, Arc::new(no_executor))
+        Self::build(ctx, Arc::new(no_executor), Arc::new(NoChildRunner))
     }
 
     /// Registry with a deterministic command/process sink injected. Used by
-    /// parity tests; a real local runner can be supplied by a later slice.
+    /// parity tests; a real local runner can be supplied by a later slice. The
+    /// same sink also backs delegate_task's `ChildRunner` seam.
     pub fn builtin_with_sink(ctx: ToolContext, sink: CommandSink) -> Self {
+        Self::build(ctx, sink.clone(), Arc::new(SinkChildRunner { sink }))
+    }
+
+    fn build(ctx: ToolContext, sink: CommandSink, runner: Arc<dyn ChildRunner>) -> Self {
         let todos = Arc::new(Mutex::new(TodoState::default()));
         Self {
             tools: vec![
@@ -3690,6 +4567,7 @@ impl Registry {
                 Box::new(Memory),
                 Box::new(Clarify { sink: sink.clone() }),
                 Box::new(TodoList { store: todos }),
+                Box::new(DelegateTask { runner }),
             ],
             ctx,
         }

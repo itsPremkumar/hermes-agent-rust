@@ -1,0 +1,1050 @@
+{
+  "is_oauth_token": [
+    {
+      "key": "",
+      "expected": false
+    },
+    {
+      "key": "sk-ant-api03-abc",
+      "expected": false
+    },
+    {
+      "key": "sk-ant-usr-abc",
+      "expected": false
+    },
+    {
+      "key": "sk-ant-svc-abc",
+      "expected": false
+    },
+    {
+      "key": "sk-ant-admin-abc",
+      "expected": false
+    },
+    {
+      "key": "sk-ant-oat01-abc",
+      "expected": true
+    },
+    {
+      "key": "sk-ant-future-prefix",
+      "expected": true
+    },
+    {
+      "key": "eyJhbGciOi.eyJz.sig",
+      "expected": true
+    },
+    {
+      "key": "cc-pkce-token",
+      "expected": true
+    },
+    {
+      "key": "sk-proj-openai",
+      "expected": false
+    },
+    {
+      "key": " sk-ant-oat01-x",
+      "expected": false
+    }
+  ],
+  "is_native_anthropic_host": [
+    {
+      "base_url": null,
+      "expected": true
+    },
+    {
+      "base_url": "",
+      "expected": true
+    },
+    {
+      "base_url": "   ",
+      "expected": true
+    },
+    {
+      "base_url": "https://api.anthropic.com",
+      "expected": true
+    },
+    {
+      "base_url": "https://api.anthropic.com/v1",
+      "expected": true
+    },
+    {
+      "base_url": "api.anthropic.com",
+      "expected": true
+    },
+    {
+      "base_url": "https://API.Anthropic.COM:443",
+      "expected": true
+    },
+    {
+      "base_url": "https://api.anthropic.com.evil.com",
+      "expected": false
+    },
+    {
+      "base_url": "https://proxy.test/api.anthropic.com",
+      "expected": false
+    },
+    {
+      "base_url": "://weird",
+      "expected": false
+    },
+    {
+      "base_url": "http://[",
+      "expected": "raise"
+    }
+  ],
+  "route_is_oauth": [
+    {
+      "base_url": "https://api.anthropic.com",
+      "credential_kind": "text",
+      "credential": "sk-ant-oat01-x",
+      "provider": null,
+      "expected": true
+    },
+    {
+      "base_url": "https://api.anthropic.com",
+      "credential_kind": "text",
+      "credential": "sk-ant-api03-x",
+      "provider": null,
+      "expected": false
+    },
+    {
+      "base_url": "https://api.anthropic.com",
+      "credential_kind": "none",
+      "credential": null,
+      "provider": null,
+      "expected": false
+    },
+    {
+      "base_url": "https://api.anthropic.com",
+      "credential_kind": "failing_callable",
+      "credential": null,
+      "provider": null,
+      "expected": false
+    },
+    {
+      "base_url": "https://proxy.test",
+      "credential_kind": "text",
+      "credential": "sk-ant-oat01-x",
+      "provider": null,
+      "expected": false
+    },
+    {
+      "base_url": "https://proxy.test",
+      "credential_kind": "text",
+      "credential": "sk-ant-oat01-x",
+      "provider": "anthropic",
+      "expected": true
+    },
+    {
+      "base_url": "https://proxy.test",
+      "credential_kind": "text",
+      "credential": "sk-ant-oat01-x",
+      "provider": " ANTHROPIC ",
+      "expected": true
+    },
+    {
+      "base_url": "https://proxy.test",
+      "credential_kind": "text",
+      "credential": "sk-ant-oat01-x",
+      "provider": "anthropic-ai",
+      "expected": false
+    },
+    {
+      "base_url": "",
+      "credential_kind": "text",
+      "credential": "cc-token",
+      "provider": "",
+      "expected": true
+    },
+    {
+      "base_url": "http://[",
+      "credential_kind": "text",
+      "credential": "sk-ant-oat01-x",
+      "provider": "anthropic",
+      "expected": "raise"
+    }
+  ],
+  "fingerprint": [
+    {
+      "secret": null,
+      "expected": null
+    },
+    {
+      "secret": "",
+      "expected": null
+    },
+    {
+      "secret": "   ",
+      "expected": null
+    },
+    {
+      "secret": 0,
+      "expected": null
+    },
+    {
+      "secret": "0",
+      "expected": "sha256:5feceb66ffc86f38"
+    },
+    {
+      "secret": "secret-value",
+      "expected": "sha256:31160254d1297393"
+    },
+    {
+      "secret": "  padded secret  ",
+      "expected": "sha256:20daced7d695295f"
+    },
+    {
+      "secret": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "expected": "sha256:a4f4256159ea6fb2"
+    }
+  ],
+  "spent_rotation_sidecar_path": [
+    {
+      "source_path": "x.json",
+      "expected": "x.json.hermes-spent-rotations.json"
+    },
+    {
+      "source_path": "dir",
+      "expected": "dir.hermes-spent-rotations.json"
+    },
+    {
+      "source_path": "dir/",
+      "expected": "dir.hermes-spent-rotations.json"
+    },
+    {
+      "source_path": "C:\\Users\\u\\.claude\\.credentials.json",
+      "expected": "C:\\Users\\u\\.claude\\.credentials.json.hermes-spent-rotations.json"
+    },
+    {
+      "source_path": "",
+      "expected": null
+    }
+  ],
+  "spent_rotation_source_path": [
+    {
+      "source": "claude_code",
+      "claude_code_path": "C:\\Users\\demo\\.claude\\.credentials.json",
+      "hermes_pkce_path": "C:\\Users\\demo\\.hermes\\.anthropic_oauth.json",
+      "expected": "C:\\Users\\demo\\.claude\\.credentials.json"
+    },
+    {
+      "source": "hermes_pkce",
+      "claude_code_path": "C:\\Users\\demo\\.claude\\.credentials.json",
+      "hermes_pkce_path": "C:\\Users\\demo\\.hermes\\.anthropic_oauth.json",
+      "expected": "C:\\Users\\demo\\.hermes\\.anthropic_oauth.json"
+    },
+    {
+      "source": "env:ANTHROPIC_API_KEY",
+      "claude_code_path": "C:\\Users\\demo\\.claude\\.credentials.json",
+      "hermes_pkce_path": "C:\\Users\\demo\\.hermes\\.anthropic_oauth.json",
+      "expected": null
+    },
+    {
+      "source": "",
+      "claude_code_path": "C:\\Users\\demo\\.claude\\.credentials.json",
+      "hermes_pkce_path": "C:\\Users\\demo\\.hermes\\.anthropic_oauth.json",
+      "expected": null
+    },
+    {
+      "source": null,
+      "claude_code_path": "C:\\Users\\demo\\.claude\\.credentials.json",
+      "hermes_pkce_path": "C:\\Users\\demo\\.hermes\\.anthropic_oauth.json",
+      "expected": null
+    }
+  ],
+  "claude_oauth_record": [
+    {
+      "data": {
+        "claudeAiOauth": {
+          "accessToken": "at",
+          "refreshToken": "rt",
+          "expiresAt": 123
+        }
+      },
+      "source": "macos_keychain",
+      "expected": {
+        "accessToken": "at",
+        "refreshToken": "rt",
+        "expiresAt": 123,
+        "source": "macos_keychain"
+      }
+    },
+    {
+      "data": {},
+      "source": "claude_code_credentials_file",
+      "expected": null
+    },
+    {
+      "data": {
+        "claudeAiOauth": {}
+      },
+      "source": "claude_code_credentials_file",
+      "expected": null
+    },
+    {
+      "data": {
+        "claudeAiOauth": {
+          "accessToken": ""
+        }
+      },
+      "source": "claude_code_credentials_file",
+      "expected": null
+    },
+    {
+      "data": {
+        "claudeAiOauth": null
+      },
+      "source": "claude_code_credentials_file",
+      "expected": null
+    },
+    {
+      "data": {
+        "claudeAiOauth": "oops"
+      },
+      "source": "claude_code_credentials_file",
+      "expected": null
+    },
+    {
+      "data": {
+        "claudeAiOauth": {
+          "accessToken": "at"
+        }
+      },
+      "source": "claude_code_credentials_file",
+      "expected": {
+        "accessToken": "at",
+        "refreshToken": "",
+        "expiresAt": 0,
+        "source": "claude_code_credentials_file"
+      }
+    },
+    {
+      "data": {
+        "claudeAiOauth": {
+          "accessToken": "at",
+          "expiresAt": null
+        }
+      },
+      "source": "claude_code_credentials_file",
+      "expected": {
+        "accessToken": "at",
+        "refreshToken": "",
+        "expiresAt": null,
+        "source": "claude_code_credentials_file"
+      }
+    },
+    {
+      "data": {
+        "claudeAiOauth": {
+          "accessToken": "at",
+          "refreshToken": null
+        }
+      },
+      "source": "claude_code_credentials_file",
+      "expected": {
+        "accessToken": "at",
+        "refreshToken": null,
+        "expiresAt": 0,
+        "source": "claude_code_credentials_file"
+      }
+    },
+    {
+      "data": {
+        "claudeAiOauth": {
+          "accessToken": 0,
+          "refreshToken": "rt",
+          "expiresAt": 9
+        }
+      },
+      "source": "claude_code_credentials_file",
+      "expected": null
+    }
+  ],
+  "claude_code_credentials_path": [
+    {
+      "claude_config_dir": null,
+      "home": "C:\\Users\\demo",
+      "expected": "C:\\Users\\demo\\.claude\\.credentials.json"
+    },
+    {
+      "claude_config_dir": "",
+      "home": "C:\\Users\\demo",
+      "expected": "C:\\Users\\demo\\.claude\\.credentials.json"
+    },
+    {
+      "claude_config_dir": "   ",
+      "home": "C:\\Users\\demo",
+      "expected": "C:\\Users\\demo\\.claude\\.credentials.json"
+    },
+    {
+      "claude_config_dir": "~",
+      "home": "C:\\Users\\demo",
+      "expected": "C:\\Users\\demo\\.credentials.json"
+    },
+    {
+      "claude_config_dir": "~/cc",
+      "home": "C:\\Users\\demo",
+      "expected": "C:\\Users\\demo\\cc\\.credentials.json"
+    },
+    {
+      "claude_config_dir": "C:\\cc",
+      "home": "C:\\Users\\demo",
+      "expected": "C:\\cc\\.credentials.json"
+    },
+    {
+      "claude_config_dir": "relcfg",
+      "home": "C:\\Users\\demo",
+      "expected": "relcfg\\.credentials.json"
+    }
+  ],
+  "claude_code_token_valid": [
+    {
+      "creds": {
+        "accessToken": "tok",
+        "expiresAt": 1700003600000
+      },
+      "now_ms": 1700000000000,
+      "expected": true
+    },
+    {
+      "creds": {
+        "accessToken": "tok",
+        "expiresAt": 1700000060000
+      },
+      "now_ms": 1700000000000,
+      "expected": false
+    },
+    {
+      "creds": {
+        "accessToken": "tok",
+        "expiresAt": 1700000060001
+      },
+      "now_ms": 1700000000000,
+      "expected": true
+    },
+    {
+      "creds": {
+        "accessToken": "tok",
+        "expiresAt": 1699999999999
+      },
+      "now_ms": 1700000000000,
+      "expected": false
+    },
+    {
+      "creds": {
+        "accessToken": "tok"
+      },
+      "now_ms": 1700000000000,
+      "expected": true
+    },
+    {
+      "creds": {
+        "expiresAt": 0
+      },
+      "now_ms": 1700000000000,
+      "expected": false
+    },
+    {
+      "creds": {
+        "accessToken": "",
+        "expiresAt": 1700003600000
+      },
+      "now_ms": 1700000000000,
+      "expected": true
+    },
+    {
+      "creds": {
+        "accessToken": "tok",
+        "expiresAt": null
+      },
+      "now_ms": 1700000000000,
+      "expected": true
+    },
+    {
+      "creds": {
+        "accessToken": true,
+        "expiresAt": 0
+      },
+      "now_ms": 1700000000000,
+      "expected": true
+    },
+    {
+      "creds": {
+        "accessToken": "tok",
+        "expiresAt": ""
+      },
+      "now_ms": 1700000000000,
+      "expected": true
+    },
+    {
+      "creds": {
+        "accessToken": "tok",
+        "expiresAt": 1700000060000.5
+      },
+      "now_ms": 1700000000000,
+      "expected": true
+    },
+    {
+      "creds": {
+        "accessToken": "tok",
+        "expiresAt": "soon"
+      },
+      "now_ms": 1700000000000,
+      "expected": "raise"
+    }
+  ],
+  "is_terminal_anthropic_refresh_error": [
+    {
+      "kind": "oauth",
+      "status": 400,
+      "code": "invalid_grant",
+      "expected": true
+    },
+    {
+      "kind": "oauth",
+      "status": 401,
+      "code": "invalid_token",
+      "expected": true
+    },
+    {
+      "kind": "oauth",
+      "status": 401,
+      "code": "refresh_token_reused",
+      "expected": true
+    },
+    {
+      "kind": "oauth",
+      "status": 401,
+      "code": "server_error",
+      "expected": false
+    },
+    {
+      "kind": "oauth",
+      "status": 429,
+      "code": "invalid_grant",
+      "expected": false
+    },
+    {
+      "kind": "oauth",
+      "status": 400,
+      "code": "",
+      "expected": false
+    },
+    {
+      "kind": "other",
+      "status": null,
+      "code": null,
+      "expected": false
+    }
+  ],
+  "is_actual_local_base_url": [
+    {
+      "base_url": "http://localhost:3000/v1",
+      "expected": true
+    },
+    {
+      "base_url": "http://LOCALHOST",
+      "expected": true
+    },
+    {
+      "base_url": "https://LocalHost.:8443/api",
+      "expected": true
+    },
+    {
+      "base_url": "http://127.0.0.1:8080",
+      "expected": true
+    },
+    {
+      "base_url": "http://0.0.0.0",
+      "expected": true
+    },
+    {
+      "base_url": "http://[::1]:8080/v1",
+      "expected": true
+    },
+    {
+      "base_url": "http://user@localhost",
+      "expected": true
+    },
+    {
+      "base_url": "http://localhost#@x",
+      "expected": true
+    },
+    {
+      "base_url": "//localhost",
+      "expected": true
+    },
+    {
+      "base_url": "localhost",
+      "expected": false
+    },
+    {
+      "base_url": "localhost:8080",
+      "expected": false
+    },
+    {
+      "base_url": "",
+      "expected": false
+    },
+    {
+      "base_url": null,
+      "expected": false
+    },
+    {
+      "base_url": "http://",
+      "expected": false
+    },
+    {
+      "base_url": "http://[",
+      "expected": false
+    },
+    {
+      "base_url": "http://[1.2.3.4]",
+      "expected": false
+    },
+    {
+      "base_url": "http://:8080",
+      "expected": false
+    },
+    {
+      "base_url": "http://localhost.evil.com",
+      "expected": false
+    },
+    {
+      "base_url": "http://[0:0:0:0:0:0:0:1]",
+      "expected": false
+    }
+  ],
+  "normalize_actual_base_url": [
+    {
+      "base_url": null,
+      "expected": "https://api.actual.inc/v1"
+    },
+    {
+      "base_url": "",
+      "expected": "https://api.actual.inc/v1"
+    },
+    {
+      "base_url": "https://api.actual.inc",
+      "expected": "https://api.actual.inc/v1"
+    },
+    {
+      "base_url": "https://api.actual.inc/",
+      "expected": "https://api.actual.inc/v1"
+    },
+    {
+      "base_url": "  https://api.actual.inc///  ",
+      "expected": "https://api.actual.inc/v1"
+    },
+    {
+      "base_url": "http://127.0.0.1:8080",
+      "expected": "http://127.0.0.1:8080/v1"
+    },
+    {
+      "base_url": "http://localhost:9999/",
+      "expected": "http://localhost:9999/v1"
+    },
+    {
+      "base_url": "https://api.actual.inc/v1",
+      "expected": "https://api.actual.inc/v1"
+    },
+    {
+      "base_url": "https://api.actual.inc/custom",
+      "expected": "https://api.actual.inc/custom"
+    },
+    {
+      "base_url": "https://example.com",
+      "expected": "https://example.com"
+    },
+    {
+      "base_url": "http://[",
+      "expected": "http://["
+    },
+    {
+      "base_url": "https://api.actual.inc.:443",
+      "expected": "https://api.actual.inc.:443/v1"
+    }
+  ],
+  "is_placeholder_shape": [
+    {
+      "value": "",
+      "expected": false
+    },
+    {
+      "value": "x",
+      "expected": true
+    },
+    {
+      "value": "X",
+      "expected": true
+    },
+    {
+      "value": "xxxx",
+      "expected": true
+    },
+    {
+      "value": "x-x",
+      "expected": true
+    },
+    {
+      "value": "YOUR_TOKEN_HERE",
+      "expected": true
+    },
+    {
+      "value": "your_here",
+      "expected": true
+    },
+    {
+      "value": "sk-X",
+      "expected": true
+    },
+    {
+      "value": "hf_xxx",
+      "expected": true
+    },
+    {
+      "value": "ghp_xxx",
+      "expected": true
+    },
+    {
+      "value": "sk-xxxx-abc",
+      "expected": false
+    },
+    {
+      "value": "sk-",
+      "expected": false
+    },
+    {
+      "value": "not-a-secret",
+      "expected": false
+    }
+  ],
+  "has_usable_secret": [
+    {
+      "value": null,
+      "min_length": 4,
+      "expected": false
+    },
+    {
+      "value": 12345,
+      "min_length": 4,
+      "expected": false
+    },
+    {
+      "value": "  ",
+      "min_length": 4,
+      "expected": false
+    },
+    {
+      "value": "abc",
+      "min_length": 4,
+      "expected": false
+    },
+    {
+      "value": "abcd",
+      "min_length": 4,
+      "expected": true
+    },
+    {
+      "value": "*",
+      "min_length": 4,
+      "expected": false
+    },
+    {
+      "value": "****",
+      "min_length": 4,
+      "expected": true
+    },
+    {
+      "value": "sk-xxxx",
+      "min_length": 4,
+      "expected": false
+    },
+    {
+      "value": "sk-1234",
+      "min_length": 4,
+      "expected": true
+    },
+    {
+      "value": "your_api_key_here",
+      "min_length": 4,
+      "expected": false
+    },
+    {
+      "value": "XxXx",
+      "min_length": 4,
+      "expected": false
+    },
+    {
+      "value": "h\u00e9llo",
+      "min_length": 4,
+      "expected": true
+    },
+    {
+      "value": "kkkkkkkkkkkkkkkk",
+      "min_length": 16,
+      "expected": true
+    },
+    {
+      "value": "kkkkkkkkkkkkkkk",
+      "min_length": 16,
+      "expected": false
+    }
+  ],
+  "matches_key_prefix": [
+    {
+      "provider_id": "openrouter",
+      "val": "sk-or-v1-abc",
+      "expected": true
+    },
+    {
+      "provider_id": "openrouter",
+      "val": "sk-orx",
+      "expected": false
+    },
+    {
+      "provider_id": "openrouter",
+      "val": "",
+      "expected": false
+    },
+    {
+      "provider_id": "openai",
+      "val": "sk-or-v1-abc",
+      "expected": false
+    }
+  ],
+  "looks_like_openrouter_key": [
+    {
+      "value": "sk-or-v1-abc",
+      "expected": true
+    },
+    {
+      "value": "  sk-or-v1-abc ",
+      "expected": true
+    },
+    {
+      "value": "sk-or",
+      "expected": false
+    },
+    {
+      "value": "sk-ant-api03-x",
+      "expected": false
+    },
+    {
+      "value": null,
+      "expected": false
+    },
+    {
+      "value": "",
+      "expected": false
+    }
+  ],
+  "model_level_key_env": [
+    {
+      "provider_id": "openai",
+      "model_cfg": {
+        "provider": "openai",
+        "key_env": "OPENAI_API_KEY"
+      },
+      "load_result": "ok",
+      "expected": "OPENAI_API_KEY"
+    },
+    {
+      "provider_id": "openai",
+      "model_cfg": {
+        "provider": " OpenAI ",
+        "key_env": "K"
+      },
+      "load_result": "ok",
+      "expected": "K"
+    },
+    {
+      "provider_id": "openai",
+      "model_cfg": {
+        "provider": "openai-api",
+        "key_env": "K"
+      },
+      "load_result": "ok",
+      "expected": ""
+    },
+    {
+      "provider_id": "openai",
+      "model_cfg": null,
+      "load_result": "ok",
+      "expected": ""
+    },
+    {
+      "provider_id": "openai",
+      "model_cfg": [
+        "not",
+        "dict"
+      ],
+      "load_result": "ok",
+      "expected": ""
+    },
+    {
+      "provider_id": "openai",
+      "model_cfg": {
+        "provider": "openai",
+        "api_key_env": "FALLBACK"
+      },
+      "load_result": "ok",
+      "expected": "FALLBACK"
+    },
+    {
+      "provider_id": "openai",
+      "model_cfg": {
+        "provider": "openai",
+        "key_env": "  "
+      },
+      "load_result": "ok",
+      "expected": ""
+    },
+    {
+      "provider_id": "openai",
+      "model_cfg": {
+        "provider": "openai",
+        "key_env": "  K  "
+      },
+      "load_result": "ok",
+      "expected": "K"
+    },
+    {
+      "provider_id": "openai",
+      "model_cfg": {
+        "provider": "openai",
+        "key_env": null,
+        "api_key_env": null
+      },
+      "load_result": "ok",
+      "expected": ""
+    },
+    {
+      "provider_id": "OpenAI",
+      "model_cfg": {
+        "provider": "openai",
+        "key_env": "K"
+      },
+      "load_result": "ok",
+      "expected": ""
+    },
+    {
+      "provider_id": "openai",
+      "model_cfg": {
+        "provider": true,
+        "key_env": "K"
+      },
+      "load_result": "ok",
+      "expected": ""
+    },
+    {
+      "provider_id": "openai",
+      "model_cfg": {
+        "provider": "openai",
+        "key_env": 123
+      },
+      "load_result": "ok",
+      "expected": "123"
+    },
+    {
+      "provider_id": "openai",
+      "model_cfg": null,
+      "load_result": "none",
+      "expected": ""
+    },
+    {
+      "provider_id": "openai",
+      "model_cfg": null,
+      "load_result": "raise",
+      "expected": ""
+    }
+  ],
+  "is_rate_limited_auth_error": [
+    {
+      "shape": {
+        "kind": "auth",
+        "relogin_required": false,
+        "code": "codex_rate_limited"
+      },
+      "expected": true
+    },
+    {
+      "shape": {
+        "kind": "auth",
+        "relogin_required": true,
+        "code": "codex_rate_limited"
+      },
+      "expected": false
+    },
+    {
+      "shape": {
+        "kind": "auth",
+        "relogin_required": false,
+        "code": "expired"
+      },
+      "expected": false
+    },
+    {
+      "shape": {
+        "kind": "auth",
+        "relogin_required": false,
+        "code": null
+      },
+      "expected": false
+    },
+    {
+      "shape": {
+        "kind": "other",
+        "relogin_required": false,
+        "code": null
+      },
+      "expected": false
+    }
+  ],
+  "primary_failure_wording": [
+    {
+      "shape": {
+        "kind": "auth",
+        "relogin_required": false,
+        "code": "codex_rate_limited"
+      },
+      "log": "rate-limited (429)",
+      "user": "Primary provider quota exhausted"
+    },
+    {
+      "shape": {
+        "kind": "auth",
+        "relogin_required": true,
+        "code": "codex_rate_limited"
+      },
+      "log": "auth failed",
+      "user": "Primary auth failed"
+    },
+    {
+      "shape": {
+        "kind": "auth",
+        "relogin_required": false,
+        "code": "expired"
+      },
+      "log": "auth failed",
+      "user": "Primary auth failed"
+    },
+    {
+      "shape": {
+        "kind": "auth",
+        "relogin_required": false,
+        "code": null
+      },
+      "log": "auth failed",
+      "user": "Primary auth failed"
+    },
+    {
+      "shape": {
+        "kind": "other",
+        "relogin_required": false,
+        "code": null
+      },
+      "log": "auth failed",
+      "user": "Primary auth failed"
+    }
+  ]
+}

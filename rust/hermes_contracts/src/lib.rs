@@ -10,10 +10,12 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+pub mod acp;
 pub mod backend_catalogs;
 pub mod catalog_query;
 pub mod cli_catalog;
 pub mod config_keys;
+pub mod dashboard_routes;
 pub mod gateway_adapters;
 pub mod rpc_dispatch;
 pub mod rpc_methods;

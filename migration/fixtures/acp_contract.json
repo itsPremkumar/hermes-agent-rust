@@ -1,0 +1,1630 @@
+{
+  "meta": {
+    "protocol_version": 1,
+    "acp_package_version": "0.9.0",
+    "acp_schema_ref": "refs/tags/v0.11.2",
+    "terminal_setup_auth_method_id": "hermes-setup",
+    "sources": [
+      "acp_adapter/server.py",
+      "acp_adapter/auth.py",
+      "acp_adapter/commands.py",
+      "acp_adapter/modes.py",
+      "acp_adapter/model_catalog.py",
+      "pinned agent-client-protocol package"
+    ],
+    "gaps": [
+      "agentInfo.version is runtime state (hermes_cli.version_info.get_version_info()); recorded as the sentinel '<hermes-version>'.",
+      "authMethods: the AuthMethodAgent entry (id = detected provider, name = '<provider> runtime credentials') appears only when resolve_runtime_provider() resolves credentials; detect_provider is patched to None here, so only the always-advertised terminal-setup entry is recorded. Its field shape is recorded under auth_methods.auth_method_agent_fields.",
+      "sessionId values are runtime-generated; recorded as '<acp-session-id>'.",
+      "SessionModelState: the live picker comes from the Hermes inventory + user config (acp_adapter/model_catalog.py, runtime state); the skeleton records the fallback/current-row encoding ('provider:model' via encode_model_choice) with sentinels '<provider>'/'<current-model>'.",
+      "_meta provenance (session_provenance_meta in _session_response_fields) reads the persistence layer at runtime; recorded as absent (None).",
+      "History replay (user/agent/thought chunks, tool-call start/complete) and ListSessionsResponse pages project persisted session state at runtime; field shapes are recorded under schema_fields but no value skeleton is constructed.",
+      "Request param shapes (InitializeRequest, NewSessionRequest, PromptRequest, ...) are validated by the pinned acp package, not built by Hermes; not mirrored."
+    ]
+  },
+  "methods": [
+    {
+      "method": "authenticate",
+      "side": "agent",
+      "kind": "request",
+      "unstable": false,
+      "served_by_hermes": true,
+      "handler": "acp_adapter.server.HermesACPAgent.authenticate"
+    },
+    {
+      "method": "initialize",
+      "side": "agent",
+      "kind": "request",
+      "unstable": false,
+      "served_by_hermes": true,
+      "handler": "acp_adapter.server.HermesACPAgent.initialize"
+    },
+    {
+      "method": "session/cancel",
+      "side": "agent",
+      "kind": "notification",
+      "unstable": false,
+      "served_by_hermes": true,
+      "handler": "acp_adapter.server.HermesACPAgent.cancel"
+    },
+    {
+      "method": "session/close",
+      "side": "agent",
+      "kind": "request",
+      "unstable": true,
+      "served_by_hermes": false,
+      "handler": ""
+    },
+    {
+      "method": "session/fork",
+      "side": "agent",
+      "kind": "request",
+      "unstable": true,
+      "served_by_hermes": true,
+      "handler": "acp_adapter.server.HermesACPAgent.fork_session"
+    },
+    {
+      "method": "session/list",
+      "side": "agent",
+      "kind": "request",
+      "unstable": false,
+      "served_by_hermes": true,
+      "handler": "acp_adapter.server.HermesACPAgent.list_sessions"
+    },
+    {
+      "method": "session/load",
+      "side": "agent",
+      "kind": "request",
+      "unstable": false,
+      "served_by_hermes": true,
+      "handler": "acp_adapter.server.HermesACPAgent.load_session"
+    },
+    {
+      "method": "session/new",
+      "side": "agent",
+      "kind": "request",
+      "unstable": false,
+      "served_by_hermes": true,
+      "handler": "acp_adapter.server.HermesACPAgent.new_session"
+    },
+    {
+      "method": "session/prompt",
+      "side": "agent",
+      "kind": "request",
+      "unstable": false,
+      "served_by_hermes": true,
+      "handler": "acp_adapter.server.HermesACPAgent.prompt"
+    },
+    {
+      "method": "session/resume",
+      "side": "agent",
+      "kind": "request",
+      "unstable": true,
+      "served_by_hermes": true,
+      "handler": "acp_adapter.server.HermesACPAgent.resume_session"
+    },
+    {
+      "method": "session/set_config_option",
+      "side": "agent",
+      "kind": "request",
+      "unstable": false,
+      "served_by_hermes": true,
+      "handler": "acp_adapter.server.HermesACPAgent.set_config_option"
+    },
+    {
+      "method": "session/set_mode",
+      "side": "agent",
+      "kind": "request",
+      "unstable": false,
+      "served_by_hermes": true,
+      "handler": "acp_adapter.server.HermesACPAgent.set_session_mode"
+    },
+    {
+      "method": "session/set_model",
+      "side": "agent",
+      "kind": "request",
+      "unstable": true,
+      "served_by_hermes": true,
+      "handler": "acp_adapter.server.HermesACPAgent.set_session_model"
+    },
+    {
+      "method": "fs/read_text_file",
+      "side": "client",
+      "kind": "request",
+      "unstable": false,
+      "served_by_hermes": false,
+      "handler": ""
+    },
+    {
+      "method": "fs/write_text_file",
+      "side": "client",
+      "kind": "request",
+      "unstable": false,
+      "served_by_hermes": false,
+      "handler": ""
+    },
+    {
+      "method": "session/request_permission",
+      "side": "client",
+      "kind": "request",
+      "unstable": false,
+      "served_by_hermes": true,
+      "handler": "acp.Client.request_permission"
+    },
+    {
+      "method": "session/update",
+      "side": "client",
+      "kind": "notification",
+      "unstable": false,
+      "served_by_hermes": true,
+      "handler": "acp.Client.session_update"
+    },
+    {
+      "method": "terminal/create",
+      "side": "client",
+      "kind": "request",
+      "unstable": false,
+      "served_by_hermes": false,
+      "handler": ""
+    },
+    {
+      "method": "terminal/kill",
+      "side": "client",
+      "kind": "request",
+      "unstable": false,
+      "served_by_hermes": false,
+      "handler": ""
+    },
+    {
+      "method": "terminal/output",
+      "side": "client",
+      "kind": "request",
+      "unstable": false,
+      "served_by_hermes": false,
+      "handler": ""
+    },
+    {
+      "method": "terminal/release",
+      "side": "client",
+      "kind": "request",
+      "unstable": false,
+      "served_by_hermes": false,
+      "handler": ""
+    },
+    {
+      "method": "terminal/wait_for_exit",
+      "side": "client",
+      "kind": "request",
+      "unstable": false,
+      "served_by_hermes": false,
+      "handler": ""
+    }
+  ],
+  "schema_fields": {
+    "InitializeResponse": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "agent_capabilities",
+        "wire": "agentCapabilities",
+        "type": "AgentCapabilities | None",
+        "required": false
+      },
+      {
+        "name": "agent_info",
+        "wire": "agentInfo",
+        "type": "Implementation | None",
+        "required": false
+      },
+      {
+        "name": "auth_methods",
+        "wire": "authMethods",
+        "type": "List[EnvVarAuthMethod | TerminalAuthMethod | AuthMethodAgent] | None",
+        "required": false
+      },
+      {
+        "name": "protocol_version",
+        "wire": "protocolVersion",
+        "type": "int",
+        "required": true
+      }
+    ],
+    "AgentCapabilities": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "load_session",
+        "wire": "loadSession",
+        "type": "bool | None",
+        "required": false
+      },
+      {
+        "name": "mcp_capabilities",
+        "wire": "mcpCapabilities",
+        "type": "McpCapabilities | None",
+        "required": false
+      },
+      {
+        "name": "prompt_capabilities",
+        "wire": "promptCapabilities",
+        "type": "PromptCapabilities | None",
+        "required": false
+      },
+      {
+        "name": "session_capabilities",
+        "wire": "sessionCapabilities",
+        "type": "SessionCapabilities | None",
+        "required": false
+      }
+    ],
+    "PromptCapabilities": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "audio",
+        "wire": "audio",
+        "type": "bool | None",
+        "required": false
+      },
+      {
+        "name": "embedded_context",
+        "wire": "embeddedContext",
+        "type": "bool | None",
+        "required": false
+      },
+      {
+        "name": "image",
+        "wire": "image",
+        "type": "bool | None",
+        "required": false
+      }
+    ],
+    "SessionCapabilities": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "close",
+        "wire": "close",
+        "type": "SessionCloseCapabilities | None",
+        "required": false
+      },
+      {
+        "name": "fork",
+        "wire": "fork",
+        "type": "SessionForkCapabilities | None",
+        "required": false
+      },
+      {
+        "name": "list",
+        "wire": "list",
+        "type": "SessionListCapabilities | None",
+        "required": false
+      },
+      {
+        "name": "resume",
+        "wire": "resume",
+        "type": "SessionResumeCapabilities | None",
+        "required": false
+      }
+    ],
+    "SessionForkCapabilities": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      }
+    ],
+    "SessionListCapabilities": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      }
+    ],
+    "SessionResumeCapabilities": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      }
+    ],
+    "Implementation": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "name",
+        "wire": "name",
+        "type": "str",
+        "required": true
+      },
+      {
+        "name": "title",
+        "wire": "title",
+        "type": "str | None",
+        "required": false
+      },
+      {
+        "name": "version",
+        "wire": "version",
+        "type": "str",
+        "required": true
+      }
+    ],
+    "TerminalAuthMethod": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "args",
+        "wire": "args",
+        "type": "List[str] | None",
+        "required": false
+      },
+      {
+        "name": "description",
+        "wire": "description",
+        "type": "str | None",
+        "required": false
+      },
+      {
+        "name": "env",
+        "wire": "env",
+        "type": "Dict[str, str] | None",
+        "required": false
+      },
+      {
+        "name": "id",
+        "wire": "id",
+        "type": "str",
+        "required": true
+      },
+      {
+        "name": "name",
+        "wire": "name",
+        "type": "str",
+        "required": true
+      },
+      {
+        "name": "type",
+        "wire": "type",
+        "type": "Literal['terminal']",
+        "required": true
+      }
+    ],
+    "AuthMethodAgent": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "description",
+        "wire": "description",
+        "type": "str | None",
+        "required": false
+      },
+      {
+        "name": "id",
+        "wire": "id",
+        "type": "str",
+        "required": true
+      },
+      {
+        "name": "name",
+        "wire": "name",
+        "type": "str",
+        "required": true
+      }
+    ],
+    "AuthenticateResponse": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      }
+    ],
+    "NewSessionResponse": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "config_options",
+        "wire": "configOptions",
+        "type": "List[SessionConfigOptionSelect | SessionConfigOptionBoolean] | None",
+        "required": false
+      },
+      {
+        "name": "models",
+        "wire": "models",
+        "type": "SessionModelState | None",
+        "required": false
+      },
+      {
+        "name": "modes",
+        "wire": "modes",
+        "type": "SessionModeState | None",
+        "required": false
+      },
+      {
+        "name": "session_id",
+        "wire": "sessionId",
+        "type": "str",
+        "required": true
+      }
+    ],
+    "LoadSessionResponse": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "config_options",
+        "wire": "configOptions",
+        "type": "List[SessionConfigOptionSelect | SessionConfigOptionBoolean] | None",
+        "required": false
+      },
+      {
+        "name": "models",
+        "wire": "models",
+        "type": "SessionModelState | None",
+        "required": false
+      },
+      {
+        "name": "modes",
+        "wire": "modes",
+        "type": "SessionModeState | None",
+        "required": false
+      }
+    ],
+    "ResumeSessionResponse": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "config_options",
+        "wire": "configOptions",
+        "type": "List[SessionConfigOptionSelect | SessionConfigOptionBoolean] | None",
+        "required": false
+      },
+      {
+        "name": "models",
+        "wire": "models",
+        "type": "SessionModelState | None",
+        "required": false
+      },
+      {
+        "name": "modes",
+        "wire": "modes",
+        "type": "SessionModeState | None",
+        "required": false
+      }
+    ],
+    "ForkSessionResponse": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "config_options",
+        "wire": "configOptions",
+        "type": "List[SessionConfigOptionSelect | SessionConfigOptionBoolean] | None",
+        "required": false
+      },
+      {
+        "name": "models",
+        "wire": "models",
+        "type": "SessionModelState | None",
+        "required": false
+      },
+      {
+        "name": "modes",
+        "wire": "modes",
+        "type": "SessionModeState | None",
+        "required": false
+      },
+      {
+        "name": "session_id",
+        "wire": "sessionId",
+        "type": "str",
+        "required": true
+      }
+    ],
+    "ListSessionsResponse": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "next_cursor",
+        "wire": "nextCursor",
+        "type": "str | None",
+        "required": false
+      },
+      {
+        "name": "sessions",
+        "wire": "sessions",
+        "type": "List[SessionInfo]",
+        "required": true
+      }
+    ],
+    "SessionInfo": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "cwd",
+        "wire": "cwd",
+        "type": "str",
+        "required": true
+      },
+      {
+        "name": "session_id",
+        "wire": "sessionId",
+        "type": "str",
+        "required": true
+      },
+      {
+        "name": "title",
+        "wire": "title",
+        "type": "str | None",
+        "required": false
+      },
+      {
+        "name": "updated_at",
+        "wire": "updatedAt",
+        "type": "str | None",
+        "required": false
+      }
+    ],
+    "PromptResponse": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "stop_reason",
+        "wire": "stopReason",
+        "type": "Literal['end_turn', 'max_tokens', 'max_turn_requests', 'refusal', 'cancelled']",
+        "required": true
+      },
+      {
+        "name": "usage",
+        "wire": "usage",
+        "type": "Usage | None",
+        "required": false
+      },
+      {
+        "name": "user_message_id",
+        "wire": "userMessageId",
+        "type": "str | None",
+        "required": false
+      }
+    ],
+    "Usage": [
+      {
+        "name": "cached_read_tokens",
+        "wire": "cachedReadTokens",
+        "type": "int | None",
+        "required": false
+      },
+      {
+        "name": "cached_write_tokens",
+        "wire": "cachedWriteTokens",
+        "type": "int | None",
+        "required": false
+      },
+      {
+        "name": "input_tokens",
+        "wire": "inputTokens",
+        "type": "int",
+        "required": true
+      },
+      {
+        "name": "output_tokens",
+        "wire": "outputTokens",
+        "type": "int",
+        "required": true
+      },
+      {
+        "name": "thought_tokens",
+        "wire": "thoughtTokens",
+        "type": "int | None",
+        "required": false
+      },
+      {
+        "name": "total_tokens",
+        "wire": "totalTokens",
+        "type": "int",
+        "required": true
+      }
+    ],
+    "UsageUpdate": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "cost",
+        "wire": "cost",
+        "type": "Cost | None",
+        "required": false
+      },
+      {
+        "name": "size",
+        "wire": "size",
+        "type": "int",
+        "required": true
+      },
+      {
+        "name": "used",
+        "wire": "used",
+        "type": "int",
+        "required": true
+      },
+      {
+        "name": "session_update",
+        "wire": "sessionUpdate",
+        "type": "Literal['usage_update']",
+        "required": true
+      }
+    ],
+    "SessionModeState": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "available_modes",
+        "wire": "availableModes",
+        "type": "List[SessionMode]",
+        "required": true
+      },
+      {
+        "name": "current_mode_id",
+        "wire": "currentModeId",
+        "type": "str",
+        "required": true
+      }
+    ],
+    "SessionMode": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "description",
+        "wire": "description",
+        "type": "str | None",
+        "required": false
+      },
+      {
+        "name": "id",
+        "wire": "id",
+        "type": "str",
+        "required": true
+      },
+      {
+        "name": "name",
+        "wire": "name",
+        "type": "str",
+        "required": true
+      }
+    ],
+    "SessionModelState": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "available_models",
+        "wire": "availableModels",
+        "type": "List[ModelInfo]",
+        "required": true
+      },
+      {
+        "name": "current_model_id",
+        "wire": "currentModelId",
+        "type": "str",
+        "required": true
+      }
+    ],
+    "ModelInfo": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "description",
+        "wire": "description",
+        "type": "str | None",
+        "required": false
+      },
+      {
+        "name": "model_id",
+        "wire": "modelId",
+        "type": "str",
+        "required": true
+      },
+      {
+        "name": "name",
+        "wire": "name",
+        "type": "str",
+        "required": true
+      }
+    ],
+    "SetSessionModeResponse": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      }
+    ],
+    "SetSessionModelResponse": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      }
+    ],
+    "SetSessionConfigOptionResponse": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "config_options",
+        "wire": "configOptions",
+        "type": "List[SessionConfigOptionSelect | SessionConfigOptionBoolean]",
+        "required": true
+      }
+    ],
+    "AvailableCommandsUpdate": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "available_commands",
+        "wire": "availableCommands",
+        "type": "List[AvailableCommand]",
+        "required": true
+      },
+      {
+        "name": "session_update",
+        "wire": "sessionUpdate",
+        "type": "Literal['available_commands_update']",
+        "required": true
+      }
+    ],
+    "AvailableCommand": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "description",
+        "wire": "description",
+        "type": "str",
+        "required": true
+      },
+      {
+        "name": "input",
+        "wire": "input",
+        "type": "AvailableCommandInput | None",
+        "required": false
+      },
+      {
+        "name": "name",
+        "wire": "name",
+        "type": "str",
+        "required": true
+      }
+    ],
+    "UnstructuredCommandInput": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "hint",
+        "wire": "hint",
+        "type": "str",
+        "required": true
+      }
+    ],
+    "TextContentBlock": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "annotations",
+        "wire": "annotations",
+        "type": "Annotations | None",
+        "required": false
+      },
+      {
+        "name": "text",
+        "wire": "text",
+        "type": "str",
+        "required": true
+      },
+      {
+        "name": "type",
+        "wire": "type",
+        "type": "Literal['text']",
+        "required": true
+      }
+    ],
+    "UserMessageChunk": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "content",
+        "wire": "content",
+        "type": "TextContentBlock | ImageContentBlock | AudioContentBlock | ResourceContentBlock | EmbeddedResourceContentBlock",
+        "required": true
+      },
+      {
+        "name": "message_id",
+        "wire": "messageId",
+        "type": "str | None",
+        "required": false
+      },
+      {
+        "name": "session_update",
+        "wire": "sessionUpdate",
+        "type": "Literal['user_message_chunk']",
+        "required": true
+      }
+    ],
+    "AgentMessageChunk": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "content",
+        "wire": "content",
+        "type": "TextContentBlock | ImageContentBlock | AudioContentBlock | ResourceContentBlock | EmbeddedResourceContentBlock",
+        "required": true
+      },
+      {
+        "name": "message_id",
+        "wire": "messageId",
+        "type": "str | None",
+        "required": false
+      },
+      {
+        "name": "session_update",
+        "wire": "sessionUpdate",
+        "type": "Literal['agent_message_chunk']",
+        "required": true
+      }
+    ],
+    "AgentThoughtChunk": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "content",
+        "wire": "content",
+        "type": "TextContentBlock | ImageContentBlock | AudioContentBlock | ResourceContentBlock | EmbeddedResourceContentBlock",
+        "required": true
+      },
+      {
+        "name": "message_id",
+        "wire": "messageId",
+        "type": "str | None",
+        "required": false
+      },
+      {
+        "name": "session_update",
+        "wire": "sessionUpdate",
+        "type": "Literal['agent_thought_chunk']",
+        "required": true
+      }
+    ],
+    "ToolCallStart": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "content",
+        "wire": "content",
+        "type": "List[ContentToolCallContent | FileEditToolCallContent | TerminalToolCallContent] | None",
+        "required": false
+      },
+      {
+        "name": "kind",
+        "wire": "kind",
+        "type": "Literal['read', 'edit', 'delete', 'move', 'search', 'execute', 'think', 'fetch', 'switch_mode', 'other'] | None",
+        "required": false
+      },
+      {
+        "name": "locations",
+        "wire": "locations",
+        "type": "List[ToolCallLocation] | None",
+        "required": false
+      },
+      {
+        "name": "raw_input",
+        "wire": "rawInput",
+        "type": "Any | None",
+        "required": false
+      },
+      {
+        "name": "raw_output",
+        "wire": "rawOutput",
+        "type": "Any | None",
+        "required": false
+      },
+      {
+        "name": "status",
+        "wire": "status",
+        "type": "Literal['pending', 'in_progress', 'completed', 'failed'] | None",
+        "required": false
+      },
+      {
+        "name": "title",
+        "wire": "title",
+        "type": "str",
+        "required": true
+      },
+      {
+        "name": "tool_call_id",
+        "wire": "toolCallId",
+        "type": "str",
+        "required": true
+      },
+      {
+        "name": "session_update",
+        "wire": "sessionUpdate",
+        "type": "Literal['tool_call']",
+        "required": true
+      }
+    ],
+    "ToolCallProgress": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "content",
+        "wire": "content",
+        "type": "List[ContentToolCallContent | FileEditToolCallContent | TerminalToolCallContent] | None",
+        "required": false
+      },
+      {
+        "name": "kind",
+        "wire": "kind",
+        "type": "Literal['read', 'edit', 'delete', 'move', 'search', 'execute', 'think', 'fetch', 'switch_mode', 'other'] | None",
+        "required": false
+      },
+      {
+        "name": "locations",
+        "wire": "locations",
+        "type": "List[ToolCallLocation] | None",
+        "required": false
+      },
+      {
+        "name": "raw_input",
+        "wire": "rawInput",
+        "type": "Any | None",
+        "required": false
+      },
+      {
+        "name": "raw_output",
+        "wire": "rawOutput",
+        "type": "Any | None",
+        "required": false
+      },
+      {
+        "name": "status",
+        "wire": "status",
+        "type": "Literal['pending', 'in_progress', 'completed', 'failed'] | None",
+        "required": false
+      },
+      {
+        "name": "title",
+        "wire": "title",
+        "type": "str | None",
+        "required": false
+      },
+      {
+        "name": "tool_call_id",
+        "wire": "toolCallId",
+        "type": "str",
+        "required": true
+      },
+      {
+        "name": "session_update",
+        "wire": "sessionUpdate",
+        "type": "Literal['tool_call_update']",
+        "required": true
+      }
+    ],
+    "AgentPlanUpdate": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "entries",
+        "wire": "entries",
+        "type": "List[PlanEntry]",
+        "required": true
+      },
+      {
+        "name": "session_update",
+        "wire": "sessionUpdate",
+        "type": "Literal['plan']",
+        "required": true
+      }
+    ],
+    "CurrentModeUpdate": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "current_mode_id",
+        "wire": "currentModeId",
+        "type": "str",
+        "required": true
+      },
+      {
+        "name": "session_update",
+        "wire": "sessionUpdate",
+        "type": "Literal['current_mode_update']",
+        "required": true
+      }
+    ],
+    "ConfigOptionUpdate": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "config_options",
+        "wire": "configOptions",
+        "type": "List[SessionConfigOptionSelect | SessionConfigOptionBoolean]",
+        "required": true
+      },
+      {
+        "name": "session_update",
+        "wire": "sessionUpdate",
+        "type": "Literal['config_option_update']",
+        "required": true
+      }
+    ],
+    "SessionInfoUpdate": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "title",
+        "wire": "title",
+        "type": "str | None",
+        "required": false
+      },
+      {
+        "name": "updated_at",
+        "wire": "updatedAt",
+        "type": "str | None",
+        "required": false
+      },
+      {
+        "name": "session_update",
+        "wire": "sessionUpdate",
+        "type": "Literal['session_info_update']",
+        "required": true
+      }
+    ],
+    "SessionNotification": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "session_id",
+        "wire": "sessionId",
+        "type": "str",
+        "required": true
+      },
+      {
+        "name": "update",
+        "wire": "update",
+        "type": "UserMessageChunk | AgentMessageChunk | AgentThoughtChunk | ToolCallStart | ToolCallProgress | AgentPlanUpdate | AvailableCommandsUpdate | CurrentModeUpdate | ConfigOptionUpdate | SessionInfoUpdate | UsageUpdate",
+        "required": true
+      }
+    ],
+    "PlanEntry": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "content",
+        "wire": "content",
+        "type": "str",
+        "required": true
+      },
+      {
+        "name": "priority",
+        "wire": "priority",
+        "type": "Literal['high', 'medium', 'low']",
+        "required": true
+      },
+      {
+        "name": "status",
+        "wire": "status",
+        "type": "Literal['pending', 'in_progress', 'completed']",
+        "required": true
+      }
+    ],
+    "ToolCallLocation": [
+      {
+        "name": "field_meta",
+        "wire": "_meta",
+        "type": "Dict[str, Any] | None",
+        "required": false
+      },
+      {
+        "name": "line",
+        "wire": "line",
+        "type": "int | None",
+        "required": false
+      },
+      {
+        "name": "path",
+        "wire": "path",
+        "type": "str",
+        "required": true
+      }
+    ]
+  },
+  "auth_methods": {
+    "terminal_setup_method_id": "hermes-setup",
+    "auth_method_agent_fields": [
+      "field_meta",
+      "description",
+      "id",
+      "name"
+    ]
+  },
+  "session_response_fields": [
+    "models",
+    "modes",
+    "field_meta"
+  ],
+  "modes": [
+    {
+      "id": "default",
+      "edit_approval_policy": "ask",
+      "name": "Default",
+      "description": "Ask before edits."
+    },
+    {
+      "id": "accept_edits",
+      "edit_approval_policy": "workspace_session",
+      "name": "Accept Edits",
+      "description": "Auto-allow workspace and temp-dir edits; still asks for sensitive paths."
+    },
+    {
+      "id": "dont_ask",
+      "edit_approval_policy": "session",
+      "name": "Don't Ask",
+      "description": "Auto-allow file edits for this session except sensitive paths."
+    }
+  ],
+  "prompt_stop_reasons": {
+    "protocol": [
+      "end_turn",
+      "max_tokens",
+      "max_turn_requests",
+      "refusal",
+      "cancelled"
+    ],
+    "hermes_emits": [
+      "cancelled",
+      "end_turn",
+      "refusal"
+    ]
+  },
+  "prompt_usage_fields_hermes_sets": [
+    "input_tokens",
+    "output_tokens",
+    "total_tokens",
+    "thought_tokens",
+    "cached_read_tokens"
+  ],
+  "list_sessions_page_size": 50,
+  "initialize_response": {
+    "agentCapabilities": {
+      "loadSession": true,
+      "promptCapabilities": {
+        "image": true
+      },
+      "sessionCapabilities": {
+        "fork": {},
+        "list": {},
+        "resume": {}
+      }
+    },
+    "agentInfo": {
+      "name": "hermes-agent",
+      "version": "<hermes-version>"
+    },
+    "authMethods": [
+      {
+        "args": [
+          "--setup"
+        ],
+        "description": "Open Hermes' interactive model/provider setup in a terminal. Use this when Hermes has not been configured on this machine yet.",
+        "id": "hermes-setup",
+        "name": "Configure Hermes provider",
+        "type": "terminal"
+      }
+    ],
+    "protocolVersion": 1
+  },
+  "terminal_setup_auth_method": {
+    "args": [
+      "--setup"
+    ],
+    "description": "Open Hermes' interactive model/provider setup in a terminal. Use this when Hermes has not been configured on this machine yet.",
+    "id": "hermes-setup",
+    "name": "Configure Hermes provider",
+    "type": "terminal"
+  },
+  "new_session_response_skeleton": {
+    "models": {
+      "availableModels": [
+        {
+          "modelId": "<provider>:<current-model>",
+          "name": "<current-model>"
+        }
+      ],
+      "currentModelId": "<provider>:<current-model>"
+    },
+    "modes": {
+      "availableModes": [
+        {
+          "description": "Ask before edits.",
+          "id": "default",
+          "name": "Default"
+        },
+        {
+          "description": "Auto-allow workspace and temp-dir edits; still asks for sensitive paths.",
+          "id": "accept_edits",
+          "name": "Accept Edits"
+        },
+        {
+          "description": "Auto-allow file edits for this session except sensitive paths.",
+          "id": "dont_ask",
+          "name": "Don't Ask"
+        }
+      ],
+      "currentModeId": "default"
+    },
+    "sessionId": "<acp-session-id>"
+  },
+  "session_mode_state_skeleton": {
+    "availableModes": [
+      {
+        "description": "Ask before edits.",
+        "id": "default",
+        "name": "Default"
+      },
+      {
+        "description": "Auto-allow workspace and temp-dir edits; still asks for sensitive paths.",
+        "id": "accept_edits",
+        "name": "Accept Edits"
+      },
+      {
+        "description": "Auto-allow file edits for this session except sensitive paths.",
+        "id": "dont_ask",
+        "name": "Don't Ask"
+      }
+    ],
+    "currentModeId": "default"
+  },
+  "session_model_state_skeleton": {
+    "availableModels": [
+      {
+        "modelId": "<provider>:<current-model>",
+        "name": "<current-model>"
+      }
+    ],
+    "currentModelId": "<provider>:<current-model>"
+  },
+  "prompt_response_skeleton": {
+    "stopReason": "end_turn",
+    "usage": {
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "totalTokens": 0
+    }
+  },
+  "usage_skeleton": {
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "totalTokens": 0
+  },
+  "usage_update_skeleton": {
+    "size": 0,
+    "used": 0,
+    "sessionUpdate": "usage_update"
+  },
+  "authenticate_response_skeleton": {},
+  "set_session_mode_response_skeleton": {},
+  "set_session_model_response_skeleton": {},
+  "set_session_config_option_response_skeleton": {
+    "configOptions": []
+  },
+  "session_update_notification_skeleton": {
+    "sessionId": "<acp-session-id>",
+    "update": {
+      "content": {
+        "text": "<text>",
+        "type": "text"
+      },
+      "sessionUpdate": "agent_message_chunk"
+    }
+  },
+  "available_commands_update_skeleton": {
+    "availableCommands": [
+      {
+        "description": "List available commands",
+        "name": "help"
+      },
+      {
+        "description": "Show current model and provider, or switch models",
+        "input": {
+          "hint": "model name to switch to"
+        },
+        "name": "model"
+      },
+      {
+        "description": "List available tools with descriptions",
+        "name": "tools"
+      },
+      {
+        "description": "Show conversation message counts by role",
+        "name": "context"
+      },
+      {
+        "description": "Clear conversation history",
+        "name": "reset"
+      },
+      {
+        "description": "Compress conversation context",
+        "name": "compress"
+      },
+      {
+        "description": "Inject guidance into the currently running agent turn",
+        "input": {
+          "hint": "guidance for the active turn"
+        },
+        "name": "steer"
+      },
+      {
+        "description": "Queue a prompt to run after the current turn finishes",
+        "input": {
+          "hint": "prompt to run next"
+        },
+        "name": "queue"
+      },
+      {
+        "description": "Show Hermes version",
+        "name": "version"
+      }
+    ],
+    "sessionUpdate": "available_commands_update"
+  },
+  "session_update_variants": [
+    {
+      "tag": "user_message_chunk",
+      "class": "UserMessageChunk",
+      "hermes_emits": true,
+      "emitted_from": [
+        "acp_adapter/server.py"
+      ]
+    },
+    {
+      "tag": "agent_message_chunk",
+      "class": "AgentMessageChunk",
+      "hermes_emits": true,
+      "emitted_from": [
+        "acp_adapter/events.py",
+        "acp_adapter/gateway_commands.py",
+        "acp_adapter/gateway_reply.py",
+        "acp_adapter/gateway_server.py",
+        "acp_adapter/server.py"
+      ]
+    },
+    {
+      "tag": "agent_thought_chunk",
+      "class": "AgentThoughtChunk",
+      "hermes_emits": true,
+      "emitted_from": [
+        "acp_adapter/events.py",
+        "acp_adapter/gateway_reply.py",
+        "acp_adapter/server.py"
+      ]
+    },
+    {
+      "tag": "tool_call",
+      "class": "ToolCallStart",
+      "hermes_emits": true,
+      "emitted_from": [
+        "acp_adapter/events.py",
+        "acp_adapter/gateway_reply.py",
+        "acp_adapter/permissions.py",
+        "acp_adapter/server.py",
+        "acp_adapter/tools.py"
+      ]
+    },
+    {
+      "tag": "tool_call_update",
+      "class": "ToolCallProgress",
+      "hermes_emits": true,
+      "emitted_from": [
+        "acp_adapter/edit_approval.py",
+        "acp_adapter/elicitation.py",
+        "acp_adapter/events.py",
+        "acp_adapter/gateway_reply.py",
+        "acp_adapter/gateway_server.py",
+        "acp_adapter/permissions.py",
+        "acp_adapter/server.py",
+        "acp_adapter/tools.py"
+      ]
+    },
+    {
+      "tag": "plan",
+      "class": "AgentPlanUpdate",
+      "hermes_emits": true,
+      "emitted_from": [
+        "acp_adapter/events.py"
+      ]
+    },
+    {
+      "tag": "available_commands_update",
+      "class": "AvailableCommandsUpdate",
+      "hermes_emits": true,
+      "emitted_from": [
+        "acp_adapter/commands.py",
+        "acp_adapter/gateway_session_meta.py"
+      ]
+    },
+    {
+      "tag": "current_mode_update",
+      "class": "CurrentModeUpdate",
+      "hermes_emits": true,
+      "emitted_from": [
+        "acp_adapter/gateway_server.py"
+      ]
+    },
+    {
+      "tag": "config_option_update",
+      "class": "ConfigOptionUpdate",
+      "hermes_emits": true,
+      "emitted_from": [
+        "acp_adapter/gateway_server.py"
+      ]
+    },
+    {
+      "tag": "session_info_update",
+      "class": "SessionInfoUpdate",
+      "hermes_emits": true,
+      "emitted_from": [
+        "acp_adapter/gateway_session_meta.py",
+        "acp_adapter/server.py"
+      ]
+    },
+    {
+      "tag": "usage_update",
+      "class": "UsageUpdate",
+      "hermes_emits": true,
+      "emitted_from": [
+        "acp_adapter/gateway_session_meta.py",
+        "acp_adapter/server.py"
+      ]
+    }
+  ]
+}
