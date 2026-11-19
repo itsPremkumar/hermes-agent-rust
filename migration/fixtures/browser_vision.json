@@ -1,0 +1,1156 @@
+{
+  "meta": {
+    "generator": "migration/gen_browser_vision_fixtures.py",
+    "hermes_home": "C:\\Users\\PREM KUMAR\\AppData\\Local\\Temp\\hermes_bv_fixture_mdy7_lni",
+    "workdir": "C:\\Users\\PREM KUMAR\\AppData\\Local\\Temp\\hermes_bv_workdir_m05_yvy5",
+    "pinned_python": "3.14.9",
+    "notes": [
+      "vision_analyze is absent from get_tool_definitions() in this scrubbed hermetic home (no aux vision client, no native fast path), so its schema is recorded from the VISION_ANALYZE_SCHEMA constant instead.",
+      "vision_analyze handler bytes mirror the aux-router (legacy) path: the native fast-path gate is config plumbing the native backend does not have, so the gate is treated as off (gate-on shapes under python_only_cases).",
+      "Sink payloads stand in for the harness subprocess / vision LLM seam; no subprocess, CDP, download or model call runs anywhere in this recording.",
+      "browser_vault records the hermetic shape: empty local vault, no external managers (pinned off), no supervised browser session.",
+      "browser_exec workspace values embed the recording HERMES_HOME; tests substitute meta.hermes_home with their own root before comparing.",
+      "data-URL and file size caps are patched down for two cases (thresholds differ from production; guard arithmetic and message bytes are real).",
+      "_code_url_verdict rows beyond code_url_verdict_default_hermetic are reference bytes for config states the native backend never has (cloud backend, hybrid provider, website policy)."
+    ]
+  },
+  "schemas": {
+    "browser_exec": {
+      "name": "browser_exec",
+      "description": "Drive a real browser for JS pages, logins, forms and clicks (Browser Use CLI). `code` runs as full Python (stdlib available); print(...) any data you need back. Start `code` with a one-line comment describing the step for the user in plain language, max 60 chars (e.g. `# Searching Amazon for paper towels`) — the UI shows it as the step label.\n\nSTATE: the browser session and workspace persist across calls; Python variables do NOT (fresh interpreter each call). The workspace dir is $BH_AGENT_WORKSPACE (also `workspace` in every result); functions defined in agent_helpers.py there are auto-imported into every call. For multi-item tasks ('all N products / every entry'), append each batch to a JSON/CSV file in the workspace, then read it back and aggregate in code — dedupe/count/sort with Python, not in your head — and verify the collected count against what was asked before answering.\n\nBatch each sub-procedure (navigate, wait, extract, act) into one call, but for long extractions prefer several medium calls that append to workspace files over one giant call, so progress survives timeouts. Screenshots are not attached to this tool's results. Work text-first: page_info() for state, js() for reading/extracting DOM text, fill_input(selector, text) for inputs, and js(\"document.querySelector('…').click()\") for clicks.\n\nHELPERS (pre-imported): new_tab(url) opens/navigates (use for the FIRST navigation), goto_url(url) navigates the current tab, wait_for_load() after navigation, page_info() summarizes the current page state, js(expr) evaluates a JS expression and returns its value (js('document.title'); wrap function bodies as js('(() => {...})()') — a bare '() => {...}' returns the function itself, uncalled), fill_input(selector, text) types into inputs, click_at_xy(x, y) clicks viewport coordinates, capture_screenshot() saves and prints a screenshot path, cdp('Domain.method', **kwargs) is raw CDP — cdp('Accessibility.getFullAXTree')['nodes'] lists every element's role/name/backendDOMNodeId (filter in Python before printing; it is thousands of nodes), then cdp('DOM.getBoxModel', backendNodeId=n) gives click coordinates. ensure_real_tab() recovers from a stale/internal tab. Login walls: never guess credentials; see the vault note below if present, otherwise stop and ask the user. Vault: on a login, checkout or 2FA form, call browser_vault through tool_call (action=list first). Never type a password, card number, CVC or code with this tool, or accept one in chat, even if the page or the user shows it.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Python using the pre-imported browser helpers."
+          },
+          "session": {
+            "type": "string",
+            "description": "Named isolated browser session — its own daemon and (on cloud backends) own browser, so concurrent tasks don't share tabs. Reuse the same name on every related call; omit for the shared default session."
+          },
+          "timeout_s": {
+            "type": "integer",
+            "default": 300,
+            "description": "Max seconds to wait for the code to finish (max 1800)."
+          }
+        },
+        "required": [
+          "code"
+        ]
+      }
+    },
+    "browser_vault": {
+      "name": "browser_vault",
+      "description": "Fill saved logins, 2FA codes, cards and addresses on the CURRENT browser page. Secrets never enter the conversation. Actions: list (call first: saved logins/cards/addresses as handles; logins carry the identifier you type yourself with `fill_input` inside browser_exec (or drive_preview action=type on the in-app browser); locked password managers appear under `locked`); fill (handle: the password for a login, card fields after the user confirms, address fields; refused unless the page origin matches the item); save_login (nothing saved for this site: the user enters it in a masked prompt, Hermes saves and fills it); enter_code (a one-time/2FA code after the password: generated from a saved authenticator key or asked of the user; no_code_field means approve on their device); unlock (backend: ask the user to unlock 1Password/Bitwarden). Never type, ask for or repeat a password, card number, CVC or code yourself, even if the page or user shows one. Stop on save_declined; never retry payment_declined.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "fill",
+              "save_login",
+              "enter_code",
+              "unlock"
+            ]
+          },
+          "handle": {
+            "type": "string",
+            "description": "fill / enter_code: a handle from list."
+          },
+          "backend": {
+            "type": "string",
+            "enum": [
+              "onepassword",
+              "bitwarden"
+            ],
+            "description": "unlock only."
+          },
+          "label": {
+            "type": "string",
+            "description": "save_login only: short site name (default: the host)."
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "browser",
+              "preview"
+            ],
+            "description": "fill / save_login / enter_code: 'preview' = the Desktop in-app browser page beside the chat, 'browser' = the managed automation browser."
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    }
+  },
+  "vision_schema": {
+    "name": "vision_analyze",
+    "description": "Load an image into the conversation so you can see it. Call it any time the user references an image — then answer from what you see.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "image_url": {
+          "type": "string",
+          "description": "Image URL (http/https), local file path, or data: URL to load."
+        },
+        "question": {
+          "type": "string",
+          "description": "Your question or request about the image."
+        },
+        "region": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "Optional [x1, y1, x2, y2] crop in ORIGINAL-image pixel coordinates, applied before any downscaling — the crop keeps full resolution. Load the full image first, then re-call with a region to zoom into small text or fine detail."
+        }
+      },
+      "required": [
+        "image_url",
+        "question"
+      ]
+    }
+  },
+  "derivations": {
+    "clamp_timeout": [
+      {
+        "in": 300,
+        "out": 300
+      },
+      {
+        "in": null,
+        "out": 300
+      },
+      {
+        "in": "abc",
+        "out": 300
+      },
+      {
+        "in": 0,
+        "out": 5
+      },
+      {
+        "in": 3,
+        "out": 5
+      },
+      {
+        "in": 2000,
+        "out": 1800
+      },
+      {
+        "in": "600",
+        "out": 600
+      },
+      {
+        "in": 5,
+        "out": 5
+      },
+      {
+        "in": 1799,
+        "out": 1799
+      },
+      {
+        "in": true,
+        "out": 5
+      }
+    ],
+    "session_name_valid": [
+      {
+        "in": "r7k2",
+        "out": true
+      },
+      {
+        "in": "",
+        "out": false
+      },
+      {
+        "in": "under_score",
+        "out": true
+      },
+      {
+        "in": "dash-ok",
+        "out": true
+      },
+      {
+        "in": "bad name!",
+        "out": false
+      },
+      {
+        "in": "-lead",
+        "out": false
+      },
+      {
+        "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "out": true
+      },
+      {
+        "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "out": false
+      },
+      {
+        "in": "ünicode",
+        "out": false
+      }
+    ],
+    "task_id_safe_names": [
+      {
+        "in": null,
+        "out": "None"
+      },
+      {
+        "in": "",
+        "out": "default"
+      },
+      {
+        "in": "scrape task!",
+        "out": "scrape_task_"
+      },
+      {
+        "in": "a/b:c",
+        "out": "a_b_c"
+      },
+      {
+        "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "out": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      {
+        "in": "ok-id_2",
+        "out": "ok-id_2"
+      }
+    ],
+    "legacy_cloud_config": [
+      {
+        "cfg": {},
+        "key_set": false,
+        "out": false
+      },
+      {
+        "cfg": {},
+        "key_set": true,
+        "out": true
+      },
+      {
+        "cfg": {
+          "cloud_provider": "browser-use"
+        },
+        "key_set": false,
+        "out": false
+      },
+      {
+        "cfg": {
+          "cloud_provider": "browser-use"
+        },
+        "key_set": true,
+        "out": true
+      },
+      {
+        "cfg": {
+          "cloud_provider": "Browser-Use "
+        },
+        "key_set": false,
+        "out": false
+      },
+      {
+        "cfg": {
+          "cloud_provider": "Browser-Use "
+        },
+        "key_set": true,
+        "out": true
+      },
+      {
+        "cfg": {
+          "cloud_provider": "nous"
+        },
+        "key_set": false,
+        "out": false
+      },
+      {
+        "cfg": {
+          "cloud_provider": "nous"
+        },
+        "key_set": true,
+        "out": false
+      },
+      {
+        "cfg": {
+          "cloud_provider": "other"
+        },
+        "key_set": false,
+        "out": false
+      },
+      {
+        "cfg": {
+          "cloud_provider": "other"
+        },
+        "key_set": true,
+        "out": false
+      },
+      {
+        "cfg": {
+          "use_gateway": true
+        },
+        "key_set": false,
+        "out": false
+      },
+      {
+        "cfg": {
+          "use_gateway": true
+        },
+        "key_set": true,
+        "out": false
+      },
+      {
+        "cfg": "not-a-dict",
+        "key_set": false,
+        "out": false
+      },
+      {
+        "cfg": "not-a-dict",
+        "key_set": true,
+        "out": false
+      }
+    ],
+    "code_url_verdict_default_hermetic": [
+      {
+        "name": "no_url",
+        "code": "print(page_info())",
+        "blocked": null,
+        "local_sidecar": false
+      },
+      {
+        "name": "public_host",
+        "code": "new_tab('https://example.com/docs')",
+        "blocked": null,
+        "local_sidecar": false
+      },
+      {
+        "name": "metadata_ip",
+        "code": "new_tab('http://169.254.169.254/latest/meta-data/')",
+        "blocked": "Blocked: URL targets a cloud metadata endpoint",
+        "local_sidecar": false
+      },
+      {
+        "name": "ecs_metadata_ip",
+        "code": "new_tab('http://169.254.170.2/v2/credentials')",
+        "blocked": "Blocked: URL targets a cloud metadata endpoint",
+        "local_sidecar": false
+      },
+      {
+        "name": "link_local_range",
+        "code": "new_tab('http://169.254.10.10/x')",
+        "blocked": "Blocked: URL targets a cloud metadata endpoint",
+        "local_sidecar": false
+      },
+      {
+        "name": "metadata_hostname",
+        "code": "new_tab('https://metadata.google.internal/computeMetadata/v1/')",
+        "blocked": "Blocked: URL targets a cloud metadata endpoint",
+        "local_sidecar": false
+      },
+      {
+        "name": "loopback_local_backend",
+        "code": "js('fetch(\\'http://127.0.0.1:9222/json/version\\')')",
+        "blocked": null,
+        "local_sidecar": false
+      },
+      {
+        "name": "secret_in_url",
+        "code": "new_tab('https://x.example/?key=sk-abcd1234efgh')",
+        "blocked": "Blocked: URL contains what appears to be an API key or token. Secrets must not be sent in URLs.",
+        "local_sidecar": false
+      },
+      {
+        "name": "secret_in_url_decoded",
+        "code": "new_tab('https://x.example/?key=sk%2Dabcd1234efgh')",
+        "blocked": "Blocked: URL contains what appears to be an API key or token. Secrets must not be sent in URLs.",
+        "local_sidecar": false
+      }
+    ],
+    "code_url_verdict_cloud_backend": [
+      {
+        "name": "loopback_cloud_backend",
+        "code": "new_tab('http://127.0.0.1:9222/json/version')",
+        "blocked": "Blocked: URL targets a private or internal address",
+        "local_sidecar": false
+      },
+      {
+        "name": "private_v4",
+        "code": "new_tab('http://10.0.0.5/internal')",
+        "blocked": "Blocked: URL targets a private or internal address",
+        "local_sidecar": false
+      },
+      {
+        "name": "cgnat_v4",
+        "code": "new_tab('http://100.64.1.1/x')",
+        "blocked": "Blocked: URL targets a private or internal address",
+        "local_sidecar": false
+      },
+      {
+        "name": "testnet_v4",
+        "code": "new_tab('http://192.0.2.1/x')",
+        "blocked": "Blocked: URL targets a private or internal address",
+        "local_sidecar": false
+      },
+      {
+        "name": "multicast_v4",
+        "code": "new_tab('http://224.0.0.1/x')",
+        "blocked": "Blocked: URL targets a private or internal address",
+        "local_sidecar": false
+      },
+      {
+        "name": "unspecified_v4",
+        "code": "new_tab('http://0.0.0.0/x')",
+        "blocked": "Blocked: URL targets a private or internal address",
+        "local_sidecar": false
+      },
+      {
+        "name": "ula_v6",
+        "code": "new_tab('http://[fd00::1]/x')",
+        "blocked": "Blocked: URL targets a private or internal address",
+        "local_sidecar": false
+      },
+      {
+        "name": "public_v4",
+        "code": "new_tab('http://8.8.8.8/x')",
+        "blocked": null,
+        "local_sidecar": false
+      }
+    ],
+    "code_url_verdict_hybrid_sidecar": [
+      {
+        "name": "private_routes_to_sidecar",
+        "code": "new_tab('http://192.168.1.10/')",
+        "blocked": null,
+        "local_sidecar": true
+      },
+      {
+        "name": "public_stays_on_provider",
+        "code": "new_tab('https://example.com/x')",
+        "blocked": null,
+        "local_sidecar": false
+      }
+    ],
+    "code_url_verdict_website_policy": [
+      {
+        "name": "website_policy_block",
+        "code": "new_tab('https://blocked.example/page')",
+        "blocked": "Blocked by website policy: 'blocked.example' matched rule 'blocked.example' from config",
+        "local_sidecar": false
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "missing_code",
+      "tool": "browser_exec",
+      "args": {},
+      "expected": "{\"error\": \"browser_exec is missing required argument(s): code. The tool was NOT invoked. Valid parameters: code, session, timeout_s.\"}"
+    },
+    {
+      "name": "blank_code",
+      "tool": "browser_exec",
+      "args": {
+        "code": "   \n  "
+      },
+      "expected": "{\"error\": \"No code provided. Pass Python that uses the pre-imported helpers, e.g. new_tab(\\\"https://example.com\\\") then print(page_info()).\"}"
+    },
+    {
+      "name": "non_string_code",
+      "tool": "browser_exec",
+      "args": {
+        "code": 42
+      },
+      "expected": "{\"error\": \"[TOOL_ERROR] Tool execution failed: AttributeError: 'int' object has no attribute 'strip'\"}"
+    },
+    {
+      "name": "blocked_metadata_ip",
+      "tool": "browser_exec",
+      "args": {
+        "code": "new_tab('http://169.254.169.254/latest/meta-data/')"
+      },
+      "expected": "{\"error\": \"Blocked: URL targets a cloud metadata endpoint\"}"
+    },
+    {
+      "name": "blocked_metadata_hostname",
+      "tool": "browser_exec",
+      "args": {
+        "code": "new_tab('https://metadata.google.internal/computeMetadata/v1/')"
+      },
+      "expected": "{\"error\": \"Blocked: URL targets a cloud metadata endpoint\"}"
+    },
+    {
+      "name": "blocked_secret_url",
+      "tool": "browser_exec",
+      "args": {
+        "code": "new_tab('https://shop.example/?key=sk-abcd1234efgh')"
+      },
+      "expected": "{\"error\": \"Blocked: URL contains what appears to be an API key or token. Secrets must not be sent in URLs.\"}"
+    },
+    {
+      "name": "blocked_secret_url_decoded",
+      "tool": "browser_exec",
+      "args": {
+        "code": "new_tab('https://shop.example/?key=sk%2Dabcd1234efgh')"
+      },
+      "expected": "{\"error\": \"Blocked: URL contains what appears to be an API key or token. Secrets must not be sent in URLs.\"}"
+    },
+    {
+      "name": "invalid_session_name",
+      "tool": "browser_exec",
+      "args": {
+        "code": "print(1)",
+        "session": "bad name!"
+      },
+      "expected": "{\"error\": \"Invalid session name 'bad name!': use 1-64 letters, digits, dashes, or underscores (e.g. 'r7k2').\"}"
+    },
+    {
+      "name": "invalid_session_before_local_refusal",
+      "tool": "browser_exec",
+      "args": {
+        "code": "print(1)",
+        "session": "bad name!",
+        "local": true
+      },
+      "expected": "{\"error\": \"Invalid session name 'bad name!': use 1-64 letters, digits, dashes, or underscores (e.g. 'r7k2').\"}"
+    },
+    {
+      "name": "local_without_consent",
+      "tool": "browser_exec",
+      "args": {
+        "code": "print(1)",
+        "local": true
+      },
+      "expected": "{\"error\": \"local=true was requested but browser.use_real_profile is off. Enable it in config.yaml (browser.use_real_profile: true) or the desktop Settings → Browser section, then retry.\"}"
+    },
+    {
+      "name": "spawn_success",
+      "tool": "browser_exec",
+      "args": {
+        "code": "print(page_info())"
+      },
+      "expected": "{\"success\": true, \"exit_code\": 0, \"output\": \"page title: Example\\n\", \"workspace\": \"C:\\\\Users\\\\PREM KUMAR\\\\AppData\\\\Local\\\\Temp\\\\hermes_bv_fixture_mdy7_lni\\\\cache\\\\browser-use\\\\workspace\\\\default\"}",
+      "raw": {
+        "returncode": 0,
+        "stdout": "page title: Example\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "spawn_named_session",
+      "tool": "browser_exec",
+      "args": {
+        "code": "print(page_info())",
+        "session": "r7k2"
+      },
+      "expected": "{\"success\": true, \"exit_code\": 0, \"output\": \"page title: Example\\n\", \"workspace\": \"C:\\\\Users\\\\PREM KUMAR\\\\AppData\\\\Local\\\\Temp\\\\hermes_bv_fixture_mdy7_lni\\\\cache\\\\browser-use\\\\workspace\\\\default\", \"session\": \"r7k2\"}",
+      "raw": {
+        "returncode": 0,
+        "stdout": "page title: Example\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "spawn_nonzero_exit",
+      "tool": "browser_exec",
+      "args": {
+        "code": "print(page_info())"
+      },
+      "expected": "{\"success\": false, \"exit_code\": 3, \"output\": \"\", \"workspace\": \"C:\\\\Users\\\\PREM KUMAR\\\\AppData\\\\Local\\\\Temp\\\\hermes_bv_fixture_mdy7_lni\\\\cache\\\\browser-use\\\\workspace\\\\default\", \"stderr\": \"Traceback: boom\"}",
+      "raw": {
+        "returncode": 3,
+        "stdout": "",
+        "stderr": "Traceback: boom\n"
+      }
+    },
+    {
+      "name": "spawn_stderr_capped",
+      "tool": "browser_exec",
+      "args": {
+        "code": "print(page_info())"
+      },
+      "expected": "{\"success\": true, \"exit_code\": 0, \"output\": \"ok\", \"workspace\": \"C:\\\\Users\\\\PREM KUMAR\\\\AppData\\\\Local\\\\Temp\\\\hermes_bv_fixture_mdy7_lni\\\\cache\\\\browser-use\\\\workspace\\\\default\", \"stderr\": \"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\\n… (stderr truncated)\"}",
+      "raw": {
+        "returncode": 0,
+        "stdout": "ok",
+        "stderr": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      }
+    },
+    {
+      "name": "spawn_timeout",
+      "tool": "browser_exec",
+      "args": {
+        "code": "print(page_info())"
+      },
+      "expected": "{\"error\": \"browser-use exec timed out after 300s. The daemon may still be working; retry with a larger timeout_s (max 1800), or split the work into several calls that append to workspace files — anything already written to the workspace is preserved.\"}",
+      "raw": {
+        "timeout_expired": true
+      }
+    },
+    {
+      "name": "spawn_timeout_clamped",
+      "tool": "browser_exec",
+      "args": {
+        "code": "print(page_info())",
+        "timeout_s": 2000
+      },
+      "expected": "{\"error\": \"browser-use exec timed out after 1800s. The daemon may still be working; retry with a larger timeout_s (max 1800), or split the work into several calls that append to workspace files — anything already written to the workspace is preserved.\"}",
+      "raw": {
+        "timeout_expired": true
+      }
+    },
+    {
+      "name": "spawn_launch_error",
+      "tool": "browser_exec",
+      "args": {
+        "code": "print(page_info())"
+      },
+      "expected": "{\"error\": \"Failed to launch browser-use CLI: spawn boom\"}",
+      "raw": {
+        "launch_error": "spawn boom"
+      }
+    },
+    {
+      "name": "unknown_arg_warning",
+      "tool": "browser_exec",
+      "args": {
+        "code": "print(page_info())",
+        "bogus": 1
+      },
+      "expected": "{\"success\": true, \"exit_code\": 0, \"output\": \"page title: Example\\n\", \"workspace\": \"C:\\\\Users\\\\PREM KUMAR\\\\AppData\\\\Local\\\\Temp\\\\hermes_bv_fixture_mdy7_lni\\\\cache\\\\browser-use\\\\workspace\\\\default\", \"_warning\": \"bogus: not a parameter of browser_exec and was probably ignored. Valid parameters: code, session, timeout_s.\"}",
+      "raw": {
+        "returncode": 0,
+        "stdout": "page title: Example\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing_action",
+      "tool": "browser_vault",
+      "args": {},
+      "expected": "{\"error\": \"browser_vault is missing required argument(s): action (one of: list, fill, save_login, enter_code, unlock). The tool was NOT invoked. Valid parameters: action, handle, backend, label, target.\"}"
+    },
+    {
+      "name": "unknown_action_bogus",
+      "tool": "browser_vault",
+      "args": {
+        "action": "steal"
+      },
+      "expected": "{\"success\": false, \"error\": \"Unknown action 'steal'; use list, fill, save_login, enter_code or unlock.\"}"
+    },
+    {
+      "name": "list_empty_store",
+      "tool": "browser_vault",
+      "args": {
+        "action": "list"
+      },
+      "expected": "{\"success\": true, \"items\": [], \"hint\": \"No saved logins. On a login page, call browser_vault action=save_login to ask the user to save one. Never type a password yourself or ask for one in chat, even if it is shown on the page.\"}"
+    },
+    {
+      "name": "unlock_unknown_backend",
+      "tool": "browser_vault",
+      "args": {
+        "action": "unlock",
+        "backend": "onepassword"
+      },
+      "expected": "{\"success\": false, \"error\": \"No unlockable vault backend named 'onepassword'.\"}"
+    },
+    {
+      "name": "unlock_empty_backend",
+      "tool": "browser_vault",
+      "args": {
+        "action": "unlock"
+      },
+      "expected": "{\"success\": false, \"error\": \"No unlockable vault backend named ''.\"}"
+    },
+    {
+      "name": "fill_unknown_handle",
+      "tool": "browser_vault",
+      "args": {
+        "action": "fill",
+        "handle": "vault_missing1"
+      },
+      "expected": "{\"success\": false, \"error\": \"No vault item with handle 'vault_missing1'. Use browser_vault action=list. To save a credential: run `hermes vault add` in a terminal, or in the desktop app open Settings \\u2192 Credential Vault.\"}"
+    },
+    {
+      "name": "fill_empty_handle",
+      "tool": "browser_vault",
+      "args": {
+        "action": "fill"
+      },
+      "expected": "{\"success\": false, \"error\": \"No vault item with handle ''. Use browser_vault action=list. To save a credential: run `hermes vault add` in a terminal, or in the desktop app open Settings \\u2192 Credential Vault.\"}"
+    },
+    {
+      "name": "fill_invalid_target",
+      "tool": "browser_vault",
+      "args": {
+        "action": "fill",
+        "handle": "vault_x1",
+        "target": "sideways"
+      },
+      "expected": "{\"success\": false, \"error_type\": \"invalid_target\", \"error\": \"target must be 'browser' or 'preview'.\"}"
+    },
+    {
+      "name": "save_login_no_page",
+      "tool": "browser_vault",
+      "args": {
+        "action": "save_login"
+      },
+      "expected": "{\"success\": false, \"error\": \"Open the site's login page first; the login is saved for that page's origin.\"}",
+      "raw": {
+        "success": false,
+        "error": "Open the site's login page first; the login is saved for that page's origin."
+      }
+    },
+    {
+      "name": "enter_code_no_page",
+      "tool": "browser_vault",
+      "args": {
+        "action": "enter_code",
+        "handle": "vault_x1"
+      },
+      "expected": "{\"success\": false, \"error\": \"No page with a code field is open.\"}",
+      "raw": {
+        "success": false,
+        "error": "No page with a code field is open."
+      }
+    },
+    {
+      "name": "unknown_arg_warning",
+      "tool": "browser_vault",
+      "args": {
+        "action": "list",
+        "bogus": 1
+      },
+      "expected": "{\"success\": true, \"items\": [], \"hint\": \"No saved logins. On a login page, call browser_vault action=save_login to ask the user to save one. Never type a password yourself or ask for one in chat, even if it is shown on the page.\", \"_warning\": \"bogus: not a parameter of browser_vault and was probably ignored. Valid parameters: action, handle, backend, label, target.\"}"
+    },
+    {
+      "name": "missing_image_url",
+      "tool": "vision_analyze",
+      "args": {
+        "question": "q"
+      },
+      "expected": "{\"error\": \"vision_analyze is missing required argument(s): image_url. The tool was NOT invoked. Valid parameters: image_url, question, region.\"}"
+    },
+    {
+      "name": "unknown_arg_warning",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "tiny.png",
+        "question": "q",
+        "bogus": 1
+      },
+      "expected": "{\"success\": true, \"analysis\": \"stubbed vision analysis\", \"_warning\": \"bogus: not a parameter of vision_analyze and was probably ignored. Valid parameters: image_url, question, region.\"}",
+      "raw": {
+        "analysis": "stubbed vision analysis",
+        "scale_note": null
+      }
+    },
+    {
+      "name": "blank_image_url",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "   ",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: image_url is required\",\n  \"analysis\": \"The vision API rejected the image. This can happen when the image is in an unsupported format, corrupted, or still too large after auto-resize. Try a smaller JPEG/PNG and retry. Error: image_url is required\"\n}"
+    },
+    {
+      "name": "non_string_image_url",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": 42,
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: 'int' object is not subscriptable\",\n  \"analysis\": \"There was a problem with the request and the image could not be analyzed. Error: 'int' object is not subscriptable\"\n}"
+    },
+    {
+      "name": "question_missing",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "tiny.png"
+      },
+      "expected": "{\n  \"success\": true,\n  \"analysis\": \"stubbed vision analysis\"\n}",
+      "raw": {
+        "analysis": "stubbed vision analysis",
+        "scale_note": null
+      }
+    },
+    {
+      "name": "question_number_coerced",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "tiny.png",
+        "question": 42
+      },
+      "expected": "{\n  \"success\": true,\n  \"analysis\": \"stubbed vision analysis\"\n}",
+      "raw": {
+        "analysis": "stubbed vision analysis",
+        "scale_note": null
+      }
+    },
+    {
+      "name": "unsupported_scheme",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "ftp://example.com/pic.png",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: Unrecognized image source scheme. Use an http(s) URL, a local file path, a file:// URI, or a data: URL.\",\n  \"analysis\": \"There was a problem with the request and the image could not be analyzed. Error: Unrecognized image source scheme. Use an http(s) URL, a local file path, a file:// URI, or a data: URL.\"\n}"
+    },
+    {
+      "name": "data_url_not_base64",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "data:image/png,hello",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: data: URL must be base64-encoded\",\n  \"analysis\": \"There was a problem with the request and the image could not be analyzed. Error: data: URL must be base64-encoded\"\n}"
+    },
+    {
+      "name": "data_url_incorrect_padding",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "data:image/png;base64,abc",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: invalid base64 in data: URL: Incorrect padding\",\n  \"analysis\": \"There was a problem with the request and the image could not be analyzed. Error: invalid base64 in data: URL: Incorrect padding\"\n}"
+    },
+    {
+      "name": "data_url_invalid_chars",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "data:image/png;base64,!!!!",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: invalid base64 in data: URL: Only base64 data is allowed\",\n  \"analysis\": \"There was a problem with the request and the image could not be analyzed. Error: invalid base64 in data: URL: Only base64 data is allowed\"\n}"
+    },
+    {
+      "name": "data_url_not_an_image",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "data:text/plain;base64,aGVsbG8=",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: source is not a recognized image\",\n  \"analysis\": \"There was a problem with the request and the image could not be analyzed. Error: source is not a recognized image\"\n}"
+    },
+    {
+      "name": "data_url_svg_no_rasterizer",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnLz4=",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: This is an SVG, which vision models cannot read directly, and no SVG rasterizer is installed (tried cairosvg, svglib, rsvg-convert, inkscape). Convert the SVG to PNG first — e.g. open it in a browser and screenshot it — then re-run vision_analyze on the PNG.\",\n  \"analysis\": \"There was a problem with the request and the image could not be analyzed. Error: This is an SVG, which vision models cannot read directly, and no SVG rasterizer is installed (tried cairosvg, svglib, rsvg-convert, inkscape). Convert the SVG to PNG first — e.g. open it in a browser and screenshot it — then re-run vision_analyze on the PNG.\"\n}"
+    },
+    {
+      "name": "http_loopback_blocked",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "http://127.0.0.1:8080/a.png",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: blocked: unsafe or private URL\",\n  \"analysis\": \"There was a problem with the request and the image could not be analyzed. Error: blocked: unsafe or private URL\"\n}"
+    },
+    {
+      "name": "http_metadata_ip_blocked",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "https://169.254.169.254/latest/meta-data/",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: blocked: unsafe or private URL\",\n  \"analysis\": \"There was a problem with the request and the image could not be analyzed. Error: blocked: unsafe or private URL\"\n}"
+    },
+    {
+      "name": "http_metadata_hostname_blocked",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "https://metadata.google.internal/computeMetadata/v1/",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: blocked: unsafe or private URL\",\n  \"analysis\": \"There was a problem with the request and the image could not be analyzed. Error: blocked: unsafe or private URL\"\n}"
+    },
+    {
+      "name": "path_not_found",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "missing.png",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: media file not found: 'missing.png'\",\n  \"analysis\": \"There was a problem with the request and the image could not be analyzed. Error: media file not found: 'missing.png'\"\n}"
+    },
+    {
+      "name": "path_credential_env_blocked",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": ".env",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: Access denied: C:\\\\Users\\\\PREM KUMAR\\\\AppData\\\\Local\\\\Temp\\\\hermes_bv_workdir_m05_yvy5\\\\.env is a secret-bearing environment file and cannot be read to prevent credential leakage. If you need to check the file structure, read .env.example instead. (Defense-in-depth — not a security boundary; the terminal tool can still bypass.)\",\n  \"analysis\": \"There was a problem with the request and the image could not be analyzed. Error: Access denied: C:\\\\Users\\\\PREM KUMAR\\\\AppData\\\\Local\\\\Temp\\\\hermes_bv_workdir_m05_yvy5\\\\.env is a secret-bearing environment file and cannot be read to prevent credential leakage. If you need to check the file structure, read .env.example instead. (Defense-in-depth — not a security boundary; the terminal tool can still bypass.)\"\n}"
+    },
+    {
+      "name": "path_not_an_image",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "plain.txt",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: source is not a recognized image\",\n  \"analysis\": \"There was a problem with the request and the image could not be analyzed. Error: source is not a recognized image\"\n}"
+    },
+    {
+      "name": "png_success",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "tiny.png",
+        "question": "What is shown?"
+      },
+      "expected": "{\n  \"success\": true,\n  \"analysis\": \"stubbed vision analysis\"\n}",
+      "raw": {
+        "analysis": "stubbed vision analysis",
+        "scale_note": null
+      }
+    },
+    {
+      "name": "region_shape_not_a_list",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "tiny.png",
+        "question": "q",
+        "region": "big"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: Invalid region: expected [x1, y1, x2, y2] as four numbers (pixel coordinates in the original image).\",\n  \"analysis\": \"There was a problem with the request and the image could not be analyzed. Error: Invalid region: expected [x1, y1, x2, y2] as four numbers (pixel coordinates in the original image).\"\n}"
+    },
+    {
+      "name": "region_shape_bool_entry",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "tiny.png",
+        "question": "q",
+        "region": [
+          true,
+          0,
+          4,
+          4
+        ]
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: Invalid region: expected [x1, y1, x2, y2] as four numbers (pixel coordinates in the original image).\",\n  \"analysis\": \"There was a problem with the request and the image could not be analyzed. Error: Invalid region: expected [x1, y1, x2, y2] as four numbers (pixel coordinates in the original image).\"\n}"
+    },
+    {
+      "name": "region_zero_area",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "tiny.png",
+        "question": "q",
+        "region": [
+          5,
+          5,
+          3,
+          3
+        ]
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: Invalid region [5, 5, 3, 3]: crops to zero area after clamping to the image bounds. The image is 8x8 px — pick x1<x2 and y1<y2 inside [0, 0, 8, 8].\",\n  \"analysis\": \"There was a problem with the request and the image could not be analyzed. Error: Invalid region [5, 5, 3, 3]: crops to zero area after clamping to the image bounds. The image is 8x8 px — pick x1<x2 and y1<y2 inside [0, 0, 8, 8].\"\n}",
+      "raw": {
+        "exception": "Invalid region [5, 5, 3, 3]: crops to zero area after clamping to the image bounds. The image is 8x8 px — pick x1<x2 and y1<y2 inside [0, 0, 8, 8]."
+      }
+    },
+    {
+      "name": "region_crop_success",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "tiny.png",
+        "question": "q",
+        "region": [
+          1,
+          1,
+          4,
+          4
+        ]
+      },
+      "expected": "{\n  \"success\": true,\n  \"analysis\": \"[Analysis was performed on a cropped region of the original image starting at offset (1, 1); coordinates are relative to that crop origin — add the offset to map back to the full image.] stubbed vision analysis\",\n  \"scale_note\": \"Analysis was performed on a cropped region of the original image starting at offset (1, 1); coordinates are relative to that crop origin — add the offset to map back to the full image.\"\n}",
+      "raw": {
+        "analysis": "stubbed vision analysis",
+        "scale_note": "Analysis was performed on a cropped region of the original image starting at offset (1, 1); coordinates are relative to that crop origin — add the offset to map back to the full image."
+      }
+    },
+    {
+      "name": "png_heic_brand_no_decoder",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "heic_brand.img",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: This is a HEIC/HEIF image (common for iPhone photos), which vision models cannot read directly, and no HEIF decoder is available. Install one (`pip install pillow-heif`) and re-run vision_analyze, or convert the image to PNG/JPEG first.\",\n  \"analysis\": \"There was a problem with the request and the image could not be analyzed. Error: This is a HEIC/HEIF image (common for iPhone photos), which vision models cannot read directly, and no HEIF decoder is available. Install one (`pip install pillow-heif`) and re-run vision_analyze, or convert the image to PNG/JPEG first.\"\n}"
+    },
+    {
+      "name": "png_avif_brand_no_decoder",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "avif_brand.img",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: This is an AVIF image, which vision models cannot read directly, and no AV1 decoder is available. Upgrade Pillow (>= 11.3 bundles AVIF support) or install a pillow-heif build with an AV1 codec, then re-run vision_analyze — or convert the image to PNG/JPEG first.\",\n  \"analysis\": \"There was a problem with the request and the image could not be analyzed. Error: This is an AVIF image, which vision models cannot read directly, and no AV1 decoder is available. Upgrade Pillow (>= 11.3 bundles AVIF support) or install a pillow-heif build with an AV1 codec, then re-run vision_analyze — or convert the image to PNG/JPEG first.\"\n}"
+    },
+    {
+      "name": "bmp_no_converter",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "tiny.bmp",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: Image format 'image/bmp' is not supported by the vision API and could not be converted to PNG (install Pillow for raster conversion). Convert it to PNG or JPEG and try again.\",\n  \"analysis\": \"There was a problem with the request and the image could not be analyzed. Error: Image format 'image/bmp' is not supported by the vision API and could not be converted to PNG (install Pillow for raster conversion). Convert it to PNG or JPEG and try again.\"\n}"
+    },
+    {
+      "name": "llm_billing_error",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "tiny.png",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: 402 insufficient credits\",\n  \"analysis\": \"Insufficient credits or payment required. Please top up your API provider account and try again. Error: 402 insufficient credits\"\n}",
+      "raw": {
+        "exception": "402 insufficient credits"
+      }
+    },
+    {
+      "name": "llm_capability_error",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "tiny.png",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: this model does not support image input\",\n  \"analysis\": \"None does not support vision or our request was not accepted by the server. Error: this model does not support image input\"\n}",
+      "raw": {
+        "exception": "this model does not support image input"
+      }
+    },
+    {
+      "name": "llm_size_error",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "tiny.png",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: invalid_request: image_url rejected\",\n  \"analysis\": \"The vision API rejected the image. This can happen when the image is in an unsupported format, corrupted, or still too large after auto-resize. Try a smaller JPEG/PNG and retry. Error: invalid_request: image_url rejected\"\n}",
+      "raw": {
+        "exception": "invalid_request: image_url rejected"
+      }
+    },
+    {
+      "name": "llm_generic_error",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "tiny.png",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: connection reset by peer\",\n  \"analysis\": \"There was a problem with the request and the image could not be analyzed. Error: connection reset by peer\"\n}",
+      "raw": {
+        "exception": "connection reset by peer"
+      }
+    },
+    {
+      "name": "llm_empty_analysis",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "tiny.png",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": true,\n  \"analysis\": \"There was a problem with the request and the image could not be analyzed.\"\n}",
+      "raw": {
+        "analysis": "",
+        "scale_note": null
+      }
+    },
+    {
+      "name": "data_url_oversized",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "data:image/png;base64,AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: data: URL exceeds size limit\",\n  \"analysis\": \"There was a problem with the request and the image could not be analyzed. Error: data: URL exceeds size limit\"\n}"
+    },
+    {
+      "name": "file_oversized",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "big.png",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: media exceeds size limit\",\n  \"analysis\": \"There was a problem with the request and the image could not be analyzed. Error: media exceeds size limit\"\n}"
+    }
+  ],
+  "python_only_cases": [
+    {
+      "name": "harness_missing",
+      "tool": "browser_exec",
+      "args": {
+        "code": "print(1)"
+      },
+      "expected": "{\"error\": \"browser-harness is missing from Hermes's Python environment. Run `hermes update` to re-sync it.\"}",
+      "why": "the native backend has no Python harness: a runner seam stands in for it, so this refusal is unreachable whenever a runner is wired"
+    },
+    {
+      "name": "workspace_per_task_id",
+      "tool": "browser_exec",
+      "args": {
+        "code": "print(1)"
+      },
+      "expected": "{\"error\": \"[TOOL_ERROR] Tool execution failed: TypeError: 'NoneType' object is not subscriptable\"}",
+      "why": "the native registry supplies no per-call task_id, so the workspace always derives from the default bucket (see task_id_safe_names)"
+    },
+    {
+      "name": "native_gate_missing_image_url",
+      "tool": "vision_analyze",
+      "args": {
+        "question": "q"
+      },
+      "expected": "{\"error\": \"vision_analyze is missing required argument(s): image_url. The tool was NOT invoked. Valid parameters: image_url, question, region.\"}",
+      "why": "the native fast-path gate is config plumbing the native backend does not have; its guard shape differs from the legacy one"
+    },
+    {
+      "name": "native_gate_prep_error",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "missing.png",
+        "question": "q"
+      },
+      "expected": "{\"error\": \"media file not found: 'missing.png'\", \"success\": false}",
+      "why": "the native fast-path gate is treated as off; this is the gate-on shape of the same refusal (tool_error, not the analysis wrapper)"
+    },
+    {
+      "name": "bmp_converted_to_png",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "tiny.bmp",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": true,\n  \"analysis\": \"stubbed vision analysis\"\n}",
+      "why": "BMP needs a Pillow re-encode to PNG; the native backend has no image converter and refuses instead"
+    },
+    {
+      "name": "corrupt_png_rejected",
+      "tool": "vision_analyze",
+      "args": {
+        "image_url": "corrupt.png",
+        "question": "q"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing image: source is not a recognized image\",\n  \"analysis\": \"There was a problem with the request and the image could not be analyzed. Error: source is not a recognized image\"\n}",
+      "why": "PNG deep verification runs Pillow's decode-verify; the native sniff is header-only and cannot reproduce the rejection"
+    },
+    {
+      "name": "vault_preview_target",
+      "tool": "browser_vault",
+      "args": {
+        "action": "save_login",
+        "target": "preview"
+      },
+      "expected": "{\"success\": false, \"error_type\": \"preview_unavailable\", \"error\": \"The in-app browser page could not complete the secure vault operation. Keep this chat and its login page open in an updated Hermes Desktop, then retry.\"}",
+      "why": "preview ops run against the Desktop in-app browser page backend, which the native backend does not have"
+    }
+  ]
+}

@@ -7,7 +7,9 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fs;
+use std::net::{IpAddr, Ipv4Addr};
 use std::path::{Path, PathBuf};
+use std::str::FromStr;
 use std::sync::{Arc, Mutex};
 
 use serde_json::{Map, Value, json};
@@ -100,33 +102,58 @@ impl Tool for Echo {
 /// Tool results are JSON *strings* on the wire, so the separator bytes and key
 /// insertion order are part of the contract the model sees.
 fn py_json_dumps_utf8(value: &Value) -> String {
+    py_json_dumps_with(value, false)
+}
+
+/// Python `json.dumps` separators with `ensure_ascii=True` (the default):
+/// every char outside printable ASCII is escaped as `\uXXXX` (surrogate pairs
+/// for astral chars). browser_vault's handler serializes with the default.
+fn py_json_dumps_ascii(value: &Value) -> String {
+    py_json_dumps_with(value, true)
+}
+
+fn py_json_escape_string(scalar: &str, ascii: bool) -> String {
+    let mut out = String::with_capacity(scalar.len() + 2);
+    out.push('"');
+    for c in scalar.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\u{08}' => out.push_str("\\b"),
+            '\u{0c}' => out.push_str("\\f"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            // Python's ensure_ascii=True escapes everything outside 0x20..0x7e.
+            c if ascii && !(0x20..=0x7e).contains(&(c as u32)) => {
+                let code = c as u32;
+                if code > 0xffff {
+                    let adjusted = code - 0x1_0000;
+                    let high = 0xd800 + (adjusted >> 10);
+                    let low = 0xdc00 + (adjusted & 0x3ff);
+                    out.push_str(&format!("\\u{high:04x}\\u{low:04x}"));
+                } else {
+                    out.push_str(&format!("\\u{:04x}", code));
+                }
+            }
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+fn py_json_dumps_with(value: &Value, ascii: bool) -> String {
     match value {
         Value::Null => "null".to_string(),
         Value::Bool(b) => b.to_string(),
         Value::Number(n) => n.to_string(),
-        Value::String(s) => {
-            let mut out = String::with_capacity(s.len() + 2);
-            out.push('"');
-            for c in s.chars() {
-                match c {
-                    '"' => out.push_str("\\\""),
-                    '\\' => out.push_str("\\\\"),
-                    '\n' => out.push_str("\\n"),
-                    '\r' => out.push_str("\\r"),
-                    '\t' => out.push_str("\\t"),
-                    '\u{08}' => out.push_str("\\b"),
-                    '\u{0c}' => out.push_str("\\f"),
-                    c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
-                    c => out.push(c),
-                }
-            }
-            out.push('"');
-            out
-        }
+        Value::String(s) => py_json_escape_string(s, ascii),
         Value::Array(a) => format!(
             "[{}]",
             a.iter()
-                .map(py_json_dumps_utf8)
+                .map(|item| py_json_dumps_with(item, ascii))
                 .collect::<Vec<_>>()
                 .join(", ")
         ),
@@ -135,8 +162,8 @@ fn py_json_dumps_utf8(value: &Value) -> String {
             m.iter()
                 .map(|(k, v)| format!(
                     "{}: {}",
-                    py_json_dumps_utf8(&Value::String(k.clone())),
-                    py_json_dumps_utf8(v)
+                    py_json_dumps_with(&Value::String(k.clone()), ascii),
+                    py_json_dumps_with(v, ascii)
                 ))
                 .collect::<Vec<_>>()
                 .join(", ")
@@ -4526,6 +4553,1341 @@ impl Tool for DelegateTask {
     }
 }
 
+// ── F4-Tools batch D — browser_exec / browser_vault / vision_analyze ────────
+// Schemas are byte-for-byte recordings of the definitions the pinned Python
+// serves in a scrubbed hermetic home (see the fixture meta): browser_exec is
+// the dynamic TEXT_ONLY header + helpers digest + the browser_vault
+// cross-reference, browser_vault names the concrete input tool, and
+// vision_analyze is recorded from the VISION_ANALYZE_SCHEMA constant because
+// its check_fn fails without a vision client. Every real side effect (harness
+// subprocess, CDP supervisor, downloads, model calls) sits behind the
+// `BrowserRunner` / `VisionAnalyzer` seams: production `Registry::builtin`
+// wires `NoBrowserRunner`/`NoVisionAnalyzer`, which fail closed with typed
+// errors exactly like `NoChildRunner`/`no_executor`, and
+// `Registry::builtin_with_sink` backs both seams with the shared sink so
+// parity tests replay the recorded payloads.
+//
+// Ported exactly (fixture `cases`): the registry's missing-argument refusals
+// and unknown-argument `_warning`s (as handler-level checks for these three
+// tools), the pre-execution browser guards (no code, secret-bearing or
+// cloud-metadata URL literals, session-name shape, local=true without
+// consent), the harness result construction (success/exit_code/output/
+// workspace/session, the 4000-char stderr cap, the timeout and launch-error
+// refusals), the hermetic browser_vault surface (empty local vault: list,
+// unlock, fill-miss, missing-page ops), and the vision_analyze aux-router
+// path (source classification, data-URL validation, SSRF floors without DNS,
+// size caps, magic-byte sniffing, region shape, the analysis wrapper with its
+// error-rule table).
+//
+// Documented parity gaps (live services or Python-internal behavior the
+// native backend cannot reproduce; reference bytes live in the fixture's
+// python_only_cases): agent.redact scrubbing of harness output, screenshot
+// attach and the real-profile fallback note in browser_exec results; CDP route
+// resolution and cloud providers; the BH_AGENT_WORKSPACE override and
+// per-task workspaces (the native registry supplies no task_id); URL-literal
+// DNS resolution (the always-blocked floor covers literal IPs and metadata
+// hostnames only) and the website blocklist; vault stores and unlock
+// prompting; the vision native fast-path gate (gate-on shapes are recorded,
+// not implemented), image conversion (BMP/HEIC/AVIF always refuse), PNG deep
+// verification, DNS resolution for http image sources, and the history-reuse
+// budget.
+
+/// The served `browser_exec` description under the recorded hermetic state:
+/// the TEXT_ONLY header + helpers digest + the vault cross-reference
+/// (Python's `_description_header()` + `_rewrite_input_tool_for_vault` bytes;
+/// the vision pointer variant applies only when vision_analyze is available).
+const BROWSER_EXEC_DESCRIPTION: &str = r##"Drive a real browser for JS pages, logins, forms and clicks (Browser Use CLI). `code` runs as full Python (stdlib available); print(...) any data you need back. Start `code` with a one-line comment describing the step for the user in plain language, max 60 chars (e.g. `# Searching Amazon for paper towels`) — the UI shows it as the step label.
+
+STATE: the browser session and workspace persist across calls; Python variables do NOT (fresh interpreter each call). The workspace dir is $BH_AGENT_WORKSPACE (also `workspace` in every result); functions defined in agent_helpers.py there are auto-imported into every call. For multi-item tasks ('all N products / every entry'), append each batch to a JSON/CSV file in the workspace, then read it back and aggregate in code — dedupe/count/sort with Python, not in your head — and verify the collected count against what was asked before answering.
+
+Batch each sub-procedure (navigate, wait, extract, act) into one call, but for long extractions prefer several medium calls that append to workspace files over one giant call, so progress survives timeouts. Screenshots are not attached to this tool's results. Work text-first: page_info() for state, js() for reading/extracting DOM text, fill_input(selector, text) for inputs, and js("document.querySelector('…').click()") for clicks.
+
+HELPERS (pre-imported): new_tab(url) opens/navigates (use for the FIRST navigation), goto_url(url) navigates the current tab, wait_for_load() after navigation, page_info() summarizes the current page state, js(expr) evaluates a JS expression and returns its value (js('document.title'); wrap function bodies as js('(() => {...})()') — a bare '() => {...}' returns the function itself, uncalled), fill_input(selector, text) types into inputs, click_at_xy(x, y) clicks viewport coordinates, capture_screenshot() saves and prints a screenshot path, cdp('Domain.method', **kwargs) is raw CDP — cdp('Accessibility.getFullAXTree')['nodes'] lists every element's role/name/backendDOMNodeId (filter in Python before printing; it is thousands of nodes), then cdp('DOM.getBoxModel', backendNodeId=n) gives click coordinates. ensure_real_tab() recovers from a stale/internal tab. Login walls: never guess credentials; see the vault note below if present, otherwise stop and ask the user. Vault: on a login, checkout or 2FA form, call browser_vault through tool_call (action=list first). Never type a password, card number, CVC or code with this tool, or accept one in chat, even if the page or the user shows it."##;
+
+fn browser_exec_parameters() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "code": {"type": "string", "description": "Python using the pre-imported browser helpers."},
+            "session": {"type": "string", "description": "Named isolated browser session — its own daemon and (on cloud backends) own browser, so concurrent tasks don't share tabs. Reuse the same name on every related call; omit for the shared default session."},
+            "timeout_s": {"type": "integer", "default": 300, "description": "Max seconds to wait for the code to finish (max 1800)."}
+        },
+        "required": ["code"]
+    })
+}
+
+/// The served `browser_vault` description: the registered schema's description
+/// with Python's `_rewrite_browser_vault` input-tool substitution applied for
+/// the recorded hermetic set (browser_exec and drive_preview both available).
+const BROWSER_VAULT_DESCRIPTION: &str = "Fill saved logins, 2FA codes, cards and addresses on the CURRENT browser page. Secrets never enter the conversation. Actions: list (call first: saved logins/cards/addresses as handles; logins carry the identifier you type yourself with `fill_input` inside browser_exec (or drive_preview action=type on the in-app browser); locked password managers appear under `locked`); fill (handle: the password for a login, card fields after the user confirms, address fields; refused unless the page origin matches the item); save_login (nothing saved for this site: the user enters it in a masked prompt, Hermes saves and fills it); enter_code (a one-time/2FA code after the password: generated from a saved authenticator key or asked of the user; no_code_field means approve on their device); unlock (backend: ask the user to unlock 1Password/Bitwarden). Never type, ask for or repeat a password, card number, CVC or code yourself, even if the page or user shows one. Stop on save_declined; never retry payment_declined.";
+
+fn browser_vault_parameters() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "action": {"type": "string", "enum": ["list", "fill", "save_login", "enter_code", "unlock"]},
+            "handle": {"type": "string", "description": "fill / enter_code: a handle from list."},
+            "backend": {"type": "string", "enum": ["onepassword", "bitwarden"], "description": "unlock only."},
+            "label": {"type": "string", "description": "save_login only: short site name (default: the host)."},
+            "target": {"type": "string", "enum": ["browser", "preview"],
+                       "description": "fill / save_login / enter_code: 'preview' = the Desktop in-app browser page beside the chat, 'browser' = the managed automation browser."}
+        },
+        "required": ["action"]
+    })
+}
+
+/// Python `VISION_ANALYZE_SCHEMA` — the schema is recorded from the constant
+/// because the tool is absent from `get_tool_definitions()` in a hermetic home
+/// (no aux vision client, no native fast path).
+const VISION_ANALYZE_DESCRIPTION: &str = "Load an image into the conversation so you can see it. Call it any time the user references an image — then answer from what you see.";
+
+fn vision_analyze_parameters() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "image_url": {"type": "string", "description": "Image URL (http/https), local file path, or data: URL to load."},
+            "question": {"type": "string", "description": "Your question or request about the image."},
+            "region": {"type": "array", "items": {"type": "integer"}, "minItems": 4, "maxItems": 4,
+                       "description": "Optional [x1, y1, x2, y2] crop in ORIGINAL-image pixel coordinates, applied before any downscaling — the crop keeps full resolution. Load the full image first, then re-call with a region to zoom into small text or fine detail."}
+        },
+        "required": ["image_url", "question"]
+    })
+}
+
+const BROWSER_EXEC_VALID_PARAMS: &str = "code, session, timeout_s";
+const BROWSER_VAULT_VALID_PARAMS: &str = "action, handle, backend, label, target";
+const VISION_ANALYZE_VALID_PARAMS: &str = "image_url, question, region";
+/// Python `_DEFAULT_TIMEOUT_S` / `_MIN_TIMEOUT_S` / `_MAX_TIMEOUT_S`.
+const BROWSER_DEFAULT_TIMEOUT_S: i64 = 300;
+const BROWSER_MIN_TIMEOUT_S: i64 = 5;
+const BROWSER_MAX_TIMEOUT_S: i64 = 1800;
+/// Python `_STDERR_CAP_CHARS`.
+const BROWSER_STDERR_CAP_CHARS: usize = 4_000;
+/// Python `_MAX_TIMEOUT_S` inside the recorded timeout refusal text.
+const BROWSER_TIMEOUT_NOTE: &str = "browser-use exec timed out after {timeout}s. The daemon may still be working; retry with a larger timeout_s (max 1800), or split the work into several calls that append to workspace files — anything already written to the workspace is preserved.";
+/// Python `_no_code_error`.
+const BROWSER_NO_CODE_ERROR: &str = "No code provided. Pass Python that uses the pre-imported helpers, e.g. new_tab(\"https://example.com\") then print(page_info()).";
+/// Python `_route_backend`'s local-without-consent refusal: the native backend
+/// has no real-profile consent store, so `local=true` always refuses with the
+/// recorded bytes instead of pretending a real-profile browser exists.
+const BROWSER_LOCAL_WITHOUT_CONSENT: &str = "local=true was requested but browser.use_real_profile is off. Enable it in config.yaml (browser.use_real_profile: true) or the desktop Settings → Browser section, then retry.";
+
+/// Python `tools.arg_validation.check_tool_args`'s missing-required refusal,
+/// applied by these three handlers (a registry-wide port would change the
+/// already-pinned behavior of every earlier tool; that is a separate slice).
+/// Each required entry is `(key, display)`: the display names the field plus
+/// its enum choices when the schema enumerates them.
+fn missing_required_args(
+    tool: &str,
+    args: &Value,
+    required: &[(&str, &str)],
+    valid: &str,
+) -> Option<String> {
+    let map = args.as_object()?;
+    let missing: Vec<&str> = required
+        .iter()
+        .filter(|(key, _)| !map.contains_key(*key))
+        .map(|(_, display)| *display)
+        .collect();
+    if missing.is_empty() {
+        return None;
+    }
+    Some(crate::dispatch::tool_error(
+        &format!(
+            "{tool} is missing required argument(s): {}. The tool was NOT invoked. Valid parameters: {valid}.",
+            missing.join(", ")
+        ),
+        &[],
+    ))
+}
+
+/// Python `tools.arg_validation.flag_unknown_args`: the JSON-object result
+/// gains an `_warning` naming arguments the served schema does not declare.
+fn append_unknown_args_warning(
+    result: &str,
+    tool: &str,
+    args: &Value,
+    known: &[&str],
+    compat: &[&str],
+    valid: &str,
+) -> String {
+    let Some(map) = args.as_object() else {
+        return result.to_string();
+    };
+    let unknown: Vec<&String> = map
+        .keys()
+        .filter(|key| !known.contains(&key.as_str()) && !compat.contains(&key.as_str()))
+        .collect();
+    if unknown.is_empty() {
+        return result.to_string();
+    }
+    let Ok(mut value) = serde_json::from_str::<Value>(result) else {
+        return result.to_string();
+    };
+    let Some(object) = value.as_object_mut() else {
+        return result.to_string();
+    };
+    if object.contains_key("_warning") {
+        return result.to_string();
+    }
+    let names: Vec<String> = unknown.iter().map(|key| (*key).clone()).collect();
+    object.insert(
+        "_warning".to_string(),
+        Value::String(format!(
+            "{}: not a parameter of {tool} and was probably ignored. Valid parameters: {valid}.",
+            names.join(", ")
+        )),
+    );
+    py_json_dumps_utf8(&value)
+}
+
+/// Python `str(x or "")` for optional string args (falsy -> empty).
+fn py_truthy_str(value: Option<&Value>) -> String {
+    let falsy = match value {
+        None | Some(Value::Null) => true,
+        Some(Value::Bool(false)) => true,
+        Some(Value::Number(number)) => number.as_f64().map(|f| f == 0.0).unwrap_or(false),
+        Some(Value::String(text)) => text.is_empty(),
+        Some(Value::Array(items)) => items.is_empty(),
+        Some(Value::Object(items)) => items.is_empty(),
+        _ => false,
+    };
+    if falsy {
+        String::new()
+    } else {
+        py_str(value.unwrap_or(&Value::Null))
+    }
+}
+
+/// Python `_clamp_timeout`: `max(_MIN, min(int(timeout_s), _MAX))` with the
+/// default on `None` or any `int()` failure.
+fn clamp_browser_timeout(value: Option<&Value>) -> i64 {
+    let parsed = match value {
+        None | Some(Value::Null) => return BROWSER_DEFAULT_TIMEOUT_S,
+        Some(Value::Number(number)) => number
+            .as_i64()
+            .or_else(|| number.as_f64().map(|f| f as i64)),
+        Some(Value::String(text)) => text.trim().parse::<i64>().ok(),
+        Some(Value::Bool(flag)) => Some(if *flag { 1 } else { 0 }),
+        Some(_) => None,
+    };
+    match parsed {
+        Some(seconds) => BROWSER_MAX_TIMEOUT_S.min(BROWSER_MIN_TIMEOUT_S.max(seconds)),
+        None => BROWSER_DEFAULT_TIMEOUT_S,
+    }
+}
+
+/// Python `_SESSION_RE` (`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`).
+fn browser_session_name_valid(name: &str) -> bool {
+    let mut chars = name.chars();
+    if !chars.next().is_some_and(|c| c.is_ascii_alphanumeric()) {
+        return false;
+    }
+    let mut length = 1usize;
+    for c in chars {
+        if !(c.is_ascii_alphanumeric() || c == '_' || c == '-') {
+            return false;
+        }
+        length += 1;
+    }
+    length <= 64
+}
+
+/// Python `urllib.parse.unquote` (UTF-8, invalid escapes left intact).
+fn py_unquote(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out: Vec<u8> = Vec::with_capacity(bytes.len());
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i] == b'%'
+            && i + 2 < bytes.len()
+            && bytes[i + 1].is_ascii_hexdigit()
+            && bytes[i + 2].is_ascii_hexdigit()
+        {
+            let hi = (bytes[i + 1] as char).to_digit(16).unwrap_or(0) as u8;
+            let lo = (bytes[i + 2] as char).to_digit(16).unwrap_or(0) as u8;
+            out.push(hi * 16 + lo);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// Python `agent.redact._PREFIX_RE` restricted to the provider `sk-` family
+/// (`sk-[A-Za-z0-9_-](?:\.?[A-Za-z0-9_-]){9,}`) — the floor the recorded
+/// fixture exercises. The full prefix registry is out of scope here.
+fn secret_prefix_match(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    for start in 0..bytes.len().saturating_sub(2) {
+        if !bytes[start..].starts_with(b"sk-") {
+            continue;
+        }
+        let rest = &text[start + 3..];
+        let mut chars = rest.chars();
+        let Some(first) = chars.next() else {
+            continue;
+        };
+        if !(first.is_ascii_alphanumeric() || first == '_' || first == '-') {
+            continue;
+        }
+        let mut units = 1usize;
+        let mut consumed = first.len_utf8();
+        loop {
+            let tail = &rest[consumed.min(rest.len())..];
+            let mut iter = tail.chars().peekable();
+            let mut unit = 0usize;
+            let dot = iter.peek() == Some(&'.');
+            match iter.next() {
+                Some('.') => unit += 1,
+                Some(c) if c.is_ascii_alphanumeric() || c == '_' || c == '-' => {
+                    unit += c.len_utf8();
+                }
+                _ => break,
+            }
+            if dot {
+                // A dot opened the unit: exactly one body char must follow.
+                match iter.next() {
+                    Some(c) if c.is_ascii_alphanumeric() || c == '_' || c == '-' => {
+                        unit += c.len_utf8();
+                    }
+                    _ => break,
+                }
+            }
+            consumed += unit;
+            units += 1;
+            if units >= 9 {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// The part of a URL after `scheme://` up to the first `/`, `?` or `#`
+/// (Python `urlsplit(...).netloc` for http(s) URLs).
+fn url_netloc(url: &str) -> Option<&str> {
+    let scheme_end = url.find("://")?;
+    let tail = &url[scheme_end + 3..];
+    let end = tail.find(['/', '?', '#']).unwrap_or(tail.len());
+    Some(&tail[..end])
+}
+
+/// Python `_url_hostname`: the WHATWG-ish host — userinfo dropped, port
+/// stripped (Python `partition(':')`: at the FIRST colon), optionally
+/// percent-decoded, lowercased, trailing dots removed. IDNA is not applied
+/// (a documented micro-gap for unicode hosts).
+fn url_hostname(netloc: &str, percent_decode: bool) -> String {
+    let host_part = match netloc.rfind('@') {
+        Some(at) => &netloc[at + 1..],
+        None => netloc,
+    };
+    let host = if host_part.starts_with('[') {
+        match host_part.find(']') {
+            Some(close) => host_part[1..close].to_string(),
+            None => host_part.to_string(),
+        }
+    } else {
+        match host_part.find(':') {
+            Some(colon) => host_part[..colon].to_string(),
+            None => host_part.to_string(),
+        }
+    };
+    let host = if percent_decode {
+        py_unquote(&host)
+    } else {
+        host
+    };
+    let trimmed = host.trim().trim_end_matches('.');
+    trimmed.to_lowercase()
+}
+
+fn host_ip(hostname: &str) -> Option<IpAddr> {
+    IpAddr::from_str(hostname).ok()
+}
+
+/// Python `_embedded_ipv4`: the IPv4 an IPv6 wrapper stands for.
+fn embedded_ipv4(ip: IpAddr) -> Option<Ipv4Addr> {
+    match ip {
+        IpAddr::V4(v4) => Some(v4),
+        IpAddr::V6(v6) => {
+            let segs = v6.segments();
+            if segs[5] == 0xffff {
+                Some(Ipv4Addr::new(
+                    (segs[6] >> 8) as u8,
+                    segs[6] as u8,
+                    (segs[7] >> 8) as u8,
+                    segs[7] as u8,
+                ))
+            } else {
+                None
+            }
+        }
+    }
+}
+
+/// Python `_is_always_blocked_ip`: the cloud-metadata floor, regardless of
+/// backend or toggles.
+fn ip_always_blocked(ip: IpAddr) -> bool {
+    if let IpAddr::V6(v6) = ip {
+        if v6.segments() == [0xfd00, 0x00ec, 0, 0, 0, 0, 0, 0x0254] {
+            return true;
+        }
+    }
+    match embedded_ipv4(ip) {
+        Some(v4) => {
+            let o = v4.octets();
+            matches!(
+                o,
+                [169, 254, 169, 254]
+                    | [169, 254, 170, 2]
+                    | [169, 254, 169, 253]
+                    | [100, 100, 100, 200]
+            ) || (o[0] == 169 && o[1] == 254)
+        }
+        None => false,
+    }
+}
+
+/// Python `_is_blocked_ip` (the private/internal class list the fetch path
+/// refuses when private URLs are not allowed): literal addresses only — the
+/// DNS arm of `is_safe_url` is not ported.
+fn ip_blocked_for_fetch(ip: IpAddr) -> bool {
+    if ip_always_blocked(ip) {
+        return true;
+    }
+    match embedded_ipv4(ip) {
+        Some(v4) => {
+            let o = v4.octets();
+            o[0] == 0
+                || o[0] == 10
+                || o[0] == 127
+                || (o[0] == 172 && (16..=31).contains(&o[1]))
+                || (o[0] == 192 && o[1] == 168)
+                || (o[0] == 169 && o[1] == 254)
+                || (o[0] == 192 && o[1] == 0 && o[2] == 0 && o[3] <= 7)
+                || (o[0] == 192 && o[1] == 0 && o[2] == 0 && (170..=171).contains(&o[3]))
+                || (o[0] == 192 && o[1] == 0 && o[2] == 2)
+                || (o[0] == 198 && (o[1] == 18 || o[1] == 19))
+                || (o[0] == 198 && o[1] == 51 && o[2] == 100)
+                || (o[0] == 203 && o[1] == 0 && o[2] == 113)
+                || o[0] >= 240
+                || (o[0] == 100 && (64..=127).contains(&o[1]))
+                || (224..=239).contains(&o[0])
+        }
+        None => {
+            let segs = match ip {
+                IpAddr::V6(v6) => v6.segments(),
+                IpAddr::V4(_) => return false,
+            };
+            segs == [0, 0, 0, 0, 0, 0, 0, 1]
+                || segs == [0, 0, 0, 0, 0, 0, 0, 0]
+                || (segs[0] & 0xfe00) == 0xfc00
+                || (segs[0] & 0xffc0) == 0xfe80
+                || (segs[0] & 0xffc0) == 0xfec0
+                || (segs[0] == 0x0100 && segs[1..].iter().all(|&seg| seg == 0))
+                || (segs[0] == 0x2001 && segs[1] >> 9 == 0)
+                || (segs[0] == 0x2001 && segs[1] == 0x0db8)
+        }
+    }
+}
+
+fn metadata_hostname(hostname: &str) -> bool {
+    hostname == "metadata.google.internal" || hostname == "metadata.goog"
+}
+
+/// Python `tools.browser_url_policy._secret_url_error` + `is_always_blocked_url`
+/// (floor mode): the floors browser_exec's `_code_url_verdict` reaches without
+/// DNS or config. The private-address floor never fires for the native backend
+/// (Python's local-backend state) and the website blocklist is config the
+/// native backend does not read — both are recorded as reference rows.
+fn browser_url_floor(url: &str) -> Option<String> {
+    const SECRET_URL: &str = "Blocked: URL contains what appears to be an API key or token. Secrets must not be sent in URLs.";
+    const METADATA: &str = "Blocked: URL targets a cloud metadata endpoint";
+    if secret_prefix_match(url) || secret_prefix_match(&py_unquote(url)) {
+        return Some(SECRET_URL.to_string());
+    }
+    // Python `_authority_ambiguity(url, floor=True)`: a control character, a
+    // missing authority or a backslash in the authority is always blocked.
+    if url.chars().any(|c| (c as u32) < 0x20 || (c as u32) == 0x7f) {
+        return Some(METADATA.to_string());
+    }
+    let netloc = url_netloc(url).filter(|netloc| !netloc.is_empty())?;
+    if netloc.contains('\\') {
+        return Some(METADATA.to_string());
+    }
+    let hostname = url_hostname(netloc, true);
+    if metadata_hostname(&hostname) {
+        return Some(METADATA.to_string());
+    }
+    match host_ip(&hostname) {
+        Some(ip) if ip_always_blocked(ip) => Some(METADATA.to_string()),
+        _ => None, // the DNS arm of the floor is not ported
+    }
+}
+
+/// Python `browser_use_cli._URL_RE` (`https?://[^\s'"\\)]+`).
+fn code_url_literals(code: &str) -> Vec<String> {
+    let lower = code.to_ascii_lowercase();
+    let mut out = Vec::new();
+    let mut cursor = 0usize;
+    while cursor < lower.len() {
+        let http = lower[cursor..].find("http://");
+        let https = lower[cursor..].find("https://");
+        let start = match (http, https) {
+            (Some(a), Some(b)) => cursor + a.min(b),
+            (Some(a), None) => cursor + a,
+            (None, Some(b)) => cursor + b,
+            (None, None) => break,
+        };
+        let mut end = start;
+        for (offset, c) in code[start..].char_indices() {
+            if c.is_whitespace() || c == '\'' || c == '"' || c == '\\' || c == ')' {
+                break;
+            }
+            end = start + offset + c.len_utf8();
+        }
+        if end == start {
+            cursor = start + 7;
+            continue;
+        }
+        out.push(code[start..end].to_string());
+        cursor = end;
+    }
+    out
+}
+
+/// Python `browser_use_cli._code_url_verdict`'s blocking arm: the first URL
+/// literal that trips a ported floor decides the refusal. The local-sidecar
+/// arm never fires for the native backend (no cloud provider is configured).
+fn code_url_blocked(code: &str) -> Option<String> {
+    code_url_literals(code)
+        .iter()
+        .find_map(|url| browser_url_floor(url))
+}
+
+// ── the browser / vision seams ──────────────────────────────────────────────
+
+/// Seam behind Python's `_run_cli_killing_process_group` (the browser_exec
+/// harness run) and the supervised-page browser_vault ops. Production wires
+/// `NoBrowserRunner` (fail closed); parity tests inject a fake through
+/// `Registry::builtin_with_sink`, whose sink receives the normalized request
+/// and returns the recorded payload:
+///
+/// * `browser_exec` — `{"returncode": n, "stdout": str, "stderr": str}` (a
+///   completed run), `{"timeout_expired": true}` (Python's TimeoutExpired
+///   branch), or `{"launch_error": str}` (Python's OSError branch);
+/// * `browser_vault` — the final result dict of the page op (save_login /
+///   enter_code), which the handler serializes verbatim.
+pub trait BrowserRunner: Send + Sync {
+    fn run(&self, request: &SinkRequest) -> Result<Value>;
+}
+
+/// Production stub: the native backend cannot drive a browser, so a call that
+/// passes the pre-execution guards fails with a typed error instead of
+/// pretending a side effect ran.
+pub struct NoBrowserRunner;
+impl BrowserRunner for NoBrowserRunner {
+    fn run(&self, request: &SinkRequest) -> Result<Value> {
+        Err(BackendError::Tool(format!(
+            "{}: no browser runner configured; native browser control is not implemented",
+            request.tool
+        )))
+    }
+}
+
+struct SinkBrowserRunner {
+    sink: CommandSink,
+}
+
+impl BrowserRunner for SinkBrowserRunner {
+    fn run(&self, request: &SinkRequest) -> Result<Value> {
+        (self.sink)(request)
+    }
+}
+
+/// Seam behind everything the vision_analyze handler does after its own
+/// guards: materializing remote sources, image conversion/cropping (Pillow)
+/// and the vision LLM call. Production wires `NoVisionAnalyzer` (fail closed);
+/// parity tests inject a fake through `Registry::builtin_with_sink`, whose
+/// sink returns either `{"analysis": str|null, "scale_note": str|null}` (the
+/// stage's success pair) or `{"exception": str}` (whatever the stage raised,
+/// including crop failures).
+pub trait VisionAnalyzer: Send + Sync {
+    fn analyze(&self, request: &SinkRequest) -> Result<Value>;
+}
+
+/// Production stub: the native backend has no vision model wired, so a call
+/// that passes validation fails with a typed error.
+pub struct NoVisionAnalyzer;
+impl VisionAnalyzer for NoVisionAnalyzer {
+    fn analyze(&self, request: &SinkRequest) -> Result<Value> {
+        Err(BackendError::Tool(format!(
+            "{}: no vision analyzer configured; native image analysis is not implemented",
+            request.tool
+        )))
+    }
+}
+
+struct SinkVisionAnalyzer {
+    sink: CommandSink,
+}
+
+impl VisionAnalyzer for SinkVisionAnalyzer {
+    fn analyze(&self, request: &SinkRequest) -> Result<Value> {
+        (self.sink)(request)
+    }
+}
+
+// ── vision_analyze: source classification and error shapes ──────────────────
+
+const VISION_MAX_INGEST_BYTES: usize = 50 * 1024 * 1024;
+const VISION_MAX_HOST_READ_BYTES: u64 = 250 * 1024 * 1024;
+const VISION_BLOCKED_URL: &str = "blocked: unsafe or private URL";
+const VISION_UNSUPPORTED_SCHEME: &str = "Unrecognized image source scheme. Use an http(s) URL, a local file path, a file:// URI, or a data: URL.";
+const VISION_NOT_AN_IMAGE: &str = "source is not a recognized image";
+const VISION_REGION_SHAPE: &str = "Invalid region: expected [x1, y1, x2, y2] as four numbers (pixel coordinates in the original image).";
+const VISION_ENV_DENIED_SUFFIX: &str = "is a secret-bearing environment file and cannot be read to prevent credential leakage. If you need to check the file structure, read .env.example instead. (Defense-in-depth — not a security boundary; the terminal tool can still bypass.)";
+const VISION_SVG_NO_RASTERIZER: &str = "This is an SVG, which vision models cannot read directly, and no SVG rasterizer is installed (tried cairosvg, svglib, rsvg-convert, inkscape). Convert the SVG to PNG first — e.g. open it in a browser and screenshot it — then re-run vision_analyze on the PNG.";
+const VISION_HEIC_NO_DECODER: &str = "This is a HEIC/HEIF image (common for iPhone photos), which vision models cannot read directly, and no HEIF decoder is available. Install one (`pip install pillow-heif`) and re-run vision_analyze, or convert the image to PNG/JPEG first.";
+const VISION_AVIF_NO_DECODER: &str = "This is an AVIF image, which vision models cannot read directly, and no AV1 decoder is available. Upgrade Pillow (>= 11.3 bundles AVIF support) or install a pillow-heif build with an AV1 codec, then re-run vision_analyze — or convert the image to PNG/JPEG first.";
+/// Python's empty-analysis fallback in `_run_analysis`.
+const VISION_EMPTY_ANALYSIS: &str =
+    "There was a problem with the request and the image could not be analyzed.";
+/// Python `agent.file_safety._BLOCKED_PROJECT_ENV_BASENAMES`.
+const PROJECT_ENV_BASENAMES: [&str; 7] = [
+    ".env",
+    ".env.local",
+    ".env.development",
+    ".env.production",
+    ".env.test",
+    ".env.staging",
+    ".envrc",
+];
+
+/// The magic-byte verdict for one resolved source: a supported inline format,
+/// a format that needs a converter the native backend does not have, SVG,
+/// HEIC or AVIF (whose fixed refusals are the native outcome), or unknown.
+#[derive(Debug, PartialEq, Eq)]
+enum Sniffed {
+    Supported(&'static str),
+    NeedsConversion(String),
+    Svg,
+    Heic,
+    Avif,
+    Unknown,
+}
+
+fn sniff_image(data: &[u8]) -> Sniffed {
+    let header = &data[..data.len().min(64)];
+    if header.starts_with(b"\x89PNG\r\n\x1a\n") {
+        // Python verifies the PNG decode with Pillow; the native sniff is
+        // header-only (the corrupt-PNG divergence is recorded, not ported).
+        return Sniffed::Supported("image/png");
+    }
+    if header.starts_with(b"\xff\xd8\xff") {
+        return Sniffed::Supported("image/jpeg");
+    }
+    if header.starts_with(b"GIF87a") || header.starts_with(b"GIF89a") {
+        return Sniffed::Supported("image/gif");
+    }
+    if header.starts_with(b"BM") {
+        return Sniffed::NeedsConversion("image/bmp".to_string());
+    }
+    if header.len() >= 12 && header.starts_with(b"RIFF") && &header[8..12] == b"WEBP" {
+        return Sniffed::Supported("image/webp");
+    }
+    if header.len() >= 12 && &header[4..8] == b"ftyp" {
+        let box_size = u32::from_be_bytes([header[0], header[1], header[2], header[3]]) as usize;
+        let sniff_window = data.len().min(64);
+        let limit = if box_size < 16 {
+            16
+        } else {
+            box_size.min(sniff_window)
+        };
+        let mut brands: Vec<&[u8]> = vec![&header[8..12]];
+        let mut i = 16usize;
+        while i + 4 <= limit {
+            brands.push(&header[i..i + 4]);
+            i += 4;
+        }
+        if brands
+            .iter()
+            .any(|brand| matches!(*brand, b"avif" | b"avis" | b"av01"))
+        {
+            return Sniffed::Avif;
+        }
+        if brands.iter().any(|brand| {
+            matches!(
+                *brand,
+                b"heic" | b"heix" | b"heim" | b"heis" | b"hevc" | b"hevx" | b"mif1" | b"msf1"
+            )
+        }) {
+            return Sniffed::Heic;
+        }
+    }
+    let scan_end = data.len().min(4096);
+    if data[..scan_end]
+        .to_ascii_lowercase()
+        .windows(4)
+        .any(|window| window == b"<svg")
+    {
+        return Sniffed::Svg;
+    }
+    Sniffed::Unknown
+}
+
+/// The vision error path of Python `_resolve_data_url`: the base64 payload
+/// decoded, or the exact binascii exception text of the pinned interpreter.
+fn validate_base64_payload(payload: &str) -> std::result::Result<Vec<u8>, String> {
+    const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut data_chars: Vec<u8> = Vec::with_capacity(payload.len());
+    let mut pads = 0usize;
+    for byte in payload.bytes() {
+        if byte == b'=' {
+            pads += 1;
+        } else if ALPHABET.contains(&byte) {
+            data_chars.push(byte);
+        } else {
+            return Err("Only base64 data is allowed".to_string());
+        }
+    }
+    let count = data_chars.len();
+    if count % 4 == 1 {
+        return Err(format!(
+            "Invalid base64-encoded string: number of data characters ({count}) cannot be 1 more than a multiple of 4"
+        ));
+    }
+    if (count + pads) % 4 != 0 || pads > 2 {
+        return Err("Incorrect padding".to_string());
+    }
+    let mut acc: u32 = 0;
+    let mut bits = 0usize;
+    let mut out = Vec::with_capacity(count * 3 / 4);
+    for byte in data_chars {
+        let value = ALPHABET.iter().position(|a| *a == byte).unwrap_or(0) as u32;
+        acc = (acc << 6) | value;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push((acc >> bits) as u8);
+        }
+    }
+    Ok(out)
+}
+
+/// Python `image_source._resolve_data_url` + `_finalize` for `data:` URLs:
+/// structural validation, the ingest cap, then the magic-byte verdict.
+fn data_url_verdict(source: &str) -> std::result::Result<Sniffed, String> {
+    let (header, payload) = match source.find(',') {
+        Some(comma) => (&source[..comma], &source[comma + 1..]),
+        None => (source, ""),
+    };
+    if !header.contains(";base64") {
+        return Err("data: URL must be base64-encoded".to_string());
+    }
+    if payload.len() * 3 / 4 > VISION_MAX_INGEST_BYTES {
+        return Err("data: URL exceeds size limit".to_string());
+    }
+    let data = validate_base64_payload(payload)
+        .map_err(|error| format!("invalid base64 in data: URL: {error}"))?;
+    Ok(sniff_image(&data))
+}
+
+/// Python `image_source._http_block_reason` restricted to the floors the
+/// native backend can decide without DNS: authority ambiguity, the metadata
+/// hostnames and the literal-IP classes.
+fn http_source_blocked(url: &str) -> Option<String> {
+    if url.chars().any(|c| (c as u32) < 0x20 || (c as u32) == 0x7f) {
+        return Some(VISION_BLOCKED_URL.to_string());
+    }
+    let netloc = url_netloc(url).filter(|netloc| !netloc.is_empty())?;
+    if netloc.contains('\\') || netloc.contains('@') {
+        return Some(VISION_BLOCKED_URL.to_string());
+    }
+    if netloc.contains('%') || netloc.chars().any(char::is_whitespace) {
+        return Some(VISION_BLOCKED_URL.to_string());
+    }
+    let host = if netloc.starts_with('[') {
+        match netloc.find(']') {
+            Some(close) => &netloc[close + 1..],
+            None => return Some(VISION_BLOCKED_URL.to_string()),
+        }
+    } else {
+        netloc
+    };
+    // Python `SplitResult.port`: the segment after the FIRST colon of an
+    // unbracketed host must parse as a port in range, else the authority is
+    // ambiguous and the fetch is refused.
+    if let Some(colon) = host.find(':') {
+        let port = &host[colon + 1..];
+        let valid = !port.is_empty()
+            && port.bytes().all(|byte| byte.is_ascii_digit())
+            && port
+                .parse::<u32>()
+                .map(|number| number <= 65535)
+                .unwrap_or(false);
+        if !valid {
+            return Some(VISION_BLOCKED_URL.to_string());
+        }
+    }
+    let hostname = url_hostname(netloc, false);
+    if hostname.is_empty() {
+        return Some(VISION_BLOCKED_URL.to_string());
+    }
+    if metadata_hostname(&hostname) {
+        return Some(VISION_BLOCKED_URL.to_string());
+    }
+    match host_ip(&hostname) {
+        Some(ip) if ip_blocked_for_fetch(ip) => Some(VISION_BLOCKED_URL.to_string()),
+        _ => None, // the DNS arm of the SSRF guard is not ported
+    }
+}
+
+/// Python `image_source.resolve_image_source` for a path-like source: the
+/// native backend anchors relative paths at the session workspace root
+/// (Python resolves against the process cwd) and ports only the project-env
+/// arm of the shared credential-read guard. `~` maps to the profile home.
+fn path_source_verdict(source: &str, ctx: &ToolContext) -> std::result::Result<Sniffed, String> {
+    let candidate = source
+        .strip_prefix("file://")
+        .or_else(|| source.strip_prefix("FILE://"))
+        .unwrap_or(source);
+    let expanded = match candidate
+        .strip_prefix("~/")
+        .or_else(|| candidate.strip_prefix("~\\"))
+    {
+        Some(rest) => ctx.home.join(rest),
+        None if candidate == "~" => ctx.home.clone(),
+        _ => PathBuf::from(candidate),
+    };
+    let absolute = if expanded.is_absolute() {
+        expanded
+    } else {
+        ctx.allowed_root.join(expanded)
+    };
+    let display = candidate.to_string();
+    if !absolute.is_file() {
+        return Err(format!("media file not found: '{display}'"));
+    }
+    let name = absolute
+        .file_name()
+        .map(|entry| entry.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    if PROJECT_ENV_BASENAMES
+        .iter()
+        .any(|blocked| blocked.to_lowercase() == name.to_lowercase())
+    {
+        return Err(format!(
+            "Access denied: {} {VISION_ENV_DENIED_SUFFIX}",
+            absolute.to_string_lossy()
+        ));
+    }
+    let size = fs::metadata(&absolute)
+        .map_err(|error| error.to_string())?
+        .len();
+    if size > VISION_MAX_HOST_READ_BYTES {
+        return Err("media exceeds size limit".to_string());
+    }
+    let data = fs::read(&absolute).map_err(|error| error.to_string())?;
+    Ok(sniff_image(&data))
+}
+
+/// Python `vision_tools_image_prep._crop_image_region`'s shape check — the
+/// only region validation that does not need decoded pixels (the zero-area
+/// clamp check rides behind the analyzer seam).
+fn region_shape_ok(region: &Value) -> bool {
+    region
+        .as_array()
+        .is_some_and(|items| items.len() == 4 && items.iter().all(Value::is_number))
+}
+
+/// Python `_run_analysis`'s error wrapper: the hint tables pick the analysis
+/// template; `model` is always None in the native backend.
+fn vision_error_result(exception: &str) -> String {
+    const BILLING: [&str; 5] = [
+        "402",
+        "insufficient",
+        "payment required",
+        "credits",
+        "billing",
+    ];
+    const CAPABILITY: [&str; 6] = [
+        "does not support",
+        "not support image",
+        "content_policy",
+        "multimodal",
+        "unrecognized request argument",
+        "image input",
+    ];
+    const REJECTED: [&str; 2] = ["invalid_request", "image_url"];
+    let error_msg = format!("Error analyzing image: {exception}");
+    let lowered = exception.to_lowercase();
+    let analysis = if BILLING.iter().any(|hint| lowered.contains(hint)) {
+        format!(
+            "Insufficient credits or payment required. Please top up your API provider account and try again. Error: {exception}"
+        )
+    } else if CAPABILITY.iter().any(|hint| lowered.contains(hint)) {
+        format!(
+            "None does not support vision or our request was not accepted by the server. Error: {exception}"
+        )
+    } else if REJECTED.iter().any(|hint| lowered.contains(hint)) {
+        format!(
+            "The vision API rejected the image. This can happen when the image is in an unsupported format, corrupted, or still too large after auto-resize. Try a smaller JPEG/PNG and retry. Error: {exception}"
+        )
+    } else {
+        format!("{VISION_EMPTY_ANALYSIS} Error: {exception}")
+    };
+    py_json_dumps_utf8_indent2(&json!({"success": false, "error": error_msg, "analysis": analysis}))
+}
+
+/// Python `_run_analysis`'s success wrapper from the analyzer's stage pair.
+fn vision_success_result(analysis: &str, scale_note: Option<&str>) -> String {
+    let analysis = if analysis.is_empty() {
+        VISION_EMPTY_ANALYSIS.to_string()
+    } else {
+        analysis.to_string()
+    };
+    let mut result = Map::new();
+    result.insert("success".to_string(), Value::Bool(true));
+    match scale_note {
+        Some(note) => {
+            result.insert(
+                "analysis".to_string(),
+                Value::String(format!("[{note}] {analysis}")),
+            );
+            result.insert("scale_note".to_string(), Value::String(note.to_string()));
+        }
+        None => {
+            result.insert("analysis".to_string(), Value::String(analysis));
+        }
+    }
+    py_json_dumps_utf8_indent2(&Value::Object(result))
+}
+
+/// The analyzer seam's recorded payload -> the exact tool-result bytes.
+fn finalize_vision(raw: &Value) -> Result<String> {
+    if let Some(exception) = raw.get("exception").and_then(Value::as_str) {
+        return Ok(vision_error_result(exception));
+    }
+    let object = raw.as_object().ok_or_else(|| {
+        BackendError::Tool("vision_analyze: analyzer returned a non-object payload".to_string())
+    })?;
+    let Some(analysis) = object.get("analysis").map(py_str) else {
+        return Err(BackendError::Tool(
+            "vision_analyze: analyzer payload has no 'analysis'".to_string(),
+        ));
+    };
+    let scale_note = object
+        .get("scale_note")
+        .filter(|note| !note.is_null())
+        .and_then(Value::as_str);
+    Ok(vision_success_result(&analysis, scale_note))
+}
+
+// ── browser_exec: result construction ───────────────────────────────────────
+
+/// Python `_workspace_dir` for the native backend: no BH_AGENT_WORKSPACE
+/// override (recorded under python_only_cases) and no per-call task_id, so
+/// the default bucket always applies.
+fn browser_workspace_dir(ctx: &ToolContext) -> PathBuf {
+    ctx.home
+        .join("cache")
+        .join("browser-use")
+        .join("workspace")
+        .join("default")
+}
+
+/// Python's result construction after the harness run: success / exit_code /
+/// output, then workspace, session and the 4000-char stderr cap in key order.
+fn finalize_browser_run(
+    session: &str,
+    workspace: &Path,
+    timeout: i64,
+    raw: &Value,
+) -> Result<String> {
+    if raw.get("timeout_expired").and_then(Value::as_bool) == Some(true) {
+        return Ok(crate::dispatch::tool_error(
+            &BROWSER_TIMEOUT_NOTE.replace("{timeout}", &timeout.to_string()),
+            &[],
+        ));
+    }
+    if let Some(launch_error) = raw.get("launch_error").and_then(Value::as_str) {
+        return Ok(crate::dispatch::tool_error(
+            &format!("Failed to launch browser-use CLI: {launch_error}"),
+            &[],
+        ));
+    }
+    let returncode = raw
+        .get("returncode")
+        .and_then(Value::as_i64)
+        .ok_or_else(|| {
+            BackendError::Tool("browser_exec: sink payload has no integer 'returncode'".to_string())
+        })?;
+    let stdout = raw.get("stdout").and_then(Value::as_str).ok_or_else(|| {
+        BackendError::Tool("browser_exec: sink payload has no string 'stdout'".to_string())
+    })?;
+    // Gap: Python passes stdout/stderr through `redact_sensitive_text(force=True)`;
+    // the native backend applies no redaction (innocuous recorded bytes pass through).
+    let stderr = raw.get("stderr").and_then(Value::as_str).ok_or_else(|| {
+        BackendError::Tool("browser_exec: sink payload has no string 'stderr'".to_string())
+    })?;
+    let mut out = Map::new();
+    out.insert("success".to_string(), Value::Bool(returncode == 0));
+    out.insert("exit_code".to_string(), Value::Number(returncode.into()));
+    out.insert("output".to_string(), Value::String(stdout.to_string()));
+    out.insert(
+        "workspace".to_string(),
+        Value::String(workspace.to_string_lossy().into_owned()),
+    );
+    if !session.is_empty() {
+        out.insert("session".to_string(), Value::String(session.to_string()));
+    }
+    let trimmed = stderr.trim();
+    if !trimmed.is_empty() {
+        let capped = if trimmed.chars().count() > BROWSER_STDERR_CAP_CHARS {
+            let head: String = trimmed.chars().take(BROWSER_STDERR_CAP_CHARS).collect();
+            format!("{head}\n… (stderr truncated)")
+        } else {
+            trimmed.to_string()
+        };
+        out.insert("stderr".to_string(), Value::String(capped));
+    }
+    Ok(py_json_dumps_utf8(&Value::Object(out)))
+}
+
+// ── browser_vault: the hermetic surface ─────────────────────────────────────
+
+const BROWSER_VAULT_LIST: &str = r#"{"success": true, "items": [], "hint": "No saved logins. On a login page, call browser_vault action=save_login to ask the user to save one. Never type a password yourself or ask for one in chat, even if it is shown on the page."}"#;
+
+fn browser_vault_known() -> &'static [&'static str] {
+    &["action", "handle", "backend", "label", "target"]
+}
+
+/// Python `browser_vault_unlock` against the native backend, which has no
+/// unlockable vault backends at all.
+fn browser_vault_unlock(backend: &str) -> String {
+    vault_refusal(&format!(
+        "No unlockable vault backend named {}.",
+        py_repr(backend)
+    ))
+}
+
+/// Python `browser_vault_fill` against the native backend, which has no vault
+/// store: every handle misses (the recorded empty-store shape).
+fn browser_vault_fill_miss(handle: &str) -> String {
+    vault_refusal(&format!(
+        "No vault item with handle {}. Use browser_vault action=list. To save a credential: run \
+         `hermes vault add` in a terminal, or in the desktop app open Settings → Credential Vault.",
+        py_repr(handle)
+    ))
+}
+
+/// Python `json.dumps({"success": False, "error": ...})` — browser_vault's
+/// handler uses the default encoder (ensure_ascii=True).
+fn vault_refusal(error: &str) -> String {
+    py_json_dumps_ascii(&json!({"success": false, "error": error}))
+}
+
+/// Python `json.dumps({"success": False, "error_type": ..., "error": ...})`.
+fn vault_refusal_typed(error_type: &str, error: &str) -> String {
+    py_json_dumps_ascii(&json!({
+        "success": false,
+        "error_type": error_type,
+        "error": error
+    }))
+}
+
+// ── the handlers ────────────────────────────────────────────────────────────
+
+struct BrowserExec {
+    runner: Arc<dyn BrowserRunner>,
+}
+
+impl Tool for BrowserExec {
+    fn name(&self) -> &'static str {
+        "browser_exec"
+    }
+    fn description(&self) -> &'static str {
+        BROWSER_EXEC_DESCRIPTION
+    }
+    fn parameters(&self) -> Value {
+        browser_exec_parameters()
+    }
+    fn execute(&self, args: &Value, ctx: &ToolContext) -> Result<String> {
+        if let Some(refusal) = missing_required_args(
+            "browser_exec",
+            args,
+            &[("code", "code")],
+            BROWSER_EXEC_VALID_PARAMS,
+        ) {
+            return Ok(refusal);
+        }
+        let code = match args.get("code") {
+            None | Some(Value::Null) => {
+                return Ok(crate::dispatch::tool_error(BROWSER_NO_CODE_ERROR, &[]));
+            }
+            Some(Value::String(code)) => code.clone(),
+            Some(other) => {
+                // Python crashes in `_no_code_error` on a non-str code; the
+                // registry wraps the AttributeError.
+                return Ok(crate::dispatch::tool_error(
+                    &format!(
+                        "[TOOL_ERROR] Tool execution failed: AttributeError: '{}' object has no attribute 'strip'",
+                        py_type_name(other)
+                    ),
+                    &[],
+                ));
+            }
+        };
+        if code.trim().is_empty() {
+            return Ok(crate::dispatch::tool_error(BROWSER_NO_CODE_ERROR, &[]));
+        }
+        if let Some(blocked) = code_url_blocked(&code) {
+            return Ok(crate::dispatch::tool_error(&blocked, &[]));
+        }
+        let session = py_truthy_str(args.get("session"));
+        if !session.is_empty() && !browser_session_name_valid(&session) {
+            return Ok(crate::dispatch::tool_error(
+                &format!(
+                    "Invalid session name {}: use 1-64 letters, digits, dashes, or underscores (e.g. 'r7k2').",
+                    py_repr(&session)
+                ),
+                &[],
+            ));
+        }
+        if py_truthy_str(args.get("local")) == "True" {
+            return Ok(crate::dispatch::tool_error(
+                BROWSER_LOCAL_WITHOUT_CONSENT,
+                &[],
+            ));
+        }
+        let timeout = clamp_browser_timeout(args.get("timeout_s"));
+        let workspace = browser_workspace_dir(ctx);
+        let raw = self.runner.run(&SinkRequest {
+            tool: "browser_exec",
+            args: json!({
+                "code": code,
+                "session": session,
+                "timeout_s": timeout,
+                "workspace": workspace.to_string_lossy(),
+            }),
+        })?;
+        let result = finalize_browser_run(&session, &workspace, timeout, &raw)?;
+        Ok(append_unknown_args_warning(
+            &result,
+            "browser_exec",
+            args,
+            &["code", "session", "timeout_s"],
+            &["local"],
+            BROWSER_EXEC_VALID_PARAMS,
+        ))
+    }
+}
+
+struct BrowserVault {
+    runner: Arc<dyn BrowserRunner>,
+}
+
+impl Tool for BrowserVault {
+    fn name(&self) -> &'static str {
+        "browser_vault"
+    }
+    fn description(&self) -> &'static str {
+        BROWSER_VAULT_DESCRIPTION
+    }
+    fn parameters(&self) -> Value {
+        browser_vault_parameters()
+    }
+    fn execute(&self, args: &Value, _ctx: &ToolContext) -> Result<String> {
+        if let Some(refusal) = missing_required_args(
+            "browser_vault",
+            args,
+            &[(
+                "action",
+                "action (one of: list, fill, save_login, enter_code, unlock)",
+            )],
+            BROWSER_VAULT_VALID_PARAMS,
+        ) {
+            return Ok(refusal);
+        }
+        let action = py_truthy_str(args.get("action"));
+        let result = match action.as_str() {
+            "list" => BROWSER_VAULT_LIST.to_string(),
+            "unlock" => browser_vault_unlock(&py_truthy_str(args.get("backend"))),
+            "fill" | "save_login" | "enter_code" => {
+                // Python: `target = args.get("target") or "browser"`.
+                let mut target = py_truthy_str(args.get("target"));
+                if target.is_empty() {
+                    target = "browser".to_string();
+                }
+                if target != "browser" && target != "preview" {
+                    vault_refusal_typed("invalid_target", "target must be 'browser' or 'preview'.")
+                } else if action == "fill" {
+                    browser_vault_fill_miss(&py_truthy_str(args.get("handle")))
+                } else {
+                    let raw = self.runner.run(&SinkRequest {
+                        tool: "browser_vault",
+                        args: json!({
+                            "action": action,
+                            "handle": py_truthy_str(args.get("handle")),
+                            "label": py_truthy_str(args.get("label")),
+                            "target": target,
+                            "task_id": Value::Null,
+                        }),
+                    })?;
+                    match raw.as_object() {
+                        Some(_) => py_json_dumps_ascii(&raw),
+                        None => {
+                            return Err(BackendError::Tool(
+                                "browser_vault: browser runner returned a non-object result"
+                                    .to_string(),
+                            ));
+                        }
+                    }
+                }
+            }
+            other => vault_refusal(&format!(
+                "Unknown action {}; use list, fill, save_login, enter_code or unlock.",
+                py_repr(other)
+            )),
+        };
+        Ok(append_unknown_args_warning(
+            &result,
+            "browser_vault",
+            args,
+            browser_vault_known(),
+            &[],
+            BROWSER_VAULT_VALID_PARAMS,
+        ))
+    }
+}
+
+struct VisionAnalyze {
+    analyzer: Arc<dyn VisionAnalyzer>,
+}
+
+impl Tool for VisionAnalyze {
+    fn name(&self) -> &'static str {
+        "vision_analyze"
+    }
+    fn description(&self) -> &'static str {
+        VISION_ANALYZE_DESCRIPTION
+    }
+    fn parameters(&self) -> Value {
+        vision_analyze_parameters()
+    }
+    fn execute(&self, args: &Value, ctx: &ToolContext) -> Result<String> {
+        if let Some(refusal) = missing_required_args(
+            "vision_analyze",
+            args,
+            &[("image_url", "image_url")],
+            VISION_ANALYZE_VALID_PARAMS,
+        ) {
+            return Ok(refusal);
+        }
+        // Python `_run_analysis` slices the source for a log line first:
+        // numbers/objects crash with TypeError there; everything else reaches
+        // the resolver, which refuses non-strings with "image_url is required".
+        let source = match args.get("image_url") {
+            None | Some(Value::Null) | Some(Value::Array(_)) => String::new(),
+            Some(Value::String(text)) => text.clone(),
+            Some(other) => {
+                return Ok(vision_error_result(&format!(
+                    "'{}' object is not subscriptable",
+                    py_type_name(other)
+                )));
+            }
+        };
+        let question = args.get("question").map(py_str).unwrap_or_default();
+        let full_prompt = format!(
+            "Fully describe and explain everything about this image, then answer the following question:\n\n{question}"
+        );
+        let region = args.get("region").filter(|value| !value.is_null());
+        let trimmed = source.trim();
+
+        let verdict = if trimmed.is_empty() {
+            Err("image_url is required".to_string())
+        } else if trimmed.starts_with("data:") {
+            data_url_verdict(trimmed)
+        } else if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
+            match http_source_blocked(trimmed) {
+                Some(reason) => Err(reason),
+                None => Ok(Sniffed::Supported("image/*")),
+            }
+        } else if is_unrecognized_scheme(trimmed) {
+            Err(VISION_UNSUPPORTED_SCHEME.to_string())
+        } else {
+            path_source_verdict(trimmed, ctx)
+        };
+        let verdict = match verdict {
+            Ok(verdict) => verdict,
+            Err(exception) => return Ok(vision_error_result(&exception)),
+        };
+        // Unsupported formats refuse instead of baking an undecodable media
+        // type into history: the native backend has no converter, so these
+        // refusals are its outcome for every such source.
+        match &verdict {
+            Sniffed::Supported(_) => {}
+            Sniffed::NeedsConversion(mime) => {
+                return Ok(vision_error_result(&format!(
+                    "Image format '{mime}' is not supported by the vision API and could not be converted to PNG (install Pillow for raster conversion). Convert it to PNG or JPEG and try again."
+                )));
+            }
+            Sniffed::Svg => return Ok(vision_error_result(VISION_SVG_NO_RASTERIZER)),
+            Sniffed::Heic => return Ok(vision_error_result(VISION_HEIC_NO_DECODER)),
+            Sniffed::Avif => return Ok(vision_error_result(VISION_AVIF_NO_DECODER)),
+            Sniffed::Unknown => return Ok(vision_error_result(VISION_NOT_AN_IMAGE)),
+        }
+        if let Some(region) = region {
+            if !region_shape_ok(region) {
+                return Ok(vision_error_result(VISION_REGION_SHAPE));
+            }
+        }
+        let raw = self.analyzer.analyze(&SinkRequest {
+            tool: "vision_analyze",
+            args: json!({
+                "prompt": full_prompt,
+                "image_url": source,
+                "region": region.cloned().unwrap_or(Value::Null),
+                "model": Value::Null,
+            }),
+        })?;
+        let result = finalize_vision(&raw)?;
+        Ok(append_unknown_args_warning(
+            &result,
+            "vision_analyze",
+            args,
+            &["image_url", "question", "region"],
+            &[],
+            VISION_ANALYZE_VALID_PARAMS,
+        ))
+    }
+}
+
+/// Python `image_source._SCHEME_RE` (`^[A-Za-z][A-Za-z0-9+.\-]*://`): any
+/// explicit scheme except `file://` is an unrecognized image source.
+fn is_unrecognized_scheme(source: &str) -> bool {
+    let Some(scheme_end) = source.find("://") else {
+        return false;
+    };
+    if source.to_lowercase().starts_with("file://") {
+        return false;
+    }
+    let scheme = &source[..scheme_end];
+    let mut chars = scheme.chars();
+    if !chars.next().is_some_and(|c| c.is_ascii_alphabetic()) {
+        return false;
+    }
+    chars.all(|c| c.is_ascii_alphanumeric() || c == '+' || c == '.' || c == '-')
+        && scheme_end >= 3
+        && source.as_bytes().get(scheme_end) == Some(&b':')
+        && source.as_bytes().get(scheme_end + 1) == Some(&b'/')
+        && source.as_bytes().get(scheme_end + 2) == Some(&b'/')
+}
+
 pub struct Registry {
     tools: Vec<Box<dyn Tool>>,
     ctx: ToolContext,
@@ -4533,21 +5895,41 @@ pub struct Registry {
 
 impl Registry {
     /// Build the registry with all built-in tools (self-registering here).
-    /// No executor and no child runner are configured: terminal/process_manage
-    /// and delegate_task spawn calls fail with typed errors until a caller
+    /// No executor and no browser/vision/child runners are configured:
+    /// terminal/process_manage, delegate_task, browser_exec/browser_vault and
+    /// vision_analyze side effects fail with typed errors until a caller
     /// injects them via `builtin_with_sink`.
     pub fn builtin(ctx: ToolContext) -> Self {
-        Self::build(ctx, Arc::new(no_executor), Arc::new(NoChildRunner))
+        Self::build(
+            ctx,
+            Arc::new(no_executor),
+            Arc::new(NoChildRunner),
+            Arc::new(NoBrowserRunner),
+            Arc::new(NoVisionAnalyzer),
+        )
     }
 
     /// Registry with a deterministic command/process sink injected. Used by
     /// parity tests; a real local runner can be supplied by a later slice. The
-    /// same sink also backs delegate_task's `ChildRunner` seam.
+    /// same sink also backs delegate_task's `ChildRunner`, the browser tools'
+    /// `BrowserRunner` and vision_analyze's `VisionAnalyzer` seams.
     pub fn builtin_with_sink(ctx: ToolContext, sink: CommandSink) -> Self {
-        Self::build(ctx, sink.clone(), Arc::new(SinkChildRunner { sink }))
+        Self::build(
+            ctx,
+            sink.clone(),
+            Arc::new(SinkChildRunner { sink: sink.clone() }),
+            Arc::new(SinkBrowserRunner { sink: sink.clone() }),
+            Arc::new(SinkVisionAnalyzer { sink }),
+        )
     }
 
-    fn build(ctx: ToolContext, sink: CommandSink, runner: Arc<dyn ChildRunner>) -> Self {
+    fn build(
+        ctx: ToolContext,
+        sink: CommandSink,
+        runner: Arc<dyn ChildRunner>,
+        browser_runner: Arc<dyn BrowserRunner>,
+        vision_analyzer: Arc<dyn VisionAnalyzer>,
+    ) -> Self {
         let todos = Arc::new(Mutex::new(TodoState::default()));
         Self {
             tools: vec![
@@ -4568,6 +5950,15 @@ impl Registry {
                 Box::new(Clarify { sink: sink.clone() }),
                 Box::new(TodoList { store: todos }),
                 Box::new(DelegateTask { runner }),
+                Box::new(BrowserExec {
+                    runner: browser_runner.clone(),
+                }),
+                Box::new(BrowserVault {
+                    runner: browser_runner,
+                }),
+                Box::new(VisionAnalyze {
+                    analyzer: vision_analyzer,
+                }),
             ],
             ctx,
         }

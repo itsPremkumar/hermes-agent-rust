@@ -1,0 +1,2939 @@
+{
+  "scope_notes": "relay managed-stream pure subset: routing helpers, JSON equality, ManagedLlmStream chunk-matching ledger (driven through the real __next__ state machine with a fake relay async stream), RelayChatAccumulator and AnthropicStreamAccumulator; see generator docstring for the PARTIAL list",
+  "routing": [
+    {
+      "provider_name": "physical-anthropic",
+      "metadata": null,
+      "expected": {
+        "api_mode": "",
+        "operation": "physical-anthropic",
+        "codec_class": null,
+        "relay_metadata": {
+          "hermes.provider": "physical-anthropic"
+        }
+      }
+    },
+    {
+      "provider_name": "physical-anthropic",
+      "metadata": {},
+      "expected": {
+        "api_mode": "",
+        "operation": "physical-anthropic",
+        "codec_class": null,
+        "relay_metadata": {
+          "hermes.provider": "physical-anthropic"
+        }
+      }
+    },
+    {
+      "provider_name": "physical-openai",
+      "metadata": {
+        "api_mode": "chat_completions"
+      },
+      "expected": {
+        "api_mode": "chat_completions",
+        "operation": "openai.chat_completions",
+        "codec_class": "OpenAIChatCodec",
+        "relay_metadata": {
+          "api_mode": "chat_completions",
+          "hermes.provider": "physical-openai"
+        }
+      }
+    },
+    {
+      "provider_name": "physical-openai",
+      "metadata": {
+        "api_mode": "codex_responses"
+      },
+      "expected": {
+        "api_mode": "codex_responses",
+        "operation": "openai.responses",
+        "codec_class": "OpenAIResponsesCodec",
+        "relay_metadata": {
+          "api_mode": "codex_responses",
+          "hermes.provider": "physical-openai"
+        }
+      }
+    },
+    {
+      "provider_name": "physical-anthropic",
+      "metadata": {
+        "api_mode": "anthropic_messages"
+      },
+      "expected": {
+        "api_mode": "anthropic_messages",
+        "operation": "anthropic.messages",
+        "codec_class": "AnthropicMessagesCodec",
+        "relay_metadata": {
+          "api_mode": "anthropic_messages",
+          "hermes.provider": "physical-anthropic"
+        }
+      }
+    },
+    {
+      "provider_name": "physical-anthropic",
+      "metadata": {
+        "api_mode": "responses"
+      },
+      "expected": {
+        "api_mode": "responses",
+        "operation": "physical-anthropic",
+        "codec_class": null,
+        "relay_metadata": {
+          "api_mode": "responses",
+          "hermes.provider": "physical-anthropic"
+        }
+      }
+    },
+    {
+      "provider_name": "physical-anthropic",
+      "metadata": {
+        "api_mode": 5
+      },
+      "expected": {
+        "api_mode": "5",
+        "operation": "physical-anthropic",
+        "codec_class": null,
+        "relay_metadata": {
+          "api_mode": 5,
+          "hermes.provider": "physical-anthropic"
+        }
+      }
+    },
+    {
+      "provider_name": "custom-pool",
+      "metadata": {
+        "api_mode": "anthropic_messages",
+        "hermes.provider": "already-set"
+      },
+      "expected": {
+        "api_mode": "anthropic_messages",
+        "operation": "anthropic.messages",
+        "codec_class": "AnthropicMessagesCodec",
+        "relay_metadata": {
+          "api_mode": "anthropic_messages",
+          "hermes.provider": "already-set"
+        }
+      }
+    },
+    {
+      "provider_name": "physical-openai",
+      "metadata": {
+        "api_mode": "chat_completions",
+        "call_role": "auxiliary:title",
+        "api_request_id": "req-7"
+      },
+      "expected": {
+        "api_mode": "chat_completions",
+        "operation": "openai.chat_completions",
+        "codec_class": "OpenAIChatCodec",
+        "relay_metadata": {
+          "api_mode": "chat_completions",
+          "call_role": "auxiliary:title",
+          "api_request_id": "req-7",
+          "hermes.provider": "physical-openai"
+        }
+      }
+    }
+  ],
+  "json_equal": [
+    {
+      "left": {
+        "a": 1,
+        "b": 2
+      },
+      "right": {
+        "b": 2,
+        "a": 1
+      },
+      "expected": true
+    },
+    {
+      "left": {
+        "a": 1
+      },
+      "right": {
+        "a": 2
+      },
+      "expected": false
+    },
+    {
+      "left": "x",
+      "right": "x",
+      "expected": true
+    },
+    {
+      "left": "x",
+      "right": "y",
+      "expected": false
+    },
+    {
+      "left": [
+        1,
+        2
+      ],
+      "right": [
+        2,
+        1
+      ],
+      "expected": false
+    },
+    {
+      "left": [
+        1,
+        {
+          "b": "c"
+        }
+      ],
+      "right": [
+        1,
+        {
+          "b": "c"
+        }
+      ],
+      "expected": true
+    },
+    {
+      "left": {
+        "n": null
+      },
+      "right": {},
+      "expected": false
+    },
+    {
+      "left": "1",
+      "right": 1,
+      "expected": false
+    },
+    {
+      "left": 1,
+      "right": 1,
+      "expected": true
+    },
+    {
+      "left": true,
+      "right": 1,
+      "expected": false
+    },
+    {
+      "left": {
+        "a": {
+          "b": [
+            1,
+            2
+          ]
+        }
+      },
+      "right": {
+        "a": {
+          "b": [
+            1,
+            2
+          ]
+        }
+      },
+      "expected": true
+    },
+    {
+      "left": {
+        "a": 1
+      },
+      "right": {
+        "a": 1,
+        "b": 2
+      },
+      "expected": false
+    }
+  ],
+  "response_model_name": [
+    {
+      "response": {
+        "dict": {
+          "model": "gpt-5.4"
+        }
+      },
+      "expected": "gpt-5.4"
+    },
+    {
+      "response": {
+        "dict": {}
+      },
+      "expected": null
+    },
+    {
+      "response": {
+        "dict": {
+          "model": "  "
+        }
+      },
+      "expected": null
+    },
+    {
+      "response": {
+        "dict": {
+          "model": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "response": {
+        "dict": {
+          "model": 5
+        }
+      },
+      "expected": null
+    },
+    {
+      "response": {
+        "dict": {
+          "model": "x",
+          "other": 1
+        }
+      },
+      "expected": "x"
+    },
+    {
+      "response": {
+        "namespace": {
+          "model": "attr-model"
+        }
+      },
+      "expected": "attr-model"
+    },
+    {
+      "response": {
+        "namespace": {
+          "model": "  "
+        }
+      },
+      "expected": null
+    },
+    {
+      "response": {
+        "namespace": {}
+      },
+      "expected": null
+    }
+  ],
+  "managed_stream": [
+    {
+      "name": "plain_text_stream",
+      "raw_chunks": [
+        {
+          "choices": [
+            {
+              "delta": {
+                "role": "assistant",
+                "content": "Hel"
+              }
+            }
+          ]
+        },
+        {
+          "choices": [
+            {
+              "delta": {
+                "content": "lo"
+              }
+            }
+          ]
+        },
+        {
+          "model": "gpt-5.4",
+          "choices": [
+            {
+              "delta": {},
+              "finish_reason": "stop"
+            }
+          ]
+        }
+      ],
+      "relay_chunks": [
+        {
+          "choices": [
+            {
+              "delta": {
+                "role": "assistant",
+                "content": "Hel"
+              }
+            }
+          ]
+        },
+        {
+          "choices": [
+            {
+              "delta": {
+                "content": "lo"
+              }
+            }
+          ]
+        },
+        {
+          "model": "gpt-5.4",
+          "choices": [
+            {
+              "delta": {},
+              "finish_reason": "stop"
+            }
+          ]
+        }
+      ],
+      "prime": false,
+      "steps": [
+        {
+          "kind": "raw",
+          "delivered": {
+            "choices": [
+              {
+                "delta": {
+                  "role": "assistant",
+                  "content": "Hel"
+                }
+              }
+            ]
+          },
+          "output_modified": false,
+          "delivered_unmatched": false
+        },
+        {
+          "kind": "raw",
+          "delivered": {
+            "choices": [
+              {
+                "delta": {
+                  "content": "lo"
+                }
+              }
+            ]
+          },
+          "output_modified": false,
+          "delivered_unmatched": false
+        },
+        {
+          "kind": "raw",
+          "delivered": {
+            "model": "gpt-5.4",
+            "choices": [
+              {
+                "delta": {},
+                "finish_reason": "stop"
+              }
+            ]
+          },
+          "output_modified": false,
+          "delivered_unmatched": false
+        },
+        {
+          "kind": "exhausted",
+          "delivered": null,
+          "output_modified": false,
+          "delivered_unmatched": false
+        }
+      ],
+      "pending_replay": [
+        {
+          "choices": [
+            {
+              "delta": {
+                "role": "assistant",
+                "content": "Hel"
+              }
+            }
+          ]
+        },
+        {
+          "choices": [
+            {
+              "delta": {
+                "content": "lo"
+              }
+            }
+          ]
+        },
+        {
+          "model": "gpt-5.4",
+          "choices": [
+            {
+              "delta": {},
+              "finish_reason": "stop"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "identity",
+      "raw_chunks": [
+        {
+          "a": 1
+        },
+        {
+          "b": 2
+        }
+      ],
+      "relay_chunks": [
+        {
+          "a": 1
+        },
+        {
+          "b": 2
+        }
+      ],
+      "prime": false,
+      "steps": [
+        {
+          "kind": "raw",
+          "delivered": {
+            "a": 1
+          },
+          "output_modified": false,
+          "delivered_unmatched": false
+        },
+        {
+          "kind": "raw",
+          "delivered": {
+            "b": 2
+          },
+          "output_modified": false,
+          "delivered_unmatched": false
+        },
+        {
+          "kind": "exhausted",
+          "delivered": null,
+          "output_modified": false,
+          "delivered_unmatched": false
+        }
+      ],
+      "pending_replay": [
+        {
+          "a": 1
+        },
+        {
+          "b": 2
+        }
+      ]
+    },
+    {
+      "name": "key_order_canonical_match",
+      "raw_chunks": [
+        {
+          "a": 1,
+          "b": 2
+        }
+      ],
+      "relay_chunks": [
+        {
+          "b": 2,
+          "a": 1
+        }
+      ],
+      "prime": false,
+      "steps": [
+        {
+          "kind": "raw",
+          "delivered": {
+            "a": 1,
+            "b": 2
+          },
+          "output_modified": false,
+          "delivered_unmatched": false
+        },
+        {
+          "kind": "exhausted",
+          "delivered": null,
+          "output_modified": false,
+          "delivered_unmatched": false
+        }
+      ],
+      "pending_replay": [
+        {
+          "a": 1,
+          "b": 2
+        }
+      ]
+    },
+    {
+      "name": "prefix_skip",
+      "raw_chunks": [
+        {
+          "a": 1
+        },
+        {
+          "b": 2
+        },
+        {
+          "c": 3
+        }
+      ],
+      "relay_chunks": [
+        {
+          "c": 3
+        }
+      ],
+      "prime": false,
+      "steps": [
+        {
+          "kind": "raw",
+          "delivered": {
+            "c": 3
+          },
+          "output_modified": true,
+          "delivered_unmatched": false
+        },
+        {
+          "kind": "exhausted",
+          "delivered": null,
+          "output_modified": true,
+          "delivered_unmatched": false
+        }
+      ],
+      "pending_replay": [
+        {
+          "a": 1
+        },
+        {
+          "b": 2
+        },
+        {
+          "c": 3
+        }
+      ]
+    },
+    {
+      "name": "transformed_unmatched",
+      "raw_chunks": [
+        {
+          "a": 1
+        }
+      ],
+      "relay_chunks": [
+        {
+          "a": 1,
+          "relay": "added"
+        }
+      ],
+      "prime": false,
+      "steps": [
+        {
+          "kind": "transformed",
+          "delivered": {
+            "a": 1,
+            "relay": "added"
+          },
+          "output_modified": true,
+          "delivered_unmatched": true
+        },
+        {
+          "kind": "exhausted",
+          "delivered": null,
+          "output_modified": true,
+          "delivered_unmatched": true
+        }
+      ],
+      "pending_replay": [
+        {
+          "a": 1
+        }
+      ]
+    },
+    {
+      "name": "transformed_then_raw",
+      "raw_chunks": [
+        {
+          "a": 1
+        },
+        {
+          "b": 2
+        }
+      ],
+      "relay_chunks": [
+        {
+          "a": 1,
+          "relay": "added"
+        },
+        {
+          "b": 2
+        }
+      ],
+      "prime": false,
+      "steps": [
+        {
+          "kind": "transformed",
+          "delivered": {
+            "a": 1,
+            "relay": "added"
+          },
+          "output_modified": true,
+          "delivered_unmatched": true
+        },
+        {
+          "kind": "raw",
+          "delivered": {
+            "b": 2
+          },
+          "output_modified": true,
+          "delivered_unmatched": true
+        },
+        {
+          "kind": "exhausted",
+          "delivered": null,
+          "output_modified": true,
+          "delivered_unmatched": true
+        }
+      ],
+      "pending_replay": [
+        {
+          "a": 1
+        },
+        {
+          "b": 2
+        }
+      ]
+    },
+    {
+      "name": "primed_prefetch",
+      "raw_chunks": [
+        {
+          "a": 1
+        },
+        {
+          "b": 2
+        }
+      ],
+      "relay_chunks": [
+        {
+          "a": 1
+        },
+        {
+          "b": 2
+        }
+      ],
+      "prime": true,
+      "steps": [
+        {
+          "kind": "raw",
+          "delivered": {
+            "a": 1
+          },
+          "output_modified": false,
+          "delivered_unmatched": false
+        },
+        {
+          "kind": "raw",
+          "delivered": {
+            "b": 2
+          },
+          "output_modified": false,
+          "delivered_unmatched": false
+        },
+        {
+          "kind": "exhausted",
+          "delivered": null,
+          "output_modified": false,
+          "delivered_unmatched": false
+        }
+      ],
+      "pending_replay": [
+        {
+          "a": 1
+        },
+        {
+          "b": 2
+        }
+      ]
+    },
+    {
+      "name": "immediate_exhaustion",
+      "raw_chunks": [],
+      "relay_chunks": [],
+      "prime": false,
+      "steps": [
+        {
+          "kind": "exhausted",
+          "delivered": null,
+          "output_modified": false,
+          "delivered_unmatched": false
+        }
+      ],
+      "pending_replay": []
+    },
+    {
+      "name": "fallback_pending_replay",
+      "raw_chunks": [
+        {
+          "a": 1
+        },
+        {
+          "b": 2
+        }
+      ],
+      "relay_chunks": [],
+      "prime": false,
+      "steps": [
+        {
+          "kind": "exhausted",
+          "delivered": null,
+          "output_modified": true,
+          "delivered_unmatched": false
+        }
+      ],
+      "pending_replay": [
+        {
+          "a": 1
+        },
+        {
+          "b": 2
+        }
+      ]
+    }
+  ],
+  "chat_accumulator": [
+    {
+      "name": "plain_text_stream",
+      "chunks": [
+        {
+          "choices": [
+            {
+              "delta": {
+                "role": "assistant",
+                "content": "Hel"
+              },
+              "index": 0
+            }
+          ]
+        },
+        {
+          "choices": [
+            {
+              "delta": {
+                "content": "lo"
+              },
+              "index": 0
+            }
+          ]
+        },
+        {
+          "model": "gpt-5.4",
+          "choices": [
+            {
+              "delta": {},
+              "finish_reason": "stop"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 5,
+            "completion_tokens": 2
+          }
+        }
+      ],
+      "expected": {
+        "model": "gpt-5.4",
+        "usage": {
+          "prompt_tokens": 5,
+          "completion_tokens": 2
+        },
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": "Hello",
+              "reasoning_content": null,
+              "refusal": null,
+              "reasoning_details": null,
+              "tool_calls": null
+            },
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty_stream_defaults",
+      "chunks": [],
+      "expected": {
+        "model": null,
+        "usage": null,
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "reasoning_content": null,
+              "refusal": null,
+              "reasoning_details": null,
+              "tool_calls": null
+            },
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    },
+    {
+      "name": "non_dict_chunks_ignored",
+      "chunks": [
+        "junk",
+        [
+          1,
+          2
+        ],
+        5
+      ],
+      "expected": {
+        "model": null,
+        "usage": null,
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "reasoning_content": null,
+              "refusal": null,
+              "reasoning_details": null,
+              "tool_calls": null
+            },
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    },
+    {
+      "name": "refusal_stream",
+      "chunks": [
+        {
+          "choices": [
+            {
+              "delta": {
+                "role": "assistant",
+                "refusal": "I can't help with that."
+              }
+            }
+          ]
+        },
+        {
+          "choices": [
+            {
+              "delta": {},
+              "finish_reason": "content_filter"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "model": null,
+        "usage": null,
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "reasoning_content": null,
+              "refusal": "I can't help with that.",
+              "reasoning_details": null,
+              "tool_calls": null
+            },
+            "finish_reason": "content_filter"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reasoning_glued_heading",
+      "chunks": [
+        {
+          "choices": [
+            {
+              "delta": {
+                "reasoning_content": "thinking"
+              }
+            }
+          ]
+        },
+        {
+          "choices": [
+            {
+              "delta": {
+                "reasoning_content": "**Bold heading** rest"
+              }
+            }
+          ]
+        },
+        {
+          "choices": [
+            {
+              "delta": {},
+              "finish_reason": "stop"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "model": null,
+        "usage": null,
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "reasoning_content": "thinking\n\n**Bold heading** rest",
+              "refusal": null,
+              "reasoning_details": null,
+              "tool_calls": null
+            },
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reasoning_prose_not_glued",
+      "chunks": [
+        {
+          "choices": [
+            {
+              "delta": {
+                "reasoning_content": "prose end"
+              }
+            }
+          ]
+        },
+        {
+          "choices": [
+            {
+              "delta": {
+                "reasoning_content": "**Heading"
+              }
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "model": null,
+        "usage": null,
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "reasoning_content": "prose end**Heading",
+              "refusal": null,
+              "reasoning_details": null,
+              "tool_calls": null
+            },
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reasoning_after_space_not_glued",
+      "chunks": [
+        {
+          "choices": [
+            {
+              "delta": {
+                "reasoning_content": "trailing space "
+              }
+            }
+          ]
+        },
+        {
+          "choices": [
+            {
+              "delta": {
+                "reasoning_content": "**Heading**"
+              }
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "model": null,
+        "usage": null,
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "reasoning_content": "trailing space **Heading**",
+              "refusal": null,
+              "reasoning_details": null,
+              "tool_calls": null
+            },
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reasoning_alt_key",
+      "chunks": [
+        {
+          "choices": [
+            {
+              "delta": {
+                "reasoning": "alt reasoning"
+              }
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "model": null,
+        "usage": null,
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "reasoning_content": "alt reasoning",
+              "refusal": null,
+              "reasoning_details": null,
+              "tool_calls": null
+            },
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reasoning_details_carried",
+      "chunks": [
+        {
+          "choices": [
+            {
+              "delta": {
+                "reasoning_details": [
+                  {
+                    "type": "reasoning.text",
+                    "text": "a"
+                  },
+                  {
+                    "type": "reasoning.summary",
+                    "summary": "b"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "choices": [
+            {
+              "delta": {
+                "reasoning_details": [
+                  {
+                    "type": "reasoning.text",
+                    "text": "c"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "model": null,
+        "usage": null,
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "reasoning_content": null,
+              "refusal": null,
+              "reasoning_details": [
+                {
+                  "type": "reasoning.text",
+                  "text": "a"
+                },
+                {
+                  "type": "reasoning.summary",
+                  "summary": "b"
+                },
+                {
+                  "type": "reasoning.text",
+                  "text": "c"
+                }
+              ],
+              "tool_calls": null
+            },
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    },
+    {
+      "name": "tool_call_fragments",
+      "chunks": [
+        {
+          "choices": [
+            {
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {
+                      "name": "read_file",
+                      "arguments": "{\"pa"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "choices": [
+            {
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "function": {
+                      "arguments": "th\": \"a.txt\"}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "choices": [
+            {
+              "delta": {},
+              "finish_reason": "tool_calls"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "model": null,
+        "usage": null,
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "reasoning_content": null,
+              "refusal": null,
+              "reasoning_details": null,
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "read_file",
+                    "arguments": "{\"path\": \"a.txt\"}"
+                  },
+                  "extra_content": null
+                }
+              ]
+            },
+            "finish_reason": "tool_calls"
+          }
+        ]
+      }
+    },
+    {
+      "name": "integer_tool_id",
+      "chunks": [
+        {
+          "choices": [
+            {
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "id": 5,
+                    "function": {
+                      "name": "poolside",
+                      "arguments": "{}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "model": null,
+        "usage": null,
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "reasoning_content": null,
+              "refusal": null,
+              "reasoning_details": null,
+              "tool_calls": [
+                {
+                  "id": "5",
+                  "type": "function",
+                  "function": {
+                    "name": "poolside",
+                    "arguments": "{}"
+                  },
+                  "extra_content": null
+                }
+              ]
+            },
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ollama_parallel_redirect",
+      "chunks": [
+        {
+          "choices": [
+            {
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "id": "call_1",
+                    "function": {
+                      "name": "f",
+                      "arguments": "{\"a\":1}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "choices": [
+            {
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "id": "call_2",
+                    "function": {
+                      "name": "g",
+                      "arguments": "{\"b\":2}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "model": null,
+        "usage": null,
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "reasoning_content": null,
+              "refusal": null,
+              "reasoning_details": null,
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "f",
+                    "arguments": "{\"a\":1}"
+                  },
+                  "extra_content": null
+                },
+                {
+                  "id": "call_2",
+                  "type": "function",
+                  "function": {
+                    "name": "g",
+                    "arguments": "{\"b\":2}"
+                  },
+                  "extra_content": null
+                }
+              ]
+            },
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    },
+    {
+      "name": "same_name_split_after_closed_args",
+      "chunks": [
+        {
+          "choices": [
+            {
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "id": "call_1",
+                    "function": {
+                      "name": "f",
+                      "arguments": "{\"x\":1}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "choices": [
+            {
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "id": "call_2",
+                    "function": {
+                      "name": "f",
+                      "arguments": "{\"y\":2}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "model": null,
+        "usage": null,
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "reasoning_content": null,
+              "refusal": null,
+              "reasoning_details": null,
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "f",
+                    "arguments": "{\"x\":1}"
+                  },
+                  "extra_content": null
+                },
+                {
+                  "id": "call_2",
+                  "type": "function",
+                  "function": {
+                    "name": "f",
+                    "arguments": "{\"y\":2}"
+                  },
+                  "extra_content": null
+                }
+              ]
+            },
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    },
+    {
+      "name": "duplicate_name_fragments_same_slot",
+      "chunks": [
+        {
+          "choices": [
+            {
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "function": {
+                      "name": "f",
+                      "arguments": "{\"a\": "
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "choices": [
+            {
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "function": {
+                      "name": "f",
+                      "arguments": "1}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "model": null,
+        "usage": null,
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "reasoning_content": null,
+              "refusal": null,
+              "reasoning_details": null,
+              "tool_calls": [
+                {
+                  "id": "",
+                  "type": "function",
+                  "function": {
+                    "name": "f",
+                    "arguments": "{\"a\": 1}"
+                  },
+                  "extra_content": null
+                }
+              ]
+            },
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    },
+    {
+      "name": "thought_signature_and_extra_content",
+      "chunks": [
+        {
+          "choices": [
+            {
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "id": "call_1",
+                    "function": {
+                      "name": "f",
+                      "arguments": "{}",
+                      "thought_signature": "sig123"
+                    },
+                    "extra_content": {
+                      "kind": "x"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "model": null,
+        "usage": null,
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "reasoning_content": null,
+              "refusal": null,
+              "reasoning_details": null,
+              "tool_calls": [
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {
+                    "name": "f",
+                    "arguments": "{}"
+                  },
+                  "extra_content": {
+                    "kind": "x"
+                  },
+                  "thought_signature": "sig123"
+                }
+              ]
+            },
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    },
+    {
+      "name": "open_arguments_not_closed",
+      "chunks": [
+        {
+          "choices": [
+            {
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "id": "call_1",
+                    "function": {
+                      "name": "f",
+                      "arguments": "{\"a\": ["
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "choices": [
+            {
+              "delta": {
+                "tool_calls": [
+                  {
+                    "index": 0,
+                    "id": "call_2",
+                    "function": {
+                      "name": "f",
+                      "arguments": "{\"b\":2}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "model": null,
+        "usage": null,
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "reasoning_content": null,
+              "refusal": null,
+              "reasoning_details": null,
+              "tool_calls": [
+                {
+                  "id": "call_2",
+                  "type": "function",
+                  "function": {
+                    "name": "f",
+                    "arguments": "{\"a\": [{\"b\":2}"
+                  },
+                  "extra_content": null
+                }
+              ]
+            },
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    },
+    {
+      "name": "content_part_list",
+      "chunks": [
+        {
+          "choices": [
+            {
+              "delta": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "a"
+                  },
+                  {
+                    "type": "image_url",
+                    "image_url": {
+                      "url": "https://x/a.png"
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": "b"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "model": null,
+        "usage": null,
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": "ab",
+              "reasoning_content": null,
+              "refusal": null,
+              "reasoning_details": null,
+              "tool_calls": null
+            },
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    },
+    {
+      "name": "usage_only_frame_default_stop",
+      "chunks": [
+        {
+          "model": "gpt-5.4",
+          "usage": {
+            "prompt_tokens": 3
+          },
+          "choices": []
+        }
+      ],
+      "expected": {
+        "model": "gpt-5.4",
+        "usage": {
+          "prompt_tokens": 3
+        },
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "reasoning_content": null,
+              "refusal": null,
+              "reasoning_details": null,
+              "tool_calls": null
+            },
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    },
+    {
+      "name": "usage_last_truthy_wins",
+      "chunks": [
+        {
+          "usage": {
+            "prompt_tokens": 1
+          },
+          "choices": []
+        },
+        {
+          "usage": {},
+          "choices": []
+        },
+        {
+          "usage": {
+            "prompt_tokens": 7
+          },
+          "choices": []
+        }
+      ],
+      "expected": {
+        "model": null,
+        "usage": {
+          "prompt_tokens": 7
+        },
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "reasoning_content": null,
+              "refusal": null,
+              "reasoning_details": null,
+              "tool_calls": null
+            },
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    },
+    {
+      "name": "finish_reason_kept_and_n_gt1_ignored",
+      "chunks": [
+        {
+          "choices": [
+            {
+              "delta": {},
+              "finish_reason": "tool_calls"
+            },
+            {
+              "delta": {
+                "content": "second choice"
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        {
+          "choices": [
+            {
+              "delta": {}
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "model": null,
+        "usage": null,
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "reasoning_content": null,
+              "refusal": null,
+              "reasoning_details": null,
+              "tool_calls": null
+            },
+            "finish_reason": "tool_calls"
+          }
+        ]
+      }
+    },
+    {
+      "name": "model_kept_when_absent",
+      "chunks": [
+        {
+          "model": "m1",
+          "choices": [
+            {
+              "delta": {
+                "content": "hi"
+              }
+            }
+          ]
+        },
+        {
+          "choices": [
+            {
+              "delta": {},
+              "finish_reason": "stop"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "model": "m1",
+        "usage": null,
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": "hi",
+              "reasoning_content": null,
+              "refusal": null,
+              "reasoning_details": null,
+              "tool_calls": null
+            },
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    },
+    {
+      "name": "choice_not_dict_ignored",
+      "chunks": [
+        {
+          "choices": [
+            {
+              "delta": "not-a-dict"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "model": null,
+        "usage": null,
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "reasoning_content": null,
+              "refusal": null,
+              "reasoning_details": null,
+              "tool_calls": null
+            },
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    }
+  ],
+  "anthropic_accumulator": [
+    {
+      "name": "plain_text_stream",
+      "events": [
+        {
+          "type": "message_start",
+          "message": {
+            "id": "msg_1",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-opus-4-6",
+            "usage": {
+              "input_tokens": 10,
+              "output_tokens": 1
+            }
+          }
+        },
+        {
+          "type": "content_block_start",
+          "index": 0,
+          "content_block": {
+            "type": "text",
+            "text": ""
+          }
+        },
+        {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": {
+            "type": "text_delta",
+            "text": "Hello"
+          }
+        },
+        {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": {
+            "type": "text_delta",
+            "text": " world"
+          }
+        },
+        {
+          "type": "message_delta",
+          "delta": {
+            "stop_reason": "end_turn",
+            "stop_sequence": null
+          },
+          "usage": {
+            "output_tokens": 5
+          }
+        }
+      ],
+      "base": null,
+      "expected": {
+        "finalize": {
+          "id": "msg_1",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-opus-4-6",
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          },
+          "stop_reason": "end_turn",
+          "stop_sequence": null,
+          "content": [
+            {
+              "type": "text",
+              "text": "Hello world"
+            }
+          ]
+        },
+        "response": {
+          "id": "msg_1",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-opus-4-6",
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          },
+          "stop_reason": "end_turn",
+          "stop_sequence": null,
+          "content": [
+            {
+              "type": "text",
+              "text": "Hello world"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "thinking_and_text",
+      "events": [
+        {
+          "type": "message_start",
+          "message": {
+            "id": "msg_1",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-opus-4-6",
+            "usage": {
+              "input_tokens": 10,
+              "output_tokens": 1
+            }
+          }
+        },
+        {
+          "type": "content_block_start",
+          "index": 0,
+          "content_block": {
+            "type": "thinking",
+            "thinking": ""
+          }
+        },
+        {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": {
+            "type": "thinking_delta",
+            "thinking": "I need"
+          }
+        },
+        {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": {
+            "type": "signature_delta",
+            "signature": "sig==="
+          }
+        },
+        {
+          "type": "content_block_start",
+          "index": 1,
+          "content_block": {
+            "type": "text",
+            "text": ""
+          }
+        },
+        {
+          "type": "content_block_delta",
+          "index": 1,
+          "delta": {
+            "type": "text_delta",
+            "text": "Answer"
+          }
+        },
+        {
+          "type": "message_delta",
+          "delta": {
+            "stop_reason": "end_turn"
+          },
+          "usage": {
+            "output_tokens": 9
+          }
+        }
+      ],
+      "base": null,
+      "expected": {
+        "finalize": {
+          "id": "msg_1",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-opus-4-6",
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 9
+          },
+          "stop_reason": "end_turn",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I need",
+              "signature": "sig==="
+            },
+            {
+              "type": "text",
+              "text": "Answer"
+            }
+          ]
+        },
+        "response": {
+          "id": "msg_1",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-opus-4-6",
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 9
+          },
+          "stop_reason": "end_turn",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I need",
+              "signature": "sig==="
+            },
+            {
+              "type": "text",
+              "text": "Answer"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "tool_use_input_json_delta",
+      "events": [
+        {
+          "type": "content_block_start",
+          "index": 0,
+          "content_block": {
+            "type": "tool_use",
+            "id": "toolu_1",
+            "name": "read_file",
+            "input": {}
+          }
+        },
+        {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": {
+            "type": "input_json_delta",
+            "partial_json": "{\"path\""
+          }
+        },
+        {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": {
+            "type": "input_json_delta",
+            "partial_json": ": \"a.txt\""
+          }
+        },
+        {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": {
+            "type": "input_json_delta",
+            "partial_json": "}"
+          }
+        },
+        {
+          "type": "message_delta",
+          "delta": {
+            "stop_reason": "tool_use"
+          },
+          "usage": {
+            "output_tokens": 4
+          }
+        }
+      ],
+      "base": null,
+      "expected": {
+        "finalize": {
+          "stop_reason": "tool_use",
+          "usage": {
+            "output_tokens": 4
+          },
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "toolu_1",
+              "name": "read_file",
+              "input": {
+                "path": "a.txt"
+              }
+            }
+          ]
+        },
+        "response": {
+          "stop_reason": "tool_use",
+          "usage": {
+            "output_tokens": 4
+          },
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "toolu_1",
+              "name": "read_file",
+              "input": {
+                "path": "a.txt"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "tool_use_unparseable_partial_json",
+      "events": [
+        {
+          "type": "content_block_start",
+          "index": 0,
+          "content_block": {
+            "type": "tool_use",
+            "id": "toolu_2",
+            "name": "f",
+            "input": {}
+          }
+        },
+        {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": {
+            "type": "input_json_delta",
+            "partial_json": "{\"a\": 1"
+          }
+        }
+      ],
+      "base": null,
+      "expected": {
+        "finalize": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "toolu_2",
+              "name": "f",
+              "input": "{\"a\": 1"
+            }
+          ]
+        },
+        "response": {
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "toolu_2",
+              "name": "f",
+              "input": "{\"a\": 1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "multi_block_out_of_order",
+      "events": [
+        {
+          "type": "content_block_start",
+          "index": 1,
+          "content_block": {
+            "type": "text",
+            "text": ""
+          }
+        },
+        {
+          "type": "content_block_delta",
+          "index": 1,
+          "delta": {
+            "type": "text_delta",
+            "text": "B"
+          }
+        },
+        {
+          "type": "content_block_start",
+          "index": 0,
+          "content_block": {
+            "type": "text",
+            "text": ""
+          }
+        },
+        {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": {
+            "type": "text_delta",
+            "text": "A"
+          }
+        }
+      ],
+      "base": null,
+      "expected": {
+        "finalize": {
+          "content": [
+            {
+              "type": "text",
+              "text": "A"
+            },
+            {
+              "type": "text",
+              "text": "B"
+            }
+          ]
+        },
+        "response": {
+          "content": [
+            {
+              "type": "text",
+              "text": "A"
+            },
+            {
+              "type": "text",
+              "text": "B"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "stop_reason_variants",
+      "events": [
+        {
+          "type": "content_block_start",
+          "index": 0,
+          "content_block": {
+            "type": "text",
+            "text": ""
+          }
+        },
+        {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": {
+            "type": "text_delta",
+            "text": "x"
+          }
+        },
+        {
+          "type": "message_delta",
+          "delta": {
+            "stop_reason": "max_tokens",
+            "stop_sequence": "STOP",
+            "stop_details": {
+              "type": "refusal"
+            }
+          },
+          "usage": {
+            "output_tokens": 2
+          }
+        }
+      ],
+      "base": null,
+      "expected": {
+        "finalize": {
+          "stop_reason": "max_tokens",
+          "stop_sequence": "STOP",
+          "stop_details": {
+            "type": "refusal"
+          },
+          "usage": {
+            "output_tokens": 2
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "x"
+            }
+          ]
+        },
+        "response": {
+          "stop_reason": "max_tokens",
+          "stop_sequence": "STOP",
+          "stop_details": {
+            "type": "refusal"
+          },
+          "usage": {
+            "output_tokens": 2
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "x"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "usage_null_fields_do_not_erase",
+      "events": [
+        {
+          "type": "message_start",
+          "message": {
+            "id": "msg_2",
+            "role": "assistant",
+            "usage": {
+              "input_tokens": 10,
+              "cache_creation_input_tokens": 5,
+              "cache_read_input_tokens": 2,
+              "output_tokens": 1
+            }
+          }
+        },
+        {
+          "type": "message_delta",
+          "delta": {
+            "stop_reason": "end_turn"
+          },
+          "usage": {
+            "output_tokens": 9,
+            "input_tokens": null,
+            "cache_read_input_tokens": null
+          }
+        }
+      ],
+      "base": null,
+      "expected": {
+        "finalize": {
+          "id": "msg_2",
+          "role": "assistant",
+          "usage": {
+            "input_tokens": 10,
+            "cache_creation_input_tokens": 5,
+            "cache_read_input_tokens": 2,
+            "output_tokens": 9
+          },
+          "stop_reason": "end_turn",
+          "content": []
+        },
+        "response": {
+          "id": "msg_2",
+          "role": "assistant",
+          "usage": {
+            "input_tokens": 10,
+            "cache_creation_input_tokens": 5,
+            "cache_read_input_tokens": 2,
+            "output_tokens": 9
+          },
+          "stop_reason": "end_turn",
+          "content": []
+        }
+      }
+    },
+    {
+      "name": "usage_replaces_without_message_start",
+      "events": [
+        {
+          "type": "message_delta",
+          "delta": {
+            "stop_reason": "end_turn"
+          },
+          "usage": {
+            "output_tokens": 3
+          }
+        }
+      ],
+      "base": null,
+      "expected": {
+        "finalize": {
+          "stop_reason": "end_turn",
+          "usage": {
+            "output_tokens": 3
+          },
+          "content": []
+        },
+        "response": {
+          "stop_reason": "end_turn",
+          "usage": {
+            "output_tokens": 3
+          },
+          "content": []
+        }
+      }
+    },
+    {
+      "name": "usage_non_dict_replaces",
+      "events": [
+        {
+          "type": "message_start",
+          "message": {
+            "id": "msg_1",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-opus-4-6",
+            "usage": {
+              "input_tokens": 10,
+              "output_tokens": 1
+            }
+          }
+        },
+        {
+          "type": "message_delta",
+          "delta": {},
+          "usage": "weird"
+        }
+      ],
+      "base": null,
+      "expected": {
+        "finalize": {
+          "id": "msg_1",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-opus-4-6",
+          "usage": "weird",
+          "content": []
+        },
+        "response": {
+          "id": "msg_1",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-opus-4-6",
+          "usage": "weird",
+          "content": []
+        }
+      }
+    },
+    {
+      "name": "citations_delta",
+      "events": [
+        {
+          "type": "content_block_start",
+          "index": 0,
+          "content_block": {
+            "type": "text",
+            "text": ""
+          }
+        },
+        {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": {
+            "type": "text_delta",
+            "text": "See "
+          }
+        },
+        {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": {
+            "type": "citations_delta",
+            "citation": {
+              "type": "url",
+              "url": "https://example.com/a"
+            }
+          }
+        }
+      ],
+      "base": null,
+      "expected": {
+        "finalize": {
+          "content": [
+            {
+              "type": "text",
+              "text": "See ",
+              "citations": [
+                {
+                  "type": "url",
+                  "url": "https://example.com/a"
+                }
+              ]
+            }
+          ]
+        },
+        "response": {
+          "content": [
+            {
+              "type": "text",
+              "text": "See ",
+              "citations": [
+                {
+                  "type": "url",
+                  "url": "https://example.com/a"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "delta_without_block_start",
+      "events": [
+        {
+          "type": "content_block_delta",
+          "index": 3,
+          "delta": {
+            "type": "text_delta",
+            "text": "orphan"
+          }
+        }
+      ],
+      "base": null,
+      "expected": {
+        "finalize": {
+          "content": [
+            {
+              "text": "orphan"
+            }
+          ]
+        },
+        "response": {
+          "content": [
+            {
+              "text": "orphan"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unknown_and_non_dict_events_ignored",
+      "events": [
+        {
+          "type": "ping"
+        },
+        "junk",
+        {
+          "type": "message_start",
+          "message": "not-a-dict"
+        }
+      ],
+      "base": null,
+      "expected": {
+        "finalize": {
+          "content": []
+        },
+        "response": {
+          "content": []
+        }
+      }
+    },
+    {
+      "name": "empty",
+      "events": [],
+      "base": null,
+      "expected": {
+        "finalize": {
+          "content": []
+        },
+        "response": {
+          "content": []
+        }
+      }
+    },
+    {
+      "name": "response_base_merge",
+      "events": [
+        {
+          "type": "message_start",
+          "message": {
+            "id": "msg_1",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-opus-4-6",
+            "usage": {
+              "input_tokens": 10,
+              "output_tokens": 1
+            }
+          }
+        },
+        {
+          "type": "content_block_start",
+          "index": 0,
+          "content_block": {
+            "type": "text",
+            "text": ""
+          }
+        },
+        {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": {
+            "type": "text_delta",
+            "text": "Hello"
+          }
+        },
+        {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": {
+            "type": "text_delta",
+            "text": " world"
+          }
+        },
+        {
+          "type": "message_delta",
+          "delta": {
+            "stop_reason": "end_turn",
+            "stop_sequence": null
+          },
+          "usage": {
+            "output_tokens": 5
+          }
+        }
+      ],
+      "base": {
+        "model": "fallback-model",
+        "content": [
+          {
+            "type": "text",
+            "text": "old"
+          }
+        ],
+        "extra": "keep"
+      },
+      "expected": {
+        "finalize": {
+          "id": "msg_1",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-opus-4-6",
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          },
+          "stop_reason": "end_turn",
+          "stop_sequence": null,
+          "content": [
+            {
+              "type": "text",
+              "text": "Hello world"
+            }
+          ]
+        },
+        "response": {
+          "model": "claude-opus-4-6",
+          "content": [
+            {
+              "type": "text",
+              "text": "Hello world"
+            }
+          ],
+          "extra": "keep",
+          "id": "msg_1",
+          "type": "message",
+          "role": "assistant",
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          },
+          "stop_reason": "end_turn",
+          "stop_sequence": null
+        }
+      }
+    },
+    {
+      "name": "response_base_content_kept_when_no_blocks",
+      "events": [],
+      "base": {
+        "content": [
+          {
+            "type": "text",
+            "text": "keep"
+          }
+        ]
+      },
+      "expected": {
+        "finalize": {
+          "content": []
+        },
+        "response": {
+          "content": [
+            {
+              "type": "text",
+              "text": "keep"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "response_no_base",
+      "events": [
+        {
+          "type": "message_start",
+          "message": {
+            "id": "msg_1",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-opus-4-6",
+            "usage": {
+              "input_tokens": 10,
+              "output_tokens": 1
+            }
+          }
+        },
+        {
+          "type": "content_block_start",
+          "index": 0,
+          "content_block": {
+            "type": "text",
+            "text": ""
+          }
+        },
+        {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": {
+            "type": "text_delta",
+            "text": "Hello"
+          }
+        },
+        {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": {
+            "type": "text_delta",
+            "text": " world"
+          }
+        },
+        {
+          "type": "message_delta",
+          "delta": {
+            "stop_reason": "end_turn",
+            "stop_sequence": null
+          },
+          "usage": {
+            "output_tokens": 5
+          }
+        }
+      ],
+      "base": null,
+      "expected": {
+        "finalize": {
+          "id": "msg_1",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-opus-4-6",
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          },
+          "stop_reason": "end_turn",
+          "stop_sequence": null,
+          "content": [
+            {
+              "type": "text",
+              "text": "Hello world"
+            }
+          ]
+        },
+        "response": {
+          "id": "msg_1",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-opus-4-6",
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          },
+          "stop_reason": "end_turn",
+          "stop_sequence": null,
+          "content": [
+            {
+              "type": "text",
+              "text": "Hello world"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "text_helpers": [
+    {
+      "kind": "flatten",
+      "name": "null",
+      "content": null,
+      "sep": "\n",
+      "expected": ""
+    },
+    {
+      "kind": "flatten",
+      "name": "string_passthrough",
+      "content": "hello",
+      "sep": "\n",
+      "expected": "hello"
+    },
+    {
+      "kind": "flatten",
+      "name": "list_of_parts",
+      "content": [
+        {
+          "type": "text",
+          "text": "a"
+        },
+        {
+          "type": "image_url",
+          "image_url": {
+            "url": "u"
+          }
+        },
+        {
+          "type": "text",
+          "text": "b"
+        }
+      ],
+      "sep": "\n",
+      "expected": "a\nb"
+    },
+    {
+      "kind": "flatten",
+      "name": "list_empty_sep",
+      "content": [
+        {
+          "type": "text",
+          "text": "a"
+        },
+        {
+          "type": "text",
+          "text": "b"
+        }
+      ],
+      "sep": "",
+      "expected": "ab"
+    },
+    {
+      "kind": "flatten",
+      "name": "part_content_key",
+      "content": [
+        {
+          "content": "via-content"
+        }
+      ],
+      "sep": "\n",
+      "expected": "via-content"
+    },
+    {
+      "kind": "flatten",
+      "name": "number_fallback",
+      "content": 5,
+      "sep": "\n",
+      "expected": "5"
+    },
+    {
+      "kind": "flatten",
+      "name": "float_fallback",
+      "content": 1.5,
+      "sep": "\n",
+      "expected": "1.5"
+    },
+    {
+      "kind": "flatten",
+      "name": "bool_fallback",
+      "content": true,
+      "sep": "\n",
+      "expected": "True"
+    },
+    {
+      "kind": "glue",
+      "name": "glued_heading",
+      "previous": "thinking",
+      "delta": "**Bold heading**",
+      "expected": "\n\n**Bold heading**"
+    },
+    {
+      "kind": "glue",
+      "name": "no_closing_stars",
+      "previous": "thinking",
+      "delta": "**Heading",
+      "expected": "**Heading"
+    },
+    {
+      "kind": "glue",
+      "name": "previous_ends_space",
+      "previous": "trailing ",
+      "delta": "**Heading**",
+      "expected": "**Heading**"
+    },
+    {
+      "kind": "glue",
+      "name": "empty_previous",
+      "previous": "",
+      "delta": "**Heading**",
+      "expected": "**Heading**"
+    },
+    {
+      "kind": "glue",
+      "name": "delta_list_flattened",
+      "previous": "mid",
+      "delta": [
+        {
+          "type": "text",
+          "text": "**Head"
+        },
+        {
+          "type": "text",
+          "text": "ing**"
+        }
+      ],
+      "expected": "\n\n**Heading**"
+    }
+  ]
+}

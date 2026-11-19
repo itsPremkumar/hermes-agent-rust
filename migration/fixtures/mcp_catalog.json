@@ -1,0 +1,917 @@
+{
+  "protocol": {
+    "latest_protocol_version": "2026-07-28",
+    "handshake_version": "2025-11-25",
+    "fallback_protocol_version": "2026-07-28",
+    "jsonrpc_method_not_found": -32601,
+    "probe_initialize_body": "{\"jsonrpc\":\"2.0\",\"id\":\"_probe\",\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-03-26\",\"capabilities\":{},\"clientInfo\":{\"name\":\"hermes-probe\",\"version\":\"0.1\"}}}",
+    "methods": [
+      {
+        "method": "initialize",
+        "kind": "request",
+        "sdk_type": "InitializeRequest",
+        "emitted_by_sdk": true
+      },
+      {
+        "method": "server/discover",
+        "kind": "request",
+        "sdk_type": "DiscoverRequest",
+        "emitted_by_sdk": true
+      },
+      {
+        "method": "ping",
+        "kind": "request",
+        "sdk_type": "PingRequest",
+        "emitted_by_sdk": true
+      },
+      {
+        "method": "tools/list",
+        "kind": "request",
+        "sdk_type": "ListToolsRequest",
+        "emitted_by_sdk": true
+      },
+      {
+        "method": "tools/call",
+        "kind": "request",
+        "sdk_type": "CallToolRequest",
+        "emitted_by_sdk": true
+      },
+      {
+        "method": "resources/list",
+        "kind": "request",
+        "sdk_type": "ListResourcesRequest",
+        "emitted_by_sdk": true
+      },
+      {
+        "method": "resources/read",
+        "kind": "request",
+        "sdk_type": "ReadResourceRequest",
+        "emitted_by_sdk": true
+      },
+      {
+        "method": "resources/subscribe",
+        "kind": "request",
+        "sdk_type": "SubscribeRequest",
+        "emitted_by_sdk": true
+      },
+      {
+        "method": "resources/unsubscribe",
+        "kind": "request",
+        "sdk_type": "UnsubscribeRequest",
+        "emitted_by_sdk": true
+      },
+      {
+        "method": "prompts/list",
+        "kind": "request",
+        "sdk_type": "ListPromptsRequest",
+        "emitted_by_sdk": true
+      },
+      {
+        "method": "prompts/get",
+        "kind": "request",
+        "sdk_type": "GetPromptRequest",
+        "emitted_by_sdk": true
+      },
+      {
+        "method": "notifications/initialized",
+        "kind": "notification",
+        "sdk_type": "InitializedNotification",
+        "emitted_by_sdk": true
+      }
+    ],
+    "server_notification_methods": [
+      "notifications/cancelled",
+      "notifications/elicitation/complete",
+      "notifications/message",
+      "notifications/progress",
+      "notifications/prompts/list_changed",
+      "notifications/resources/list_changed",
+      "notifications/resources/updated",
+      "notifications/subscriptions/acknowledged",
+      "notifications/tools/list_changed"
+    ],
+    "session_methods": [
+      "adopt",
+      "call_tool",
+      "discover",
+      "get_prompt",
+      "initialize",
+      "list_prompts",
+      "list_resources",
+      "list_tools",
+      "read_resource",
+      "send_notification",
+      "send_ping",
+      "send_request"
+    ],
+    "events_rpc_methods": [
+      "events/list",
+      "events/subscribe",
+      "events/unsubscribe"
+    ]
+  },
+  "transports": {
+    "kinds": [
+      "stdio",
+      "streamable_http",
+      "sse"
+    ],
+    "content_types": [
+      "application/json",
+      "text/event-stream"
+    ],
+    "is_http_cases": [
+      {
+        "config": {
+          "command": "npx x"
+        },
+        "expected": false
+      },
+      {
+        "config": {
+          "url": "https://x.example/mcp"
+        },
+        "expected": true
+      },
+      {
+        "config": {
+          "url": "https://x.example/mcp",
+          "command": "npx x"
+        },
+        "expected": true
+      },
+      {
+        "config": {},
+        "expected": false
+      }
+    ]
+  },
+  "config": {
+    "cost_keys": [
+      "tool_costs",
+      "spend_limit",
+      "cost_unit"
+    ],
+    "tools_filter_keys": [
+      "include",
+      "exclude",
+      "resources",
+      "prompts"
+    ],
+    "enabled_cases": [
+      {
+        "config": {
+          "enabled": true
+        },
+        "expected": true
+      },
+      {
+        "config": {
+          "enabled": false
+        },
+        "expected": false
+      },
+      {
+        "config": {},
+        "expected": true
+      },
+      {
+        "config": {
+          "enabled": "false"
+        },
+        "expected": false
+      },
+      {
+        "config": {
+          "enabled": "0"
+        },
+        "expected": false
+      },
+      {
+        "config": {
+          "enabled": "yes"
+        },
+        "expected": true
+      },
+      {
+        "config": {
+          "enabled": null
+        },
+        "expected": true
+      },
+      {
+        "config": {
+          "disabled": true
+        },
+        "expected": false
+      },
+      {
+        "config": {
+          "enabled": true,
+          "disabled": true
+        },
+        "expected": false
+      },
+      {
+        "config": {
+          "disabled": false
+        },
+        "expected": true
+      },
+      {
+        "config": {
+          "enabled": "garbage"
+        },
+        "expected": true
+      }
+    ],
+    "trust_cases": [
+      {
+        "value": null,
+        "expected": "full"
+      },
+      {
+        "value": "full",
+        "expected": "full"
+      },
+      {
+        "value": "FULL",
+        "expected": "full"
+      },
+      {
+        "value": "untrusted",
+        "expected": "untrusted"
+      },
+      {
+        "value": "trusted",
+        "expected": "untrusted"
+      },
+      {
+        "value": "",
+        "expected": "untrusted"
+      }
+    ],
+    "server_keys": [
+      "allowed_models",
+      "args",
+      "auth",
+      "client_cert",
+      "client_key",
+      "command",
+      "connect_timeout",
+      "cost_unit",
+      "cwd",
+      "disabled",
+      "elicitation",
+      "enabled",
+      "env",
+      "events",
+      "exclude",
+      "expose_client_tools",
+      "headers",
+      "identity_header",
+      "include",
+      "keepalive_interval",
+      "lazy",
+      "lifecycle",
+      "log_level",
+      "max_rpm",
+      "max_tokens_cap",
+      "max_tool_rounds",
+      "model",
+      "oauth",
+      "protocol",
+      "sampling",
+      "skip_preflight",
+      "spend_limit",
+      "ssl_verify",
+      "strict_redirect_headers",
+      "timeout",
+      "tool_costs",
+      "tools",
+      "transport",
+      "trust",
+      "url"
+    ],
+    "protocol_mode_values": [
+      "2026-07-28",
+      "auto",
+      "handshake",
+      "legacy",
+      "modern",
+      "stateless"
+    ]
+  },
+  "tools": {
+    "tool_name_prefix": "mcp__",
+    "name_cases": [
+      {
+        "server": "demo",
+        "tool": "read_file",
+        "expected": "mcp__demo__read_file"
+      },
+      {
+        "server": "my server",
+        "tool": "get-weather",
+        "expected": "mcp__my_server__get_weather"
+      },
+      {
+        "server": "svc.x",
+        "tool": "t",
+        "expected": "mcp__svc_x__t"
+      },
+      {
+        "server": "",
+        "tool": "t",
+        "expected": "mcp____t"
+      },
+      {
+        "server": "UPPER_CASE",
+        "tool": "Tool-9",
+        "expected": "mcp__UPPER_CASE__Tool_9"
+      },
+      {
+        "server": "demo",
+        "tool": "",
+        "expected": "mcp__demo__"
+      },
+      {
+        "server": "acp-session:abc",
+        "tool": "list_files",
+        "expected": "mcp__acp_session_abc__list_files"
+      }
+    ],
+    "name_clamping_python_only": [
+      {
+        "server": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tool": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "expected": "mcp__aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa__bbbbbbbbbbbbbbbbbb_e01fcc7e"
+      }
+    ],
+    "utility_handler_keys": [
+      "list_resources",
+      "read_resource",
+      "list_prompts",
+      "get_prompt",
+      "list_event_types",
+      "subscribe_event",
+      "unsubscribe_event"
+    ],
+    "utility_schemas": [
+      {
+        "schema": {
+          "name": "mcp__demo__list_resources",
+          "description": "List available resources from MCP server 'demo'",
+          "parameters": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "handler_key": "list_resources"
+      },
+      {
+        "schema": {
+          "name": "mcp__demo__read_resource",
+          "description": "Read a resource by URI from MCP server 'demo'",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "uri": {
+                "type": "string",
+                "description": "URI of the resource to read"
+              }
+            },
+            "required": [
+              "uri"
+            ]
+          }
+        },
+        "handler_key": "read_resource"
+      },
+      {
+        "schema": {
+          "name": "mcp__demo__list_prompts",
+          "description": "List available prompts from MCP server 'demo'",
+          "parameters": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "handler_key": "list_prompts"
+      },
+      {
+        "schema": {
+          "name": "mcp__demo__get_prompt",
+          "description": "Get a prompt by name from MCP server 'demo'",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Name of the prompt to retrieve"
+              },
+              "arguments": {
+                "type": "object",
+                "description": "Optional arguments to pass to the prompt",
+                "properties": {},
+                "additionalProperties": true
+              }
+            },
+            "required": [
+              "name"
+            ]
+          }
+        },
+        "handler_key": "get_prompt"
+      },
+      {
+        "schema": {
+          "name": "mcp__demo__list_event_types",
+          "description": "List the event types MCP server 'demo' can notify about, and your active subscriptions to them",
+          "parameters": {
+            "type": "object",
+            "properties": {}
+          }
+        },
+        "handler_key": "list_event_types"
+      },
+      {
+        "schema": {
+          "name": "mcp__demo__subscribe_event",
+          "description": "Subscribe to an event from MCP server 'demo': each occurrence starts a new agent run with your instructions and delivers its result to the chosen target",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Event type name from list_event_types"
+              },
+              "arguments": {
+                "type": "object",
+                "description": "Subscription arguments matching the event's inputSchema",
+                "properties": {},
+                "additionalProperties": true
+              },
+              "instructions": {
+                "type": "string",
+                "description": "What to do each time the event arrives (up to 2000 characters)"
+              },
+              "deliver": {
+                "type": "string",
+                "description": "Where each run's result goes: log, telegram, discord, slack, ..."
+              },
+              "deliver_chat_id": {
+                "type": "string",
+                "description": "Optional chat id on the deliver platform"
+              }
+            },
+            "required": [
+              "name"
+            ]
+          }
+        },
+        "handler_key": "subscribe_event"
+      },
+      {
+        "schema": {
+          "name": "mcp__demo__unsubscribe_event",
+          "description": "Cancel a subscription to an event from MCP server 'demo'",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Event type name"
+              },
+              "arguments": {
+                "type": "object",
+                "description": "The same arguments the subscription was made with",
+                "properties": {},
+                "additionalProperties": true
+              }
+            },
+            "required": [
+              "name"
+            ]
+          }
+        },
+        "handler_key": "unsubscribe_event"
+      }
+    ],
+    "filter_cases": [
+      {
+        "tool_name": "web_search",
+        "patterns": [
+          "web_search"
+        ],
+        "expected": true
+      },
+      {
+        "tool_name": "web_search",
+        "patterns": [
+          "web_*"
+        ],
+        "expected": true
+      },
+      {
+        "tool_name": "web_search",
+        "patterns": [
+          "search_*"
+        ],
+        "expected": false
+      },
+      {
+        "tool_name": "web_search",
+        "patterns": [],
+        "expected": false
+      },
+      {
+        "tool_name": "web_search",
+        "patterns": [
+          "WEB_*"
+        ],
+        "expected": false
+      },
+      {
+        "tool_name": "web_search",
+        "patterns": [
+          "web_*",
+          "x"
+        ],
+        "expected": true
+      },
+      {
+        "tool_name": "read-file",
+        "patterns": [
+          "read?file"
+        ],
+        "expected": true
+      },
+      {
+        "tool_name": "a.b",
+        "patterns": [
+          "a.b"
+        ],
+        "expected": true
+      },
+      {
+        "tool_name": "tool_v2",
+        "patterns": [
+          "tool_*"
+        ],
+        "expected": true
+      },
+      {
+        "tool_name": "tool_v2",
+        "patterns": [
+          "*v1"
+        ],
+        "expected": false
+      },
+      {
+        "tool_name": "web_search",
+        "patterns": [
+          "*"
+        ],
+        "expected": true
+      }
+    ]
+  },
+  "scope": {
+    "registry_scope_cases": [
+      {
+        "session_scope": null,
+        "serves_routed_profile": false,
+        "current_scope": "profile-a",
+        "expected": null
+      },
+      {
+        "session_scope": "session-1",
+        "serves_routed_profile": false,
+        "current_scope": "profile-a",
+        "expected": "session-1"
+      },
+      {
+        "session_scope": null,
+        "serves_routed_profile": true,
+        "current_scope": "profile-a",
+        "expected": "profile-a"
+      },
+      {
+        "session_scope": null,
+        "serves_routed_profile": true,
+        "current_scope": null,
+        "expected": null
+      },
+      {
+        "session_scope": "session-1",
+        "serves_routed_profile": true,
+        "current_scope": "profile-a",
+        "expected": "session-1"
+      }
+    ],
+    "server_key_cases": [
+      {
+        "name": "github",
+        "scope": null,
+        "expected": "github"
+      },
+      {
+        "name": "github",
+        "scope": "profile-a",
+        "expected": [
+          "profile-a",
+          "github"
+        ]
+      }
+    ],
+    "key_accessor_cases": [
+      {
+        "key": "github",
+        "name": "github",
+        "scope": null
+      },
+      {
+        "key": [
+          "profile-a",
+          "github"
+        ],
+        "name": "github",
+        "scope": "profile-a"
+      }
+    ],
+    "server_visible_cases": [
+      {
+        "key": [
+          "profile-a",
+          "shared-server"
+        ],
+        "owner": "profile-a",
+        "adopted": [
+          "profile-b"
+        ],
+        "scope": "profile-a",
+        "expected": true
+      },
+      {
+        "key": [
+          "profile-a",
+          "shared-server"
+        ],
+        "owner": "profile-a",
+        "adopted": [
+          "profile-b"
+        ],
+        "scope": "profile-b",
+        "expected": true
+      },
+      {
+        "key": [
+          "profile-a",
+          "shared-server"
+        ],
+        "owner": "profile-a",
+        "adopted": [
+          "profile-b"
+        ],
+        "scope": "profile-c",
+        "expected": false
+      },
+      {
+        "key": [
+          "profile-a",
+          "shared-server"
+        ],
+        "owner": "profile-a",
+        "adopted": [],
+        "scope": "profile-a",
+        "expected": true
+      },
+      {
+        "key": [
+          "profile-a",
+          "shared-server"
+        ],
+        "owner": "profile-a",
+        "adopted": [],
+        "scope": "profile-b",
+        "expected": false
+      },
+      {
+        "key": [
+          "profile-a",
+          "shared-server"
+        ],
+        "owner": "profile-a",
+        "adopted": [
+          "profile-b"
+        ],
+        "scope": null,
+        "expected": true
+      },
+      {
+        "key": "bare-server",
+        "owner": null,
+        "adopted": [
+          "profile-a"
+        ],
+        "scope": "profile-a",
+        "expected": true
+      },
+      {
+        "key": "bare-server",
+        "owner": null,
+        "adopted": [],
+        "scope": "profile-a",
+        "expected": false
+      }
+    ],
+    "key_visible_cases": [
+      {
+        "key": [
+          "profile-a",
+          "shared-server"
+        ],
+        "adopted": [
+          "profile-b"
+        ],
+        "scope": "profile-a",
+        "expected": true
+      },
+      {
+        "key": [
+          "profile-a",
+          "shared-server"
+        ],
+        "adopted": [
+          "profile-b"
+        ],
+        "scope": "profile-b",
+        "expected": true
+      },
+      {
+        "key": [
+          "profile-a",
+          "shared-server"
+        ],
+        "adopted": [
+          "profile-b"
+        ],
+        "scope": "profile-c",
+        "expected": false
+      },
+      {
+        "key": [
+          "profile-a",
+          "shared-server"
+        ],
+        "adopted": [
+          "profile-b"
+        ],
+        "scope": null,
+        "expected": true
+      },
+      {
+        "key": "bare-server",
+        "adopted": [
+          "profile-a"
+        ],
+        "scope": "profile-a",
+        "expected": true
+      }
+    ],
+    "resolve_server_key_cases": [
+      {
+        "name": "github",
+        "scope": null,
+        "servers": [
+          "github"
+        ],
+        "lazy": [],
+        "tool_scopes": [],
+        "expected": "github"
+      },
+      {
+        "name": "github",
+        "scope": "profile-a",
+        "servers": [],
+        "lazy": [],
+        "tool_scopes": [],
+        "expected": [
+          "profile-a",
+          "github"
+        ]
+      },
+      {
+        "name": "github",
+        "scope": "profile-a",
+        "servers": [
+          [
+            "profile-a",
+            "github"
+          ]
+        ],
+        "lazy": [],
+        "tool_scopes": [],
+        "expected": [
+          "profile-a",
+          "github"
+        ]
+      },
+      {
+        "name": "github",
+        "scope": "profile-a",
+        "servers": [],
+        "lazy": [
+          [
+            "profile-a",
+            "github"
+          ]
+        ],
+        "tool_scopes": [],
+        "expected": [
+          "profile-a",
+          "github"
+        ]
+      },
+      {
+        "name": "shared",
+        "scope": "profile-b",
+        "servers": [
+          [
+            "profile-a",
+            "shared"
+          ]
+        ],
+        "lazy": [],
+        "tool_scopes": [
+          {
+            "key": [
+              "profile-a",
+              "shared"
+            ],
+            "scopes": [
+              "profile-b"
+            ]
+          }
+        ],
+        "expected": [
+          "profile-a",
+          "shared"
+        ]
+      },
+      {
+        "name": "shared",
+        "scope": "profile-c",
+        "servers": [
+          [
+            "profile-a",
+            "shared"
+          ]
+        ],
+        "lazy": [],
+        "tool_scopes": [
+          {
+            "key": [
+              "profile-a",
+              "shared"
+            ],
+            "scopes": [
+              "profile-b"
+            ]
+          }
+        ],
+        "expected": [
+          "profile-c",
+          "shared"
+        ]
+      },
+      {
+        "name": "shared",
+        "scope": "profile-b",
+        "servers": [],
+        "lazy": [],
+        "tool_scopes": [
+          {
+            "key": [
+              "profile-a",
+              "shared"
+            ],
+            "scopes": [
+              "profile-b"
+            ]
+          }
+        ],
+        "expected": [
+          "profile-b",
+          "shared"
+        ]
+      }
+    ]
+  },
+  "toolset_surface": {
+    "static_mcp_toolsets": [],
+    "toolset_alias_template": "mcp-{name}",
+    "alias_registration_in_source": true
+  }
+}

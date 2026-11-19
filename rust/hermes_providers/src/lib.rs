@@ -19,6 +19,7 @@ pub mod codex;
 pub mod credentials;
 pub mod gemini;
 pub mod policy;
+pub mod relay;
 pub mod transport;
 
 pub use anthropic::{

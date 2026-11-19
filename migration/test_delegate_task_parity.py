@@ -9,9 +9,11 @@ committed fixture bytes still match.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 from gen_delegate_task_fixtures import (
+    _HERMES_HOME,
     _derivations,
     _live_definition,
     _python_only_refusals,
@@ -20,6 +22,17 @@ from gen_delegate_task_fixtures import (
 )
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "delegate_task.json"
+
+
+def _pin_hermes_home() -> None:
+    """Re-assert this generator's throwaway home before recording.
+
+    Sibling fixture generators also set ``HERMES_HOME`` at import time and
+    pytest imports every test module before running any, so the last import
+    wins; without the re-pin the re-record would silently embed a sibling's
+    throwaway home and drift from the committed fixture.
+    """
+    os.environ["HERMES_HOME"] = _HERMES_HOME
 
 
 def _load() -> dict:
@@ -50,16 +63,19 @@ def test_counts() -> None:
 
 
 def test_schema_matches_pinned_definitions() -> None:
+    _pin_hermes_home()
     doc = _load()
     assert _live_definition() == doc["schema"]
 
 
 def test_derivations_match_python_source() -> None:
+    _pin_hermes_home()
     doc = _load()
     assert _derivations() == doc["derivations"]
 
 
 def test_python_only_refusals_match_python_source() -> None:
+    _pin_hermes_home()
     doc = _load()
     fresh = {(case["name"], case["expected"]) for case in _python_only_refusals()}
     recorded = {(case["name"], case["expected"]) for case in doc["python_only_refusals"]}
@@ -67,6 +83,7 @@ def test_python_only_refusals_match_python_source() -> None:
 
 
 def test_refusal_cases_match_python_source() -> None:
+    _pin_hermes_home()
     doc = _load()
     recorded = {case["name"]: case for case in doc["cases"] if case.get("kind") != "spawn"}
     for fresh in _refusal_cases():
@@ -76,6 +93,7 @@ def test_refusal_cases_match_python_source() -> None:
 
 
 def test_spawn_cases_match_python_source() -> None:
+    _pin_hermes_home()
     doc = _load()
     recorded = {case["name"]: case for case in doc["cases"] if case.get("kind") == "spawn"}
     fresh_by_name = {case["name"]: case for case in _spawn_cases()}

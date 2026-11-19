@@ -9,12 +9,20 @@
 //! `tests/codex_codec_parity.rs` against fixtures recorded from the pinned Python.
 //!
 //! Deliberately out of scope (tracked as PARTIAL — see the F3 ledger and the
-//! generator docstring): host/profile-derived endpoint quirks (xAI, Codex
-//! backend, Azure Foundry, Astra official-route sanitization), SHA-1/SHA-256
-//! derived id synthesis for missing or >64-char call ids, content-addressed
-//! `prompt_cache_key`, `instructions`/headers/timeout/`request_overrides`, native
-//! compaction pruning, SVG rasterization, the xAI `<response>` salvage and the
-//! shell-JSON flavour of leaked-tool-call recovery.
+//! generator docstring): SHA-1/SHA-256 derived id synthesis for missing or
+//! over-64-char call ids, content-addressed `prompt_cache_key`,
+//! `instructions`/headers/timeout/`request_overrides`, native compaction
+//! pruning, SVG rasterization, the xAI `<response>` salvage, the shell-JSON
+//! flavour of leaked-tool-call recovery, the request-time tool aliasing
+//! (`_alias_wire_tools`: its web-search native/client swap is driven by the
+//! runtime web-search registry probe) and Azure-Foundry handling.
+//!
+//! The host/profile-derived endpoint predicates and the effort vocabulary they
+//! feed (`tests/codex_quirks_parity.rs`, fixtures recorded by
+//! `migration/gen_codex_quirks_fixtures.py`) ARE in scope: they are pure
+//! functions of injected facts — provider id, base URL, resolved web-search
+//! backend — and never read config or env, like every other `hermes_providers`
+//! module.
 
 #![forbid(unsafe_code)]
 
@@ -1067,6 +1075,419 @@ pub fn normalize_response(raw: &Value) -> NormalizedResponse {
 }
 
 // ---------------------------------------------------------------------------
+// Endpoint / backend predicates (F3 quirks).
+//
+// Pure: provider ids, base URLs and resolved web-search facts are INJECTED by
+// the caller — nothing here reads config, env or a registry, matching the
+// Python functions' contracts (`agent/transports/codex.py`, `utils/urls.py`,
+// `agent/codex_headers.py`, `hermes_cli/models.py`, `agent/reasoning_effort.py`,
+// `agent/model_metadata.py`). Byte-parity: tests/codex_quirks_parity.rs against
+// migration/fixtures/codex_quirks.json.
+// ---------------------------------------------------------------------------
+
+/// `_OPENAI_RESPONSES_HOSTS`: hosts that own the native `tool_search` namespace
+/// (xAI and OpenAI Responses reject a client function of that name).
+pub const OPENAI_RESPONSES_HOSTS: [&str; 2] = ["api.openai.com", "chatgpt.com"];
+
+/// `agent.reasoning_effort.XAI_GROK46_EFFORTS` — Grok 4.6+ accepts `xhigh`.
+pub const XAI_GROK46_EFFORTS: [&str; 4] = ["low", "medium", "high", "xhigh"];
+
+/// `agent.reasoning_effort.XAI_LEGACY_EFFORTS` — older Grok tops out at `high`.
+pub const XAI_LEGACY_EFFORTS: [&str; 3] = ["low", "medium", "high"];
+
+/// `agent.reasoning_effort.GPT62_MODEL_IDS` — the strict-API GPT-6.2 ids.
+pub const GPT62_MODEL_IDS: [&str; 2] = ["gpt-6.2-astra", "gpt-6.2-sol"];
+
+/// Residency hosts accepted beside `api.openai.com` for the GPT-6.2 route.
+const OPENAI_RESIDENCY_HOSTS: [&str; 2] = ["us.api.openai.com", "eu.api.openai.com"];
+
+/// `hermes_cli.models._OPENCODE_FAMILIES`.
+const OPENCODE_FAMILIES: [&str; 2] = ["opencode-go", "opencode-zen"];
+
+/// The OpenCode-relevant pairs of the bundled `_PROVIDER_ALIASES` table: only
+/// aliases whose canonical id is an OpenCode family matter to the predicate.
+/// A user-declared custom alias resolves only at runtime in Python; any custom
+/// provider id extending a family slug still matches by prefix in
+/// [`opencode_provider_family`].
+const OPENCODE_ALIASES: [(&str, &str); 4] = [
+    ("opencode", "opencode-zen"),
+    ("zen", "opencode-zen"),
+    ("go", "opencode-go"),
+    ("opencode-go-sub", "opencode-go"),
+];
+
+/// `utils.urls.base_url_hostname`: lowercased hostname of a base URL ("" when
+/// absent). Exact hostnames only — `https://api.openai.com.example/v1` or a
+/// URL whose path mentions the host must not match. A bare
+/// `host[:port][/path]` is tolerated; like the Rust codec as a whole this is
+/// total where Python's `urlparse` raises (an unbalanced bracket yields the
+/// raw token rather than an exception).
+pub fn base_url_hostname(base_url: &str) -> String {
+    let parsed = split_base_url(base_url);
+    hostname_of_netloc(parsed.netloc.as_deref().unwrap_or(""))
+}
+
+/// `agent.codex_headers.is_official_codex_base_url`: OpenAI's Codex endpoint
+/// without matching custom proxies — https scheme, exact `chatgpt.com` host,
+/// default or explicit 443 port, and the `/backend-api/codex[...]` path.
+pub fn is_official_codex_base_url(base_url: &str) -> bool {
+    let parsed = split_base_url(base_url);
+    if parsed.scheme != "https" {
+        return false;
+    }
+    let Some(netloc) = parsed.netloc.as_deref() else {
+        return false;
+    };
+    let hostinfo = userinfo_stripped(netloc);
+    if hostname_token(hostinfo) != "chatgpt.com" {
+        return false;
+    }
+    // Python: `parsed.port in (None, 443)` with (TypeError, ValueError) -> False.
+    match parse_port(hostinfo) {
+        Ok(None | Some(443)) => {}
+        _ => return false,
+    }
+    let path = parsed.path.trim_end_matches('/');
+    path == "/backend-api/codex" || path.starts_with("/backend-api/codex/")
+}
+
+/// `hermes_cli.models.opencode_provider_family`: the OpenCode family of a
+/// provider id (canonical, bundled alias, or a custom id extending a family
+/// slug), or `None`. Case-insensitive.
+pub fn opencode_provider_family(provider: Option<&str>) -> Option<&'static str> {
+    let raw = provider?.trim().to_lowercase();
+    if raw.is_empty() {
+        return None;
+    }
+    let canonical = OPENCODE_FAMILIES
+        .iter()
+        .copied()
+        .find(|family| *family == raw)
+        .or_else(|| {
+            OPENCODE_ALIASES
+                .iter()
+                .find(|(alias, _)| *alias == raw)
+                .map(|(_, family)| *family)
+        });
+    if canonical.is_some() {
+        return canonical;
+    }
+    OPENCODE_FAMILIES
+        .iter()
+        .copied()
+        .find(|family| raw.starts_with(*family))
+}
+
+/// `_is_opencode_responses_backend(params)`: an OpenCode family provider or an
+/// `opencode.ai` host. `provider`/`base_url` mirror `params["provider"]` /
+/// `params["base_url"]` (both optional).
+pub fn is_opencode_responses_backend(provider: Option<&str>, base_url: Option<&str>) -> bool {
+    if opencode_provider_family(provider).is_some() {
+        return true;
+    }
+    base_url_hostname(base_url.unwrap_or("")) == "opencode.ai"
+}
+
+/// `_is_perplexity_responses_backend(params)`: Perplexity's Responses-compatible
+/// Agent API host.
+pub fn is_perplexity_responses_backend(base_url: Option<&str>) -> bool {
+    base_url_hostname(base_url.unwrap_or("")) == "api.perplexity.ai"
+}
+
+/// The pure decision of `_xai_prefers_native_web_search` with the two
+/// resolution facts injected: the web-search registry's active provider name
+/// (compared exactly, as Python compares `provider.name == "xai"`) and the
+/// legacy `_get_search_backend()` value (trimmed + lowercased). The Python
+/// `except Exception: return True` fail-closed branch is scaffolding around
+/// those two reads, not part of the decision.
+pub fn xai_prefers_native_web_search(
+    active_provider: Option<&str>,
+    legacy_backend: Option<&str>,
+) -> bool {
+    if let Some(name) = active_provider {
+        return name == "xai";
+    }
+    legacy_backend.unwrap_or("").trim().to_lowercase() == "xai"
+}
+
+/// `_reserves_tool_search(params, is_xai_responses)`: the endpoint owns the
+/// `tool_search` namespace (xAI, the ChatGPT Codex backend, or an OpenAI
+/// Responses host).
+pub fn reserves_tool_search(
+    base_url: Option<&str>,
+    is_xai_responses: bool,
+    is_codex_backend: bool,
+) -> bool {
+    if is_xai_responses || is_codex_backend {
+        return true;
+    }
+    let hostname = base_url_hostname(base_url.unwrap_or(""));
+    OPENAI_RESPONSES_HOSTS.contains(&hostname.as_str())
+}
+
+/// `_is_openai_api_origin(base_url)`: exact host, so a Responses-compatible
+/// proxy or a lookalike subdomain keeps the generic contract.
+pub fn is_openai_api_origin(base_url: Option<&str>) -> bool {
+    base_url_hostname(base_url.unwrap_or("")) == "api.openai.com"
+}
+
+/// `_is_official_openai_responses_route(model, base_url)`: the strict
+/// Astra/GPT-6.2 API contract, plus GPT-6.2 on official Codex and residency
+/// hosts.
+pub fn is_official_openai_responses_route(model: &str, base_url: Option<&str>) -> bool {
+    let url = base_url.unwrap_or("");
+    let bare = bare_model(model);
+    if GPT62_MODEL_IDS.contains(&bare.as_str()) {
+        return is_openai_api_origin(Some(url))
+            || is_official_codex_base_url(url)
+            || OPENAI_RESIDENCY_HOSTS.contains(&base_url_hostname(url).as_str());
+    }
+    is_astra_model(model) && is_openai_api_origin(Some(url))
+}
+
+/// `agent.model_metadata.is_grok_46_family`: a Grok 4.6 family identifier
+/// (`_` and `/` normalized away; exact `grok-4.6` or a `grok-4.6-` prefix).
+pub fn is_grok_46_family(model: &str) -> bool {
+    let name = model
+        .trim()
+        .to_lowercase()
+        .replace('_', "-")
+        .rsplit('/')
+        .next()
+        .unwrap_or("")
+        .to_string();
+    name == "grok-4.6" || name.starts_with("grok-4.6-")
+}
+
+/// The xAI branch of `_resolve_reasoning`: Grok 4.6 accepts `xhigh`; older Grok
+/// tops out at `high`.
+pub fn xai_supported_efforts(model: &str) -> &'static [&'static str] {
+    if is_grok_46_family(model) {
+        &XAI_GROK46_EFFORTS
+    } else {
+        &XAI_LEGACY_EFFORTS
+    }
+}
+
+/// Mirror of `agent.reasoning_effort.clamp_effort` (the shared vocabulary
+/// clamp): verbatim when supported, else a declared override, else the nearest
+/// WEAKER supported level (never escalates; `none` is never a degradation
+/// target), else the weakest supported. Unset stays unset (`None` in,
+/// `None` out); unknown bespoke levels and unknown/empty supported sets pass
+/// through unchanged.
+pub fn clamp_effort_levels(
+    effort: Option<&str>,
+    supported: &[&str],
+    overrides: &[(&str, &str)],
+) -> Option<String> {
+    let original = effort?;
+    let requested = original.trim().to_lowercase();
+    if requested.is_empty() || supported.is_empty() {
+        return Some(original.to_string());
+    }
+    let ladder: Vec<&str> = supported
+        .iter()
+        .copied()
+        .filter(|level| EFFORT_LADDER.contains(level))
+        .collect();
+    if ladder.is_empty() || ladder.contains(&requested.as_str()) {
+        return Some(original.to_string());
+    }
+    if let Some((_, target)) = overrides.iter().find(|(from, _)| *from == requested) {
+        if ladder.contains(target) {
+            return Some((*target).to_string());
+        }
+    }
+    if !EFFORT_LADDER.contains(&requested.as_str()) {
+        return Some(original.to_string());
+    }
+    // "none" disables reasoning — never a degradation target for an enabled ask.
+    let candidates: Vec<&str> = ladder
+        .into_iter()
+        .filter(|level| *level != "none")
+        .collect();
+    if candidates.is_empty() {
+        return Some(original.to_string());
+    }
+    let position = |level: &str| EFFORT_LADDER.iter().position(|l| *l == level).unwrap_or(0);
+    let requested_idx = position(&requested);
+    let below: Vec<&str> = candidates
+        .iter()
+        .copied()
+        .filter(|level| position(level) < requested_idx)
+        .collect();
+    if let Some(weaker) = below.iter().copied().max_by_key(|level| position(level)) {
+        return Some(weaker.to_string());
+    }
+    Some(
+        candidates
+            .iter()
+            .copied()
+            .min_by_key(|level| position(level))
+            .unwrap_or("low")
+            .to_string(),
+    )
+}
+
+/// `_sanitize_astra_request_kwargs(kwargs, model, base_url)`: the Astra/GPT-6.2
+/// official-API contract, applied after overrides. On the official route only,
+/// `reasoning.effort` is clamped onto [`CODEX_ASTRA_EFFORTS`] (an unset effort
+/// becomes `low`), sampling and logprob knobs are dropped and `include` loses
+/// every logprob item. Python mutates in place; the port returns the sanitized
+/// object. Non-string `include` items are matched against their JSON rendering
+/// (Python matches its `repr()` — the recorded fixtures use strings only).
+pub fn sanitize_astra_request_kwargs(kwargs: &Value, model: &str, base_url: Option<&str>) -> Value {
+    if !is_official_openai_responses_route(model, base_url) {
+        return kwargs.clone();
+    }
+    let mut out = kwargs.clone();
+    if let Value::Object(object) = &mut out {
+        if let Some(Value::Object(reasoning)) = object.get_mut("reasoning") {
+            let requested = reasoning
+                .get("effort")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim()
+                .to_lowercase();
+            let clamped = if requested.is_empty() {
+                "low".to_string()
+            } else {
+                clamp_effort_levels(Some(&requested), &CODEX_ASTRA_EFFORTS, &[])
+                    .unwrap_or_else(|| requested.clone())
+            };
+            reasoning.insert("effort".to_string(), Value::String(clamped));
+        }
+        for key in [
+            "temperature",
+            "top_p",
+            "top_logprobs",
+            "logprobs",
+            "prompt_cache_retention",
+        ] {
+            object.remove(key);
+        }
+        if let Some(Value::Array(items)) = object.get_mut("include") {
+            items.retain(|item| match item {
+                Value::String(s) => !s.to_lowercase().contains("logprob"),
+                other => !py_json_dumps(other).to_lowercase().contains("logprob"),
+            });
+        }
+    }
+    out
+}
+
+/// urlsplit-shaped decomposition of a base URL: lowered scheme, optional
+/// authority, and the path up to `?`/`#`. Mirrors `utils.urls._parse_base_url`
+/// (a value without `://` parses as a bare authority) plus Python's scheme
+/// detection (an invalid token leaves the whole input as a path).
+struct ParsedBaseUrl {
+    scheme: String,
+    netloc: Option<String>,
+    path: String,
+}
+
+fn split_base_url(base_url: &str) -> ParsedBaseUrl {
+    let raw = base_url.trim();
+    let trimmed: String = raw
+        .chars()
+        .filter(|c| *c != '\t' && *c != '\r' && *c != '\n')
+        .collect();
+    if !raw.contains("://") {
+        // utils._parse_base_url: `//{raw}` so a bare host[:port][/path] parses
+        // as authority. The path keeps its leading slash, if any.
+        let prefixed = format!("//{trimmed}");
+        return split_authority("", &prefixed);
+    }
+    // urlsplit: an optional scheme token (ASCII-alpha start, alnum/+/-/. rest)
+    // consumes everything up to the first ':'; only then can an authority follow.
+    let rest: &str = &trimmed;
+    if let Some(colon) = rest.find(':') {
+        let scheme = &rest[..colon];
+        let valid = !scheme.is_empty()
+            && scheme
+                .chars()
+                .next()
+                .is_some_and(|c| c.is_ascii_alphabetic())
+            && scheme
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '+' || c == '-' || c == '.');
+        if valid {
+            let (lowered, remainder) = rest.split_at(colon);
+            return split_authority(&lowered.to_lowercase(), &remainder[1..]);
+        }
+    }
+    split_authority("", rest)
+}
+
+/// The `//authority/path?query#fragment` half of urlsplit: `None` netloc when
+/// there is no leading `//` (Python then treats the remainder as a path).
+fn split_authority(scheme: &str, url: &str) -> ParsedBaseUrl {
+    let Some(authority) = url.strip_prefix("//") else {
+        return ParsedBaseUrl {
+            scheme: scheme.to_string(),
+            netloc: None,
+            path: url.to_string(),
+        };
+    };
+    let end = authority.find(['/', '?', '#']).unwrap_or(authority.len());
+    let (netloc, path) = authority.split_at(end);
+    ParsedBaseUrl {
+        scheme: scheme.to_string(),
+        netloc: Some(netloc.to_string()),
+        path: path.to_string(),
+    }
+}
+
+/// `netloc.rpartition('@')` — everything after the last `@`.
+fn userinfo_stripped(netloc: &str) -> &str {
+    netloc
+        .rsplit_once('@')
+        .map(|(_, host)| host)
+        .unwrap_or(netloc)
+}
+
+/// The `_hostinfo` hostname token: the bracketed IPv6 content when `[` leads,
+/// else everything before the first `:`.
+fn hostname_token(hostinfo: &str) -> &str {
+    match hostinfo.strip_prefix('[') {
+        Some(bracketed) => bracketed.split(']').next().unwrap_or(bracketed),
+        None => hostinfo.split(':').next().unwrap_or(hostinfo),
+    }
+}
+
+/// `urlparse(...).port`: `Ok(None)` absent, `Ok(Some(port))` a valid 0-65535
+/// port, `Err(())` the ValueError Python raises (non-numeric or out of range;
+/// an unbalanced bracket never reaches the port because the whole parse fails).
+fn parse_port(hostinfo: &str) -> Result<Option<u16>, ()> {
+    let raw_port = match hostinfo.strip_prefix('[') {
+        Some(bracketed) => match bracketed.split_once(']') {
+            Some((_, rest)) => rest.strip_prefix(':'),
+            None => return Err(()),
+        },
+        None => hostinfo.split_once(':').map(|(_, rest)| rest),
+    };
+    let Some(text) = raw_port.filter(|t| !t.is_empty()) else {
+        return Ok(None);
+    };
+    if !text.chars().all(|c| c.is_ascii_digit()) {
+        return Err(());
+    }
+    text.parse::<u32>()
+        .ok()
+        .filter(|n| *n <= 65535)
+        .map(|n| Some(n as u16))
+        .ok_or(())
+}
+
+/// `_hostname_of`: lowered, trailing FQDN dots stripped.
+fn hostname_of_netloc(netloc: &str) -> String {
+    hostname_token(userinfo_stripped(netloc))
+        .to_lowercase()
+        .trim_end_matches('.')
+        .to_string()
+}
+
+// ---------------------------------------------------------------------------
 // Request assembly.
 // ---------------------------------------------------------------------------
 
@@ -1080,7 +1501,11 @@ fn bare_model(model: &str) -> String {
         .to_string()
 }
 
-fn is_astra_model(model: &str) -> bool {
+/// `agent.reasoning_effort.is_astra_model`: `gpt-6-astra` or its Hermes-side
+/// `-900k` picker alias, with or without a `vendor/` prefix. The single home
+/// for the slug set — picker gating, effort vocabulary and the Astra request
+/// sanitizer all key off it.
+pub fn is_astra_model(model: &str) -> bool {
     matches!(
         bare_model(model).as_str(),
         "gpt-6-astra" | "gpt-6-astra-900k"
@@ -1110,46 +1535,7 @@ fn supported_efforts(model: &str) -> Vec<&'static str> {
 }
 
 fn clamp_effort(effort: &str, supported: &[&str]) -> String {
-    let requested = effort.trim().to_ascii_lowercase();
-    if requested.is_empty() || supported.is_empty() {
-        return effort.to_string();
-    }
-    let ladder: Vec<&str> = supported
-        .iter()
-        .copied()
-        .filter(|level| EFFORT_LADDER.contains(level))
-        .collect();
-    if ladder.is_empty()
-        || ladder.contains(&requested.as_str())
-        || !EFFORT_LADDER.contains(&requested.as_str())
-    {
-        return effort.to_string();
-    }
-    let candidates: Vec<&str> = ladder
-        .iter()
-        .copied()
-        .filter(|level| *level != "none")
-        .collect();
-    if candidates.is_empty() {
-        return effort.to_string();
-    }
-    let position = |level: &str| EFFORT_LADDER.iter().position(|l| *l == level).unwrap_or(0);
-    let requested_idx = position(&requested);
-    let below: Vec<&str> = candidates
-        .iter()
-        .copied()
-        .filter(|level| position(level) < requested_idx)
-        .collect();
-    if let Some(weaker) = below.iter().copied().max_by_key(|level| position(level)) {
-        weaker.to_string()
-    } else {
-        candidates
-            .iter()
-            .copied()
-            .min_by_key(|level| position(level))
-            .unwrap_or("low")
-            .to_string()
-    }
+    clamp_effort_levels(Some(effort), supported, &[]).unwrap_or_else(|| effort.to_string())
 }
 
 /// Build the generic Responses API `/responses` body projection implemented by

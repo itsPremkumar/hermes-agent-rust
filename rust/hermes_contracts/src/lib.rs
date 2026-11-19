@@ -17,6 +17,7 @@ pub mod cli_catalog;
 pub mod config_keys;
 pub mod dashboard_routes;
 pub mod gateway_adapters;
+pub mod mcp_catalog;
 pub mod rpc_dispatch;
 pub mod rpc_methods;
 pub mod tool_schemas;

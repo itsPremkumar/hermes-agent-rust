@@ -1,0 +1,820 @@
+{
+  "scope_notes": "endpoint/backend predicates + effort clamping with injected facts; see generator docstring for PARTIAL list",
+  "hostnames": [
+    {
+      "input": "https://api.openai.com/v1",
+      "expected": "api.openai.com"
+    },
+    {
+      "input": "https://API.OpenAI.COM/v1",
+      "expected": "api.openai.com"
+    },
+    {
+      "input": "https://api.openai.com.example/v1",
+      "expected": "api.openai.com.example"
+    },
+    {
+      "input": "https://proxy.test/api.openai.com/v1",
+      "expected": "proxy.test"
+    },
+    {
+      "input": "api.openai.com",
+      "expected": "api.openai.com"
+    },
+    {
+      "input": "https://user@api.openai.com:8443/v1",
+      "expected": "api.openai.com"
+    },
+    {
+      "input": "https://api.openai.com./v1",
+      "expected": "api.openai.com"
+    },
+    {
+      "input": "",
+      "expected": ""
+    },
+    {
+      "input": "   https://opencode.ai/zen/v1  ",
+      "expected": "opencode.ai"
+    },
+    {
+      "input": "https://[::1]:8080/v1",
+      "expected": "::1"
+    },
+    {
+      "input": "https://us.api.openai.com/v1",
+      "expected": "us.api.openai.com"
+    },
+    {
+      "input": "https://opencode.ai/zen/go/v1",
+      "expected": "opencode.ai"
+    },
+    {
+      "input": "https://api.perplexity.ai/v1",
+      "expected": "api.perplexity.ai"
+    },
+    {
+      "input": "https://chatgpt.com/backend-api/codex",
+      "expected": "chatgpt.com"
+    },
+    {
+      "input": "HTTPS://CHATGPT.COM/backend-api/codex",
+      "expected": "chatgpt.com"
+    },
+    {
+      "input": "https://evil.com/?x=chatgpt.com",
+      "expected": "evil.com"
+    }
+  ],
+  "official_codex_base_urls": [
+    {
+      "input": "https://chatgpt.com/backend-api/codex",
+      "expected": true
+    },
+    {
+      "input": "https://chatgpt.com/backend-api/codex/",
+      "expected": true
+    },
+    {
+      "input": "https://chatgpt.com/backend-api/codex/v1/responses",
+      "expected": true
+    },
+    {
+      "input": "https://chatgpt.com:443/backend-api/codex",
+      "expected": true
+    },
+    {
+      "input": "http://chatgpt.com/backend-api/codex",
+      "expected": false
+    },
+    {
+      "input": "https://chatgpt.com:8443/backend-api/codex",
+      "expected": false
+    },
+    {
+      "input": "https://proxy.example.com/backend-api/codex",
+      "expected": false
+    },
+    {
+      "input": "https://chatgpt.com/backend-api/codex2",
+      "expected": false
+    },
+    {
+      "input": "",
+      "expected": false
+    },
+    {
+      "input": "https://chatgpt.com:oops/backend-api/codex",
+      "expected": false
+    }
+  ],
+  "opencode_families": [
+    {
+      "provider": "opencode-zen",
+      "expected": "opencode-zen"
+    },
+    {
+      "provider": "opencode-go",
+      "expected": "opencode-go"
+    },
+    {
+      "provider": "opencode",
+      "expected": "opencode-zen"
+    },
+    {
+      "provider": "zen",
+      "expected": "opencode-zen"
+    },
+    {
+      "provider": "go",
+      "expected": "opencode-go"
+    },
+    {
+      "provider": "opencode-go-sub",
+      "expected": "opencode-go"
+    },
+    {
+      "provider": "opencode-go-bridge",
+      "expected": "opencode-go"
+    },
+    {
+      "provider": "opencode_zen",
+      "expected": null
+    },
+    {
+      "provider": "OPENCODE-GO",
+      "expected": "opencode-go"
+    },
+    {
+      "provider": "custom",
+      "expected": null
+    },
+    {
+      "provider": null,
+      "expected": null
+    }
+  ],
+  "opencode_backends": [
+    {
+      "provider": null,
+      "base_url": null,
+      "expected": false
+    },
+    {
+      "provider": null,
+      "base_url": "https://opencode.ai/zen/v1",
+      "expected": true
+    },
+    {
+      "provider": "opencode-zen",
+      "base_url": "https://example.com/v1",
+      "expected": true
+    },
+    {
+      "provider": "opencode-go",
+      "base_url": null,
+      "expected": true
+    },
+    {
+      "provider": "opencode-go-bridge",
+      "base_url": "https://example.com/v1",
+      "expected": true
+    },
+    {
+      "provider": "zen",
+      "base_url": null,
+      "expected": true
+    },
+    {
+      "provider": "go",
+      "base_url": null,
+      "expected": true
+    },
+    {
+      "provider": "custom-relay",
+      "base_url": "https://proxy.test/opencode.ai/v1",
+      "expected": false
+    },
+    {
+      "provider": "custom-relay",
+      "base_url": "https://OPCODE.ai/v1",
+      "expected": false
+    },
+    {
+      "provider": "opencode_zen",
+      "base_url": null,
+      "expected": false
+    }
+  ],
+  "perplexity_backends": [
+    {
+      "base_url": "https://api.perplexity.ai/v1",
+      "expected": true
+    },
+    {
+      "base_url": "https://api.perplexity.ai.example/v1",
+      "expected": false
+    },
+    {
+      "base_url": "https://proxy.test/api.perplexity.ai",
+      "expected": false
+    },
+    {
+      "base_url": null,
+      "expected": false
+    },
+    {
+      "base_url": "https://api.perplexity.ai./",
+      "expected": true
+    }
+  ],
+  "xai_native_web_search": [
+    {
+      "active_provider": "xai",
+      "legacy_backend": null,
+      "expected": true
+    },
+    {
+      "active_provider": "tavily",
+      "legacy_backend": "xai",
+      "expected": false
+    },
+    {
+      "active_provider": null,
+      "legacy_backend": "xai",
+      "expected": true
+    },
+    {
+      "active_provider": null,
+      "legacy_backend": " XAI ",
+      "expected": true
+    },
+    {
+      "active_provider": null,
+      "legacy_backend": "firecrawl",
+      "expected": false
+    },
+    {
+      "active_provider": null,
+      "legacy_backend": null,
+      "expected": false
+    },
+    {
+      "active_provider": "XAI",
+      "legacy_backend": null,
+      "expected": false
+    }
+  ],
+  "reserves_tool_search": [
+    {
+      "base_url": "https://api.x.ai/v1",
+      "is_xai_responses": true,
+      "is_codex_backend": false,
+      "expected": true
+    },
+    {
+      "base_url": "https://example.com/v1",
+      "is_xai_responses": true,
+      "is_codex_backend": false,
+      "expected": true
+    },
+    {
+      "base_url": "https://example.com/v1",
+      "is_xai_responses": false,
+      "is_codex_backend": true,
+      "expected": true
+    },
+    {
+      "base_url": "https://api.openai.com/v1",
+      "is_xai_responses": false,
+      "is_codex_backend": false,
+      "expected": true
+    },
+    {
+      "base_url": "https://chatgpt.com/backend-api/codex",
+      "is_xai_responses": false,
+      "is_codex_backend": false,
+      "expected": true
+    },
+    {
+      "base_url": "https://api.openai.com.example/v1",
+      "is_xai_responses": false,
+      "is_codex_backend": false,
+      "expected": false
+    },
+    {
+      "base_url": "https://example.com/v1",
+      "is_xai_responses": false,
+      "is_codex_backend": false,
+      "expected": false
+    },
+    {
+      "base_url": null,
+      "is_xai_responses": false,
+      "is_codex_backend": false,
+      "expected": false
+    }
+  ],
+  "openai_api_origin": [
+    {
+      "base_url": "https://api.openai.com/v1",
+      "expected": true
+    },
+    {
+      "base_url": "https://api.openai.com",
+      "expected": true
+    },
+    {
+      "base_url": "https://api.openai.com.evil/v1",
+      "expected": false
+    },
+    {
+      "base_url": "https://proxy.test/api.openai.com/v1",
+      "expected": false
+    },
+    {
+      "base_url": "https://us.api.openai.com/v1",
+      "expected": false
+    },
+    {
+      "base_url": null,
+      "expected": false
+    }
+  ],
+  "official_openai_route": [
+    {
+      "model": "gpt-6.2-astra",
+      "base_url": "https://api.openai.com/v1",
+      "expected": true
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "base_url": "https://chatgpt.com/backend-api/codex",
+      "expected": true
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "base_url": "https://us.api.openai.com/v1",
+      "expected": true
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "base_url": "https://eu.api.openai.com/v1",
+      "expected": true
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "base_url": "https://relay.example.com/v1",
+      "expected": false
+    },
+    {
+      "model": "vendor/gpt-6.2-astra",
+      "base_url": "https://api.openai.com/v1",
+      "expected": true
+    },
+    {
+      "model": "gpt-6-astra",
+      "base_url": "https://api.openai.com/v1",
+      "expected": true
+    },
+    {
+      "model": "gpt-6-astra",
+      "base_url": "https://chatgpt.com/backend-api/codex",
+      "expected": false
+    },
+    {
+      "model": "gpt-6-astra",
+      "base_url": "https://relay.example.com/v1",
+      "expected": false
+    },
+    {
+      "model": "gpt-5.4",
+      "base_url": "https://api.openai.com/v1",
+      "expected": false
+    }
+  ],
+  "astra_models": [
+    {
+      "model": "gpt-6-astra",
+      "expected": true
+    },
+    {
+      "model": "gpt-6-astra-900k",
+      "expected": true
+    },
+    {
+      "model": "vendor/gpt-6-astra",
+      "expected": true
+    },
+    {
+      "model": "GPT-6-ASTRA",
+      "expected": true
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "expected": false
+    },
+    {
+      "model": "gpt-6-astra-plus",
+      "expected": false
+    }
+  ],
+  "grok_46_family": [
+    {
+      "model": "grok-4.6",
+      "expected": true
+    },
+    {
+      "model": "grok-4.6-fast",
+      "expected": true
+    },
+    {
+      "model": "vendor/grok-4.6",
+      "expected": true
+    },
+    {
+      "model": "GROK_4_6_FAST",
+      "expected": false
+    },
+    {
+      "model": "grok-4.5",
+      "expected": false
+    },
+    {
+      "model": "grok-3",
+      "expected": false
+    }
+  ],
+  "xai_supported_efforts": [
+    {
+      "model": "grok-4.6",
+      "expected": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "model": "grok-4.6-fast",
+      "expected": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "model": "grok-4.5",
+      "expected": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "model": "grok-3",
+      "expected": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "model": "",
+      "expected": [
+        "low",
+        "medium",
+        "high"
+      ]
+    }
+  ],
+  "astra_sanitize": [
+    {
+      "model": "gpt-6-astra",
+      "base_url": "https://api.openai.com/v1",
+      "kwargs": {
+        "reasoning": {
+          "effort": "none",
+          "summary": "auto"
+        },
+        "temperature": 0.7,
+        "top_p": 0.9,
+        "logprobs": true,
+        "prompt_cache_retention": "24h",
+        "include": [
+          "reasoning.encrypted_content",
+          "response.logprobs"
+        ]
+      },
+      "expected": {
+        "kwargs": {
+          "reasoning": {
+            "effort": "low",
+            "summary": "auto"
+          },
+          "include": [
+            "reasoning.encrypted_content"
+          ]
+        }
+      }
+    },
+    {
+      "model": "gpt-6-astra",
+      "base_url": "https://api.openai.com/v1",
+      "kwargs": {
+        "reasoning": {
+          "effort": "ultra"
+        }
+      },
+      "expected": {
+        "kwargs": {
+          "reasoning": {
+            "effort": "max"
+          }
+        }
+      }
+    },
+    {
+      "model": "gpt-6-astra",
+      "base_url": "https://api.openai.com/v1",
+      "kwargs": {
+        "reasoning": {}
+      },
+      "expected": {
+        "kwargs": {
+          "reasoning": {
+            "effort": "low"
+          }
+        }
+      }
+    },
+    {
+      "model": "gpt-6-astra",
+      "base_url": "https://api.openai.com/v1",
+      "kwargs": {},
+      "expected": {
+        "kwargs": {}
+      }
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "base_url": "https://chatgpt.com/backend-api/codex",
+      "kwargs": {
+        "reasoning": {
+          "effort": "minimal"
+        },
+        "top_logprobs": 3
+      },
+      "expected": {
+        "kwargs": {
+          "reasoning": {
+            "effort": "low"
+          }
+        }
+      }
+    },
+    {
+      "model": "gpt-6-astra",
+      "base_url": "https://relay.example.com/v1",
+      "kwargs": {
+        "reasoning": {
+          "effort": "none"
+        },
+        "temperature": 1.0
+      },
+      "expected": {
+        "kwargs": {
+          "reasoning": {
+            "effort": "none"
+          },
+          "temperature": 1.0
+        }
+      }
+    },
+    {
+      "model": "gpt-5.4",
+      "base_url": "https://api.openai.com/v1",
+      "kwargs": {
+        "reasoning": {
+          "effort": "none"
+        },
+        "temperature": 1.0
+      },
+      "expected": {
+        "kwargs": {
+          "reasoning": {
+            "effort": "none"
+          },
+          "temperature": 1.0
+        }
+      }
+    }
+  ],
+  "effort_clamps": [
+    {
+      "effort": "high",
+      "supported": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "overrides": null,
+      "expected": "high"
+    },
+    {
+      "effort": "ultra",
+      "supported": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "overrides": null,
+      "expected": "high"
+    },
+    {
+      "effort": "minimal",
+      "supported": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "overrides": null,
+      "expected": "low"
+    },
+    {
+      "effort": "xhigh",
+      "supported": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "overrides": null,
+      "expected": "high"
+    },
+    {
+      "effort": "xhigh",
+      "supported": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "overrides": null,
+      "expected": "xhigh"
+    },
+    {
+      "effort": "none",
+      "supported": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "overrides": null,
+      "expected": "low"
+    },
+    {
+      "effort": "medium",
+      "supported": [
+        "low",
+        "high",
+        "max"
+      ],
+      "overrides": {
+        "medium": "high"
+      },
+      "expected": "high"
+    },
+    {
+      "effort": "xhigh",
+      "supported": [
+        "low",
+        "high",
+        "max"
+      ],
+      "overrides": {
+        "xhigh": "max"
+      },
+      "expected": "max"
+    },
+    {
+      "effort": "xhigh",
+      "supported": [
+        "low",
+        "high",
+        "max"
+      ],
+      "overrides": null,
+      "expected": "high"
+    },
+    {
+      "effort": "medium",
+      "supported": [
+        "low",
+        "high",
+        "max"
+      ],
+      "overrides": null,
+      "expected": "low"
+    },
+    {
+      "effort": "high",
+      "supported": [
+        "none",
+        "low"
+      ],
+      "overrides": null,
+      "expected": "low"
+    },
+    {
+      "effort": "minimal",
+      "supported": [
+        "none"
+      ],
+      "overrides": null,
+      "expected": "minimal"
+    },
+    {
+      "effort": "low",
+      "supported": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "overrides": null,
+      "expected": "low"
+    },
+    {
+      "effort": "none",
+      "supported": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "overrides": null,
+      "expected": "low"
+    },
+    {
+      "effort": "turbo",
+      "supported": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "overrides": null,
+      "expected": "turbo"
+    },
+    {
+      "effort": "high",
+      "supported": [],
+      "overrides": null,
+      "expected": "high"
+    },
+    {
+      "effort": "HIGH",
+      "supported": [
+        "high"
+      ],
+      "overrides": null,
+      "expected": "HIGH"
+    },
+    {
+      "effort": "ultra",
+      "supported": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "overrides": null,
+      "expected": "ultra"
+    },
+    {
+      "effort": "  ultra ",
+      "supported": [
+        "low"
+      ],
+      "overrides": null,
+      "expected": "low"
+    },
+    {
+      "effort": null,
+      "supported": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "overrides": null,
+      "expected": null
+    }
+  ]
+}
