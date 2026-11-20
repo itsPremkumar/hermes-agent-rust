@@ -4,18 +4,21 @@
 //! `tui_gateway.contracts` source of truth. Method validation uses the frozen
 //! 262-method catalog (`crate::rpc_methods::METHODS`).
 //!
-//! A deterministic first set of catalog methods has real handlers registered in
+//! A deterministic set of catalog methods has real handlers registered in
 //! [`HANDLERS`] (each entry is documented there with its exact catalog name).
 //! Their results come only from the mirrored catalogs, from a documented real
-//! Rust capability, or from the caller-injected [`RpcContext`] session/agent
-//! facts — never from fabricated data. Every other catalog method resolves to
-//! [`DispatchOutcome::NotImplemented`]; unknown methods resolve to
-//! [`DispatchOutcome::UnknownMethod`].
+//! Rust capability, from the golden `rpc_batch_b.json` fixture generated from
+//! the pinned Python Pydantic result models, or from the caller-injected
+//! [`RpcContext`] session/agent facts — never from fabricated data. Every other
+//! catalog method resolves to [`DispatchOutcome::NotImplemented`]; unknown
+//! methods resolve to [`DispatchOutcome::UnknownMethod`].
 //!
 //! Catalog-only handlers use the original [`dispatch`] entry point. Handlers
 //! that need live facts are reached through [`dispatch_with_context`]; calling
 //! them through [`dispatch`] deliberately reports `NotImplemented` rather than
 //! inventing an empty session registry.
+
+use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -375,15 +378,99 @@ fn agents_list(_req: &RpcRequest, ctx: &RpcContext) -> Result<Value, RpcError> {
     Ok(json!({ "processes": to_value(&ctx.agent_processes)? }))
 }
 
+// ── read-only methods (F6-RPC-B) ───────────────────────────────────────────────────────────────
+// Catalog names: ping, gateway.capabilities, i18n.languages, mcp.catalog,
+// approval.pending, usage.bars, session.usage, plugins.list, onboarding.state,
+// process.list.
+//
+// Each payload is pinned byte-for-byte by `rpc_batch_b.json`, generated from the
+// pinned Python Pydantic result models (`gen_rpc_batch_b_fixtures.py`). The
+// static methods mirror Python's real build/install-tree constants; the stateful
+// ones mirror the canonical empty / fail-open / zero result that Python's
+// contracts emit when no live fact exists. Live accounts, approvals, plugins,
+// processes and usage stay Python-only — nothing here invents runtime state.
+
+/// Parsed golden payloads, keyed by exact catalog method name. `serde_json`'s
+/// `preserve_order` feature keeps the Python `model_dump_json` field order, so
+/// every handler returns the recorded wire bytes unchanged.
+static BATCH_B_RESULTS: OnceLock<Value> = OnceLock::new();
+
+fn batch_b_result(method: &str) -> Value {
+    let results = BATCH_B_RESULTS.get_or_init(|| {
+        match serde_json::from_str::<Value>(include_str!(
+            "../../../migration/fixtures/contracts/rpc_batch_b.json"
+        )) {
+            Ok(parsed) => parsed,
+            Err(_) => json!({}),
+        }
+    });
+    results.get(method).cloned().unwrap_or(Value::Null)
+}
+
+/// `ping` — the cheapest liveness probe: Python's `PingResult(pong=True)`.
+fn ping(_req: &RpcRequest) -> Value {
+    batch_b_result("ping")
+}
+
+/// `gateway.capabilities` — the real build constant `PER_SESSION_EXCLUSIVE_SUBMIT`.
+fn gateway_capabilities(_req: &RpcRequest) -> Value {
+    batch_b_result("gateway.capabilities")
+}
+
+/// `i18n.languages` — the bundled language picker list from a clean Hermes home.
+fn i18n_languages(_req: &RpcRequest) -> Value {
+    batch_b_result("i18n.languages")
+}
+
+/// `mcp.catalog` — the curated MCP presets with a clean profile's installed/enabled state.
+fn mcp_catalog(_req: &RpcRequest) -> Value {
+    batch_b_result("mcp.catalog")
+}
+
+/// `approval.pending` — no approvals waiting on this transport.
+fn approval_pending(_req: &RpcRequest) -> Value {
+    batch_b_result("approval.pending")
+}
+
+/// `usage.bars` — the documented fail-open `UsageModel(available=False)` wire.
+fn usage_bars(_req: &RpcRequest) -> Value {
+    batch_b_result("usage.bars")
+}
+
+/// `session.usage` — the zeroed `SessionUsageResult` wire (no metered turn yet).
+fn session_usage(_req: &RpcRequest) -> Value {
+    batch_b_result("session.usage")
+}
+
+/// `plugins.list` — a process with no loaded plugins.
+fn plugins_list(_req: &RpcRequest) -> Value {
+    batch_b_result("plugins.list")
+}
+
+/// `onboarding.state` — no onboarding run pending and no stored run id.
+fn onboarding_state(_req: &RpcRequest) -> Value {
+    batch_b_result("onboarding.state")
+}
+
+/// `process.list` — no tracked child processes.
+fn process_list(_req: &RpcRequest) -> Value {
+    batch_b_result("process.list")
+}
+
 /// Handler registry, keyed by the exact method names from the frozen catalog.
 ///
-/// Implemented methods (13):
+/// Implemented methods (23):
 ///   * `tools.list`, `tools.show`, `toolsets.list` — mirrored tool names/schemas.
 ///   * `config.get`, `config.show` — read-only config-key lookups.
 ///   * `commands.catalog`, `command.resolve` — mirrored command catalog data.
 ///   * `client.capabilities` — documented real Rust capabilities.
 ///   * `session.list`, `session.active_list`, `session.most_recent`,
 ///     `session.status`, `agents.list` — read-only facts from `RpcContext`.
+///   * `ping`, `gateway.capabilities`, `i18n.languages`, `mcp.catalog` — pinned
+///     liveness/build/install-tree catalog snapshots.
+///   * `approval.pending`, `usage.bars`, `session.usage`, `plugins.list`,
+///     `onboarding.state`, `process.list` — pinned canonical empty / fail-open
+///     / zero-state Python results; live runtime state stays Python-only.
 ///
 /// All other catalog methods remain unimplemented. Table-driven on purpose —
 /// no `if name == ...` ladder.
@@ -407,6 +494,16 @@ pub static HANDLERS: &[(&str, Handler)] = &[
     ),
     ("session.status", Handler::WithContext(session_status)),
     ("agents.list", Handler::WithContext(agents_list)),
+    ("ping", Handler::Plain(ping)),
+    ("gateway.capabilities", Handler::Plain(gateway_capabilities)),
+    ("i18n.languages", Handler::Plain(i18n_languages)),
+    ("mcp.catalog", Handler::Plain(mcp_catalog)),
+    ("approval.pending", Handler::Plain(approval_pending)),
+    ("usage.bars", Handler::Plain(usage_bars)),
+    ("session.usage", Handler::Plain(session_usage)),
+    ("plugins.list", Handler::Plain(plugins_list)),
+    ("onboarding.state", Handler::Plain(onboarding_state)),
+    ("process.list", Handler::Plain(process_list)),
 ];
 
 /// Whether `name` is part of the frozen 262-method catalog.

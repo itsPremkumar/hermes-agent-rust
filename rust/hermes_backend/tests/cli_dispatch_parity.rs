@@ -51,6 +51,8 @@ fn ctx() -> CliContext {
                 "Write content to a file.".to_string(),
             ),
         ],
+        usage_facts: None,
+        insights_facts: None,
     }
 }
 
@@ -114,7 +116,8 @@ fn help_lists_all_mirrored_subcommands_and_native_commands() {
     expected.extend(SUBCOMMANDS.iter().map(|name| format!("  {name}")));
     expected.push(
         "served natively: version, status, tools, sessions, config get, config set, \
-         config unset, model, doctor, help"
+         config unset, model, doctor, help, logs, plugins list, usage, insights, \
+         prompt-size, completion"
             .to_string(),
     );
     assert_eq!(out.lines, expected);
@@ -338,4 +341,163 @@ fn unknown_command_is_a_typed_error() {
         matches!(&err, CliError::UnknownCommand(name) if name == "definitely-not-a-command"),
         "got {err:?}"
     );
+}
+
+#[test]
+fn logs_lists_only_files_under_the_injected_home() {
+    let dir = temp_dir("logs");
+    let home = dir.join("home");
+    let logs = home.join("logs");
+    fs::create_dir_all(&logs).expect("create logs dir");
+    fs::write(logs.join("agent.log"), "one\n").expect("seed log");
+    fs::write(logs.join("gateway.log"), "two\nthree\n").expect("seed log");
+    fs::create_dir_all(logs.join("archive")).expect("seed subdir");
+    fs::write(logs.join("notes.txt"), "ignore\n").expect("seed non-log file");
+
+    let mut context = ctx();
+    context.home = home.clone();
+    let out = cli::dispatch("logs", &[], &context).expect("logs is served");
+    assert_eq!(out.kind, OutcomeKind::Served);
+    assert_eq!(out.command, "logs");
+    assert_eq!(out.render(), "agent.log  4\ngateway.log  10\n");
+    assert!(!out.render().contains("notes.txt"));
+    assert!(!out.render().contains("archive"));
+    assert!(!home.join("sessions").exists(), "no real-home side effects");
+
+    fs::remove_dir_all(&dir).expect("cleanup");
+}
+
+#[test]
+fn logs_reads_a_named_file_from_the_injected_home() {
+    let dir = temp_dir("logread");
+    let home = dir.join("home");
+    let logs = home.join("logs");
+    fs::create_dir_all(&logs).expect("create logs dir");
+    fs::write(logs.join("agent.log"), "line one\nline two\n").expect("seed log");
+
+    let mut context = ctx();
+    context.home = home;
+    let out = cli::dispatch("logs", &["agent.log".to_string()], &context)
+        .expect("log read is served");
+    assert_eq!(out.kind, OutcomeKind::Served);
+    assert_eq!(out.render(), "line one\nline two\n");
+
+    fs::remove_dir_all(&dir).expect("cleanup");
+}
+
+#[test]
+fn logs_rejects_traversal_and_missing_files() {
+    let dir = temp_dir("logerr");
+    let mut context = ctx();
+    context.home = dir.join("home"); // no logs directory at all
+    let traversal = cli::dispatch("logs", &["../secret".to_string()], &context)
+        .expect_err("traversal is rejected");
+    assert!(matches!(traversal, CliError::InvalidLogName(_)), "got {traversal:?}");
+    let missing = cli::dispatch("logs", &["nope.log".to_string()], &context)
+        .expect_err("a missing log is a typed error");
+    assert!(matches!(missing, CliError::LogNotFound(_)), "got {missing:?}");
+
+    fs::remove_dir_all(&dir).expect("cleanup");
+}
+
+#[test]
+fn plugins_list_plain_matches_the_mirrored_catalog() {
+    assert!(SUBCOMMANDS.contains(&"plugins"));
+    let out = cli::dispatch("plugins", &["list".into(), "--plain".into()], &ctx())
+        .expect("plugins list --plain is served");
+    assert_eq!(out.kind, OutcomeKind::Served);
+    assert_eq!(out.command, "plugins");
+    assert_eq!(
+        out.lines.first().expect("at least one plugin"),
+        "enabled      bundled  1.0.0    browser-browser-use"
+    );
+    assert!(out.lines.contains(&"not enabled  bundled  2.0.0    disk-cleanup".to_string()));
+    assert!(out.lines.len() > 50, "mirrored catalog has many bundled plugins");
+}
+
+#[test]
+fn plugins_only_serves_the_plain_machine_format() {
+    let bare = cli::dispatch("plugins", &[], &ctx()).expect("bare plugins is catalogued");
+    assert!(bare.is_not_implemented());
+    let json = cli::dispatch("plugins", &["list".into(), "--json".into()], &ctx())
+        .expect("the rich/json variants are catalogued");
+    assert!(json.is_not_implemented());
+    assert!(json.lines.is_empty(), "no fabricated plugin JSON");
+}
+
+#[test]
+fn usage_uses_only_injected_facts() {
+    let mut context = ctx();
+    context.usage_facts = Some(vec![
+        ("requests".to_string(), "42".to_string()),
+        ("tokens".to_string(), "1234".to_string()),
+    ]);
+    let out = cli::dispatch("usage", &[], &context).expect("usage is served");
+    assert_eq!(out.kind, OutcomeKind::Served);
+    assert_eq!(out.command, "usage");
+    assert_eq!(out.render(), "requests: 42\ntokens: 1234\n");
+
+    let err = cli::dispatch("usage", &[], &ctx()).expect_err("no facts is a typed error");
+    assert!(matches!(err, CliError::NoUsageFacts), "got {err:?}");
+}
+
+#[test]
+fn insights_uses_only_injected_facts() {
+    let mut context = ctx();
+    context.insights_facts = Some(vec![
+        "peak day: Monday".to_string(),
+        "avg: 12".to_string(),
+    ]);
+    let out = cli::dispatch("insights", &[], &context).expect("insights is served");
+    assert_eq!(out.kind, OutcomeKind::Served);
+    assert_eq!(out.command, "insights");
+    assert_eq!(out.render(), "peak day: Monday\navg: 12\n");
+
+    let err = cli::dispatch("insights", &[], &ctx()).expect_err("no facts is a typed error");
+    assert!(matches!(err, CliError::NoInsightsFacts), "got {err:?}");
+}
+
+#[test]
+fn prompt_size_is_a_pure_calculation_over_injected_tool_specs() {
+    let out = cli::dispatch("prompt-size", &[], &ctx()).expect("prompt-size is served");
+    assert_eq!(out.kind, OutcomeKind::Served);
+    assert_eq!(out.command, "prompt-size");
+    assert_eq!(
+        out.render(),
+        concat!(
+            "tools: 4\n",
+            "tool names bytes: 35\n",
+            "tool descriptions bytes: 106\n",
+            "tool schema bytes: 141\n",
+            "scope: tool schemas only (system prompt is not available to the dispatcher)\n",
+        )
+    );
+}
+
+#[test]
+fn completion_generates_scripts_from_the_mirrored_catalog() {
+    let out = cli::dispatch("completion", &[], &ctx()).expect("completion is served");
+    assert_eq!(out.kind, OutcomeKind::Served);
+    assert_eq!(out.command, "completion");
+    assert_eq!(out.lines.len(), 3);
+    assert_eq!(out.lines[0], "# native hermes completion (bash)");
+    assert!(out.lines[1].starts_with("_hermes_commands=\""));
+    assert!(out.lines[1].contains("plugins"));
+    assert_eq!(out.lines[2], "complete -W \"$_hermes_commands\" hermes");
+
+    let fish = cli::dispatch("completion", &["fish".to_string()], &ctx())
+        .expect("fish completion is served");
+    assert_eq!(fish.lines[0], "complete -c hermes -f");
+    assert_eq!(fish.lines.len(), 1 + SUBCOMMANDS.len());
+
+    let zsh = cli::dispatch("completion", &["zsh".to_string()], &ctx())
+        .expect("zsh completion is served");
+    assert_eq!(zsh.lines[0], "#compdef hermes");
+}
+
+#[test]
+fn completion_unknown_shell_is_a_typed_error() {
+    let err = cli::dispatch("completion", &["powershell".to_string()], &ctx())
+        .expect_err("unsupported shell is a typed error");
+    assert!(matches!(err, CliError::UnsupportedShell(_)), "got {err:?}");
 }

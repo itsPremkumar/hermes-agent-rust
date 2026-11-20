@@ -176,7 +176,18 @@ fn py_json_dumps_with(value: &Value, ascii: bool) -> String {
 /// newline + two-space-per-level layout. `web_search`/`web_extract` serialize
 /// with `indent=2`, so these bytes are part of the model-facing contract.
 fn py_json_dumps_utf8_indent2(value: &Value) -> String {
-    fn write(value: &Value, level: usize, out: &mut String) {
+    py_json_dumps_indent2(value, false)
+}
+
+/// Python `json.dumps(value, indent=2)` with its default `ensure_ascii=True`.
+/// `cronjob`'s `_dumps` uses this form; its `tool_error` refusals use the flat
+/// utf-8 form instead.
+fn py_json_dumps_ascii_indent2(value: &Value) -> String {
+    py_json_dumps_indent2(value, true)
+}
+
+fn py_json_dumps_indent2(value: &Value, ascii: bool) -> String {
+    fn write(value: &Value, level: usize, out: &mut String, ascii: bool) {
         match value {
             Value::Array(items) => {
                 if items.is_empty() {
@@ -190,7 +201,7 @@ fn py_json_dumps_utf8_indent2(value: &Value) -> String {
                     }
                     out.push('\n');
                     out.push_str(&"  ".repeat(level + 1));
-                    write(item, level + 1, out);
+                    write(item, level + 1, out, ascii);
                 }
                 out.push('\n');
                 out.push_str(&"  ".repeat(level));
@@ -208,19 +219,19 @@ fn py_json_dumps_utf8_indent2(value: &Value) -> String {
                     }
                     out.push('\n');
                     out.push_str(&"  ".repeat(level + 1));
-                    out.push_str(&py_json_dumps_utf8(&Value::String(key.clone())));
+                    out.push_str(&py_json_dumps_with(&Value::String(key.clone()), ascii));
                     out.push_str(": ");
-                    write(item, level + 1, out);
+                    write(item, level + 1, out, ascii);
                 }
                 out.push('\n');
                 out.push_str(&"  ".repeat(level));
                 out.push('}');
             }
-            scalar => out.push_str(&py_json_dumps_utf8(scalar)),
+            scalar => out.push_str(&py_json_dumps_with(scalar, ascii)),
         }
     }
     let mut out = String::new();
-    write(value, 0, &mut out);
+    write(value, 0, &mut out, ascii);
     out
 }
 
@@ -5888,6 +5899,278 @@ fn is_unrecognized_scheme(source: &str) -> bool {
         && source.as_bytes().get(scheme_end + 2) == Some(&b'/')
 }
 
+// ── F4-Tools batches F + G — cronjob / skill tools ──────────────────────────
+// Schemas are byte-for-byte recordings of `get_tool_definitions(skip_tool_search_assembly=True)`
+// (the cronjob script hint is pinned to the default display home at record time).
+// Every side effect sits behind the shared `CommandSink`: the cron store/scheduler
+// and the skill scanner/catalog/approval gate are Python services the native
+// backend cannot run, so `Registry::builtin` wires `no_executor` and these tools
+// fail closed rather than touching a real ~/.hermes or spawning a scheduler.
+// The handlers own the model-facing serialization: cron success uses Python's
+// `_dumps` (indent=2, ensure_ascii=True), cron errors and all three skill tools
+// use the flat `ensure_ascii=False` form of `json.dumps`.
+//
+// Documented parity gaps (live seams that stay in the Python sinks): cron store
+// reads/writes and scheduler registration, job resolution and gateway liveness
+// probes, manual run/cancel/heartbeat/delivery, skill catalog scanning and
+// precedence, the file-writing skill_manage helpers, frontmatter parsing,
+// readiness/env capture, security scanning, approval staging, ledger/usage
+// telemetry and view dedup.
+
+const CRONJOB_DESCRIPTION: &str = r#"Schedule recurring or one-off agent tasks (cron jobs): create, list, edit, run. action='create' schedules a job from a prompt and/or skills; 'list' inspects jobs; 'update'/'pause'/'resume'/'remove' manage one by job_id (always list first — never guess job IDs); 'run' fires a job immediately in the BACKGROUND (returns a handle at once, outcome re-enters the conversation when done — do not wait or poll; optional 'prompt' adds transient context for that fire only); 'cancel' stops a job's LIVE run without touching its schedule (a no-op when nothing is in flight).
+
+Jobs run in a fresh session with no current-chat context, so prompts must be self-contained, and the agent's FINAL RESPONSE is what gets delivered — cron runs are autonomous and cannot ask questions. Jobs run on the main agent model (whatever `hermes model` is set to when they fire) unless the user pins one. Prefer updating an existing job over creating near-duplicates."#;
+
+fn cronjob_parameters() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "paused": {"type": "boolean", "description": "Create only: persist disabled atomically. Resume to schedule; explicit run remains available. Default false."},
+            "paused_reason": {"type": "string", "description": "Create only: auditable reason; requires paused=true."},
+            "action": {"type": "string", "description": "One of: create, list, update, pause, resume, remove, run, cancel. When action=create, the 'schedule' and 'prompt' fields are REQUIRED."},
+            "job_id": {"type": "string", "description": "Required for update/pause/resume/remove/run/cancel."},
+            "pinned": {"type": "boolean", "description": "For create/update. ONLY set when the user explicitly asks to pin (or unpin) a job's model. pinned=true locks the CURRENT main agent model (and its provider) onto the job so later `hermes model` / `/model` changes never touch it; pinned=false releases the lock so the job follows the main agent model again. Never set it on your own initiative: by default jobs follow the main model."},
+            "prompt": {"type": "string", "description": "For create/update: the full self-contained prompt (when it runs goes in 'schedule'; data windows like 'since yesterday' stay here; paired with any skills as the task instruction). For run: optional transient context for that single fire (never persisted)."},
+            "schedule": {"type": "string", "description": "REQUIRED for create. Schedule forms: (1) recurring interval — '30m', 'every 2h', 'every hour' (EVERY 30 minutes / 2 hours / hour, forever by default); (2) explicit one-shot by duration — 'in 30m', 'in 2h' (fires ONCE that far from now; use this for 'remind me in N minutes' — do NOT hand-compute an absolute timestamp); (3) natural day/time — 'every monday 9am', 'weekdays at 9am', 'every day at 9am' (recurring weekly/daily); (4) cron syntax — '0 9 * * *' (daily 9am); (5) absolute one-shot — ISO timestamp '2026-06-01T09:00:00'."},
+            "name": {"type": "string", "description": "Optional human-friendly name"},
+            "repeat": {"type": "integer", "description": "Optional repeat count. Omit for defaults (once for one-shot, forever for recurring)."},
+            "deliver": {"type": "string", "description": r#"Where the job's output is POSTED as a one-way message (the job itself always runs in a fresh session with no chat context). Omit to address the chat/topic this job was created from. Otherwise: 'local' (save only, no delivery), 'all' (every connected home channel, resolved at fire time), 'bot-chat' or 'bot-chat:<profile>' (inject into a Bot Chat as a real message), 'room:<room_id>' (post into a Bot Mode Group Chat; it starts a round only for members the output @mentions), or platform:chat_id:thread_id (e.g. 'telegram:-1001234567890:17585'). Comma-combine like 'origin,all'. From a local chat (CLI, TUI or Desktop) the default writes the result into that chat's history as a note, seen when the chat is reopened and by its next turn, not as a live message."#},
+            "failure_deliver": {"type": "string", "description": "Optional override target for FAILURE notices only (same grammar as deliver). When set, engine failure/interruption notices go here instead of the deliver target; 'local' suppresses them entirely (state still recorded in cron list/run history). Use for jobs delivering into shared channels where failure noise is unwanted. Omit = failures follow deliver (default). On update, '' clears."},
+            "skills": {"type": "array", "items": {"type": "string"}, "description": "Optional ordered skill names loaded before the cron prompt. On update, [] clears."},
+            "catch_up": {"type": "boolean", "description": "Runs missed while the machine was off: true = run once on return, false = skip. Omit for the default (recurring run once, one-shots skip)."},
+            "wrap_response": {"type": "string", "enum": ["on", "off", "inherit"], "description": "Per-job override for the 'Cronjob Response: <name>' header and 'To stop or manage this job...' footer around delivered output. 'on' wraps; 'off' delivers the raw output verbatim (useful for briefings meant to read clean); 'inherit' removes an override so the job follows the global cron.wrap_response again. Omit to leave it unchanged (a new job inherits)."},
+            "script": {"type": "string", "description": "Optional script run each tick; stdout is injected into the agent's prompt as context (with no_agent=True the script IS the job). Relative paths resolve under ~/.hermes/scripts/; .sh/.bash via bash, else Python. On update, '' clears."},
+            "monitor": {"type": "string", "description": "Optional change-detector that gates the agent: an http(s) URL (fetched each tick) or a script path (same rules as `script`, run each tick) — cheap, no LLM. Output identical to the previous tick skips the agent run entirely; changed output wakes the agent with a diff injected into the prompt. First tick always runs (baseline). Output must be deterministic (no timestamps) or every tick looks changed. Incompatible with no_agent. On update, '' clears."},
+            "no_agent": {"type": "boolean", "default": false, "description": "True = no LLM: the scheduler runs `script` (required) on schedule and delivers its stdout verbatim; empty stdout sends nothing (watchdog pattern). Use for script-only pings with fixed output; keep False for anything needing reasoning."},
+            "context_from": {"type": "array", "items": {"type": "string"}, "description": "Optional job ID(s) whose most recent completed output is injected as context each run — chains jobs (A collects, B processes). For a job's OWN previous output prefer `continuity`. On update, [] clears."},
+            "continuity": {"type": "boolean", "description": "True = each run sees the job's own previous output, so it can dedupe and continue where it left off (scouts, monitors, incremental digests). Default false. On update, false turns it off."},
+            "enabled_toolsets": {"type": "array", "items": {"type": "string"}, "description": r#"Optional toolset names to restrict the job's agent to (e.g. ["web", "terminal"]) — cuts token overhead. Infer from the prompt. Omit for all default tools. [] = an explicit zero-tool allowlist (the job's agent gets no toolsets, MCP servers included unless named); it is preserved as [], never widened back to the default."#},
+            "workdir": {"type": "string", "description": "Optional absolute existing path to run the job from: injects that directory's AGENTS.md/context files and anchors terminal/file tools there. On update, '' clears."},
+            "timezone": {"type": "string", "description": "Optional IANA zone (e.g. 'America/New_York') the cron expression is read in, instead of the profile's. On update, '' clears."},
+            "attach_to_session": {"type": "boolean", "description": r#"True = the job's delivery is CONTINUABLE — the user can reply and the agent has the brief in context (threads on thread-capable platforms, mirrored into the DM elsewhere). Use for conversational recurring jobs (briefings); leave unset for fire-and-forget alerts. Scope: the job's own conversation only — the origin chat, the home-channel fallback when deliver='origin' captured no origin (script-created jobs), a user-written bare platform target (deliver='slack' — that platform's home channel), or the job's single explicit platform:chat target (this flag is the only way to attach an explicit target). Broadcast targets are never attached; no effect when deliver='local'."#}
+        },
+        "required": ["action"]
+    })
+}
+
+/// `cronjob()`'s preserved ordering: jobless actions run directly; every other
+/// action resolves the job reference first, so a missing `job_id` is reported
+/// before any sink call (and before the unknown-action check).
+struct CronjobManage {
+    sink: CommandSink,
+}
+impl Tool for CronjobManage {
+    fn name(&self) -> &'static str {
+        "cronjob_manage"
+    }
+    fn description(&self) -> &'static str {
+        CRONJOB_DESCRIPTION
+    }
+    fn parameters(&self) -> Value {
+        cronjob_parameters()
+    }
+    fn execute(&self, args: &Value, _ctx: &ToolContext) -> Result<String> {
+        let action = args
+            .get("action")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim()
+            .to_lowercase();
+        if action != "create" && action != "list" {
+            let job_id = args
+                .get("job_id")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim();
+            if job_id.is_empty() {
+                return Ok(crate::dispatch::tool_error(
+                    &format!("job_id is required for action '{action}'"),
+                    &[("success", Value::Bool(false))],
+                ));
+            }
+        }
+        let raw = (self.sink)(&SinkRequest {
+            tool: "cronjob_manage",
+            args: args.clone(),
+        })?;
+        if !raw.is_object() {
+            return Err(BackendError::Tool(
+                "cronjob_manage: sink returned a non-object result".to_string(),
+            ));
+        }
+        // `_dumps` (all success actions) vs `tool_error` (refusals).
+        if raw.get("error").is_some() {
+            Ok(py_json_dumps_utf8(&raw))
+        } else {
+            Ok(py_json_dumps_ascii_indent2(&raw))
+        }
+    }
+}
+
+fn skill_manage_parameters() -> Value {
+    let old_string = json!({"type": "string", "description": "Text to find (same matching semantics as the patch tool)."});
+    let new_string = json!({"type": "string", "description": "Replacement; empty string deletes the match."});
+    let file_path = json!({"type": "string", "description": r#"Path RELATIVE to the skill's own directory, e.g. 'references/api.md' — no leading slash, never absolute; first segment references/, templates/, scripts/, or assets/."#});
+    // Python `_op_schema`: per-action branch, additionalProperties:false, and
+    // `required` = name + action + the action's own slots, in that order.
+    fn op(action: &str, props: Vec<(&str, Value)>, required: &[&str]) -> Value {
+        let mut object = Map::new();
+        object.insert("type".to_string(), Value::String("object".to_string()));
+        object.insert(
+            "additionalProperties".to_string(),
+            Value::Bool(false),
+        );
+        let mut properties = Map::new();
+        properties.insert("name".to_string(), json!({"type": "string"}));
+        properties.insert(
+            "action".to_string(),
+            json!({"type": "string", "enum": [action]}),
+        );
+        for (key, value) in props {
+            properties.insert(key.to_string(), value);
+        }
+        object.insert("properties".to_string(), Value::Object(properties));
+        object.insert(
+            "required".to_string(),
+            Value::Array(
+                std::iter::once("name")
+                    .chain(std::iter::once("action"))
+                    .chain(required.iter().copied())
+                    .map(|key| Value::String(key.to_string()))
+                    .collect(),
+            ),
+        );
+        Value::Object(object)
+    }
+    json!({
+        "type": "object",
+        "properties": {
+            "operations": {
+                "type": "array",
+                "description": "Ordered ops (a single edit is a list of one); each names its target skill (lowercase, hyphens/underscores, max 64 chars). Each action is its own shape; another action's text slot is invalid.",
+                "items": {"anyOf": [
+                    op("create", vec![
+                        ("content", json!({"type": "string", "description": "Full SKILL.md text (YAML frontmatter + markdown body)."})),
+                        ("category", json!({"type": "string", "description": "Optional category subdir (e.g. 'devops')."})),
+                    ], &["content"]),
+                    op("patch", vec![
+                        ("old_string", old_string.clone()),
+                        ("new_string", new_string.clone()),
+                        ("replace_all", json!({"type": "boolean", "description": "Replace all occurrences (default false)."})),
+                        ("file_path", json!({"type": "string", "description": "Optional supporting file (write_file's shape); default SKILL.md."})),
+                    ], &["old_string", "new_string"]),
+                    op("patch", vec![
+                        ("content", json!({"type": "string", "description": "Full SKILL.md rewrite (REPLACES the whole file; last resort — read it via skill_view() first)."})),
+                    ], &["content"]),
+                    op("write_file", vec![
+                        ("file_path", file_path.clone()),
+                        ("file_content", json!({"type": "string", "description": "Full text of the supporting file."})),
+                    ], &["file_path", "file_content"]),
+                    op("remove_file", vec![
+                        ("file_path", json!({"type": "string", "description": "Supporting file (write_file's shape)."})),
+                    ], &["file_path"]),
+                    op("delete", vec![
+                        ("absorbed_into", json!({"type": "string", "description": "Curator consolidation only: umbrella skill that absorbed this one (must exist)."})),
+                    ], &[]),
+                ]}
+            }
+        },
+        "required": ["operations"]
+    })
+}
+
+const SKILL_MANAGE_DESCRIPTION: &str = "Create, update or delete skills: your procedural memory for recurring tasks. The operations apply atomically — any failure rolls every touched skill back. Ops: create (lands in the profile's skills directory or configured skills.create_dir; must precede that skill's other ops), patch (targeted old_string/new_string fix — preferred), write_file/remove_file (supporting files), delete (sole op only). Existing skills are modified wherever they live. Description: max 60 chars, 'Use when <trigger>. <behavior>.', never the category name (the index shows it). Write lessons, not logs: imperative rule + why, no PR numbers/dates/incident narration, one rule per lesson, references/ named by topic (extend before adding). skill_view() shows format conventions.";
+
+/// Shared finalizer for the three skill tools: Python `_json` / `json.dumps(...,
+/// ensure_ascii=False)` with default separators, in the sink's key order.
+fn skill_result(tool: &str, raw: Value) -> Result<String> {
+    if !raw.is_object() {
+        return Err(BackendError::Tool(format!(
+            "{tool}: sink returned a non-object result"
+        )));
+    }
+    Ok(py_json_dumps_utf8(&raw))
+}
+
+struct SkillManage {
+    sink: CommandSink,
+}
+impl Tool for SkillManage {
+    fn name(&self) -> &'static str {
+        "skill_manage"
+    }
+    fn description(&self) -> &'static str {
+        SKILL_MANAGE_DESCRIPTION
+    }
+    fn parameters(&self) -> Value {
+        skill_manage_parameters()
+    }
+    fn execute(&self, args: &Value, _ctx: &ToolContext) -> Result<String> {
+        let raw = (self.sink)(&SinkRequest {
+            tool: "skill_manage",
+            args: args.clone(),
+        })?;
+        skill_result("skill_manage", raw)
+    }
+}
+
+struct SkillView {
+    sink: CommandSink,
+}
+impl Tool for SkillView {
+    fn name(&self) -> &'static str {
+        "skill_view"
+    }
+    fn description(&self) -> &'static str {
+        "Load a skill's SKILL.md, or one of its linked references, templates or scripts. The first call returns SKILL.md plus a 'linked_files' dict; call again with file_path to read one."
+    }
+    fn parameters(&self) -> Value {
+        json!({
+            "type": "object",
+            "properties": {
+                "name": {"type": "string", "description": "The skill name (use skills_list to see available skills). For plugin-provided skills, use the qualified form 'plugin:skill'."},
+                "file_path": {"type": "string", "description": "OPTIONAL: Path to a linked file within the skill (e.g., 'references/api.md', 'templates/config.yaml', 'scripts/validate.py'). Omit to get the main SKILL.md content."}
+            },
+            "required": ["name"]
+        })
+    }
+    fn execute(&self, args: &Value, _ctx: &ToolContext) -> Result<String> {
+        let raw = (self.sink)(&SinkRequest {
+            tool: "skill_view",
+            args: args.clone(),
+        })?;
+        skill_result("skill_view", raw)
+    }
+}
+
+struct SkillsList {
+    sink: CommandSink,
+}
+impl Tool for SkillsList {
+    fn name(&self) -> &'static str {
+        "skills_list"
+    }
+    fn description(&self) -> &'static str {
+        "List available skills (name + description). Use skill_view(name) to load full content."
+    }
+    fn parameters(&self) -> Value {
+        json!({
+            "type": "object",
+            "properties": {
+                "category": {"type": "string", "description": "Optional category filter to narrow results"}
+            },
+            "required": []
+        })
+    }
+    fn execute(&self, args: &Value, _ctx: &ToolContext) -> Result<String> {
+        let raw = (self.sink)(&SinkRequest {
+            tool: "skills_list",
+            args: args.clone(),
+        })?;
+        skill_result("skills_list", raw)
+    }
+}
+
 pub struct Registry {
     tools: Vec<Box<dyn Tool>>,
     ctx: ToolContext,
@@ -5950,6 +6233,10 @@ impl Registry {
                 Box::new(Clarify { sink: sink.clone() }),
                 Box::new(TodoList { store: todos }),
                 Box::new(DelegateTask { runner }),
+                Box::new(CronjobManage { sink: sink.clone() }),
+                Box::new(SkillView { sink: sink.clone() }),
+                Box::new(SkillManage { sink: sink.clone() }),
+                Box::new(SkillsList { sink: sink.clone() }),
                 Box::new(BrowserExec {
                     runner: browser_runner.clone(),
                 }),

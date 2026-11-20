@@ -1,10 +1,11 @@
 //! Native CLI command dispatcher (F5-REAL-CLI).
 //!
 //! The Rust backend serves only commands it can genuinely run: `version`,
-//! `status`, `tools`, `sessions`, `config get/set/unset`, `model`, `doctor` and
-//! `help`. Every other command is either reported as `NotImplemented` (when it
-//! appears in the mirrored CLI catalog) or rejected with a typed error (when
-//! unknown). We never fabricate output for a command we cannot actually run.
+//! `status`, `tools`, `sessions`, `config get/set/unset`, `model`, `doctor`,
+//! `help`, `logs`, `plugins list`, `usage`, `insights`, `prompt-size` and
+//! `completion`. Every other command is either reported as `NotImplemented`
+//! (when it appears in the mirrored CLI catalog) or rejected with a typed error
+//! (when unknown). We never fabricate output for a command we cannot actually run.
 //!
 //! Catalog data comes from the generated fixtures under `migration/fixtures`,
 //! embedded at compile time so the library and binary targets need no extra
@@ -28,6 +29,10 @@ struct Catalog {
     /// 1,141 known config key paths and their mirrored JSON type
     /// (`config_keys.json`).
     config_keys: Vec<(String, String)>,
+    /// `(name, status, version, source)` of the bundled plugins recorded in
+    /// `cli_batch_b.json::bundled_plugins`. This is the deterministic part of
+    /// `plugins list` — user plugins are never invented from the real home.
+    plugins: Vec<(String, String, String, String)>,
 }
 
 fn catalog() -> &'static Catalog {
@@ -65,10 +70,28 @@ fn catalog() -> &'static Catalog {
             })
             .collect();
 
+        let batch_b: Value =
+            serde_json::from_str(include_str!("../../../migration/fixtures/cli_batch_b.json"))
+                .expect("mirrored cli_batch_b.json must be valid JSON");
+        let plugins = batch_b["bundled_plugins"]
+            .as_array()
+            .expect("cli_batch_b.json.bundled_plugins is an array")
+            .iter()
+            .filter_map(|entry| {
+                Some((
+                    entry.get("name")?.as_str()?.to_string(),
+                    entry.get("status")?.as_str()?.to_string(),
+                    entry.get("version")?.as_str()?.to_string(),
+                    entry.get("source")?.as_str()?.to_string(),
+                ))
+            })
+            .collect();
+
         Catalog {
             subcommands,
             command_names,
             config_keys,
+            plugins,
         }
     })
 }
@@ -139,6 +162,18 @@ pub enum CliError {
     /// `home` would write the user's real `~/.hermes`, which is forbidden.
     #[error("no config path injected; refusing to touch the real home")]
     NoConfigPath,
+    /// `usage` needs caller-supplied facts; we never synthesise billing data.
+    #[error("no usage facts injected; refusing to fabricate a usage report")]
+    NoUsageFacts,
+    /// `insights` needs caller-supplied facts; we never synthesise analytics.
+    #[error("no insights facts injected; refusing to fabricate an insights report")]
+    NoInsightsFacts,
+    #[error("unsupported completion shell: {0}")]
+    UnsupportedShell(String),
+    #[error("invalid log file name: {0}")]
+    InvalidLogName(String),
+    #[error("log file not found: {0}")]
+    LogNotFound(String),
     #[error("I/O error: {0}")]
     Io(String),
 }
@@ -171,6 +206,12 @@ pub struct CliContext {
     pub config_path: Option<PathBuf>,
     /// Native `(name, description)` pairs backing the full `tools` listing.
     pub tool_specs: Vec<(String, String)>,
+    /// Caller-supplied `(label, value)` facts backing `usage`. `None` refuses —
+    /// the dispatcher never invents billing numbers.
+    pub usage_facts: Option<Vec<(String, String)>>,
+    /// Caller-supplied, already-rendered lines backing `insights`. `None`
+    /// refuses — the dispatcher never invents analytics.
+    pub insights_facts: Option<Vec<String>>,
 }
 
 /// Serve one command from a fixed context.
@@ -184,6 +225,12 @@ pub fn dispatch(command: &str, args: &[String], ctx: &CliContext) -> Result<Comm
         "doctor" => Ok(cmd_doctor(ctx)),
         "help" => Ok(cmd_help()),
         "config" => cmd_config(args, ctx),
+        "logs" => cmd_logs(args, ctx),
+        "plugins" => cmd_plugins(args),
+        "usage" => cmd_usage(ctx),
+        "insights" => cmd_insights(ctx),
+        "prompt-size" => Ok(cmd_prompt_size(ctx)),
+        "completion" => cmd_completion(args),
         other if is_catalogued(other) => Ok(CommandOutcome::not_implemented(other)),
         other => Err(CliError::UnknownCommand(other.to_string())),
     }
@@ -313,7 +360,8 @@ fn cmd_help() -> CommandOutcome {
     lines.extend(cat.subcommands.iter().map(|name| format!("  {name}")));
     lines.push(
         "served natively: version, status, tools, sessions, config get, config set, \
-         config unset, model, doctor, help"
+         config unset, model, doctor, help, logs, plugins list, usage, insights, \
+         prompt-size, completion"
             .to_string(),
     );
     CommandOutcome::served("help", lines)
@@ -461,4 +509,135 @@ fn write_config_lines(path: &Path, lines: &[String]) -> Result<()> {
     }
     fs::write(path, text)?;
     Ok(())
+}
+
+/// Log files are read only from the explicitly injected home. Never derive a
+/// location from the process environment or the real user's home.
+fn logs_dir(ctx: &CliContext) -> PathBuf {
+    ctx.home.join("logs")
+}
+
+fn cmd_logs(args: &[String], ctx: &CliContext) -> Result<CommandOutcome> {
+    let dir = logs_dir(ctx);
+    let Some(name) = args.first() else {
+        let mut listed = Vec::new();
+        match fs::read_dir(&dir) {
+            Ok(entries) => {
+                for entry in entries {
+                    let path = entry?.path();
+                    if path.is_file() {
+                        let name = path
+                            .file_name()
+                            .and_then(|n| n.to_str())
+                            .unwrap_or_default()
+                            .to_string();
+                        let size = fs::metadata(&path).map(|m| m.len()).unwrap_or_default();
+                        listed.push((name, size));
+                    }
+                }
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+            Err(err) => return Err(err.into()),
+        }
+        listed.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+        let lines = listed
+            .into_iter()
+            .map(|(name, size)| format!("{name}  {size}"))
+            .collect();
+        return Ok(CommandOutcome::served("logs", lines));
+    };
+
+    // Only a bare file name is accepted: a caller must never escape the
+    // injected home's log directory via separators or `..`.
+    if name.contains('/') || name.contains('\\') || name == ".." || name == "." {
+        return Err(CliError::InvalidLogName(name.clone()));
+    }
+    let path = dir.join(name);
+    let text = match fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            return Err(CliError::LogNotFound(name.clone()));
+        }
+        Err(err) => return Err(err.into()),
+    };
+    Ok(CommandOutcome::served(
+        "logs",
+        text.lines().map(str::to_string).collect(),
+    ))
+}
+
+fn cmd_plugins(args: &[String]) -> Result<CommandOutcome> {
+    let Some((sub, rest)) = args.split_first() else {
+        return Ok(CommandOutcome::not_implemented("plugins"));
+    };
+    if sub != "list" {
+        return Ok(CommandOutcome::not_implemented(&format!("plugins {sub}")));
+    }
+    if !rest.is_empty() && !(rest.len() == 1 && rest[0] == "--plain") {
+        // The rich TTY table and the JSON dump (which also includes user
+        // plugins discovered from the real home) are not reproduced here.
+        return Ok(CommandOutcome::not_implemented("plugins list --json/--rich"));
+    }
+    let cat = catalog();
+    let mut lines = Vec::with_capacity(cat.plugins.len());
+    for (name, status, version, source) in &cat.plugins {
+        lines.push(format!("{status:<13}{source:<9}{version:<9}{name}"));
+    }
+    Ok(CommandOutcome::served("plugins", lines))
+}
+
+fn cmd_usage(ctx: &CliContext) -> Result<CommandOutcome> {
+    let facts = ctx.usage_facts.as_ref().ok_or(CliError::NoUsageFacts)?;
+    let lines = facts
+        .iter()
+        .map(|(label, value)| format!("{label}: {value}"))
+        .collect();
+    Ok(CommandOutcome::served("usage", lines))
+}
+
+fn cmd_insights(ctx: &CliContext) -> Result<CommandOutcome> {
+    let facts = ctx.insights_facts.as_ref().ok_or(CliError::NoInsightsFacts)?;
+    Ok(CommandOutcome::served("insights", facts.clone()))
+}
+
+fn cmd_prompt_size(ctx: &CliContext) -> CommandOutcome {
+    let names: usize = ctx.tool_specs.iter().map(|(name, _)| name.len()).sum();
+    let descriptions: usize = ctx.tool_specs.iter().map(|(_, desc)| desc.len()).sum();
+    CommandOutcome::served(
+        "prompt-size",
+        vec![
+            format!("tools: {}", ctx.tool_specs.len()),
+            format!("tool names bytes: {names}"),
+            format!("tool descriptions bytes: {descriptions}"),
+            format!("tool schema bytes: {}", names + descriptions),
+            "scope: tool schemas only (system prompt is not available to the dispatcher)"
+                .to_string(),
+        ],
+    )
+}
+
+fn cmd_completion(args: &[String]) -> Result<CommandOutcome> {
+    let shell = args.first().map(String::as_str).unwrap_or("bash");
+    let commands = &catalog().subcommands;
+    let lines = match shell {
+        "bash" => vec![
+            "# native hermes completion (bash)".to_string(),
+            format!("_hermes_commands=\"{}\"", commands.join(" ")),
+            "complete -W \"$_hermes_commands\" hermes".to_string(),
+        ],
+        "zsh" => vec![
+            "#compdef hermes".to_string(),
+            format!("_hermes_commands=({})", commands.join(" ")),
+            "_arguments '1: :($_hermes_commands)'".to_string(),
+        ],
+        "fish" => {
+            let mut lines = vec!["complete -c hermes -f".to_string()];
+            lines.extend(commands.iter().map(|name| {
+                format!("complete -c hermes -n '__fish_use_subcommand' -a '{name}'")
+            }));
+            lines
+        }
+        other => return Err(CliError::UnsupportedShell(other.to_string())),
+    };
+    Ok(CommandOutcome::served("completion", lines))
 }

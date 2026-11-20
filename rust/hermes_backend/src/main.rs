@@ -8,6 +8,12 @@
 //!   hermes_backend config get <key>
 //!   hermes_backend --config-path <file> config set <key> <value>
 //!   hermes_backend --config-path <file> config unset <key>
+//!   hermes_backend logs [<log-file>]
+//!   hermes_backend plugins list [--plain]
+//!   hermes_backend usage
+//!   hermes_backend insights
+//!   hermes_backend prompt-size
+//!   hermes_backend completion [bash|zsh|fish]
 //!   hermes_backend help
 //!   hermes_backend run --prompt "hello"
 
@@ -67,6 +73,27 @@ enum Command {
         #[command(subcommand)]
         action: ConfigAction,
     },
+    /// List log files under the injected home, or print one log file.
+    Logs {
+        /// Bare file name inside the home's `logs` directory.
+        name: Option<String>,
+    },
+    /// Inspect the bundled plugin catalog.
+    Plugins {
+        #[command(subcommand)]
+        action: PluginAction,
+    },
+    /// Show caller-supplied usage facts (no data is invented).
+    Usage,
+    /// Show caller-supplied insight lines (no data is invented).
+    Insights,
+    /// Report the tool-schema byte breakdown (pure calculation).
+    PromptSize,
+    /// Generate a shell completion script from the mirrored CLI catalog.
+    Completion {
+        #[arg(default_value = "bash")]
+        shell: String,
+    },
     /// List native commands and the ones served by this backend.
     Help,
     /// Run one user turn through the agent loop.
@@ -87,6 +114,16 @@ enum ConfigAction {
     Set { key: String, value: String },
     /// Remove a mirrored config key from the injected config file.
     Unset { key: String },
+}
+
+#[derive(Debug, Subcommand)]
+enum PluginAction {
+    /// List bundled plugins in the native machine-readable plain format.
+    List {
+        /// Explicitly request the plain format (the backend's machine output).
+        #[arg(long)]
+        plain: bool,
+    },
 }
 
 #[tokio::main]
@@ -128,6 +165,8 @@ async fn run() -> Result<()> {
         tool_count: tool_specs.len(),
         config_path: parsed_cli.config_path.clone(),
         tool_specs,
+        usage_facts: None,
+        insights_facts: None,
     };
 
     match parsed_cli.command {
@@ -154,6 +193,23 @@ async fn run() -> Result<()> {
             )?),
         },
         Command::Help => emit(cli::dispatch("help", &[], &cli_ctx)?),
+        Command::Logs { name } => {
+            let args: Vec<String> = name.into_iter().collect();
+            emit(cli::dispatch("logs", &args, &cli_ctx)?)
+        }
+        Command::Plugins { action } => match action {
+            PluginAction::List { plain } => {
+                let mut args = vec!["list".to_string()];
+                if plain {
+                    args.push("--plain".to_string());
+                }
+                emit(cli::dispatch("plugins", &args, &cli_ctx)?)
+            }
+        },
+        Command::Usage => emit(cli::dispatch("usage", &[], &cli_ctx)?),
+        Command::Insights => emit(cli::dispatch("insights", &[], &cli_ctx)?),
+        Command::PromptSize => emit(cli::dispatch("prompt-size", &[], &cli_ctx)?),
+        Command::Completion { shell } => emit(cli::dispatch("completion", &[shell], &cli_ctx)?),
         Command::Run { prompt, session } => {
             let id = session.unwrap_or_else(new_session_id);
             if !valid_session_id(&id) {

@@ -1,0 +1,704 @@
+{
+  "schemas": {
+    "cronjob_manage": {
+      "name": "cronjob_manage",
+      "description": "Schedule recurring or one-off agent tasks (cron jobs): create, list, edit, run. action='create' schedules a job from a prompt and/or skills; 'list' inspects jobs; 'update'/'pause'/'resume'/'remove' manage one by job_id (always list first — never guess job IDs); 'run' fires a job immediately in the BACKGROUND (returns a handle at once, outcome re-enters the conversation when done — do not wait or poll; optional 'prompt' adds transient context for that fire only); 'cancel' stops a job's LIVE run without touching its schedule (a no-op when nothing is in flight).\n\nJobs run in a fresh session with no current-chat context, so prompts must be self-contained, and the agent's FINAL RESPONSE is what gets delivered — cron runs are autonomous and cannot ask questions. Jobs run on the main agent model (whatever `hermes model` is set to when they fire) unless the user pins one. Prefer updating an existing job over creating near-duplicates.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "paused": {
+            "type": "boolean",
+            "description": "Create only: persist disabled atomically. Resume to schedule; explicit run remains available. Default false."
+          },
+          "paused_reason": {
+            "type": "string",
+            "description": "Create only: auditable reason; requires paused=true."
+          },
+          "action": {
+            "type": "string",
+            "description": "One of: create, list, update, pause, resume, remove, run, cancel. When action=create, the 'schedule' and 'prompt' fields are REQUIRED."
+          },
+          "job_id": {
+            "type": "string",
+            "description": "Required for update/pause/resume/remove/run/cancel."
+          },
+          "pinned": {
+            "type": "boolean",
+            "description": "For create/update. ONLY set when the user explicitly asks to pin (or unpin) a job's model. pinned=true locks the CURRENT main agent model (and its provider) onto the job so later `hermes model` / `/model` changes never touch it; pinned=false releases the lock so the job follows the main agent model again. Never set it on your own initiative: by default jobs follow the main model."
+          },
+          "prompt": {
+            "type": "string",
+            "description": "For create/update: the full self-contained prompt (when it runs goes in 'schedule'; data windows like 'since yesterday' stay here; paired with any skills as the task instruction). For run: optional transient context for that single fire (never persisted)."
+          },
+          "schedule": {
+            "type": "string",
+            "description": "REQUIRED for create. Schedule forms: (1) recurring interval — '30m', 'every 2h', 'every hour' (EVERY 30 minutes / 2 hours / hour, forever by default); (2) explicit one-shot by duration — 'in 30m', 'in 2h' (fires ONCE that far from now; use this for 'remind me in N minutes' — do NOT hand-compute an absolute timestamp); (3) natural day/time — 'every monday 9am', 'weekdays at 9am', 'every day at 9am' (recurring weekly/daily); (4) cron syntax — '0 9 * * *' (daily 9am); (5) absolute one-shot — ISO timestamp '2026-06-01T09:00:00'."
+          },
+          "name": {
+            "type": "string",
+            "description": "Optional human-friendly name"
+          },
+          "repeat": {
+            "type": "integer",
+            "description": "Optional repeat count. Omit for defaults (once for one-shot, forever for recurring)."
+          },
+          "deliver": {
+            "type": "string",
+            "description": "Where the job's output is POSTED as a one-way message (the job itself always runs in a fresh session with no chat context). Omit to address the chat/topic this job was created from. Otherwise: 'local' (save only, no delivery), 'all' (every connected home channel, resolved at fire time), 'bot-chat' or 'bot-chat:<profile>' (inject into a Bot Chat as a real message), 'room:<room_id>' (post into a Bot Mode Group Chat; it starts a round only for members the output @mentions), or platform:chat_id:thread_id (e.g. 'telegram:-1001234567890:17585'). Comma-combine like 'origin,all'. From a local chat (CLI, TUI or Desktop) the default writes the result into that chat's history as a note, seen when the chat is reopened and by its next turn, not as a live message."
+          },
+          "failure_deliver": {
+            "type": "string",
+            "description": "Optional override target for FAILURE notices only (same grammar as deliver). When set, engine failure/interruption notices go here instead of the deliver target; 'local' suppresses them entirely (state still recorded in cron list/run history). Use for jobs delivering into shared channels where failure noise is unwanted. Omit = failures follow deliver (default). On update, '' clears."
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional ordered skill names loaded before the cron prompt. On update, [] clears."
+          },
+          "catch_up": {
+            "type": "boolean",
+            "description": "Runs missed while the machine was off: true = run once on return, false = skip. Omit for the default (recurring run once, one-shots skip)."
+          },
+          "wrap_response": {
+            "type": "string",
+            "enum": [
+              "on",
+              "off",
+              "inherit"
+            ],
+            "description": "Per-job override for the 'Cronjob Response: <name>' header and 'To stop or manage this job...' footer around delivered output. 'on' wraps; 'off' delivers the raw output verbatim (useful for briefings meant to read clean); 'inherit' removes an override so the job follows the global cron.wrap_response again. Omit to leave it unchanged (a new job inherits)."
+          },
+          "script": {
+            "type": "string",
+            "description": "Optional script run each tick; stdout is injected into the agent's prompt as context (with no_agent=True the script IS the job). Relative paths resolve under ~/.hermes/scripts/; .sh/.bash via bash, else Python. On update, '' clears."
+          },
+          "monitor": {
+            "type": "string",
+            "description": "Optional change-detector that gates the agent: an http(s) URL (fetched each tick) or a script path (same rules as `script`, run each tick) — cheap, no LLM. Output identical to the previous tick skips the agent run entirely; changed output wakes the agent with a diff injected into the prompt. First tick always runs (baseline). Output must be deterministic (no timestamps) or every tick looks changed. Incompatible with no_agent. On update, '' clears."
+          },
+          "no_agent": {
+            "type": "boolean",
+            "default": false,
+            "description": "True = no LLM: the scheduler runs `script` (required) on schedule and delivers its stdout verbatim; empty stdout sends nothing (watchdog pattern). Use for script-only pings with fixed output; keep False for anything needing reasoning."
+          },
+          "context_from": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional job ID(s) whose most recent completed output is injected as context each run — chains jobs (A collects, B processes). For a job's OWN previous output prefer `continuity`. On update, [] clears."
+          },
+          "continuity": {
+            "type": "boolean",
+            "description": "True = each run sees the job's own previous output, so it can dedupe and continue where it left off (scouts, monitors, incremental digests). Default false. On update, false turns it off."
+          },
+          "enabled_toolsets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional toolset names to restrict the job's agent to (e.g. [\"web\", \"terminal\"]) — cuts token overhead. Infer from the prompt. Omit for all default tools. [] = an explicit zero-tool allowlist (the job's agent gets no toolsets, MCP servers included unless named); it is preserved as [], never widened back to the default."
+          },
+          "workdir": {
+            "type": "string",
+            "description": "Optional absolute existing path to run the job from: injects that directory's AGENTS.md/context files and anchors terminal/file tools there. On update, '' clears."
+          },
+          "timezone": {
+            "type": "string",
+            "description": "Optional IANA zone (e.g. 'America/New_York') the cron expression is read in, instead of the profile's. On update, '' clears."
+          },
+          "attach_to_session": {
+            "type": "boolean",
+            "description": "True = the job's delivery is CONTINUABLE — the user can reply and the agent has the brief in context (threads on thread-capable platforms, mirrored into the DM elsewhere). Use for conversational recurring jobs (briefings); leave unset for fire-and-forget alerts. Scope: the job's own conversation only — the origin chat, the home-channel fallback when deliver='origin' captured no origin (script-created jobs), a user-written bare platform target (deliver='slack' — that platform's home channel), or the job's single explicit platform:chat target (this flag is the only way to attach an explicit target). Broadcast targets are never attached; no effect when deliver='local'."
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    "skill_manage": {
+      "name": "skill_manage",
+      "description": "Create, update or delete skills: your procedural memory for recurring tasks. The operations apply atomically — any failure rolls every touched skill back. Ops: create (lands in the profile's skills directory or configured skills.create_dir; must precede that skill's other ops), patch (targeted old_string/new_string fix — preferred), write_file/remove_file (supporting files), delete (sole op only). Existing skills are modified wherever they live. Description: max 60 chars, 'Use when <trigger>. <behavior>.', never the category name (the index shows it). Write lessons, not logs: imperative rule + why, no PR numbers/dates/incident narration, one rule per lesson, references/ named by topic (extend before adding). skill_view() shows format conventions.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "operations": {
+            "type": "array",
+            "description": "Ordered ops (a single edit is a list of one); each names its target skill (lowercase, hyphens/underscores, max 64 chars). Each action is its own shape; another action's text slot is invalid.",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "create"
+                      ]
+                    },
+                    "content": {
+                      "type": "string",
+                      "description": "Full SKILL.md text (YAML frontmatter + markdown body)."
+                    },
+                    "category": {
+                      "type": "string",
+                      "description": "Optional category subdir (e.g. 'devops')."
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "action",
+                    "content"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "patch"
+                      ]
+                    },
+                    "old_string": {
+                      "type": "string",
+                      "description": "Text to find (same matching semantics as the patch tool)."
+                    },
+                    "new_string": {
+                      "type": "string",
+                      "description": "Replacement; empty string deletes the match."
+                    },
+                    "replace_all": {
+                      "type": "boolean",
+                      "description": "Replace all occurrences (default false)."
+                    },
+                    "file_path": {
+                      "type": "string",
+                      "description": "Optional supporting file (write_file's shape); default SKILL.md."
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "action",
+                    "old_string",
+                    "new_string"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "patch"
+                      ]
+                    },
+                    "content": {
+                      "type": "string",
+                      "description": "Full SKILL.md rewrite (REPLACES the whole file; last resort — read it via skill_view() first)."
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "action",
+                    "content"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "write_file"
+                      ]
+                    },
+                    "file_path": {
+                      "type": "string",
+                      "description": "Path RELATIVE to the skill's own directory, e.g. 'references/api.md' — no leading slash, never absolute; first segment references/, templates/, scripts/, or assets/."
+                    },
+                    "file_content": {
+                      "type": "string",
+                      "description": "Full text of the supporting file."
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "action",
+                    "file_path",
+                    "file_content"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "remove_file"
+                      ]
+                    },
+                    "file_path": {
+                      "type": "string",
+                      "description": "Supporting file (write_file's shape)."
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "action",
+                    "file_path"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "delete"
+                      ]
+                    },
+                    "absorbed_into": {
+                      "type": "string",
+                      "description": "Curator consolidation only: umbrella skill that absorbed this one (must exist)."
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "action"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "operations"
+        ]
+      }
+    },
+    "skill_view": {
+      "name": "skill_view",
+      "description": "Load a skill's SKILL.md, or one of its linked references, templates or scripts. The first call returns SKILL.md plus a 'linked_files' dict; call again with file_path to read one.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The skill name (use skills_list to see available skills). For plugin-provided skills, use the qualified form 'plugin:skill'."
+          },
+          "file_path": {
+            "type": "string",
+            "description": "OPTIONAL: Path to a linked file within the skill (e.g., 'references/api.md', 'templates/config.yaml', 'scripts/validate.py'). Omit to get the main SKILL.md content."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    "skills_list": {
+      "name": "skills_list",
+      "description": "List available skills (name + description). Use skill_view(name) to load full content.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "description": "Optional category filter to narrow results"
+          }
+        },
+        "required": []
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "cron_list_empty",
+      "tool": "cronjob_manage",
+      "args": {
+        "action": "list"
+      },
+      "expected": "{\n  \"success\": true,\n  \"count\": 0,\n  \"jobs\": []\n}",
+      "sink_result": {
+        "success": true,
+        "count": 0,
+        "jobs": []
+      }
+    },
+    {
+      "name": "cron_list_jobs",
+      "tool": "cronjob_manage",
+      "args": {
+        "action": "list"
+      },
+      "expected": "{\n  \"success\": true,\n  \"count\": 2,\n  \"jobs\": [\n    {\n      \"job_id\": \"job-1\",\n      \"name\": \"weekly-summary\",\n      \"skill\": null,\n      \"skills\": [],\n      \"prompt_preview\": \"Summarize the week\",\n      \"model\": null,\n      \"provider\": null,\n      \"pinned\": false,\n      \"base_url\": null,\n      \"schedule\": \"0 9 * * *\",\n      \"repeat\": \"forever\",\n      \"deliver\": \"local\",\n      \"next_run_at\": \"2026-11-23T09:00:00Z\",\n      \"last_run_at\": null,\n      \"last_status\": null,\n      \"last_delivery_error\": null,\n      \"last_delivery_unverified\": null,\n      \"last_fire_error\": null,\n      \"last_error\": null,\n      \"enabled\": true,\n      \"state\": \"scheduled\",\n      \"paused_at\": null,\n      \"paused_reason\": null\n    },\n    {\n      \"job_id\": \"job-2\",\n      \"name\": \"nightly-check\",\n      \"skill\": null,\n      \"skills\": [],\n      \"prompt_preview\": \"Summarize the week\",\n      \"model\": null,\n      \"provider\": null,\n      \"pinned\": false,\n      \"base_url\": null,\n      \"schedule\": \"0 9 * * *\",\n      \"repeat\": \"forever\",\n      \"deliver\": \"local\",\n      \"next_run_at\": \"2026-11-23T09:00:00Z\",\n      \"last_run_at\": null,\n      \"last_status\": null,\n      \"last_delivery_error\": null,\n      \"last_delivery_unverified\": null,\n      \"last_fire_error\": null,\n      \"last_error\": null,\n      \"enabled\": true,\n      \"state\": \"scheduled\",\n      \"paused_at\": null,\n      \"paused_reason\": null\n    }\n  ],\n  \"gateway_running\": true\n}",
+      "sink_result": {
+        "success": true,
+        "count": 2,
+        "jobs": [
+          {
+            "job_id": "job-1",
+            "name": "weekly-summary",
+            "skill": null,
+            "skills": [],
+            "prompt_preview": "Summarize the week",
+            "model": null,
+            "provider": null,
+            "pinned": false,
+            "base_url": null,
+            "schedule": "0 9 * * *",
+            "repeat": "forever",
+            "deliver": "local",
+            "next_run_at": "2026-11-23T09:00:00Z",
+            "last_run_at": null,
+            "last_status": null,
+            "last_delivery_error": null,
+            "last_delivery_unverified": null,
+            "last_fire_error": null,
+            "last_error": null,
+            "enabled": true,
+            "state": "scheduled",
+            "paused_at": null,
+            "paused_reason": null
+          },
+          {
+            "job_id": "job-2",
+            "name": "nightly-check",
+            "skill": null,
+            "skills": [],
+            "prompt_preview": "Summarize the week",
+            "model": null,
+            "provider": null,
+            "pinned": false,
+            "base_url": null,
+            "schedule": "0 9 * * *",
+            "repeat": "forever",
+            "deliver": "local",
+            "next_run_at": "2026-11-23T09:00:00Z",
+            "last_run_at": null,
+            "last_status": null,
+            "last_delivery_error": null,
+            "last_delivery_unverified": null,
+            "last_fire_error": null,
+            "last_error": null,
+            "enabled": true,
+            "state": "scheduled",
+            "paused_at": null,
+            "paused_reason": null
+          }
+        ],
+        "gateway_running": true
+      }
+    },
+    {
+      "name": "cron_create_success",
+      "tool": "cronjob_manage",
+      "args": {
+        "action": "create",
+        "schedule": "0 9 * * *",
+        "prompt": "Summarize the week",
+        "name": "weekly-summary",
+        "deliver": "local"
+      },
+      "expected": "{\n  \"success\": true,\n  \"job_id\": \"job-create-1\",\n  \"name\": \"weekly-summary\",\n  \"skill\": null,\n  \"skills\": [],\n  \"schedule\": \"0 9 * * *\",\n  \"repeat\": \"forever\",\n  \"deliver\": \"local\",\n  \"next_run_at\": \"2026-11-23T09:00:00Z\",\n  \"job\": {\n    \"job_id\": \"job-create-1\",\n    \"name\": \"weekly-summary\",\n    \"skill\": null,\n    \"skills\": [],\n    \"prompt_preview\": \"Summarize the week\",\n    \"model\": null,\n    \"provider\": null,\n    \"pinned\": false,\n    \"base_url\": null,\n    \"schedule\": \"0 9 * * *\",\n    \"repeat\": \"forever\",\n    \"deliver\": \"local\",\n    \"next_run_at\": \"2026-11-23T09:00:00Z\",\n    \"last_run_at\": null,\n    \"last_status\": null,\n    \"last_delivery_error\": null,\n    \"last_delivery_unverified\": null,\n    \"last_fire_error\": null,\n    \"last_error\": null,\n    \"enabled\": true,\n    \"state\": \"scheduled\",\n    \"paused_at\": null,\n    \"paused_reason\": null\n  },\n  \"message\": \"Cron job 'weekly-summary' created.\",\n  \"gateway_running\": true\n}",
+      "sink_result": {
+        "success": true,
+        "job_id": "job-create-1",
+        "name": "weekly-summary",
+        "skill": null,
+        "skills": [],
+        "schedule": "0 9 * * *",
+        "repeat": "forever",
+        "deliver": "local",
+        "next_run_at": "2026-11-23T09:00:00Z",
+        "job": {
+          "job_id": "job-create-1",
+          "name": "weekly-summary",
+          "skill": null,
+          "skills": [],
+          "prompt_preview": "Summarize the week",
+          "model": null,
+          "provider": null,
+          "pinned": false,
+          "base_url": null,
+          "schedule": "0 9 * * *",
+          "repeat": "forever",
+          "deliver": "local",
+          "next_run_at": "2026-11-23T09:00:00Z",
+          "last_run_at": null,
+          "last_status": null,
+          "last_delivery_error": null,
+          "last_delivery_unverified": null,
+          "last_fire_error": null,
+          "last_error": null,
+          "enabled": true,
+          "state": "scheduled",
+          "paused_at": null,
+          "paused_reason": null
+        },
+        "message": "Cron job 'weekly-summary' created.",
+        "gateway_running": true
+      }
+    },
+    {
+      "name": "cron_remove_success",
+      "tool": "cronjob_manage",
+      "args": {
+        "action": "remove",
+        "job_id": "job-1"
+      },
+      "expected": "{\n  \"success\": true,\n  \"message\": \"Cron job 'weekly-summary' removed.\",\n  \"removed_job\": {\n    \"id\": \"job-1\",\n    \"name\": \"weekly-summary\",\n    \"schedule\": \"0 9 * * *\"\n  }\n}",
+      "sink_result": {
+        "success": true,
+        "message": "Cron job 'weekly-summary' removed.",
+        "removed_job": {
+          "id": "job-1",
+          "name": "weekly-summary",
+          "schedule": "0 9 * * *"
+        }
+      }
+    },
+    {
+      "name": "cron_missing_job_id",
+      "tool": "cronjob_manage",
+      "args": {
+        "action": "run"
+      },
+      "expected": "{\"error\": \"job_id is required for action 'run'\", \"success\": false}",
+      "sink_result": null
+    },
+    {
+      "name": "skills_list_empty",
+      "tool": "skills_list",
+      "args": {},
+      "expected": "{\"success\": true, \"skills\": [], \"categories\": [], \"message\": \"No skills found in skills/ directory.\"}",
+      "sink_result": {
+        "success": true,
+        "skills": [],
+        "categories": [],
+        "message": "No skills found in skills/ directory."
+      }
+    },
+    {
+      "name": "skills_list_all",
+      "tool": "skills_list",
+      "args": {},
+      "expected": "{\"success\": true, \"skills\": [{\"name\": \"demo-skill\", \"description\": \"Demo skill used for native parity fixtures.\", \"category\": null}, {\"name\": \"beta-skill\", \"description\": \"Second fixture skill.\", \"category\": \"tools\"}], \"categories\": [\"tools\"], \"count\": 2, \"hint\": \"Use skill_view(name) to see full content, tags, and linked files\"}",
+      "sink_result": {
+        "success": true,
+        "skills": [
+          {
+            "name": "demo-skill",
+            "description": "Demo skill used for native parity fixtures.",
+            "category": null
+          },
+          {
+            "name": "beta-skill",
+            "description": "Second fixture skill.",
+            "category": "tools"
+          }
+        ],
+        "categories": [
+          "tools"
+        ],
+        "count": 2,
+        "hint": "Use skill_view(name) to see full content, tags, and linked files"
+      }
+    },
+    {
+      "name": "skills_list_category",
+      "tool": "skills_list",
+      "args": {
+        "category": "tools"
+      },
+      "expected": "{\"success\": true, \"skills\": [{\"name\": \"beta-skill\", \"description\": \"Second fixture skill.\", \"category\": \"tools\"}], \"categories\": [\"tools\"], \"count\": 1, \"hint\": \"Use skill_view(name) to see full content, tags, and linked files\"}",
+      "sink_result": {
+        "success": true,
+        "skills": [
+          {
+            "name": "beta-skill",
+            "description": "Second fixture skill.",
+            "category": "tools"
+          }
+        ],
+        "categories": [
+          "tools"
+        ],
+        "count": 1,
+        "hint": "Use skill_view(name) to see full content, tags, and linked files"
+      }
+    },
+    {
+      "name": "skill_view_valid",
+      "tool": "skill_view",
+      "args": {
+        "name": "view-skill"
+      },
+      "expected": "{\"success\": true, \"name\": \"view-skill\", \"description\": \"Demo skill used for native parity fixtures.\", \"tags\": [], \"related_skills\": [], \"content\": \"---\\nname: view-skill\\ndescription: Demo skill used for native parity fixtures.\\n---\\n# Demo Skill\\nUse this skill for demo tasks.\\n\", \"path\": \"view-skill\\\\SKILL.md\", \"skill_dir\": \"<HOME>\\\\skills\\\\view-skill\", \"linked_files\": null, \"usage_hint\": null, \"required_environment_variables\": [], \"required_commands\": [], \"missing_required_environment_variables\": [], \"missing_credential_files\": [], \"missing_required_commands\": [], \"setup_needed\": false, \"setup_skipped\": false, \"readiness_status\": \"available\"}",
+      "sink_result": {
+        "success": true,
+        "name": "view-skill",
+        "description": "Demo skill used for native parity fixtures.",
+        "tags": [],
+        "related_skills": [],
+        "content": "---\nname: view-skill\ndescription: Demo skill used for native parity fixtures.\n---\n# Demo Skill\nUse this skill for demo tasks.\n",
+        "path": "view-skill\\SKILL.md",
+        "skill_dir": "<HOME>\\skills\\view-skill",
+        "linked_files": null,
+        "usage_hint": null,
+        "required_environment_variables": [],
+        "required_commands": [],
+        "missing_required_environment_variables": [],
+        "missing_credential_files": [],
+        "missing_required_commands": [],
+        "setup_needed": false,
+        "setup_skipped": false,
+        "readiness_status": "available"
+      }
+    },
+    {
+      "name": "skill_view_second_valid",
+      "tool": "skill_view",
+      "args": {
+        "name": "demo-skill"
+      },
+      "expected": "{\"success\": true, \"name\": \"demo-skill\", \"description\": \"Demo skill used for native parity fixtures.\", \"tags\": [], \"related_skills\": [], \"content\": \"---\\nname: demo-skill\\ndescription: Demo skill used for native parity fixtures.\\n---\\n# Demo Skill\\nUse this skill for demo tasks.\\n\", \"path\": \"demo-skill\\\\SKILL.md\", \"skill_dir\": \"<HOME>\\\\skills\\\\demo-skill\", \"linked_files\": null, \"usage_hint\": null, \"required_environment_variables\": [], \"required_commands\": [], \"missing_required_environment_variables\": [], \"missing_credential_files\": [], \"missing_required_commands\": [], \"setup_needed\": false, \"setup_skipped\": false, \"readiness_status\": \"available\"}",
+      "sink_result": {
+        "success": true,
+        "name": "demo-skill",
+        "description": "Demo skill used for native parity fixtures.",
+        "tags": [],
+        "related_skills": [],
+        "content": "---\nname: demo-skill\ndescription: Demo skill used for native parity fixtures.\n---\n# Demo Skill\nUse this skill for demo tasks.\n",
+        "path": "demo-skill\\SKILL.md",
+        "skill_dir": "<HOME>\\skills\\demo-skill",
+        "linked_files": null,
+        "usage_hint": null,
+        "required_environment_variables": [],
+        "required_commands": [],
+        "missing_required_environment_variables": [],
+        "missing_credential_files": [],
+        "missing_required_commands": [],
+        "setup_needed": false,
+        "setup_skipped": false,
+        "readiness_status": "available"
+      }
+    },
+    {
+      "name": "skill_view_missing",
+      "tool": "skill_view",
+      "args": {
+        "name": "does-not-exist"
+      },
+      "expected": "{\"success\": false, \"error\": \"Skill 'does-not-exist' not found.\", \"available_skills\": [\"demo-skill\", \"view-skill\", \"beta-skill\"], \"hint\": \"Use skills_list to see all available skills\"}",
+      "sink_result": {
+        "success": false,
+        "error": "Skill 'does-not-exist' not found.",
+        "available_skills": [
+          "demo-skill",
+          "view-skill",
+          "beta-skill"
+        ],
+        "hint": "Use skills_list to see all available skills"
+      }
+    },
+    {
+      "name": "skill_manage_create",
+      "tool": "skill_manage",
+      "args": {
+        "operations": [
+          {
+            "action": "create",
+            "name": "managed-skill",
+            "content": "---\nname: demo-skill\ndescription: Demo skill used for native parity fixtures.\n---\n# Demo Skill\nUse this skill for demo tasks.\n"
+          }
+        ]
+      },
+      "expected": "{\"success\": true, \"operations_applied\": 1, \"results\": [{\"name\": \"managed-skill\", \"action\": \"create\", \"file_path\": null, \"success\": true}]}",
+      "sink_result": {
+        "success": true,
+        "operations_applied": 1,
+        "results": [
+          {
+            "name": "managed-skill",
+            "action": "create",
+            "file_path": null,
+            "success": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "skill_manage_patch",
+      "tool": "skill_manage",
+      "args": {
+        "operations": [
+          {
+            "action": "patch",
+            "name": "managed-skill",
+            "old_string": "demo tasks",
+            "new_string": "demo fixtures"
+          }
+        ]
+      },
+      "expected": "{\"success\": true, \"operations_applied\": 1, \"results\": [{\"name\": \"managed-skill\", \"action\": \"patch\", \"file_path\": null, \"success\": true}]}",
+      "sink_result": {
+        "success": true,
+        "operations_applied": 1,
+        "results": [
+          {
+            "name": "managed-skill",
+            "action": "patch",
+            "file_path": null,
+            "success": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "skill_manage_delete",
+      "tool": "skill_manage",
+      "args": {
+        "operations": [
+          {
+            "action": "delete",
+            "name": "managed-skill"
+          }
+        ]
+      },
+      "expected": "{\"success\": true, \"message\": \"Skill 'managed-skill' deleted.\"}",
+      "sink_result": {
+        "success": true,
+        "message": "Skill 'managed-skill' deleted."
+      }
+    }
+  ]
+}

@@ -55,6 +55,17 @@ fn implemented_methods_are_all_in_the_262_catalog() {
         "session.most_recent",
         "session.status",
         "agents.list",
+        // F6-RPC-B: read-only methods backed by the Python golden fixtures.
+        "ping",
+        "gateway.capabilities",
+        "i18n.languages",
+        "mcp.catalog",
+        "approval.pending",
+        "usage.bars",
+        "session.usage",
+        "plugins.list",
+        "onboarding.state",
+        "process.list",
     ];
     assert_eq!(HANDLERS.len(), expected.len(), "handler set drifted");
 
