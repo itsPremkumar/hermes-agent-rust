@@ -132,7 +132,9 @@ fn help_lists_all_mirrored_subcommands_and_native_commands() {
         "served natively: version, status, tools, sessions, config get, config set, \
          config unset, model, doctor, help, logs, plugins list, usage, insights, \
          prompt-size, completion, verify, checkpoints list, profile list, \
-         monitoring status, memory-graph stats, lsp status, egress status, security status"
+         monitoring status, memory-graph stats, lsp status, egress status, security status, \
+         auth status, backup list, bundles list, hooks list, skin list, vault list, \
+         webhook list, pairing list"
             .to_string(),
     );
     assert_eq!(out.lines, expected);
@@ -340,7 +342,9 @@ fn catalogued_but_unimplemented_command_is_not_fabricated() {
 
 #[test]
 fn batch_b_commands_remain_not_implemented() {
-    for name in ["auth", "plugins", "login", "logout"] {
+    // `auth` is now served through its `status` subcommand (see below), so it
+    // is covered by the fact-backed tests instead of this unserved list.
+    for name in ["plugins", "login", "logout"] {
         assert!(SUBCOMMANDS.contains(&name), "{name} should be catalogued");
         let out = cli::dispatch(name, &[], &ctx()).expect("catalogued command is not an error");
         assert_eq!(out.kind, OutcomeKind::NotImplemented, "{name} is unserved");
@@ -685,5 +689,96 @@ fn profile_list_unserved_invocation_is_not_implemented() {
         assert_eq!(out.kind, OutcomeKind::NotImplemented);
         assert_eq!(out.command, label);
         assert!(out.lines.is_empty());
+    }
+}
+
+/// (top-level command, served subcommand, one unserved subcommand). Each is a
+/// catalogued, read-only command whose state cannot be observed from the
+/// injected home, so it renders only caller-supplied facts.
+const FACT_SUB_COMMANDS: &[(&str, &str, &str)] = &[
+    ("auth", "status", "list"),
+    ("backup", "list", "restore"),
+    ("bundles", "list", "install"),
+    ("hooks", "list", "test"),
+    ("skin", "list", "set"),
+    ("vault", "list", "add"),
+    ("webhook", "list", "add"),
+    ("pairing", "list", "approve"),
+];
+
+#[test]
+fn fact_backed_sub_commands_are_catalogued() {
+    for (command, _, _) in FACT_SUB_COMMANDS {
+        assert!(
+            SUBCOMMANDS.contains(command),
+            "{command} must be in the mirrored 75"
+        );
+    }
+}
+
+#[test]
+fn fact_backed_sub_commands_render_only_injected_lines() {
+    for (command, sub, _) in FACT_SUB_COMMANDS {
+        let args = vec![sub.to_string()];
+        let context = ctx_with_fact(command, &["alpha", "beta"]);
+        let out = cli::dispatch(command, &args, &context)
+            .unwrap_or_else(|err| panic!("{command} is served: {err:?}"));
+        assert_eq!(out.kind, OutcomeKind::Served, "{command}");
+        assert_eq!(out.command.as_str(), *command);
+        assert_eq!(out.render(), "alpha\nbeta\n", "{command}");
+    }
+}
+
+#[test]
+fn fact_backed_sub_commands_without_facts_are_typed_errors() {
+    for (command, sub, _) in FACT_SUB_COMMANDS {
+        let args = vec![sub.to_string()];
+        let err = cli::dispatch(command, &args, &ctx()).expect_err("no facts is a typed error");
+        assert!(
+            matches!(&err, CliError::NoFacts(missing) if missing.as_str() == *command),
+            "got {err:?}"
+        );
+    }
+    // A facts map that exists but lacks the requested key also fails closed.
+    let context = ctx_with_fact("auth", &["x"]);
+    let err = cli::dispatch("vault", &["list".into()], &context)
+        .expect_err("a missing key is a typed error");
+    assert!(
+        matches!(&err, CliError::NoFacts(key) if key.as_str() == "vault"),
+        "got {err:?}"
+    );
+}
+
+#[test]
+fn fact_backed_sub_commands_reject_unserved_variants() {
+    for (command, _, unserved) in FACT_SUB_COMMANDS {
+        let label = format!("{command} {unserved}");
+        let args = vec![unserved.to_string()];
+        // No facts injected: an unserved variant must be NotImplemented —
+        // never a NoFacts error and never fabricated output.
+        let out = cli::dispatch(command, &args, &ctx())
+            .unwrap_or_else(|err| panic!("{label} is catalogued: {err:?}"));
+        assert_eq!(out.kind, OutcomeKind::NotImplemented, "{label}");
+        assert_eq!(out.command, label);
+        assert!(out.lines.is_empty(), "{label} must not fabricate output");
+
+        // Even with facts injected, an unserved variant stays unimplemented.
+        let context = ctx_with_fact(command, &["x"]);
+        let out = cli::dispatch(command, &args, &context)
+            .unwrap_or_else(|err| panic!("{label} is catalogued: {err:?}"));
+        assert_eq!(out.kind, OutcomeKind::NotImplemented, "{label}");
+        assert_eq!(out.command, label);
+        assert!(out.lines.is_empty(), "{label} must not fabricate output");
+    }
+}
+
+#[test]
+fn fact_backed_sub_commands_reject_bare_invocation() {
+    for (command, _, _) in FACT_SUB_COMMANDS {
+        let out = cli::dispatch(command, &[], &ctx())
+            .unwrap_or_else(|err| panic!("{command} is catalogued: {err:?}"));
+        assert_eq!(out.kind, OutcomeKind::NotImplemented, "{command}");
+        assert_eq!(out.command.as_str(), *command);
+        assert!(out.lines.is_empty(), "{command} must not fabricate output");
     }
 }

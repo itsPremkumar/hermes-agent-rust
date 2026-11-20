@@ -270,6 +270,156 @@ pub fn discover(manifests: &[Value]) -> Result<Vec<PluginManifest>> {
     manifests.iter().map(parse_manifest).collect()
 }
 
+// ── F8-Plugin catalog / install-state model ─────────────────────────────────
+//
+// A pure, injected-facts view of the Python plugin catalog index and install
+// ledger. Nothing here touches the filesystem, environment, network or a plugin
+// runner: every input is a `Value` recorded by
+// `migration/gen_plugin_catalog_fixtures.py`. This deliberately stops at the
+// data model — install writes, isolation and loading stay Python-owned (PARTIAL).
+
+/// One row of the plugin catalog index. Derived from a manifest's recorded
+/// fields (`name`, `kind`, `version`, `api_version`) plus its `source` path.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PluginCatalogEntry {
+    pub name: String,
+    pub kind: PluginKind,
+    pub version: String,
+    pub api_version: Option<u32>,
+    pub source: String,
+}
+
+/// The catalog input field carrying the path-derived key (Python's `key`).
+const CATALOG_SOURCE_FIELD: &str = "source";
+
+/// Build one catalog row from an injected manifest `Value`. Mirrors Python's
+/// `entry_from_mapping`: a malformed row is skipped, never raised on.
+fn catalog_entry(value: &Value) -> Option<PluginCatalogEntry> {
+    let name = value.get("name")?.as_str()?.trim();
+    if name.is_empty() {
+        return None;
+    }
+    let version = value
+        .get("version")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_string();
+    if version.is_empty() {
+        return None;
+    }
+    let kind = match value.get("kind") {
+        None | Some(Value::Null) => PluginKind::Standalone,
+        Some(raw) => PluginKind::from_str(raw.as_str()?).ok()?,
+    };
+    let api_version = version_u32(value, "api_version").ok()?;
+    let source = value
+        .get(CATALOG_SOURCE_FIELD)
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_string();
+    Some(PluginCatalogEntry {
+        name: name.to_string(),
+        kind,
+        version,
+        api_version,
+        source,
+    })
+}
+
+/// Build the catalog index from injected manifest `Value`s, sorted by `source`
+/// (Python `load_catalog` sorts by file name) with `name` as a stable tiebreak.
+/// Malformed rows are skipped; there is no I/O and no plugin loading.
+pub fn build_catalog(manifests: &[Value]) -> Vec<PluginCatalogEntry> {
+    let mut entries: Vec<PluginCatalogEntry> = manifests.iter().filter_map(catalog_entry).collect();
+    entries.sort_by(|a, b| (&a.source, &a.name).cmp(&(&b.source, &b.name)));
+    entries
+}
+
+/// Exact match first, then path/kind/version-qualified forms. Returns the first
+/// matching row in sorted order, or `None`. Understood forms:
+/// `name`, `source`, `kind/name`, `name@version`, `source@version`,
+/// `kind/name@version`. A `@version` suffix only narrows; it never broadens.
+pub fn find_plugin<'a>(
+    catalog: &'a [PluginCatalogEntry],
+    name: &str,
+) -> Option<&'a PluginCatalogEntry> {
+    let query = name.trim();
+    if query.is_empty() {
+        return None;
+    }
+    // Highest precedence: exact bare name or exact path-derived source key.
+    if let Some(entry) = catalog
+        .iter()
+        .find(|entry| entry.name == query || entry.source == query)
+    {
+        return Some(entry);
+    }
+    let (base, version) = match query.rsplit_once('@') {
+        Some((base, version)) if !base.is_empty() && !version.is_empty() => (base, Some(version)),
+        _ => (query, None),
+    };
+    catalog.iter().find(|entry| {
+        let kind_qualified = format!("{}/{}", entry.kind.as_str(), entry.name);
+        let base_ok = base == entry.name || base == entry.source || base == kind_qualified;
+        let version_ok = match version {
+            Some(version) => entry.version == version,
+            None => true,
+        };
+        base_ok && version_ok
+    })
+}
+
+/// Every catalog row of a given kind, in sorted (source) order.
+pub fn plugins_by_kind(
+    catalog: &[PluginCatalogEntry],
+    kind: PluginKind,
+) -> Vec<&PluginCatalogEntry> {
+    catalog.iter().filter(|entry| entry.kind == kind).collect()
+}
+
+/// Resolved install state for one plugin, from injected facts only. `disabled`
+/// wins over `enabled` (mirrors Python's contradictory-config rule: the disable
+/// wins), and a missing install record resolves to the all-absent default.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InstallState {
+    pub installed: bool,
+    pub enabled: bool,
+    pub disabled: bool,
+    pub version: String,
+}
+
+fn fact_bool(value: &Value, field: &str) -> bool {
+    value.get(field).and_then(Value::as_bool).unwrap_or(false)
+}
+
+/// Resolve one plugin's install state from injected install records. Each record
+/// is a `Value` carrying `name` and optional `enabled`/`disabled`/`version`.
+/// The last record for a name wins (matching Python's later-wins discovery).
+/// No filesystem, environment, network or install writes.
+pub fn resolve_install_state(installed: &[Value], name: &str) -> InstallState {
+    let query = name.trim();
+    let mut state = InstallState {
+        installed: false,
+        enabled: false,
+        disabled: false,
+        version: String::new(),
+    };
+    for record in installed {
+        if record.get("name").and_then(Value::as_str) != Some(query) {
+            continue;
+        }
+        state.installed = true;
+        state.version = record
+            .get("version")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string();
+        state.disabled = fact_bool(record, "disabled");
+        state.enabled = fact_bool(record, "enabled") && !state.disabled;
+    }
+    state
+}
+
 /// The published `ctx` surface: exact entry strings from
 /// `hermes_cli/data/plugin_api.json`, in file order. Compatibility is additive;
 /// these are names, not a monolithic version literal.

@@ -1,0 +1,1145 @@
+{
+  "schemas": {
+    "annotate_preview": {
+      "name": "annotate_preview",
+      "description": "Highlight preview-pane elements with lasting marks (drive_preview's fade). Point at findings, flag what you're about to change, keep your place. Use the refs from drive_preview action='elements'. add: outline one element (optional short label — a word or two, drawn on the page). hold: freeze the whole visible field, every element outlined and named. remove/clear: take one/all down. Marks follow their element on scroll; navigation clears them.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "add",
+              "hold",
+              "remove",
+              "clear"
+            ],
+            "description": "Defaults to 'add'."
+          },
+          "ref": {
+            "type": "string",
+            "description": "Ref from drive_preview elements."
+          },
+          "selector": {
+            "type": "string",
+            "description": "CSS selector fallback. Prefer ref."
+          },
+          "label": {
+            "type": "string",
+            "description": "Optional caption, e.g. 'cheapest'."
+          }
+        },
+        "required": []
+      }
+    },
+    "browser_cdp": {
+      "name": "browser_cdp",
+      "description": "Send a raw Chrome DevTools Protocol (CDP) command. Escape hatch for browser operations the other browser tools don't cover.\n\n**Requires a reachable CDP endpoint.** Available when the user has run '/browser connect' to attach to a running Chrome, Brave, Chromium, or Edge browser, or when 'browser.cdp_url' is set in config.yaml. Not currently wired up for cloud backends (Browserbase, Browser Use, Firecrawl) — those expose CDP per session but live-session routing is a follow-up. If the tool is in your toolset at all, a CDP endpoint is already reachable.\n\n**CDP method reference:** https://chromedevtools.github.io/devtools-protocol/ — use an available documentation lookup or extraction tool on a method's URL (e.g. '/tot/Page/#method-handleJavaScriptDialog') to look up parameters and return shape.\n\n**Common patterns:**\n- List tabs: method='Target.getTargets', params={}\n- Handle a native JS dialog: method='Page.handleJavaScriptDialog', params={'accept': true, 'promptText': ''}, target_id=<tabId>\n- Get all cookies: method='Network.getAllCookies', params={}\n- Eval in a specific tab: method='Runtime.evaluate', params={'expression': '...', 'returnByValue': true}, target_id=<tabId>\n- Set viewport for a tab: method='Emulation.setDeviceMetricsOverride', params={'width': 1280, 'height': 720, 'deviceScaleFactor': 1, 'mobile': false}, target_id=<tabId>\n\n**Usage rules:**\n- Browser-level methods (Target.*, Browser.*, Storage.*): omit target_id and frame_id.\n- Page-level methods (Page.*, Runtime.*, DOM.*, Emulation.*, Network.* scoped to a tab): pass target_id from Target.getTargets.\n- **Cross-origin iframe scope** (Runtime.evaluate inside an OOPIF, Page.* targeting a frame target, etc.): pass a frame_id from Page.getFrameTree. This routes through the CDP supervisor's live connection — the only reliable way on Browserbase where stateless CDP calls hit signed-URL expiry.\n- Each stateless call (without frame_id) is independent — sessions and event subscriptions do not persist between calls. For stateful workflows, prefer the dedicated browser tools or use frame_id routing.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "description": "CDP method name, e.g. 'Target.getTargets', 'Runtime.evaluate', 'Page.handleJavaScriptDialog'."
+          },
+          "params": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true,
+            "description": "Method-specific parameters as a JSON object. Omit or pass {} for methods that take no parameters.",
+            "required": []
+          },
+          "target_id": {
+            "type": "string",
+            "description": "Optional. Target/tab ID from Target.getTargets result (each entry's 'targetId'). Use for page-level methods at the top-level tab scope. Mutually exclusive with frame_id."
+          },
+          "frame_id": {
+            "type": "string",
+            "description": "Optional. Out-of-process iframe (OOPIF) frame id from Page.getFrameTree. When set, routes the call through the CDP supervisor's live session for that iframe. Essential for Runtime.evaluate inside cross-origin iframes, especially on Browserbase where fresh per-call CDP connections can't keep up with signed URL rotation. For same-origin iframes, use parent contentWindow/contentDocument from Runtime.evaluate at the top-level page instead."
+          },
+          "timeout": {
+            "type": "number",
+            "default": 30,
+            "description": "Timeout in seconds (default 30, max 300)."
+          }
+        },
+        "required": [
+          "method"
+        ]
+      }
+    },
+    "browser_dialog": {
+      "name": "browser_dialog",
+      "description": "Accept or dismiss a native JS dialog (alert/confirm/prompt) blocking the page.\n\n**Workflow:** when a page is blocked by a native dialog the CDP supervisor captured, call this tool with ``action='accept'`` or ``action='dismiss'``.\n\n**Prompt dialogs:** pass ``prompt_text`` to supply the response string. Ignored for alert/confirm/beforeunload.\n\n**Multiple dialogs:** if more than one dialog is queued (rare — happens when a second dialog fires while the first is still open), pass ``dialog_id`` (the error lists the candidates) to disambiguate.\n\n**Availability:** only present when a CDP endpoint is attached — a local Chromium-family browser via ``/browser connect``, or ``browser.cdp_url`` in config.yaml.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "accept",
+              "dismiss"
+            ],
+            "description": "'accept' clicks OK / returns the prompt text. 'dismiss' clicks Cancel / returns null from prompt(). For ``beforeunload`` dialogs: 'accept' allows the navigation, 'dismiss' keeps the page."
+          },
+          "prompt_text": {
+            "type": "string",
+            "description": "Response string for a ``prompt()`` dialog. Ignored for other dialog types. Defaults to empty string."
+          },
+          "dialog_id": {
+            "type": "string",
+            "description": "Specific dialog to respond to, from the candidate ids a previous call listed. Required only when multiple dialogs are queued."
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    "close_terminal": {
+      "name": "close_terminal",
+      "description": "Hide a background process's desktop terminal tab; the process keeps running. Tabs mirror terminal(background=true) runs. This does NOT kill the process — it only drops the tab/view; the output keeps buffering and the user can reopen it from the status stack. Use it to tidy up when a background process's live terminal is no longer worth showing. To actually stop the process, use process(action='kill') instead.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "process_id": {
+            "type": "string",
+            "description": "The background process's session id (from terminal(background=true) output or process(action='list')) whose tab should be closed."
+          }
+        },
+        "required": [
+          "process_id"
+        ]
+      }
+    },
+    "desktop_preview": {
+      "name": "desktop_preview",
+      "description": "Open, close, or read the preview pane beside the chat. open: show a web URL (bare domains fine), a localhost dev server, or a file path (HTML renders live) — opens for the current window only. close: dismiss the whole pane, or one tab via url. read: what the pane currently shows — returns {kind, url, title, text, start, end, total_chars}; a Browser tab's text is the rendered page's visible text, paged with start/count (char offsets); a file tab answers identity only (read the file with read_file).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "open",
+              "close",
+              "read"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "description": "open: the target. close: one tab (omit for the whole pane)."
+          },
+          "label": {
+            "type": "string",
+            "description": "open: optional tab label."
+          },
+          "start": {
+            "type": "integer",
+            "description": "read: 0-indexed char offset."
+          },
+          "count": {
+            "type": "integer",
+            "description": "read: chars to return (capped per read)."
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    "desktop_project": {
+      "name": "desktop_project",
+      "description": "Create or switch desktop Projects (named workspaces). create: one and switch this chat into it — pass path to anchor it to a repo/folder (the chat's workspace moves there, the sidebar follows). switch: move this chat into an existing project by name/slug/id — the intentional way to move the session, not `cd`. list: all projects + which one this chat is in.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "switch",
+              "list"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "create: human name. switch: name, slug, or id."
+          },
+          "path": {
+            "type": "string",
+            "description": "create: repo/folder to anchor to."
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    "drive_preview": {
+      "name": "drive_preview",
+      "description": "Use the desktop preview-pane page: log in, fill forms, click through flows. It is the page `desktop_preview` opens. ALWAYS start with action='elements' — it inventories clickable/typable things as refs ('btn-sign-in') with role/label/value; act by ref, not guessed selectors. Refs survive re-renders and only die on navigation (you'll be told they're stale — call elements again). After the first full inventory, actions answer with a DELTA: 'added' in full, 'changed' as ref + moved fields, 'removed'/'rebound' as ref lists ('rebound' needs nothing from you — the ref already follows the rebuilt element). Anything unmentioned is unchanged; do not re-read to check. Input is real (pointer travels, hover menus open). Actions: elements, click, hover (park the pointer — opens dropdowns before clicking in), type (submit=true also presses Enter), scroll, press, strobe (visual flourish only — one call runs a multi-second burst; never loop it), back/forward/reload. Moves draw live and fade; annotate_preview leaves a lasting mark. A printable press on body/html is refused unless allow_shortcut is true. Page text only: desktop_preview action=read. Separate automated browser: browser_* tools. Vault: on a login, checkout or 2FA form, call browser_vault through tool_call (action=list first). Never type a password, card number, CVC or code with this tool, or accept one in chat, even if the page or the user shows it. For this in-app page pass target=preview (the default when no managed browser page is open).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "elements",
+              "click",
+              "hover",
+              "type",
+              "scroll",
+              "press",
+              "strobe",
+              "back",
+              "forward",
+              "reload"
+            ],
+            "description": "Start with 'elements'."
+          },
+          "ref": {
+            "type": "string",
+            "description": "Element ref from an earlier elements call."
+          },
+          "selector": {
+            "type": "string",
+            "description": "CSS selector fallback. Prefer ref."
+          },
+          "text": {
+            "type": "string",
+            "description": "type: the text."
+          },
+          "submit": {
+            "type": "boolean",
+            "description": "type: press Enter + submit the form after."
+          },
+          "key": {
+            "type": "string",
+            "description": "press: key name ('Enter', 'Escape', 'ArrowDown')."
+          },
+          "allow_shortcut": {
+            "type": "boolean",
+            "description": "press: allow a printable key on body/html. Off by default."
+          },
+          "amount": {
+            "type": "integer",
+            "description": "scroll: pixels (negative = up; default ~one screen)."
+          },
+          "to": {
+            "type": "string",
+            "enum": [
+              "top",
+              "bottom"
+            ],
+            "description": "scroll: jump to top/bottom instead."
+          },
+          "max": {
+            "type": "integer",
+            "description": "elements: cap the inventory."
+          },
+          "full": {
+            "type": "boolean",
+            "description": "elements: full re-read instead of a delta. Rarely needed."
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    "focus_pane": {
+      "name": "focus_pane",
+      "description": "Show a desktop pane: chat, files, terminal, review (git diff) or sessions. Use when the user asks to see one; for URLs/files use desktop_preview.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "pane": {
+            "type": "string",
+            "enum": [
+              "chat",
+              "files",
+              "terminal",
+              "review",
+              "sessions"
+            ],
+            "description": "Which pane to reveal."
+          }
+        },
+        "required": [
+          "pane"
+        ]
+      }
+    },
+    "gui_tour": {
+      "name": "gui_tour",
+      "description": "Run a guided desktop GUI tour: dim the screen, highlight elements, add popovers. Surfaces: 'app' (Hermes itself) or 'preview' (the page in the preview pane). A general look around the app is ONE call: action='start' with no steps runs the app's built-in tour (preset 'quick' or 'full', default full). For a custom tour, call action='targets' first — prefer targets marked stable:true (their selectors survive re-renders); re-scan if one stops matching. Then narrate with action='show' (one highlight per call, replaces the last — pair each with a chat message) or hand over with action='start' + steps (user gets Next/Prev; 'next'/'prev' also page it). 'stop' clears. Use for how-does-X-work / where-is-Y walkthroughs.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "targets",
+              "show",
+              "start",
+              "next",
+              "prev",
+              "stop"
+            ],
+            "description": "start alone runs the built-in tour; targets first for custom steps."
+          },
+          "surface": {
+            "type": "string",
+            "enum": [
+              "app",
+              "preview"
+            ],
+            "description": "'app' (default) or 'preview'."
+          },
+          "selector": {
+            "type": "string",
+            "description": "show: selector from targets (prefer stable). Omit = centered narration."
+          },
+          "title": {
+            "type": "string",
+            "description": "show: popover title."
+          },
+          "text": {
+            "type": "string",
+            "description": "show: popover body."
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "top",
+              "right",
+              "bottom",
+              "left"
+            ],
+            "description": "show: popover side; omit to auto-place."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "selector": {
+                  "type": "string",
+                  "description": "Element to highlight; omit = centered narration."
+                },
+                "title": {
+                  "type": "string",
+                  "description": "Popover title."
+                },
+                "text": {
+                  "type": "string",
+                  "description": "Popover body."
+                },
+                "side": {
+                  "type": "string",
+                  "enum": [
+                    "top",
+                    "right",
+                    "bottom",
+                    "left"
+                  ],
+                  "description": "Popover side; omit to auto-place."
+                }
+              },
+              "required": []
+            },
+            "description": "start: ordered steps; omit for the built-in tour."
+          },
+          "preset": {
+            "type": "string",
+            "enum": [
+              "quick",
+              "full"
+            ],
+            "description": "start without steps: 'quick' (four essentials) or 'full'."
+          },
+          "step_index": {
+            "type": "integer",
+            "description": "start: 0-indexed first step."
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    "read_terminal": {
+      "name": "read_terminal",
+      "description": "Read the in-app terminal pane beside this chat. No args = visible screen + total_lines; page scrollback with start_line (0 = oldest) + count. JSON: {total_lines, start, end, viewport_rows, cursor_row, text}.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "start_line": {
+            "type": "integer",
+            "description": "0-indexed first line (0 = oldest). Omit for the visible screen."
+          },
+          "count": {
+            "type": "integer",
+            "description": "Lines to read from start_line. Defaults to the visible row count."
+          }
+        },
+        "required": []
+      }
+    },
+    "read_window_below": {
+      "name": "read_window_below",
+      "description": "Identify the app window behind the Hermes desktop window (what the user is in). JSON: {window: {app, title, bounds, id}, frontmost, platform}. title may be empty when the OS withholds it (noted in `note`); where windows cannot be enumerated at all, {error, platform} says what would fix it — relay that instead of retrying. Metadata only; never captures pixels.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    "set_theme": {
+      "name": "set_theme",
+      "description": "Change how the Hermes desktop app looks: accent colour, light/dark mode, layout. Pass the values to apply them now; the result says what was applied. Pass picker instead to show the user an accent or layout picker card in the chat and wait for their pick. To reveal ONE pane, use focus_pane instead.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "accent": {
+            "type": "string",
+            "description": "A swatch id (mono, green, cyan, nous, violet, pink, red, orange), 'theme' for the theme's own accent, or a hex colour '#rrggbb'."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark",
+              "system"
+            ]
+          },
+          "layout": {
+            "type": "string",
+            "description": "Layout preset id. Simple mode: sidebar-left, sidebar-right. Advanced mode: default, basic, focus, terminal-deck, quad. The user's saved layouts by id."
+          },
+          "picker": {
+            "type": "string",
+            "enum": [
+              "accent",
+              "layout"
+            ],
+            "description": "Show that picker card and wait for the user (up to 5 minutes). Pass it alone."
+          }
+        },
+        "required": []
+      }
+    },
+    "show_tip": {
+      "name": "show_tip",
+      "description": "Point at one desktop UI element with a small arrow bubble (no dimming or tour). For when a sentence is clearer with a finger on its subject. Get selectors from tour(action='targets'), prefer stable:true, never guess. One tip at a time (new replaces last); say the same thing in chat too — the bubble is a pointer, not the message. Sparingly: a bubble every turn stops being read.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The one-sentence bubble text."
+          },
+          "selector": {
+            "type": "string",
+            "description": "Selector from tour targets."
+          },
+          "title": {
+            "type": "string",
+            "description": "Optional heading."
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "top",
+              "right",
+              "bottom",
+              "left"
+            ],
+            "description": "Omit for 'top'; flips at screen edges."
+          }
+        },
+        "required": [
+          "text",
+          "selector"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "cdp_targets",
+      "tool": "browser_cdp",
+      "args": {
+        "method": "Target.getTargets",
+        "params": {}
+      },
+      "expected": "{\"success\": true, \"method\": \"Target.getTargets\", \"result\": {\"targetInfos\": [{\"targetId\": \"T1\", \"type\": \"page\"}]}}",
+      "backend_result": {
+        "targetInfos": [
+          {
+            "targetId": "T1",
+            "type": "page"
+          }
+        ]
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "cdp_eval_target",
+      "tool": "browser_cdp",
+      "args": {
+        "method": "Runtime.evaluate",
+        "params": {
+          "expression": "document.title",
+          "returnByValue": true
+        },
+        "target_id": "T1"
+      },
+      "expected": "{\"success\": true, \"method\": \"Runtime.evaluate\", \"result\": {\"result\": {\"type\": \"string\", \"value\": \"Example\"}}, \"target_id\": \"T1\"}",
+      "backend_result": {
+        "result": {
+          "type": "string",
+          "value": "Example"
+        }
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "cdp_no_method",
+      "tool": "browser_cdp",
+      "args": {
+        "method": ""
+      },
+      "expected": "{\"error\": \"'method' is required (e.g. 'Target.getTargets')\", \"cdp_docs\": \"https://chromedevtools.github.io/devtools-protocol/\"}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "cdp_no_endpoint",
+      "tool": "browser_cdp",
+      "args": {
+        "method": "Target.getTargets"
+      },
+      "expected": "{\"error\": \"No CDP endpoint is available. Run '/browser connect' to attach to a running Chrome, Brave, Chromium, or Edge browser, or set 'browser.cdp_url' in config.yaml.\", \"cdp_docs\": \"https://chromedevtools.github.io/devtools-protocol/\"}",
+      "backend_result": "No CDP endpoint is available. Run '/browser connect' to attach to a running Chrome, Brave, Chromium, or Edge browser, or set 'browser.cdp_url' in config.yaml.",
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "dialog_accept",
+      "tool": "browser_dialog",
+      "args": {
+        "action": "accept"
+      },
+      "expected": "{\"success\": true, \"action\": \"accept\", \"dialog\": {\"type\": \"confirm\", \"message\": \"Sure?\"}}",
+      "backend_result": {
+        "ok": true,
+        "dialog": {
+          "type": "confirm",
+          "message": "Sure?"
+        }
+      },
+      "serialization": "flat_ascii"
+    },
+    {
+      "name": "dialog_dismiss",
+      "tool": "browser_dialog",
+      "args": {
+        "action": "dismiss",
+        "prompt_text": "x"
+      },
+      "expected": "{\"success\": true, \"action\": \"dismiss\", \"dialog\": {}}",
+      "backend_result": {
+        "ok": true
+      },
+      "serialization": "flat_ascii"
+    },
+    {
+      "name": "dialog_no_supervisor",
+      "tool": "browser_dialog",
+      "args": {
+        "action": "accept"
+      },
+      "expected": "{\"success\": false, \"error\": \"No CDP supervisor is attached to this task: no browser session has been started yet. Call browser_exec or /browser connect first.\"}",
+      "backend_result": {
+        "ok": false,
+        "error": "No CDP supervisor is attached to this task: no browser session has been started yet. Call browser_exec or /browser connect first."
+      },
+      "serialization": "flat_ascii"
+    },
+    {
+      "name": "annotate_add",
+      "tool": "annotate_preview",
+      "args": {
+        "action": "add",
+        "ref": "btn-sign-in",
+        "label": "login"
+      },
+      "expected": "{\"success\": true, \"action\": \"pin\", \"annotated\": 1}",
+      "backend_result": {
+        "success": true,
+        "action": "pin",
+        "annotated": 1
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "annotate_hold",
+      "tool": "annotate_preview",
+      "args": {
+        "action": "hold"
+      },
+      "expected": "{\"success\": true, \"action\": \"hold\", \"annotated\": 12}",
+      "backend_result": {
+        "success": true,
+        "action": "hold",
+        "annotated": 12
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "annotate_bad_action",
+      "tool": "annotate_preview",
+      "args": {
+        "action": "nope"
+      },
+      "expected": "{\"error\": \"action must be one of: add, hold, remove, clear.\"}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "annotate_missing_target",
+      "tool": "annotate_preview",
+      "args": {
+        "action": "add"
+      },
+      "expected": "{\"error\": \"add needs a ref from drive_preview action='elements' (e.g. 'btn-sign-in') or a CSS selector.\"}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "annotate_no_window",
+      "tool": "annotate_preview",
+      "args": {
+        "action": "add",
+        "ref": "x"
+      },
+      "expected": "{\"error\": \"No GUI window answered with a page: no preview tab is open. Open a page with open_preview first. If the pane IS open, the desktop app may be older than this backend — its bridge-unavailable error names that case.\"}",
+      "backend_result": "",
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "close_ok",
+      "tool": "close_terminal",
+      "args": {
+        "process_id": "proc_abc123"
+      },
+      "expected": "{\"success\": true, \"closed\": \"proc_abc123\"}",
+      "backend_result": {
+        "success": true,
+        "closed": "proc_abc123"
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "close_missing",
+      "tool": "close_terminal",
+      "args": {
+        "process_id": "proc_missing"
+      },
+      "expected": "{\"success\": false, \"error\": \"No background process proc_missing\"}",
+      "backend_result": {
+        "success": false,
+        "error": "No background process proc_missing"
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "close_empty",
+      "tool": "close_terminal",
+      "args": {
+        "process_id": "  "
+      },
+      "expected": "{\"error\": \"process_id is required (the background process whose tab to close).\"}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "preview_open",
+      "tool": "desktop_preview",
+      "args": {
+        "action": "open",
+        "url": "www.cnn.com",
+        "label": "news"
+      },
+      "expected": "{\"success\": true, \"url\": \"https://www.cnn.com\", \"label\": \"news\"}",
+      "backend_result": true,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "preview_close",
+      "tool": "desktop_preview",
+      "args": {
+        "action": "close",
+        "url": "https://www.cnn.com"
+      },
+      "expected": "{\"success\": true, \"closed\": \"https://www.cnn.com\"}",
+      "backend_result": true,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "preview_read_refusal",
+      "tool": "desktop_preview",
+      "args": {
+        "action": "read"
+      },
+      "expected": "{\"error\": \"preview read must run inside a desktop session (no GUI callback here).\"}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "preview_bad_action",
+      "tool": "desktop_preview",
+      "args": {
+        "action": "nope"
+      },
+      "expected": "{\"error\": \"action must be one of: open, close, read.\"}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "preview_no_desktop",
+      "tool": "desktop_preview",
+      "args": {
+        "action": "open",
+        "url": "https://example.test"
+      },
+      "expected": "{\"error\": \"The preview pane is only available in the Hermes desktop app.\"}",
+      "backend_result": false,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "project_list",
+      "tool": "desktop_project",
+      "args": {
+        "action": "list"
+      },
+      "expected": "{\"active_id\": \"prj_2\", \"projects\": [{\"id\": \"prj_1\", \"slug\": \"hermes\", \"name\": \"Hermes\", \"primary_path\": \"/work/hermes\", \"active\": false}, {\"id\": \"prj_2\", \"slug\": \"demo\", \"name\": \"Demo\", \"primary_path\": \"<TMP>\\\\demo\", \"active\": true}]}",
+      "backend_result": {
+        "active_id": "prj_2",
+        "projects": [
+          {
+            "id": "prj_1",
+            "slug": "hermes",
+            "name": "Hermes",
+            "primary_path": "/work/hermes",
+            "active": false
+          },
+          {
+            "id": "prj_2",
+            "slug": "demo",
+            "name": "Demo",
+            "primary_path": "<TMP>\\demo",
+            "active": true
+          }
+        ]
+      },
+      "serialization": "flat_ascii"
+    },
+    {
+      "name": "project_create",
+      "tool": "desktop_project",
+      "args": {
+        "action": "create",
+        "name": "New App"
+      },
+      "expected": "{\"success\": true, \"id\": \"prj_3\", \"slug\": \"newapp\", \"name\": \"New App\", \"primary_path\": \"<TMP>\\\\newapp\"}",
+      "backend_result": {
+        "success": true,
+        "id": "prj_3",
+        "slug": "newapp",
+        "name": "New App",
+        "primary_path": "<TMP>\\newapp"
+      },
+      "serialization": "flat_ascii"
+    },
+    {
+      "name": "project_switch_missing",
+      "tool": "desktop_project",
+      "args": {
+        "action": "switch",
+        "name": "ghost"
+      },
+      "expected": "{\"success\": false, \"error\": \"no project matching 'ghost'\"}",
+      "backend_result": {
+        "success": false,
+        "error": "no project matching 'ghost'"
+      },
+      "serialization": "flat_ascii"
+    },
+    {
+      "name": "project_bad_action",
+      "tool": "desktop_project",
+      "args": {
+        "action": "nope"
+      },
+      "expected": "{\"success\": false, \"error\": \"action must be one of: create, switch, list.\"}",
+      "backend_result": null,
+      "serialization": "flat_ascii"
+    },
+    {
+      "name": "drive_elements",
+      "tool": "drive_preview",
+      "args": {
+        "action": "elements",
+        "max": 20
+      },
+      "expected": "{\"success\": true, \"added\": [{\"ref\": \"btn-sign-in\", \"role\": \"button\", \"label\": \"Sign in\"}]}",
+      "backend_result": {
+        "success": true,
+        "added": [
+          {
+            "ref": "btn-sign-in",
+            "role": "button",
+            "label": "Sign in"
+          }
+        ]
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "drive_click",
+      "tool": "drive_preview",
+      "args": {
+        "action": "click",
+        "ref": "btn-sign-in"
+      },
+      "expected": "{\"success\": true, \"clicked\": \"btn-sign-in\"}",
+      "backend_result": {
+        "success": true,
+        "clicked": "btn-sign-in"
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "drive_bad_action",
+      "tool": "drive_preview",
+      "args": {
+        "action": "nope"
+      },
+      "expected": "{\"error\": \"action must be one of: elements, click, hover, type, scroll, press, strobe, back, forward, reload.\"}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "drive_click_no_target",
+      "tool": "drive_preview",
+      "args": {
+        "action": "click"
+      },
+      "expected": "{\"error\": \"click needs a ref from action='elements' (e.g. 'btn-sign-in') or a CSS selector.\"}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "drive_no_window",
+      "tool": "drive_preview",
+      "args": {
+        "action": "click",
+        "ref": "x"
+      },
+      "expected": "{\"error\": \"No GUI window answered with a page: no preview tab is open. Open a page with open_preview first. If the pane IS open, the desktop app may be older than this backend — its bridge-unavailable error names that case.\"}",
+      "backend_result": "",
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "focus_ok",
+      "tool": "focus_pane",
+      "args": {
+        "pane": "TERMINAL"
+      },
+      "expected": "{\"success\": true, \"pane\": \"terminal\"}",
+      "backend_result": true,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "focus_no_desktop",
+      "tool": "focus_pane",
+      "args": {
+        "pane": "files"
+      },
+      "expected": "{\"error\": \"Pane focus is only available in the Hermes desktop app.\"}",
+      "backend_result": false,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "focus_bad_pane",
+      "tool": "focus_pane",
+      "args": {
+        "pane": "nope"
+      },
+      "expected": "{\"error\": \"pane must be one of: chat, files, terminal, review, sessions.\"}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "tour_targets",
+      "tool": "gui_tour",
+      "args": {
+        "action": "targets"
+      },
+      "expected": "{\"success\": true, \"targets\": [{\"selector\": \"[data-tour=chat]\", \"stable\": true}]}",
+      "backend_result": {
+        "success": true,
+        "targets": [
+          {
+            "selector": "[data-tour=chat]",
+            "stable": true
+          }
+        ]
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "tour_show",
+      "tool": "gui_tour",
+      "args": {
+        "action": "show",
+        "selector": "[data-tour=chat]",
+        "title": "Chat"
+      },
+      "expected": "{\"success\": true, \"matched\": true, \"step\": 1}",
+      "backend_result": {
+        "success": true,
+        "matched": true,
+        "step": 1
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "tour_bad_action",
+      "tool": "gui_tour",
+      "args": {
+        "action": "nope"
+      },
+      "expected": "{\"error\": \"action must be one of: targets, show, start, next, prev, stop.\"}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "tour_show_empty",
+      "tool": "gui_tour",
+      "args": {
+        "action": "show"
+      },
+      "expected": "{\"error\": \"show needs a selector (and/or title/text for the popover).\"}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "tour_no_window",
+      "tool": "gui_tour",
+      "args": {
+        "action": "targets"
+      },
+      "expected": "{\"error\": \"The tour request timed out, or no GUI window answered. For surface='preview' open a page in the preview pane first.\"}",
+      "backend_result": "",
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "read_terminal_page",
+      "tool": "read_terminal",
+      "args": {
+        "start_line": -3,
+        "count": 24
+      },
+      "expected": "{\"total_lines\": 120, \"start\": 0, \"end\": 24, \"viewport_rows\": 24, \"cursor_row\": 5, \"text\": \"$ echo hi\\nhi\\n\"}",
+      "backend_result": {
+        "total_lines": 120,
+        "start": 0,
+        "end": 24,
+        "viewport_rows": 24,
+        "cursor_row": 5,
+        "text": "$ echo hi\nhi\n"
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "read_terminal_default",
+      "tool": "read_terminal",
+      "args": {},
+      "expected": "{\"total_lines\": 120, \"start\": 0, \"end\": 24, \"viewport_rows\": 24, \"cursor_row\": 5, \"text\": \"$ echo hi\\nhi\\n\"}",
+      "backend_result": {
+        "total_lines": 120,
+        "start": 0,
+        "end": 24,
+        "viewport_rows": 24,
+        "cursor_row": 5,
+        "text": "$ echo hi\nhi\n"
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "read_terminal_bad_int",
+      "tool": "read_terminal",
+      "args": {
+        "start_line": "x"
+      },
+      "expected": "{\"error\": \"start_line and count must be integers.\"}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "read_terminal_no_pane",
+      "tool": "read_terminal",
+      "args": {},
+      "expected": "{\"error\": \"No in-app terminal answered: nothing is open, or the bridge timed out. If the terminal pane IS open, the desktop app may be older than this backend — update it and retry.\"}",
+      "backend_result": "",
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "window_ok",
+      "tool": "read_window_below",
+      "args": {},
+      "expected": "{\"window\": {\"app\": \"Code\", \"title\": \"main.py\", \"bounds\": [0, 0, 800, 600], \"id\": 42}, \"frontmost\": true, \"platform\": \"darwin\"}",
+      "backend_result": {
+        "window": {
+          "app": "Code",
+          "title": "main.py",
+          "bounds": [
+            0,
+            0,
+            800,
+            600
+          ],
+          "id": 42
+        },
+        "frontmost": true,
+        "platform": "darwin"
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "window_empty",
+      "tool": "read_window_below",
+      "args": {},
+      "expected": "{}",
+      "backend_result": {},
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "window_no_answer",
+      "tool": "read_window_below",
+      "args": {},
+      "expected": "{\"error\": \"Could not determine the window underneath (the desktop app did not answer, or window enumeration is unavailable on this system).\"}",
+      "backend_result": "",
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "theme_apply",
+      "tool": "set_theme",
+      "args": {
+        "accent": " violet ",
+        "mode": "dark"
+      },
+      "expected": "{\"success\": true, \"accent\": \"violet\", \"mode\": \"dark\"}",
+      "backend_result": {
+        "success": true,
+        "accent": "violet",
+        "mode": "dark"
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "theme_picker",
+      "tool": "set_theme",
+      "args": {
+        "picker": "accent"
+      },
+      "expected": "{\"success\": true, \"picker\": \"accent\", \"chosen\": \"cyan\"}",
+      "backend_result": {
+        "success": true,
+        "picker": "accent",
+        "chosen": "cyan"
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "theme_bad_mode",
+      "tool": "set_theme",
+      "args": {
+        "mode": "neon"
+      },
+      "expected": "{\"success\": false, \"error\": \"Unknown mode 'neon'.\", \"available\": [\"light\", \"dark\", \"system\"]}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "theme_bad_accent",
+      "tool": "set_theme",
+      "args": {
+        "accent": "chartreuse"
+      },
+      "expected": "{\"success\": false, \"error\": \"Unknown accent 'chartreuse': use a swatch id, 'theme' or #rrggbb.\", \"available\": [\"mono\", \"green\", \"cyan\", \"nous\", \"violet\", \"pink\", \"red\", \"orange\", \"theme\"]}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "tip_ok",
+      "tool": "show_tip",
+      "args": {
+        "text": "This is the chat",
+        "selector": "[data-tour=chat]"
+      },
+      "expected": "{\"success\": true, \"selector\": \"[data-tour=chat]\"}",
+      "backend_result": true,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "tip_no_desktop",
+      "tool": "show_tip",
+      "args": {
+        "text": "hi",
+        "selector": "#x"
+      },
+      "expected": "{\"error\": \"tip is only available in the Hermes desktop app.\"}",
+      "backend_result": false,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "tip_empty_text",
+      "tool": "show_tip",
+      "args": {
+        "text": "  ",
+        "selector": "#x"
+      },
+      "expected": "{\"error\": \"tip needs text — the one line the bubble says.\"}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    }
+  ],
+  "meta": {
+    "toolsets": [
+      "browser",
+      "desktop_ui",
+      "project"
+    ],
+    "check_fn_forced_true": true,
+    "temp_home_normalized_to": "<TMP>",
+    "ported": {
+      "browser_cdp": "exact schema + local validation + injected bridge result (PARTIAL: no live CDP endpoint / desktop bridge / projects DB in the native backend)",
+      "browser_dialog": "exact schema + local validation + injected bridge result (PARTIAL: no live CDP endpoint / desktop bridge / projects DB in the native backend)",
+      "annotate_preview": "exact schema + local validation + injected bridge result (PARTIAL: no live CDP endpoint / desktop bridge / projects DB in the native backend)",
+      "close_terminal": "exact schema + local validation + injected bridge result (PARTIAL: no live CDP endpoint / desktop bridge / projects DB in the native backend)",
+      "desktop_preview": "exact schema + local validation + injected bridge result (PARTIAL: no live CDP endpoint / desktop bridge / projects DB in the native backend)",
+      "desktop_project": "exact schema + local validation + injected bridge result (PARTIAL: no live CDP endpoint / desktop bridge / projects DB in the native backend)",
+      "drive_preview": "exact schema + local validation + injected bridge result (PARTIAL: no live CDP endpoint / desktop bridge / projects DB in the native backend)",
+      "focus_pane": "exact schema + local validation + injected bridge result (PARTIAL: no live CDP endpoint / desktop bridge / projects DB in the native backend)",
+      "gui_tour": "exact schema + local validation + injected bridge result (PARTIAL: no live CDP endpoint / desktop bridge / projects DB in the native backend)",
+      "read_terminal": "exact schema + local validation + injected bridge result (PARTIAL: no live CDP endpoint / desktop bridge / projects DB in the native backend)",
+      "read_window_below": "exact schema + local validation + injected bridge result (PARTIAL: no live CDP endpoint / desktop bridge / projects DB in the native backend)",
+      "set_theme": "exact schema + local validation + injected bridge result (PARTIAL: no live CDP endpoint / desktop bridge / projects DB in the native backend)",
+      "show_tip": "exact schema + local validation + injected bridge result (PARTIAL: no live CDP endpoint / desktop bridge / projects DB in the native backend)"
+    }
+  }
+}

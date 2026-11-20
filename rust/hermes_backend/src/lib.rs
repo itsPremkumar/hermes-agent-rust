@@ -38,5 +38,9 @@ pub use gateway_runtime::{
     NormalizedOutbound, RecordingSink, Router, TransportKind, is_delivery_allowed,
 };
 pub use llm::{LlmClient, Message, ToolSpec};
+pub use plugin_host::{
+    InstallState, PluginCatalogEntry, build_catalog, find_plugin, plugins_by_kind,
+    resolve_install_state,
+};
 pub use session::{SessionStore, new_session_id, valid_session_id};
 pub use tools::{Registry, ToolContext};

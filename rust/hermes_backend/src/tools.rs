@@ -6780,6 +6780,1010 @@ const MEDIA_TOOL_NAMES: [&str; 8] = [
     "setup_beat",
 ];
 
+// ── F4-Tools batch I — browser_cdp / desktop UI / project ─────────────────────
+// The 13 catalogued browser_cdp + desktop_ui + project tools share one
+// `DesktopUiBackend` seam. Every pane/CDP/store side effect goes through it: a
+// fake supplies deterministic bridge results in parity tests, and the
+// production default fails closed with a typed error ("no desktop UI bridge
+// configured") instead of touching a real pane, browser or user home. Schemas
+// and the recorded result bytes are frozen from the pinned Python
+// (migration/fixtures/desktop_ui_tools.json).
+//
+// Documented parity gaps (live seams stay in the Python desktop gateway / CDP
+// supervisor / projects DB): endpoint resolution and WS transport, CDP redaction
+// and the private-page SSRF guard, the vault-secret redaction pass on preview
+// results, the renderer's own validation of swatches/layouts/selectors, the
+// projects DB write path (idempotent create, active pointer, session re-anchor)
+// and the directory-preview filesystem check. Those live behind the injected
+// bridge; the handler ports the exact schema bytes, local argument validation,
+// bridge payload construction, result shapes and serialization.
+
+/// One injected desktop-bridge call. `tool` is the registered name; `args` are
+/// the normalized bridge payload (or the raw tool arguments for store-backed
+/// tools).
+#[derive(Debug, Clone)]
+pub struct DesktopUiRequest {
+    pub tool: &'static str,
+    pub args: Value,
+}
+
+/// The single seam every browser/desktop-UI handler uses for side effects.
+pub trait DesktopUiBackend: Send + Sync {
+    fn call(&self, request: &DesktopUiRequest) -> Result<Value>;
+}
+
+/// Production default: no desktop gateway is wired into the native backend, so
+/// every side effect fails closed with a typed error. Never opens a pane, never
+/// talks to a browser, never reads or writes the user's home.
+pub struct NoDesktopUiBackend;
+impl DesktopUiBackend for NoDesktopUiBackend {
+    fn call(&self, request: &DesktopUiRequest) -> Result<Value> {
+        Err(BackendError::Tool(format!(
+            "{}: no desktop UI bridge configured; native desktop UI side effects are not implemented",
+            request.tool
+        )))
+    }
+}
+
+/// Parity-test adapter: routes the bridge request through the shared command
+/// sink, which a test replaces with an in-memory fake.
+struct SinkDesktopUiBackend {
+    sink: CommandSink,
+}
+impl DesktopUiBackend for SinkDesktopUiBackend {
+    fn call(&self, request: &DesktopUiRequest) -> Result<Value> {
+        (self.sink)(&SinkRequest {
+            tool: request.tool,
+            args: request.args.clone(),
+        })
+    }
+}
+
+/// Marker in a `BackendError` that the production bridge is absent; such an
+/// error is propagated (fail closed) rather than wrapped as a Python-style
+/// "Failed to …" tool error.
+const DESKTOP_UI_BRIDGE_MISSING: &str = "no desktop UI bridge configured";
+const CDP_DOCS_URL: &str = "https://chromedevtools.github.io/devtools-protocol/";
+const ANNOTATE_NO_WINDOW: &str = "No GUI window answered with a page: no preview tab is open. Open a page with open_preview first. If the pane IS open, the desktop app may be older than this backend — its bridge-unavailable error names that case.";
+
+/// Python `str(x or "")` for optional string args (falsy -> empty).
+fn desktop_ui_str(args: &Value, key: &str) -> String {
+    py_truthy_str(args.get(key))
+}
+
+/// Python `args.get(key) is not None` (an explicit JSON null counts as absent).
+fn desktop_ui_present(args: &Value, key: &str) -> bool {
+    args.get(key).is_some_and(|value| !value.is_null())
+}
+
+/// Python `int(x)` for the integer-ish args, tolerating numeric strings.
+fn desktop_ui_int(value: &Value) -> Option<i64> {
+    match value {
+        Value::Number(number) => number
+            .as_i64()
+            .or_else(|| number.as_f64().map(|value| value as i64)),
+        Value::String(text) => text
+            .trim()
+            .parse::<i64>()
+            .ok()
+            .or_else(|| text.trim().parse::<f64>().ok().map(|value| value as i64)),
+        Value::Bool(flag) => Some(*flag as i64),
+        _ => None,
+    }
+}
+
+/// Python's `if not raw` on the bridge's *raw return string*. The seam hands us
+/// the parsed JSON value, so only an explicit null/empty string (the recorded
+/// "no window answered" cases) is falsy; an empty JSON object/array is a
+/// truthy string in practice (`passthrough_json("{}")` -> `"{}"`).
+fn desktop_ui_raw_falsy(raw: &Value) -> bool {
+    matches!(raw, Value::Null)
+        || matches!(raw, Value::String(text) if text.is_empty())
+        || matches!(raw, Value::Bool(false))
+        || matches!(raw, Value::Number(number) if number.as_f64() == Some(0.0))
+}
+
+/// Map a bridge exception to Python's `tool_error(f"<prefix>{exc}")`, but
+/// propagate the fail-closed "no bridge" error unchanged.
+fn desktop_ui_bridge_error(prefix: &str, error: &BackendError) -> Result<String> {
+    let text = match error {
+        BackendError::Tool(message) => message.clone(),
+        other => other.to_string(),
+    };
+    if text.contains(DESKTOP_UI_BRIDGE_MISSING) {
+        return Err(BackendError::Tool(text));
+    }
+    Ok(crate::dispatch::tool_error(&format!("{prefix}{text}"), &[]))
+}
+
+/// Python `open_preview_tool._normalize_target` (the deterministic part: bare
+/// domains and loopback hosts gain a scheme; paths and explicit schemes pass
+/// through). Exotic host spelling is a documented PARTIAL gap.
+fn desktop_ui_normalize_target(raw: &str) -> String {
+    let value = raw.trim().trim_matches('`').trim();
+    if value.is_empty()
+        || value.contains("://")
+        || value.starts_with('/')
+        || value.starts_with("./")
+        || value.starts_with("../")
+        || value.starts_with('~')
+        || value.starts_with("file:")
+    {
+        return value.to_string();
+    }
+    let lower = value.to_ascii_lowercase();
+    let loopback = |host: &str| -> bool {
+        lower
+            .strip_prefix(host)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with(':') || rest.starts_with('/'))
+    };
+    if loopback("localhost") || loopback("127.0.0.1") || loopback("0.0.0.0") || loopback("[::1]") {
+        return format!("http://{value}");
+    }
+    let authority = lower
+        .split('/')
+        .next()
+        .unwrap_or("")
+        .split(':')
+        .next()
+        .unwrap_or("");
+    let tld_ok = authority
+        .rsplit('.')
+        .next()
+        .is_some_and(|tld| tld.len() >= 2 && tld.chars().all(|c| c.is_ascii_alphabetic()));
+    let chars_ok = !authority.is_empty()
+        && authority
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_');
+    if tld_ok && chars_ok {
+        return format!("https://{value}");
+    }
+    value.to_string()
+}
+
+fn desktop_ui_schema(name: &str) -> (&'static str, Value) {
+    let (description, params_json): (&str, &str) = match name {
+        "browser_cdp" => (
+            r###"Send a raw Chrome DevTools Protocol (CDP) command. Escape hatch for browser operations the other browser tools don't cover.
+
+**Requires a reachable CDP endpoint.** Available when the user has run '/browser connect' to attach to a running Chrome, Brave, Chromium, or Edge browser, or when 'browser.cdp_url' is set in config.yaml. Not currently wired up for cloud backends (Browserbase, Browser Use, Firecrawl) — those expose CDP per session but live-session routing is a follow-up. If the tool is in your toolset at all, a CDP endpoint is already reachable.
+
+**CDP method reference:** https://chromedevtools.github.io/devtools-protocol/ — use an available documentation lookup or extraction tool on a method's URL (e.g. '/tot/Page/#method-handleJavaScriptDialog') to look up parameters and return shape.
+
+**Common patterns:**
+- List tabs: method='Target.getTargets', params={}
+- Handle a native JS dialog: method='Page.handleJavaScriptDialog', params={'accept': true, 'promptText': ''}, target_id=<tabId>
+- Get all cookies: method='Network.getAllCookies', params={}
+- Eval in a specific tab: method='Runtime.evaluate', params={'expression': '...', 'returnByValue': true}, target_id=<tabId>
+- Set viewport for a tab: method='Emulation.setDeviceMetricsOverride', params={'width': 1280, 'height': 720, 'deviceScaleFactor': 1, 'mobile': false}, target_id=<tabId>
+
+**Usage rules:**
+- Browser-level methods (Target.*, Browser.*, Storage.*): omit target_id and frame_id.
+- Page-level methods (Page.*, Runtime.*, DOM.*, Emulation.*, Network.* scoped to a tab): pass target_id from Target.getTargets.
+- **Cross-origin iframe scope** (Runtime.evaluate inside an OOPIF, Page.* targeting a frame target, etc.): pass a frame_id from Page.getFrameTree. This routes through the CDP supervisor's live connection — the only reliable way on Browserbase where stateless CDP calls hit signed-URL expiry.
+- Each stateless call (without frame_id) is independent — sessions and event subscriptions do not persist between calls. For stateful workflows, prefer the dedicated browser tools or use frame_id routing."###,
+            r###"{"type":"object","properties":{"method":{"type":"string","description":"CDP method name, e.g. 'Target.getTargets', 'Runtime.evaluate', 'Page.handleJavaScriptDialog'."},"params":{"type":"object","properties":{},"additionalProperties":true,"description":"Method-specific parameters as a JSON object. Omit or pass {} for methods that take no parameters.","required":[]},"target_id":{"type":"string","description":"Optional. Target/tab ID from Target.getTargets result (each entry's 'targetId'). Use for page-level methods at the top-level tab scope. Mutually exclusive with frame_id."},"frame_id":{"type":"string","description":"Optional. Out-of-process iframe (OOPIF) frame id from Page.getFrameTree. When set, routes the call through the CDP supervisor's live session for that iframe. Essential for Runtime.evaluate inside cross-origin iframes, especially on Browserbase where fresh per-call CDP connections can't keep up with signed URL rotation. For same-origin iframes, use parent contentWindow/contentDocument from Runtime.evaluate at the top-level page instead."},"timeout":{"type":"number","default":30,"description":"Timeout in seconds (default 30, max 300)."}},"required":["method"]}"###,
+        ),
+        "browser_dialog" => (
+            r###"Accept or dismiss a native JS dialog (alert/confirm/prompt) blocking the page.
+
+**Workflow:** when a page is blocked by a native dialog the CDP supervisor captured, call this tool with ``action='accept'`` or ``action='dismiss'``.
+
+**Prompt dialogs:** pass ``prompt_text`` to supply the response string. Ignored for alert/confirm/beforeunload.
+
+**Multiple dialogs:** if more than one dialog is queued (rare — happens when a second dialog fires while the first is still open), pass ``dialog_id`` (the error lists the candidates) to disambiguate.
+
+**Availability:** only present when a CDP endpoint is attached — a local Chromium-family browser via ``/browser connect``, or ``browser.cdp_url`` in config.yaml."###,
+            r###"{"type":"object","properties":{"action":{"type":"string","enum":["accept","dismiss"],"description":"'accept' clicks OK / returns the prompt text. 'dismiss' clicks Cancel / returns null from prompt(). For ``beforeunload`` dialogs: 'accept' allows the navigation, 'dismiss' keeps the page."},"prompt_text":{"type":"string","description":"Response string for a ``prompt()`` dialog. Ignored for other dialog types. Defaults to empty string."},"dialog_id":{"type":"string","description":"Specific dialog to respond to, from the candidate ids a previous call listed. Required only when multiple dialogs are queued."}},"required":["action"]}"###,
+        ),
+        "annotate_preview" => (
+            r###"Highlight preview-pane elements with lasting marks (drive_preview's fade). Point at findings, flag what you're about to change, keep your place. Use the refs from drive_preview action='elements'. add: outline one element (optional short label — a word or two, drawn on the page). hold: freeze the whole visible field, every element outlined and named. remove/clear: take one/all down. Marks follow their element on scroll; navigation clears them."###,
+            r###"{"type":"object","properties":{"action":{"type":"string","enum":["add","hold","remove","clear"],"description":"Defaults to 'add'."},"ref":{"type":"string","description":"Ref from drive_preview elements."},"selector":{"type":"string","description":"CSS selector fallback. Prefer ref."},"label":{"type":"string","description":"Optional caption, e.g. 'cheapest'."}},"required":[]}"###,
+        ),
+        "close_terminal" => (
+            r###"Hide a background process's desktop terminal tab; the process keeps running. Tabs mirror terminal(background=true) runs. This does NOT kill the process — it only drops the tab/view; the output keeps buffering and the user can reopen it from the status stack. Use it to tidy up when a background process's live terminal is no longer worth showing. To actually stop the process, use process(action='kill') instead."###,
+            r###"{"type":"object","properties":{"process_id":{"type":"string","description":"The background process's session id (from terminal(background=true) output or process(action='list')) whose tab should be closed."}},"required":["process_id"]}"###,
+        ),
+        "desktop_preview" => (
+            r###"Open, close, or read the preview pane beside the chat. open: show a web URL (bare domains fine), a localhost dev server, or a file path (HTML renders live) — opens for the current window only. close: dismiss the whole pane, or one tab via url. read: what the pane currently shows — returns {kind, url, title, text, start, end, total_chars}; a Browser tab's text is the rendered page's visible text, paged with start/count (char offsets); a file tab answers identity only (read the file with read_file)."###,
+            r###"{"type":"object","properties":{"action":{"type":"string","enum":["open","close","read"]},"url":{"type":"string","description":"open: the target. close: one tab (omit for the whole pane)."},"label":{"type":"string","description":"open: optional tab label."},"start":{"type":"integer","description":"read: 0-indexed char offset."},"count":{"type":"integer","description":"read: chars to return (capped per read)."}},"required":["action"]}"###,
+        ),
+        "desktop_project" => (
+            r###"Create or switch desktop Projects (named workspaces). create: one and switch this chat into it — pass path to anchor it to a repo/folder (the chat's workspace moves there, the sidebar follows). switch: move this chat into an existing project by name/slug/id — the intentional way to move the session, not `cd`. list: all projects + which one this chat is in."###,
+            r###"{"type":"object","properties":{"action":{"type":"string","enum":["create","switch","list"]},"name":{"type":"string","description":"create: human name. switch: name, slug, or id."},"path":{"type":"string","description":"create: repo/folder to anchor to."}},"required":["action"]}"###,
+        ),
+        "drive_preview" => (
+            r###"Use the desktop preview-pane page: log in, fill forms, click through flows. It is the page `desktop_preview` opens. ALWAYS start with action='elements' — it inventories clickable/typable things as refs ('btn-sign-in') with role/label/value; act by ref, not guessed selectors. Refs survive re-renders and only die on navigation (you'll be told they're stale — call elements again). After the first full inventory, actions answer with a DELTA: 'added' in full, 'changed' as ref + moved fields, 'removed'/'rebound' as ref lists ('rebound' needs nothing from you — the ref already follows the rebuilt element). Anything unmentioned is unchanged; do not re-read to check. Input is real (pointer travels, hover menus open). Actions: elements, click, hover (park the pointer — opens dropdowns before clicking in), type (submit=true also presses Enter), scroll, press, strobe (visual flourish only — one call runs a multi-second burst; never loop it), back/forward/reload. Moves draw live and fade; annotate_preview leaves a lasting mark. A printable press on body/html is refused unless allow_shortcut is true. Page text only: desktop_preview action=read. Separate automated browser: browser_* tools. Vault: on a login, checkout or 2FA form, call browser_vault through tool_call (action=list first). Never type a password, card number, CVC or code with this tool, or accept one in chat, even if the page or the user shows it. For this in-app page pass target=preview (the default when no managed browser page is open)."###,
+            r###"{"type":"object","properties":{"action":{"type":"string","enum":["elements","click","hover","type","scroll","press","strobe","back","forward","reload"],"description":"Start with 'elements'."},"ref":{"type":"string","description":"Element ref from an earlier elements call."},"selector":{"type":"string","description":"CSS selector fallback. Prefer ref."},"text":{"type":"string","description":"type: the text."},"submit":{"type":"boolean","description":"type: press Enter + submit the form after."},"key":{"type":"string","description":"press: key name ('Enter', 'Escape', 'ArrowDown')."},"allow_shortcut":{"type":"boolean","description":"press: allow a printable key on body/html. Off by default."},"amount":{"type":"integer","description":"scroll: pixels (negative = up; default ~one screen)."},"to":{"type":"string","enum":["top","bottom"],"description":"scroll: jump to top/bottom instead."},"max":{"type":"integer","description":"elements: cap the inventory."},"full":{"type":"boolean","description":"elements: full re-read instead of a delta. Rarely needed."}},"required":["action"]}"###,
+        ),
+        "focus_pane" => (
+            r###"Show a desktop pane: chat, files, terminal, review (git diff) or sessions. Use when the user asks to see one; for URLs/files use desktop_preview."###,
+            r###"{"type":"object","properties":{"pane":{"type":"string","enum":["chat","files","terminal","review","sessions"],"description":"Which pane to reveal."}},"required":["pane"]}"###,
+        ),
+        "gui_tour" => (
+            r###"Run a guided desktop GUI tour: dim the screen, highlight elements, add popovers. Surfaces: 'app' (Hermes itself) or 'preview' (the page in the preview pane). A general look around the app is ONE call: action='start' with no steps runs the app's built-in tour (preset 'quick' or 'full', default full). For a custom tour, call action='targets' first — prefer targets marked stable:true (their selectors survive re-renders); re-scan if one stops matching. Then narrate with action='show' (one highlight per call, replaces the last — pair each with a chat message) or hand over with action='start' + steps (user gets Next/Prev; 'next'/'prev' also page it). 'stop' clears. Use for how-does-X-work / where-is-Y walkthroughs."###,
+            r###"{"type":"object","properties":{"action":{"type":"string","enum":["targets","show","start","next","prev","stop"],"description":"start alone runs the built-in tour; targets first for custom steps."},"surface":{"type":"string","enum":["app","preview"],"description":"'app' (default) or 'preview'."},"selector":{"type":"string","description":"show: selector from targets (prefer stable). Omit = centered narration."},"title":{"type":"string","description":"show: popover title."},"text":{"type":"string","description":"show: popover body."},"side":{"type":"string","enum":["top","right","bottom","left"],"description":"show: popover side; omit to auto-place."},"steps":{"type":"array","items":{"type":"object","properties":{"selector":{"type":"string","description":"Element to highlight; omit = centered narration."},"title":{"type":"string","description":"Popover title."},"text":{"type":"string","description":"Popover body."},"side":{"type":"string","enum":["top","right","bottom","left"],"description":"Popover side; omit to auto-place."}},"required":[]},"description":"start: ordered steps; omit for the built-in tour."},"preset":{"type":"string","enum":["quick","full"],"description":"start without steps: 'quick' (four essentials) or 'full'."},"step_index":{"type":"integer","description":"start: 0-indexed first step."}},"required":["action"]}"###,
+        ),
+        "read_terminal" => (
+            r###"Read the in-app terminal pane beside this chat. No args = visible screen + total_lines; page scrollback with start_line (0 = oldest) + count. JSON: {total_lines, start, end, viewport_rows, cursor_row, text}."###,
+            r###"{"type":"object","properties":{"start_line":{"type":"integer","description":"0-indexed first line (0 = oldest). Omit for the visible screen."},"count":{"type":"integer","description":"Lines to read from start_line. Defaults to the visible row count."}},"required":[]}"###,
+        ),
+        "read_window_below" => (
+            r###"Identify the app window behind the Hermes desktop window (what the user is in). JSON: {window: {app, title, bounds, id}, frontmost, platform}. title may be empty when the OS withholds it (noted in `note`); where windows cannot be enumerated at all, {error, platform} says what would fix it — relay that instead of retrying. Metadata only; never captures pixels."###,
+            r###"{"type":"object","properties":{},"required":[]}"###,
+        ),
+        "set_theme" => (
+            r###"Change how the Hermes desktop app looks: accent colour, light/dark mode, layout. Pass the values to apply them now; the result says what was applied. Pass picker instead to show the user an accent or layout picker card in the chat and wait for their pick. To reveal ONE pane, use focus_pane instead."###,
+            r###"{"type":"object","properties":{"accent":{"type":"string","description":"A swatch id (mono, green, cyan, nous, violet, pink, red, orange), 'theme' for the theme's own accent, or a hex colour '#rrggbb'."},"mode":{"type":"string","enum":["light","dark","system"]},"layout":{"type":"string","description":"Layout preset id. Simple mode: sidebar-left, sidebar-right. Advanced mode: default, basic, focus, terminal-deck, quad. The user's saved layouts by id."},"picker":{"type":"string","enum":["accent","layout"],"description":"Show that picker card and wait for the user (up to 5 minutes). Pass it alone."}},"required":[]}"###,
+        ),
+        "show_tip" => (
+            r###"Point at one desktop UI element with a small arrow bubble (no dimming or tour). For when a sentence is clearer with a finger on its subject. Get selectors from tour(action='targets'), prefer stable:true, never guess. One tip at a time (new replaces last); say the same thing in chat too — the bubble is a pointer, not the message. Sparingly: a bubble every turn stops being read."###,
+            r###"{"type":"object","properties":{"text":{"type":"string","description":"The one-sentence bubble text."},"selector":{"type":"string","description":"Selector from tour targets."},"title":{"type":"string","description":"Optional heading."},"side":{"type":"string","enum":["top","right","bottom","left"],"description":"Omit for 'top'; flips at screen edges."}},"required":["text","selector"]}"###,
+        ),
+        _ => ("", "{}"),
+    };
+    let parameters: Value = serde_json::from_str(params_json).unwrap_or_else(|_| json!({}));
+    (description, parameters)
+}
+
+const DESKTOP_UI_TOOL_NAMES: [&str; 13] = [
+    "browser_cdp",
+    "browser_dialog",
+    "annotate_preview",
+    "close_terminal",
+    "desktop_preview",
+    "desktop_project",
+    "drive_preview",
+    "focus_pane",
+    "gui_tour",
+    "read_terminal",
+    "read_window_below",
+    "set_theme",
+    "show_tip",
+];
+
+fn desktop_ui_impl(
+    name: &'static str,
+    args: &Value,
+    backend: &dyn DesktopUiBackend,
+) -> Result<String> {
+    match name {
+        "browser_cdp" => {
+            let method = args
+                .get("method")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string();
+            if method.is_empty() {
+                let mut out = Map::new();
+                out.insert(
+                    "error".to_string(),
+                    Value::String("'method' is required (e.g. 'Target.getTargets')".to_string()),
+                );
+                out.insert(
+                    "cdp_docs".to_string(),
+                    Value::String(CDP_DOCS_URL.to_string()),
+                );
+                return Ok(py_json_dumps_utf8(&Value::Object(out)));
+            }
+            if let Some(params) = args.get("params") {
+                if !params.is_null() && !params.is_object() {
+                    return Ok(crate::dispatch::tool_error(
+                        &format!(
+                            "'params' must be an object/dict, got {}",
+                            py_type_name(params)
+                        ),
+                        &[],
+                    ));
+                }
+            }
+            let payload = args.clone();
+            let raw = match backend.call(&DesktopUiRequest {
+                tool: name,
+                args: payload,
+            }) {
+                Ok(raw) => raw,
+                Err(error) => return desktop_ui_bridge_error("CDP call failed: ", &error),
+            };
+            // The bridge owns endpoint resolution: a refusal arrives as a
+            // message string and Python wraps it with cdp_docs.
+            if let Value::String(message) = &raw {
+                let mut out = Map::new();
+                out.insert("error".to_string(), Value::String(message.clone()));
+                out.insert(
+                    "cdp_docs".to_string(),
+                    Value::String(CDP_DOCS_URL.to_string()),
+                );
+                return Ok(py_json_dumps_utf8(&Value::Object(out)));
+            }
+            let mut out = Map::new();
+            out.insert("success".to_string(), Value::Bool(true));
+            out.insert("method".to_string(), Value::String(method));
+            out.insert("result".to_string(), raw);
+            if let Some(target) = args.get("target_id").and_then(Value::as_str) {
+                if !target.is_empty() {
+                    out.insert("target_id".to_string(), Value::String(target.to_string()));
+                }
+            }
+            Ok(py_json_dumps_utf8(&Value::Object(out)))
+        }
+        "browser_dialog" => {
+            let action = desktop_ui_str(args, "action");
+            let mut payload = Map::new();
+            payload.insert("action".to_string(), Value::String(action.clone()));
+            for key in ["prompt_text", "dialog_id"] {
+                if let Some(value) = args.get(key).and_then(Value::as_str) {
+                    payload.insert(key.to_string(), Value::String(value.to_string()));
+                }
+            }
+            let raw = backend.call(&DesktopUiRequest {
+                tool: name,
+                args: Value::Object(payload),
+            })?;
+            let mut out = Map::new();
+            if raw.get("ok").and_then(Value::as_bool).unwrap_or(false) {
+                out.insert("success".to_string(), Value::Bool(true));
+                out.insert("action".to_string(), Value::String(action));
+                out.insert(
+                    "dialog".to_string(),
+                    raw.get("dialog").cloned().unwrap_or_else(|| json!({})),
+                );
+            } else {
+                out.insert("success".to_string(), Value::Bool(false));
+                out.insert(
+                    "error".to_string(),
+                    raw.get("error")
+                        .cloned()
+                        .unwrap_or_else(|| Value::String("unknown error".to_string())),
+                );
+            }
+            Ok(py_json_dumps_ascii(&Value::Object(out)))
+        }
+        "annotate_preview" => {
+            let raw_action = desktop_ui_str(args, "action");
+            let verb = if raw_action.is_empty() {
+                "add".to_string()
+            } else {
+                raw_action.trim().to_lowercase()
+            };
+            let actions = ["add", "hold", "remove", "clear"];
+            if !actions.contains(&verb.as_str()) {
+                return Ok(crate::dispatch::tool_error(
+                    "action must be one of: add, hold, remove, clear.",
+                    &[],
+                ));
+            }
+            if (verb == "add" || verb == "remove")
+                && desktop_ui_str(args, "ref").is_empty()
+                && desktop_ui_str(args, "selector").is_empty()
+            {
+                return Ok(crate::dispatch::tool_error(
+                    &format!(
+                        "{verb} needs a ref from drive_preview action='elements' (e.g. 'btn-sign-in') or a CSS selector."
+                    ),
+                    &[],
+                ));
+            }
+            let targeted = verb != "clear" && verb != "hold";
+            let wire = match verb.as_str() {
+                "add" => "pin",
+                "hold" => "hold",
+                _ => "unpin",
+            };
+            let mut payload = Map::new();
+            payload.insert("action".to_string(), Value::String(wire.to_string()));
+            if targeted {
+                if let Some(value) = args.get("ref").and_then(Value::as_str) {
+                    payload.insert("ref".to_string(), Value::String(value.to_string()));
+                }
+                if let Some(value) = args.get("selector").and_then(Value::as_str) {
+                    payload.insert("selector".to_string(), Value::String(value.to_string()));
+                }
+            }
+            if let Some(value) = args.get("label").and_then(Value::as_str) {
+                payload.insert("text".to_string(), Value::String(value.to_string()));
+            }
+            let raw = match backend.call(&DesktopUiRequest {
+                tool: name,
+                args: Value::Object(payload),
+            }) {
+                Ok(raw) => raw,
+                Err(error) => {
+                    return desktop_ui_bridge_error(
+                        "Failed to annotate the in-app browser: ",
+                        &error,
+                    );
+                }
+            };
+            if desktop_ui_raw_falsy(&raw) {
+                return Ok(crate::dispatch::tool_error(ANNOTATE_NO_WINDOW, &[]));
+            }
+            Ok(py_json_dumps_utf8(&raw))
+        }
+        "close_terminal" => {
+            let pid = desktop_ui_str(args, "process_id").trim().to_string();
+            if pid.is_empty() {
+                return Ok(crate::dispatch::tool_error(
+                    "process_id is required (the background process whose tab to close).",
+                    &[],
+                ));
+            }
+            let mut payload = Map::new();
+            payload.insert("process_id".to_string(), Value::String(pid));
+            let raw = backend.call(&DesktopUiRequest {
+                tool: name,
+                args: Value::Object(payload),
+            })?;
+            Ok(py_json_dumps_utf8(&raw))
+        }
+        "desktop_preview" => {
+            let action = desktop_ui_str(args, "action").trim().to_string();
+            match action.as_str() {
+                "open" | "close" => {
+                    let target = desktop_ui_normalize_target(&desktop_ui_str(args, "url"));
+                    if action == "open" && target.is_empty() {
+                        return Ok(crate::dispatch::tool_error(
+                            "url is required — a web URL (https://…), a localhost dev server, or a file path to show in the preview pane.",
+                            &[],
+                        ));
+                    }
+                    let mut payload = Map::new();
+                    payload.insert("url".to_string(), Value::String(target.clone()));
+                    if action == "open" {
+                        payload.insert(
+                            "label".to_string(),
+                            Value::String(desktop_ui_str(args, "label").trim().to_string()),
+                        );
+                    }
+                    let raw = match backend.call(&DesktopUiRequest {
+                        tool: name,
+                        args: Value::Object(payload),
+                    }) {
+                        Ok(raw) => raw,
+                        Err(error) => {
+                            let prefix = if action == "open" {
+                                "Failed to open the preview pane: "
+                            } else {
+                                "Failed to close the preview: "
+                            };
+                            return desktop_ui_bridge_error(prefix, &error);
+                        }
+                    };
+                    if desktop_ui_raw_falsy(&raw) {
+                        return Ok(crate::dispatch::tool_error(
+                            "The preview pane is only available in the Hermes desktop app.",
+                            &[],
+                        ));
+                    }
+                    let mut out = Map::new();
+                    out.insert("success".to_string(), Value::Bool(true));
+                    if action == "open" {
+                        out.insert("url".to_string(), Value::String(target));
+                        out.insert(
+                            "label".to_string(),
+                            Value::String(desktop_ui_str(args, "label").trim().to_string()),
+                        );
+                    } else {
+                        out.insert(
+                            "closed".to_string(),
+                            Value::String(if target.is_empty() {
+                                "all".to_string()
+                            } else {
+                                target
+                            }),
+                        );
+                    }
+                    Ok(py_json_dumps_utf8(&Value::Object(out)))
+                }
+                "read" => Ok(crate::dispatch::tool_error(
+                    "preview read must run inside a desktop session (no GUI callback here).",
+                    &[],
+                )),
+                _ => Ok(crate::dispatch::tool_error(
+                    "action must be one of: open, close, read.",
+                    &[],
+                )),
+            }
+        }
+        "desktop_project" => {
+            let action = desktop_ui_str(args, "action").trim().to_string();
+            match action.as_str() {
+                "list" | "create" | "switch" => {
+                    if action == "create" && desktop_ui_str(args, "name").trim().is_empty() {
+                        return Ok(py_json_dumps_ascii(&json!({
+                            "success": false,
+                            "error": "name is required",
+                        })));
+                    }
+                    let raw = backend.call(&DesktopUiRequest {
+                        tool: name,
+                        args: args.clone(),
+                    })?;
+                    Ok(py_json_dumps_ascii(&raw))
+                }
+                _ => Ok(py_json_dumps_ascii(&json!({
+                    "success": false,
+                    "error": "action must be one of: create, switch, list.",
+                }))),
+            }
+        }
+        "drive_preview" => {
+            let verb = desktop_ui_str(args, "action").trim().to_lowercase();
+            let actions = [
+                "elements", "click", "hover", "type", "scroll", "press", "strobe", "back",
+                "forward", "reload",
+            ];
+            if !actions.contains(&verb.as_str()) {
+                return Ok(crate::dispatch::tool_error(
+                    &format!("action must be one of: {}.", actions.join(", ")),
+                    &[],
+                ));
+            }
+            if ["click", "hover", "type", "press"].contains(&verb.as_str())
+                && desktop_ui_str(args, "ref").is_empty()
+                && desktop_ui_str(args, "selector").is_empty()
+            {
+                return Ok(crate::dispatch::tool_error(
+                    &format!(
+                        "{verb} needs a ref from action='elements' (e.g. 'btn-sign-in') or a CSS selector."
+                    ),
+                    &[],
+                ));
+            }
+            if verb == "type" && !desktop_ui_present(args, "text") {
+                return Ok(crate::dispatch::tool_error(
+                    "type needs the text to enter.",
+                    &[],
+                ));
+            }
+            if verb == "press" && desktop_ui_str(args, "key").is_empty() {
+                return Ok(crate::dispatch::tool_error(
+                    "press needs a key, e.g. 'Enter' or 'Escape'.",
+                    &[],
+                ));
+            }
+            if let Some(to) = args.get("to").and_then(Value::as_str) {
+                if to != "top" && to != "bottom" {
+                    return Ok(crate::dispatch::tool_error(
+                        "to must be one of: top, bottom.",
+                        &[],
+                    ));
+                }
+            }
+            let mut int_error = false;
+            if let Some(value) = args.get("amount") {
+                if !value.is_null() && desktop_ui_int(value).is_none() {
+                    int_error = true;
+                }
+            }
+            if let Some(value) = args.get("max") {
+                if !value.is_null() && desktop_ui_int(value).is_none() {
+                    int_error = true;
+                }
+            }
+            if int_error {
+                return Ok(crate::dispatch::tool_error(
+                    "amount and max must be integers.",
+                    &[],
+                ));
+            }
+            let mut payload = Map::new();
+            payload.insert("action".to_string(), Value::String(verb));
+            for key in [
+                "ref",
+                "selector",
+                "text",
+                "key",
+                "submit",
+                "full",
+                "to",
+                "allow_shortcut",
+            ] {
+                if let Some(value) = args.get(key) {
+                    if !value.is_null() {
+                        payload.insert(key.to_string(), value.clone());
+                    }
+                }
+            }
+            if let Some(value) = args.get("amount").and_then(desktop_ui_int) {
+                payload.insert("amount".to_string(), Value::Number(value.into()));
+            }
+            if let Some(value) = args.get("max").and_then(desktop_ui_int) {
+                payload.insert("max".to_string(), Value::Number(value.into()));
+            }
+            let raw = match backend.call(&DesktopUiRequest {
+                tool: name,
+                args: Value::Object(payload),
+            }) {
+                Ok(raw) => raw,
+                Err(error) => {
+                    return desktop_ui_bridge_error(
+                        "Failed to act on the in-app browser: ",
+                        &error,
+                    );
+                }
+            };
+            if desktop_ui_raw_falsy(&raw) {
+                return Ok(crate::dispatch::tool_error(ANNOTATE_NO_WINDOW, &[]));
+            }
+            Ok(py_json_dumps_utf8(&raw))
+        }
+        "focus_pane" => {
+            let pane = desktop_ui_str(args, "pane").trim().to_lowercase();
+            let panes = ["chat", "files", "terminal", "review", "sessions"];
+            if !panes.contains(&pane.as_str()) {
+                return Ok(crate::dispatch::tool_error(
+                    &format!("pane must be one of: {}.", panes.join(", ")),
+                    &[],
+                ));
+            }
+            let mut payload = Map::new();
+            payload.insert("pane".to_string(), Value::String(pane.clone()));
+            let raw = match backend.call(&DesktopUiRequest {
+                tool: name,
+                args: Value::Object(payload),
+            }) {
+                Ok(raw) => raw,
+                Err(error) => {
+                    return desktop_ui_bridge_error(
+                        &format!("Failed to focus the {pane} pane: "),
+                        &error,
+                    );
+                }
+            };
+            if desktop_ui_raw_falsy(&raw) {
+                return Ok(crate::dispatch::tool_error(
+                    "Pane focus is only available in the Hermes desktop app.",
+                    &[],
+                ));
+            }
+            Ok(py_json_dumps_utf8(&json!({
+                "success": true,
+                "pane": pane,
+            })))
+        }
+        "gui_tour" => {
+            let verb = desktop_ui_str(args, "action").trim().to_lowercase();
+            let actions = ["targets", "show", "start", "next", "prev", "stop"];
+            if !actions.contains(&verb.as_str()) {
+                return Ok(crate::dispatch::tool_error(
+                    &format!("action must be one of: {}.", actions.join(", ")),
+                    &[],
+                ));
+            }
+            let where_ = {
+                let value = desktop_ui_str(args, "surface");
+                if value.is_empty() {
+                    "app".to_string()
+                } else {
+                    value.trim().to_lowercase()
+                }
+            };
+            if where_ != "app" && where_ != "preview" {
+                return Ok(crate::dispatch::tool_error(
+                    "surface must be one of: app, preview.",
+                    &[],
+                ));
+            }
+            let sides = ["top", "right", "bottom", "left"];
+            if let Some(side) = args.get("side").and_then(Value::as_str) {
+                if !side.is_empty() && !sides.contains(&side) {
+                    return Ok(crate::dispatch::tool_error(
+                        "side must be one of: top, right, bottom, left.",
+                        &[],
+                    ));
+                }
+            }
+            if let Some(preset) = args.get("preset").and_then(Value::as_str) {
+                if !preset.is_empty() && preset != "quick" && preset != "full" {
+                    return Ok(crate::dispatch::tool_error(
+                        "preset must be one of: quick, full.",
+                        &[],
+                    ));
+                }
+            }
+            if desktop_ui_present(args, "preset") && desktop_ui_present(args, "steps") {
+                return Ok(crate::dispatch::tool_error(
+                    "preset picks a built-in tour; pass steps or preset, not both.",
+                    &[],
+                ));
+            }
+            if verb == "show"
+                && desktop_ui_str(args, "selector").is_empty()
+                && desktop_ui_str(args, "title").is_empty()
+                && desktop_ui_str(args, "text").is_empty()
+            {
+                return Ok(crate::dispatch::tool_error(
+                    "show needs a selector (and/or title/text for the popover).",
+                    &[],
+                ));
+            }
+            if verb == "start" && !desktop_ui_present(args, "steps") && where_ != "app" {
+                return Ok(crate::dispatch::tool_error(
+                    "The built-in tour runs on surface='app'; pass steps for a preview tour.",
+                    &[],
+                ));
+            }
+            if verb == "start" {
+                if let Some(steps) = args.get("steps").filter(|value| !value.is_null()) {
+                    match steps.as_array() {
+                        None => {
+                            return Ok(crate::dispatch::tool_error(
+                                "start needs a non-empty steps array, or no steps for the built-in tour.",
+                                &[],
+                            ));
+                        }
+                        Some(items) if items.is_empty() => {
+                            return Ok(crate::dispatch::tool_error(
+                                "start needs a non-empty steps array, or no steps for the built-in tour.",
+                                &[],
+                            ));
+                        }
+                        Some(items) => {
+                            for (index, step) in items.iter().enumerate() {
+                                let Some(object) = step.as_object() else {
+                                    return Ok(crate::dispatch::tool_error(
+                                        &format!("steps[{index}] must be an object."),
+                                        &[],
+                                    ));
+                                };
+                                let has_target = ["selector", "title", "text"].iter().any(|key| {
+                                    object
+                                        .get(*key)
+                                        .and_then(Value::as_str)
+                                        .is_some_and(|text| !text.is_empty())
+                                });
+                                if !has_target {
+                                    return Ok(crate::dispatch::tool_error(
+                                        &format!(
+                                            "steps[{index}] needs a selector and/or title/text."
+                                        ),
+                                        &[],
+                                    ));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            let mut payload = Map::new();
+            payload.insert("action".to_string(), Value::String(verb));
+            payload.insert("surface".to_string(), Value::String(where_));
+            for key in [
+                "selector",
+                "title",
+                "text",
+                "side",
+                "steps",
+                "step_index",
+                "preset",
+            ] {
+                if let Some(value) = args.get(key) {
+                    if !value.is_null() {
+                        payload.insert(key.to_string(), value.clone());
+                    }
+                }
+            }
+            let raw = match backend.call(&DesktopUiRequest {
+                tool: name,
+                args: Value::Object(payload),
+            }) {
+                Ok(raw) => raw,
+                Err(error) => return desktop_ui_bridge_error("Tour action failed: ", &error),
+            };
+            if desktop_ui_raw_falsy(&raw) {
+                return Ok(crate::dispatch::tool_error(
+                    "The tour request timed out, or no GUI window answered. For surface='preview' open a page in the preview pane first.",
+                    &[],
+                ));
+            }
+            Ok(py_json_dumps_utf8(&raw))
+        }
+        "read_terminal" => {
+            let mut payload = Map::new();
+            for (key, arg, floor) in [("start", "start_line", 0i64), ("count", "count", 1i64)] {
+                if let Some(value) = args.get(arg) {
+                    if !value.is_null() {
+                        match desktop_ui_int(value) {
+                            Some(number) => {
+                                payload.insert(
+                                    key.to_string(),
+                                    Value::Number(number.max(floor).into()),
+                                );
+                            }
+                            None => {
+                                return Ok(crate::dispatch::tool_error(
+                                    "start_line and count must be integers.",
+                                    &[],
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+            let raw = match backend.call(&DesktopUiRequest {
+                tool: name,
+                args: Value::Object(payload),
+            }) {
+                Ok(raw) => raw,
+                Err(error) => return desktop_ui_bridge_error("Failed to read terminal: ", &error),
+            };
+            if desktop_ui_raw_falsy(&raw) {
+                return Ok(crate::dispatch::tool_error(
+                    "No in-app terminal answered: nothing is open, or the bridge timed out. If the terminal pane IS open, the desktop app may be older than this backend — update it and retry.",
+                    &[],
+                ));
+            }
+            Ok(py_json_dumps_utf8(&raw))
+        }
+        "read_window_below" => {
+            let raw = match backend.call(&DesktopUiRequest {
+                tool: name,
+                args: json!({}),
+            }) {
+                Ok(raw) => raw,
+                Err(error) => {
+                    return desktop_ui_bridge_error("Failed to read the window below: ", &error);
+                }
+            };
+            if desktop_ui_raw_falsy(&raw) {
+                return Ok(crate::dispatch::tool_error(
+                    "Could not determine the window underneath (the desktop app did not answer, or window enumeration is unavailable on this system).",
+                    &[],
+                ));
+            }
+            Ok(py_json_dumps_utf8(&raw))
+        }
+        "set_theme" => {
+            let mut values = Map::new();
+            for key in ["accent", "mode", "layout"] {
+                if let Some(value) = args.get(key).and_then(Value::as_str) {
+                    let trimmed = value.trim();
+                    if !trimmed.is_empty() {
+                        values.insert(key.to_string(), Value::String(trimmed.to_string()));
+                    }
+                }
+            }
+            if let Some(picker) = args.get("picker").and_then(Value::as_str) {
+                if picker != "accent" && picker != "layout" {
+                    return Ok(crate::dispatch::tool_error(
+                        "picker must be one of: accent, layout.",
+                        &[],
+                    ));
+                }
+                if !values.is_empty() {
+                    return Ok(crate::dispatch::tool_error(
+                        "picker shows a card for the user to choose; pass picker alone, without values.",
+                        &[],
+                    ));
+                }
+                let mut payload = Map::new();
+                payload.insert("picker".to_string(), Value::String(picker.to_string()));
+                let raw = backend.call(&DesktopUiRequest {
+                    tool: name,
+                    args: Value::Object(payload),
+                })?;
+                return Ok(py_json_dumps_utf8(&raw));
+            }
+            if values.is_empty() {
+                return Ok(crate::dispatch::tool_error(
+                    "Pass at least one of accent, mode or layout, or picker to let the user choose.",
+                    &[],
+                ));
+            }
+            if let Some(mode) = values.get("mode").and_then(Value::as_str) {
+                if mode != "light" && mode != "dark" && mode != "system" {
+                    return Ok(py_json_dumps_utf8(&json!({
+                        "success": false,
+                        "error": format!("Unknown mode '{mode}'."),
+                        "available": ["light", "dark", "system"],
+                    })));
+                }
+            }
+            const SWATCHES: [&str; 8] = [
+                "mono", "green", "cyan", "nous", "violet", "pink", "red", "orange",
+            ];
+            if let Some(accent) = values.get("accent").and_then(Value::as_str) {
+                let hex = accent.strip_prefix('#').is_some_and(|digits| {
+                    digits.len() == 6 && digits.chars().all(|c| c.is_ascii_hexdigit())
+                });
+                if !SWATCHES.contains(&accent) && accent != "theme" && !hex {
+                    let mut available: Vec<&str> = SWATCHES.to_vec();
+                    available.push("theme");
+                    return Ok(py_json_dumps_utf8(&json!({
+                        "success": false,
+                        "error": format!(
+                            "Unknown accent '{accent}': use a swatch id, 'theme' or #rrggbb."
+                        ),
+                        "available": available,
+                    })));
+                }
+            }
+            let raw = backend.call(&DesktopUiRequest {
+                tool: name,
+                args: Value::Object(values),
+            })?;
+            Ok(py_json_dumps_utf8(&raw))
+        }
+        "show_tip" => {
+            let text = desktop_ui_str(args, "text").trim().to_string();
+            let selector = desktop_ui_str(args, "selector").trim().to_string();
+            if text.is_empty() {
+                return Ok(crate::dispatch::tool_error(
+                    "tip needs text — the one line the bubble says.",
+                    &[],
+                ));
+            }
+            if selector.is_empty() {
+                return Ok(crate::dispatch::tool_error(
+                    "tip needs a selector to point at. Call tour(action='targets') to see what's on screen and prefer a target reporting stable: true.",
+                    &[],
+                ));
+            }
+            let sides = ["top", "right", "bottom", "left"];
+            if let Some(side) = args.get("side").and_then(Value::as_str) {
+                if !side.is_empty() && !sides.contains(&side) {
+                    return Ok(crate::dispatch::tool_error(
+                        "side must be one of: top, right, bottom, left.",
+                        &[],
+                    ));
+                }
+            }
+            let mut payload = Map::new();
+            payload.insert("selector".to_string(), Value::String(selector.clone()));
+            payload.insert("text".to_string(), Value::String(text));
+            for key in ["title", "side"] {
+                if let Some(value) = args.get(key).and_then(Value::as_str) {
+                    if !value.is_empty() {
+                        payload.insert(key.to_string(), Value::String(value.to_string()));
+                    }
+                }
+            }
+            let raw = match backend.call(&DesktopUiRequest {
+                tool: name,
+                args: Value::Object(payload),
+            }) {
+                Ok(raw) => raw,
+                Err(error) => return desktop_ui_bridge_error("Failed to show the tip: ", &error),
+            };
+            if desktop_ui_raw_falsy(&raw) {
+                return Ok(crate::dispatch::tool_error(
+                    "tip is only available in the Hermes desktop app.",
+                    &[],
+                ));
+            }
+            Ok(py_json_dumps_utf8(&json!({
+                "success": true,
+                "selector": selector,
+            })))
+        }
+        _ => Err(BackendError::Tool(format!(
+            "unknown desktop UI tool: {name}"
+        ))),
+    }
+}
+
+struct DesktopUiTool {
+    name: &'static str,
+    description: &'static str,
+    parameters: Value,
+    backend: Arc<dyn DesktopUiBackend>,
+}
+impl Tool for DesktopUiTool {
+    fn name(&self) -> &'static str {
+        self.name
+    }
+    fn description(&self) -> &'static str {
+        self.description
+    }
+    fn parameters(&self) -> Value {
+        self.parameters.clone()
+    }
+    fn execute(&self, args: &Value, _ctx: &ToolContext) -> Result<String> {
+        desktop_ui_impl(self.name, args, self.backend.as_ref())
+    }
+}
+
 pub struct Registry {
     tools: Vec<Box<dyn Tool>>,
     ctx: ToolContext,
@@ -6800,6 +7804,7 @@ impl Registry {
             Arc::new(NoVisionAnalyzer),
             Arc::new(NoKanbanStore),
             Arc::new(NoMediaBackend),
+            Arc::new(NoDesktopUiBackend),
         )
     }
 
@@ -6815,10 +7820,15 @@ impl Registry {
             Arc::new(SinkBrowserRunner { sink: sink.clone() }),
             Arc::new(SinkVisionAnalyzer { sink: sink.clone() }),
             Arc::new(SinkKanbanStore { sink: sink.clone() }),
-            Arc::new(SinkMediaBackend { sink }),
+            Arc::new(SinkMediaBackend { sink: sink.clone() }),
+            Arc::new(SinkDesktopUiBackend { sink }),
         )
     }
 
+    // Private constructor: the eight parameters are injected seams, not
+    // independent configuration knobs, so a bundle struct would only add a
+    // redundant layer of indirection.
+    #[allow(clippy::too_many_arguments)]
     fn build(
         ctx: ToolContext,
         sink: CommandSink,
@@ -6827,6 +7837,7 @@ impl Registry {
         vision_analyzer: Arc<dyn VisionAnalyzer>,
         kanban_store: Arc<dyn KanbanStore>,
         media_backend: Arc<dyn MediaBackend>,
+        desktop_ui_backend: Arc<dyn DesktopUiBackend>,
     ) -> Self {
         let todos = Arc::new(Mutex::new(TodoState::default()));
         let mut tools: Vec<Box<dyn Tool>> = vec![
@@ -6878,6 +7889,15 @@ impl Registry {
                 parameters,
                 format: media_format(name),
                 backend: media_backend.clone(),
+            }));
+        }
+        for name in DESKTOP_UI_TOOL_NAMES {
+            let (description, parameters) = desktop_ui_schema(name);
+            tools.push(Box::new(DesktopUiTool {
+                name,
+                description,
+                parameters,
+                backend: desktop_ui_backend.clone(),
             }));
         }
         Self { tools, ctx }

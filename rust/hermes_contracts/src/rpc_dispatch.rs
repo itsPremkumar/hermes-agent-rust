@@ -8,7 +8,7 @@
 //! [`HANDLERS`] (each entry is documented there with its exact catalog name).
 //! Their results come only from the mirrored catalogs, from a documented real
 //! Rust capability, from the golden `rpc_batch_b.json` / `rpc_batch_c.json` /
-//! `rpc_batch_d.json` fixtures generated from the pinned Python Pydantic result
+//! `rpc_batch_d.json` / `rpc_batch_e.json` fixtures generated from the pinned Python Pydantic result
 //! models, or from
 //! the caller-injected [`RpcContext`] session/agent facts — never from
 //! fabricated data. Every other catalog method resolves to
@@ -638,9 +638,122 @@ fn vault_sources(_req: &RpcRequest) -> Value {
     batch_d_result("vault.sources")
 }
 
+// ── yet more read-only methods (F6-RPC-E) ────────────────────────────────────────────────────────
+// Catalog names: billing.auto_reload, billing.charge, billing.keep_going_on_credits,
+// cron.manage, display.thumbnail, free_tier.ack_notice, free_tier.claim_nudge,
+// groups.list, image.render, learning.delete, learning.edit, mcp.servers.status,
+// subscription.change, subscription.preview, subscription.upgrade.
+//
+// Each payload is pinned byte-for-byte by `rpc_batch_e.json`, generated from the
+// pinned Python Pydantic result models (`gen_rpc_batch_e_fixtures.py`) by calling
+// the real Python handlers against a fresh temporary Hermes home. The probe
+// inputs select the deterministic clean-home / fail-open / empty snapshot; host
+// lookups (room store, thumbnail framebuffer, wall-clock timestamp, inline-image
+// mode) are pinned to fixed clean-home values. No install id, cwd, process
+// epoch, live account, session or host fact is invented. Stateful, host-dependent
+// and mutating methods stay Python-only.
+
+/// Parsed golden payloads, keyed by exact catalog method name. `serde_json`'s
+/// `preserve_order` feature keeps the Python `model_dump_json` field order, so
+/// every handler returns the recorded wire bytes unchanged.
+static BATCH_E_RESULTS: OnceLock<Value> = OnceLock::new();
+
+fn batch_e_result(method: &str) -> Value {
+    let results = BATCH_E_RESULTS.get_or_init(|| {
+        match serde_json::from_str::<Value>(include_str!(
+            "../../../migration/fixtures/contracts/rpc_batch_e.json"
+        )) {
+            Ok(parsed) => parsed,
+            Err(_) => json!({}),
+        }
+    });
+    results.get(method).cloned().unwrap_or(Value::Null)
+}
+
+/// `billing.auto_reload` — no threshold/top_up_amount gives the documented
+/// `invalid_request` fail-open wire.
+fn billing_auto_reload(_req: &RpcRequest) -> Value {
+    batch_e_result("billing.auto_reload")
+}
+
+/// `billing.charge` — no amount_usd gives the `invalid_request` fail-open wire.
+fn billing_charge(_req: &RpcRequest) -> Value {
+    batch_e_result("billing.charge")
+}
+
+/// `billing.keep_going_on_credits` — no enabled bool gives the `invalid_request`
+/// fail-open wire.
+fn billing_keep_going_on_credits(_req: &RpcRequest) -> Value {
+    batch_e_result("billing.keep_going_on_credits")
+}
+
+/// `cron.manage` — the default list action sees zero jobs on a clean home.
+fn cron_manage(_req: &RpcRequest) -> Value {
+    batch_e_result("cron.manage")
+}
+
+/// `display.thumbnail` — no display running: null frame, no suppression reason.
+fn display_thumbnail(_req: &RpcRequest) -> Value {
+    batch_e_result("display.thumbnail")
+}
+
+/// `free_tier.ack_notice` — no notice acknowledged on a clean home.
+fn free_tier_ack_notice(_req: &RpcRequest) -> Value {
+    batch_e_result("free_tier.ack_notice")
+}
+
+/// `free_tier.claim_nudge` — no nudge claimed on a clean home.
+fn free_tier_claim_nudge(_req: &RpcRequest) -> Value {
+    batch_e_result("free_tier.claim_nudge")
+}
+
+/// `groups.list` — a clean home hosts no rooms.
+fn groups_list(_req: &RpcRequest) -> Value {
+    batch_e_result("groups.list")
+}
+
+/// `image.render` — no image path selects the `off` inline render mode.
+fn image_render(_req: &RpcRequest) -> Value {
+    batch_e_result("image.render")
+}
+
+/// `learning.delete` — an empty slug gives the skill-not-found fail-open wire.
+fn learning_delete(_req: &RpcRequest) -> Value {
+    batch_e_result("learning.delete")
+}
+
+/// `learning.edit` — empty content gives the documented fail-open wire.
+fn learning_edit(_req: &RpcRequest) -> Value {
+    batch_e_result("learning.edit")
+}
+
+/// `mcp.servers.status` — no configured servers; `checked_at` pinned to a fixed
+/// clean-home instant.
+fn mcp_servers_status(_req: &RpcRequest) -> Value {
+    batch_e_result("mcp.servers.status")
+}
+
+/// `subscription.change` — no subscription_type_id/cancel gives the
+/// `invalid_request` fail-open wire.
+fn subscription_change(_req: &RpcRequest) -> Value {
+    batch_e_result("subscription.change")
+}
+
+/// `subscription.preview` — no subscription_type_id gives the `invalid_request`
+/// fail-open wire.
+fn subscription_preview(_req: &RpcRequest) -> Value {
+    batch_e_result("subscription.preview")
+}
+
+/// `subscription.upgrade` — no subscription_type_id gives the `invalid_request`
+/// fail-open wire.
+fn subscription_upgrade(_req: &RpcRequest) -> Value {
+    batch_e_result("subscription.upgrade")
+}
+
 /// Handler registry, keyed by the exact method names from the frozen catalog.
 ///
-/// Implemented methods (47):
+/// Implemented methods (62):
 ///   * `tools.list`, `tools.show`, `toolsets.list` — mirrored tool names/schemas.
 ///   * `config.get`, `config.show` — read-only config-key lookups.
 ///   * `commands.catalog`, `command.resolve` — mirrored command catalog data.
@@ -663,6 +776,13 @@ fn vault_sources(_req: &RpcRequest) -> Value {
 ///     `pet.generate.status`, `pet.info`, `projects.list`, `subagent.roster`,
 ///     `vault.sources` — pinned clean-home / fail-open / empty results from
 ///     `rpc_batch_d.json`; host facts, accounts, sessions and cwd stay Python-only.
+///   * `billing.auto_reload`, `billing.charge`, `billing.keep_going_on_credits`,
+///     `cron.manage`, `display.thumbnail`, `free_tier.ack_notice`,
+///     `free_tier.claim_nudge`, `groups.list`, `image.render`, `learning.delete`,
+///     `learning.edit`, `mcp.servers.status`, `subscription.change`,
+///     `subscription.preview`, `subscription.upgrade` — pinned clean-home /
+///     fail-open / empty results from `rpc_batch_e.json`; host facts, accounts,
+///     sessions, room stores and the wall clock stay Python-only.
 ///
 /// All other catalog methods remain unimplemented. Table-driven on purpose —
 /// no `if name == ...` ladder.
@@ -729,6 +849,27 @@ pub static HANDLERS: &[(&str, Handler)] = &[
     ("projects.list", Handler::Plain(projects_list)),
     ("subagent.roster", Handler::Plain(subagent_roster)),
     ("vault.sources", Handler::Plain(vault_sources)),
+    ("billing.auto_reload", Handler::Plain(billing_auto_reload)),
+    ("billing.charge", Handler::Plain(billing_charge)),
+    (
+        "billing.keep_going_on_credits",
+        Handler::Plain(billing_keep_going_on_credits),
+    ),
+    ("cron.manage", Handler::Plain(cron_manage)),
+    ("display.thumbnail", Handler::Plain(display_thumbnail)),
+    ("free_tier.ack_notice", Handler::Plain(free_tier_ack_notice)),
+    (
+        "free_tier.claim_nudge",
+        Handler::Plain(free_tier_claim_nudge),
+    ),
+    ("groups.list", Handler::Plain(groups_list)),
+    ("image.render", Handler::Plain(image_render)),
+    ("learning.delete", Handler::Plain(learning_delete)),
+    ("learning.edit", Handler::Plain(learning_edit)),
+    ("mcp.servers.status", Handler::Plain(mcp_servers_status)),
+    ("subscription.change", Handler::Plain(subscription_change)),
+    ("subscription.preview", Handler::Plain(subscription_preview)),
+    ("subscription.upgrade", Handler::Plain(subscription_upgrade)),
 ];
 
 /// Whether `name` is part of the frozen 262-method catalog.

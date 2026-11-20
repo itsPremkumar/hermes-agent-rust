@@ -92,6 +92,22 @@ fn implemented_methods_are_all_in_the_262_catalog() {
         "projects.list",
         "subagent.roster",
         "vault.sources",
+        // F6-RPC-E: read-only methods backed by the Python golden batch-E fixture.
+        "billing.auto_reload",
+        "billing.charge",
+        "billing.keep_going_on_credits",
+        "cron.manage",
+        "display.thumbnail",
+        "free_tier.ack_notice",
+        "free_tier.claim_nudge",
+        "groups.list",
+        "image.render",
+        "learning.delete",
+        "learning.edit",
+        "mcp.servers.status",
+        "subscription.change",
+        "subscription.preview",
+        "subscription.upgrade",
     ];
     assert_eq!(HANDLERS.len(), expected.len(), "handler set drifted");
 

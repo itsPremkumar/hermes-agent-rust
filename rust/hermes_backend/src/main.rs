@@ -22,6 +22,14 @@
 //!   hermes_backend lsp status
 //!   hermes_backend egress status
 //!   hermes_backend security status
+//!   hermes_backend auth status
+//!   hermes_backend backup list
+//!   hermes_backend bundles list
+//!   hermes_backend hooks list
+//!   hermes_backend skin list
+//!   hermes_backend vault list
+//!   hermes_backend webhook list
+//!   hermes_backend pairing list
 //!   hermes_backend help
 //!   hermes_backend run --prompt "hello"
 
@@ -138,6 +146,46 @@ enum Command {
     Security {
         #[command(subcommand)]
         action: StatusAction,
+    },
+    /// Render caller-supplied auth status facts (no data is invented).
+    Auth {
+        #[command(subcommand)]
+        action: StatusAction,
+    },
+    /// Render caller-supplied backup listing facts (no data is invented).
+    Backup {
+        #[command(subcommand)]
+        action: ListAction,
+    },
+    /// Render caller-supplied skill bundle listing facts (no data is invented).
+    Bundles {
+        #[command(subcommand)]
+        action: ListAction,
+    },
+    /// Render caller-supplied hook listing facts (no data is invented).
+    Hooks {
+        #[command(subcommand)]
+        action: ListAction,
+    },
+    /// Render caller-supplied skin listing facts (no data is invented).
+    Skin {
+        #[command(subcommand)]
+        action: ListAction,
+    },
+    /// Render caller-supplied vault listing facts (no data is invented).
+    Vault {
+        #[command(subcommand)]
+        action: ListAction,
+    },
+    /// Render caller-supplied webhook listing facts (no data is invented).
+    Webhook {
+        #[command(subcommand)]
+        action: ListAction,
+    },
+    /// Render caller-supplied pairing listing facts (no data is invented).
+    Pairing {
+        #[command(subcommand)]
+        action: ListAction,
     },
     /// List native commands and the ones served by this backend.
     Help,
@@ -301,6 +349,30 @@ async fn run() -> Result<()> {
         },
         Command::Security { action } => match action {
             StatusAction::Status => emit(cli::dispatch("security", &["status".into()], &cli_ctx)?),
+        },
+        Command::Auth { action } => match action {
+            StatusAction::Status => emit(cli::dispatch("auth", &["status".into()], &cli_ctx)?),
+        },
+        Command::Backup { action } => match action {
+            ListAction::List => emit(cli::dispatch("backup", &["list".into()], &cli_ctx)?),
+        },
+        Command::Bundles { action } => match action {
+            ListAction::List => emit(cli::dispatch("bundles", &["list".into()], &cli_ctx)?),
+        },
+        Command::Hooks { action } => match action {
+            ListAction::List => emit(cli::dispatch("hooks", &["list".into()], &cli_ctx)?),
+        },
+        Command::Skin { action } => match action {
+            ListAction::List => emit(cli::dispatch("skin", &["list".into()], &cli_ctx)?),
+        },
+        Command::Vault { action } => match action {
+            ListAction::List => emit(cli::dispatch("vault", &["list".into()], &cli_ctx)?),
+        },
+        Command::Webhook { action } => match action {
+            ListAction::List => emit(cli::dispatch("webhook", &["list".into()], &cli_ctx)?),
+        },
+        Command::Pairing { action } => match action {
+            ListAction::List => emit(cli::dispatch("pairing", &["list".into()], &cli_ctx)?),
         },
         Command::Run { prompt, session } => {
             let id = session.unwrap_or_else(new_session_id);
