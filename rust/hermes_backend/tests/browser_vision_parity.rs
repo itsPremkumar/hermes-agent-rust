@@ -15,6 +15,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use hermes_backend::tools::{CommandSink, SinkRequest};
 use hermes_backend::{Registry, ToolContext};
@@ -32,20 +33,22 @@ struct Roots {
     workdir: PathBuf,
 }
 
-fn temp_roots(case: &str) -> Roots {
-    let base = std::env::temp_dir().join(format!(
-        "hermes_bv_parity_{}_{}_{}",
-        case.replace([' ', '!', '/', '\\', ':', '\''], "_"),
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.subsec_nanos())
-            .unwrap_or(0)
-    ));
+fn temp_roots(_case: &str) -> Roots {
+    // No digits in the temp path: the production error classifier matches
+    // billing hints like "402" as substrings, so a random numeric pid/nanos
+    // suffix can flip the expected message for path-refusal cases.
+    static COUNTER: AtomicUsize = AtomicUsize::new(0);
+    let n = COUNTER.fetch_add(1, Ordering::Relaxed);
+    let suffix: String = (0..4)
+        .map(|shift| char::from(b'a' + ((((n >> (shift * 5)) & 0x1f) % 26) as u8)))
+        .collect();
+    let base = std::env::temp_dir().join(format!("hermes_bv_parity_case{suffix}"));
     let home = base.join("home");
     let workdir = base.join("workdir");
-    fs::create_dir_all(&home).expect("create temp home");
-    fs::create_dir_all(&workdir).expect("create temp workdir");
+    fs::create_dir_all(&home)
+        .unwrap_or_else(|e| panic!("create temp home {:?}: {e}", home.display()));
+    fs::create_dir_all(&workdir)
+        .unwrap_or_else(|e| panic!("create temp workdir {:?}: {e}", workdir.display()));
     Roots { home, workdir }
 }
 

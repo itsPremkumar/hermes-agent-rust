@@ -1,0 +1,4228 @@
+{
+  "meta": {
+    "generator": "gen_turn_loop_phases_fixtures.py",
+    "sections": [
+      "sanitize",
+      "thinking_drop",
+      "canonicalize",
+      "estimate",
+      "preflight_gate",
+      "overflow_classify",
+      "overflow_ladder",
+      "truncation_ladder",
+      "primitives"
+    ]
+  },
+  "sanitize": [
+    {
+      "name": "clean_passthrough",
+      "input": [
+        {
+          "role": "system",
+          "content": "sys"
+        },
+        {
+          "role": "user",
+          "content": "hello"
+        },
+        {
+          "role": "assistant",
+          "content": "hi"
+        }
+      ],
+      "output": [
+        {
+          "role": "system",
+          "content": "sys"
+        },
+        {
+          "role": "user",
+          "content": "hello"
+        },
+        {
+          "role": "assistant",
+          "content": "hi"
+        }
+      ],
+      "output_bytes": 105
+    },
+    {
+      "name": "drop_invalid_roles",
+      "input": [
+        {
+          "role": "system",
+          "content": "sys"
+        },
+        {
+          "role": "verifier",
+          "content": "bad"
+        },
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "output": [
+        {
+          "role": "system",
+          "content": "sys"
+        },
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "output_bytes": 69
+    },
+    {
+      "name": "heal_empty_non_final",
+      "input": [
+        {
+          "role": "system",
+          "content": "sys"
+        },
+        {
+          "role": "assistant",
+          "content": ""
+        },
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "output": [
+        {
+          "role": "system",
+          "content": "sys"
+        },
+        {
+          "role": "assistant",
+          "content": "[interrupt: no assistant output for this turn]"
+        },
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "output_bytes": 149
+    },
+    {
+      "name": "final_empty_untouched",
+      "input": [
+        {
+          "role": "system",
+          "content": "sys"
+        },
+        {
+          "role": "user",
+          "content": "hello"
+        },
+        {
+          "role": "assistant",
+          "content": ""
+        }
+      ],
+      "output": [
+        {
+          "role": "system",
+          "content": "sys"
+        },
+        {
+          "role": "user",
+          "content": "hello"
+        },
+        {
+          "role": "assistant",
+          "content": ""
+        }
+      ],
+      "output_bytes": 103
+    },
+    {
+      "name": "drop_empty_tool_calls_array",
+      "input": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": "doing",
+          "tool_calls": []
+        },
+        {
+          "role": "assistant",
+          "content": "done"
+        }
+      ],
+      "output": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": "doing"
+        },
+        {
+          "role": "assistant",
+          "content": "done"
+        }
+      ],
+      "output_bytes": 109
+    },
+    {
+      "name": "repair_invalid_tool_call_name",
+      "input": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "multi_tool_use.parallel",
+                "arguments": "{\"path\": \"a.py\"}"
+              }
+            }
+          ]
+        }
+      ],
+      "output": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "multi_tool_use_parallel",
+                "arguments": "{\"path\": \"a.py\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "name": "multi_tool_use_parallel",
+          "content": "[Result unavailable \u2014 see context summary above]",
+          "tool_call_id": "c1"
+        }
+      ],
+      "output_bytes": 326
+    },
+    {
+      "name": "repair_empty_tool_call_name",
+      "input": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "",
+                "arguments": "{\"path\": \"a.py\"}"
+              }
+            }
+          ]
+        }
+      ],
+      "output": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "invalid_tool_call",
+                "arguments": "{\"path\": \"a.py\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "name": "invalid_tool_call",
+          "content": "[Result unavailable \u2014 see context summary above]",
+          "tool_call_id": "c1"
+        }
+      ],
+      "output_bytes": 314
+    },
+    {
+      "name": "drop_result_without_id",
+      "input": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\": \"a.py\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "tool_call_id": ""
+        }
+      ],
+      "output": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\": \"a.py\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "name": "read_file",
+          "content": "[Result unavailable \u2014 see context summary above]",
+          "tool_call_id": "c1"
+        }
+      ],
+      "output_bytes": 298
+    },
+    {
+      "name": "positional_orphan_result_dropped",
+      "input": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "tool",
+          "content": "orphan",
+          "tool_call_id": "c9"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\": \"a.py\"}"
+              }
+            }
+          ]
+        }
+      ],
+      "output": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\": \"a.py\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "name": "read_file",
+          "content": "[Result unavailable \u2014 see context summary above]",
+          "tool_call_id": "c1"
+        }
+      ],
+      "output_bytes": 298
+    },
+    {
+      "name": "positional_stub_injected",
+      "input": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\": \"a.py\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": "next"
+        }
+      ],
+      "output": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\": \"a.py\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "name": "read_file",
+          "content": "[Result unavailable \u2014 see context summary above]",
+          "tool_call_id": "c1"
+        },
+        {
+          "role": "user",
+          "content": "next"
+        }
+      ],
+      "output_bytes": 331
+    },
+    {
+      "name": "duplicate_result_dropped",
+      "input": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\": \"a.py\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "first",
+          "tool_call_id": "c1"
+        },
+        {
+          "role": "tool",
+          "content": "second",
+          "tool_call_id": "c1"
+        }
+      ],
+      "output": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\": \"a.py\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "first",
+          "tool_call_id": "c1"
+        }
+      ],
+      "output_bytes": 234
+    },
+    {
+      "name": "duplicate_call_collapsed",
+      "input": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\": \"a.py\"}"
+              }
+            },
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\": \"b.py\"}"
+              }
+            }
+          ]
+        }
+      ],
+      "output": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\": \"a.py\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "name": "read_file",
+          "content": "[Result unavailable \u2014 see context summary above]",
+          "tool_call_id": "c1"
+        }
+      ],
+      "output_bytes": 298
+    },
+    {
+      "name": "realign_tool_result_name",
+      "input": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\": \"a.py\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "ok",
+          "tool_call_id": "c1",
+          "name": "wrong_name"
+        }
+      ],
+      "output": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\": \"a.py\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "ok",
+          "tool_call_id": "c1",
+          "name": "read_file"
+        }
+      ],
+      "output_bytes": 250
+    },
+    {
+      "name": "llamacpp_constant_id_reused",
+      "input": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\": \"a.py\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "one",
+          "tool_call_id": "c1"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\": \"a.py\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "two",
+          "tool_call_id": "c1"
+        }
+      ],
+      "output": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\": \"a.py\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "one",
+          "tool_call_id": "c1"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\": \"a.py\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "two",
+          "tool_call_id": "c1"
+        }
+      ],
+      "output_bytes": 432
+    }
+  ],
+  "thinking_drop": [
+    {
+      "name": "thinking_only_dropped",
+      "drop_nudge_marker": null,
+      "input": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "reasoning_content": "let me plan"
+        },
+        {
+          "role": "assistant",
+          "content": "done"
+        }
+      ],
+      "output": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": "done"
+        }
+      ]
+    },
+    {
+      "name": "thinking_with_details_dropped",
+      "drop_nudge_marker": null,
+      "input": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "reasoning_content": "plan",
+          "reasoning_details": [
+            {
+              "type": "text",
+              "text": "details"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "done"
+        }
+      ],
+      "output": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": "done"
+        }
+      ]
+    },
+    {
+      "name": "text_with_reasoning_kept",
+      "drop_nudge_marker": null,
+      "input": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": "visible answer",
+          "reasoning_content": "plan"
+        },
+        {
+          "role": "assistant",
+          "content": "done"
+        }
+      ],
+      "output": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": "visible answer",
+          "reasoning_content": "plan"
+        },
+        {
+          "role": "assistant",
+          "content": "done"
+        }
+      ]
+    },
+    {
+      "name": "tool_call_assistant_kept",
+      "drop_nudge_marker": null,
+      "input": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\": \"a.py\"}"
+              }
+            }
+          ]
+        }
+      ],
+      "output": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\": \"a.py\"}"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "adjacent_users_merged_strings",
+      "drop_nudge_marker": null,
+      "input": [
+        {
+          "role": "user",
+          "content": "first"
+        },
+        {
+          "role": "user",
+          "content": "second"
+        }
+      ],
+      "output": [
+        {
+          "role": "user",
+          "content": "first\n\nsecond"
+        }
+      ]
+    },
+    {
+      "name": "codex_nudge_dropped_cross_protocol",
+      "drop_nudge_marker": "[System: Your previous response contained only internal reasoning and never produced a visible answer or tool call. Do not keep thinking. Produce your final answer as plain text now (or make the tool call you were planning).]",
+      "input": [
+        {
+          "role": "user",
+          "content": "[System: Your previous response contained only internal reasoning and never produced a visible answer or tool call. Do not keep thinking. Produce your final answer as plain text now (or make the tool call you were planning).]"
+        },
+        {
+          "role": "assistant",
+          "content": "final"
+        }
+      ],
+      "output": [
+        {
+          "role": "assistant",
+          "content": "final"
+        }
+      ]
+    },
+    {
+      "name": "nudge_between_dropped_reasoning_and_tool_result",
+      "drop_nudge_marker": "[System: Your previous response contained only internal reasoning and never produced a visible answer or tool call. Do not keep thinking. Produce your final answer as plain text now (or make the tool call you were planning).]",
+      "input": [
+        {
+          "role": "assistant",
+          "content": "",
+          "reasoning_content": "stall"
+        },
+        {
+          "role": "user",
+          "content": "[System: Your previous response contained only internal reasoning and never produced a visible answer or tool call. Do not keep thinking. Produce your final answer as plain text now (or make the tool call you were planning).]"
+        },
+        {
+          "role": "tool",
+          "content": "result",
+          "tool_call_id": "c1"
+        }
+      ],
+      "output": [
+        {
+          "role": "tool",
+          "content": "result",
+          "tool_call_id": "c1"
+        }
+      ]
+    }
+  ],
+  "canonicalize": [
+    {
+      "name": "whitespace_and_args_canonicalized",
+      "input": [
+        {
+          "role": "system",
+          "content": "  sys prompt  "
+        },
+        {
+          "role": "user",
+          "content": "  go  "
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{ \"path\": \"a.py\", \"mode\": \"r\" }"
+              }
+            }
+          ]
+        }
+      ],
+      "output": [
+        {
+          "role": "system",
+          "content": "sys prompt"
+        },
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"mode\":\"r\",\"path\":\"a.py\"}"
+              }
+            }
+          ]
+        }
+      ],
+      "output_bytes": 235
+    },
+    {
+      "name": "malformed_args_repaired",
+      "input": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"path\": \"a.py\", "
+              }
+            }
+          ]
+        }
+      ],
+      "output": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{}"
+              }
+            }
+          ]
+        }
+      ],
+      "output_bytes": 162
+    },
+    {
+      "name": "unrepairable_args_become_empty_object",
+      "input": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "not json at all ((("
+              }
+            }
+          ]
+        }
+      ],
+      "output": [
+        {
+          "role": "user",
+          "content": "go"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "c1",
+              "type": "function",
+              "function": {
+                "name": "read_file",
+                "arguments": "{}"
+              }
+            }
+          ]
+        }
+      ],
+      "output_bytes": 162
+    }
+  ],
+  "estimate": [
+    {
+      "name": "empty",
+      "text": "",
+      "tokens": 0
+    },
+    {
+      "name": "ascii_short",
+      "text": "hello world",
+      "tokens": 3
+    },
+    {
+      "name": "ascii_ceiling",
+      "text": "ab",
+      "tokens": 1
+    },
+    {
+      "name": "cjk_dense",
+      "text": "\u4f60\u597d\u4e16\u754c\u6d4b\u8bd5",
+      "tokens": 6
+    },
+    {
+      "name": "mixed_cjk_ascii",
+      "text": "error: \u30d5\u30a1\u30a4\u30eb\u304c\u898b\u3064\u304b\u308a\u307e\u305b\u3093 (path=/tmp/x)",
+      "tokens": 18
+    },
+    {
+      "name": "cyrillic",
+      "text": "\u043e\u0448\u0438\u0431\u043a\u0430 \u0434\u043e\u0441\u0442\u0443\u043f\u0430 \u0437\u0430\u043f\u0440\u0435\u0449\u0451\u043d",
+      "tokens": 11
+    },
+    {
+      "name": "hangul",
+      "text": "\ud55c\uad6d\uc5b4 \ud14c\uc2a4\ud2b8 \uc785\ub2c8\ub2e4",
+      "tokens": 10
+    }
+  ],
+  "preflight_gate": [
+    {
+      "name": "fallthrough_below_threshold",
+      "input": {
+        "request_pressure_tokens": 5000,
+        "api_call_count": 2,
+        "compression_attempts": 0,
+        "max_compression_attempts": 3,
+        "compression_enabled": true,
+        "provider_overflow_recovery_pending": false,
+        "preflight_compression_blocked": false,
+        "last_preflight_pressure": null,
+        "threshold_tokens": 100000,
+        "context_length": 128000,
+        "ollama_num_ctx": null,
+        "has_tools": false,
+        "model": "test-model",
+        "session_id": "sess-fixture",
+        "messages_len": 4,
+        "grow_window": null,
+        "should_compress": false,
+        "defer_preflight": false,
+        "cooldown": null,
+        "should_compress_info": null,
+        "lock_skip": false,
+        "transient_block": false,
+        "timed_out": false,
+        "compress_noop": false
+      },
+      "verdict": {
+        "action": "fallthrough",
+        "api_call_count": 2,
+        "compression_attempts": 0,
+        "messages_len": 4,
+        "final_response": null,
+        "failed": false,
+        "turn_exit_reason": null,
+        "compression_timeout_exhausted": false,
+        "preflight_compression_blocked": false,
+        "provider_overflow_recovery_pending": false,
+        "last_preflight_pressure": null,
+        "result": null
+      },
+      "events": [],
+      "compressor_updates": []
+    },
+    {
+      "name": "compression_pass_continue",
+      "input": {
+        "request_pressure_tokens": 5000,
+        "api_call_count": 2,
+        "compression_attempts": 0,
+        "max_compression_attempts": 3,
+        "compression_enabled": true,
+        "provider_overflow_recovery_pending": false,
+        "preflight_compression_blocked": false,
+        "last_preflight_pressure": null,
+        "threshold_tokens": 1000,
+        "context_length": 128000,
+        "ollama_num_ctx": null,
+        "has_tools": false,
+        "model": "test-model",
+        "session_id": "sess-fixture",
+        "messages_len": 4,
+        "grow_window": null,
+        "should_compress": true,
+        "defer_preflight": false,
+        "cooldown": null,
+        "should_compress_info": null,
+        "lock_skip": false,
+        "transient_block": false,
+        "timed_out": false,
+        "compress_noop": false
+      },
+      "verdict": {
+        "action": "continue",
+        "api_call_count": 1,
+        "compression_attempts": 1,
+        "messages_len": 3,
+        "final_response": null,
+        "failed": false,
+        "turn_exit_reason": null,
+        "compression_timeout_exhausted": false,
+        "preflight_compression_blocked": false,
+        "provider_overflow_recovery_pending": false,
+        "last_preflight_pressure": 5000,
+        "result": null
+      },
+      "events": [
+        [
+          "clear_overflow_warn"
+        ],
+        [
+          "status",
+          "\ud83d\udce6 Pre-API compression: ~5,000 tokens near the context/output limit. Compacting before the next model call."
+        ],
+        [
+          "compress_context",
+          "pre_api",
+          5000,
+          null
+        ],
+        "budget.refund"
+      ],
+      "compressor_updates": []
+    },
+    {
+      "name": "defer_on_noisy_estimate",
+      "input": {
+        "request_pressure_tokens": 5000,
+        "api_call_count": 2,
+        "compression_attempts": 0,
+        "max_compression_attempts": 3,
+        "compression_enabled": true,
+        "provider_overflow_recovery_pending": false,
+        "preflight_compression_blocked": false,
+        "last_preflight_pressure": null,
+        "threshold_tokens": 1000,
+        "context_length": 128000,
+        "ollama_num_ctx": null,
+        "has_tools": false,
+        "model": "test-model",
+        "session_id": "sess-fixture",
+        "messages_len": 4,
+        "grow_window": null,
+        "should_compress": true,
+        "defer_preflight": true,
+        "cooldown": null,
+        "should_compress_info": null,
+        "lock_skip": false,
+        "transient_block": false,
+        "timed_out": false,
+        "compress_noop": false
+      },
+      "verdict": {
+        "action": "fallthrough",
+        "api_call_count": 2,
+        "compression_attempts": 0,
+        "messages_len": 4,
+        "final_response": null,
+        "failed": false,
+        "turn_exit_reason": null,
+        "compression_timeout_exhausted": false,
+        "preflight_compression_blocked": false,
+        "provider_overflow_recovery_pending": false,
+        "last_preflight_pressure": null,
+        "result": null
+      },
+      "events": [],
+      "compressor_updates": []
+    },
+    {
+      "name": "cooldown_blocks_with_reason",
+      "input": {
+        "request_pressure_tokens": 5000,
+        "api_call_count": 2,
+        "compression_attempts": 0,
+        "max_compression_attempts": 3,
+        "compression_enabled": true,
+        "provider_overflow_recovery_pending": false,
+        "preflight_compression_blocked": false,
+        "last_preflight_pressure": null,
+        "threshold_tokens": 1000,
+        "context_length": 128000,
+        "ollama_num_ctx": null,
+        "has_tools": false,
+        "model": "test-model",
+        "session_id": "sess-fixture",
+        "messages_len": 4,
+        "grow_window": null,
+        "should_compress": true,
+        "defer_preflight": false,
+        "cooldown": 300,
+        "should_compress_info": [
+          true,
+          "cooldown:host-timeout"
+        ],
+        "lock_skip": false,
+        "transient_block": false,
+        "timed_out": false,
+        "compress_noop": false
+      },
+      "verdict": {
+        "action": "fallthrough",
+        "api_call_count": 2,
+        "compression_attempts": 0,
+        "messages_len": 4,
+        "final_response": null,
+        "failed": false,
+        "turn_exit_reason": null,
+        "compression_timeout_exhausted": false,
+        "preflight_compression_blocked": false,
+        "provider_overflow_recovery_pending": false,
+        "last_preflight_pressure": null,
+        "result": null
+      },
+      "events": [
+        [
+          "warn_overflow_blocked",
+          "cooldown:host-timeout",
+          5000,
+          1000
+        ]
+      ],
+      "compressor_updates": []
+    },
+    {
+      "name": "compression_disabled_overflow_warn",
+      "input": {
+        "request_pressure_tokens": 9000,
+        "api_call_count": 2,
+        "compression_attempts": 0,
+        "max_compression_attempts": 3,
+        "compression_enabled": false,
+        "provider_overflow_recovery_pending": false,
+        "preflight_compression_blocked": false,
+        "last_preflight_pressure": null,
+        "threshold_tokens": 1000,
+        "context_length": 8000,
+        "ollama_num_ctx": null,
+        "has_tools": false,
+        "model": "test-model",
+        "session_id": "sess-fixture",
+        "messages_len": 4,
+        "grow_window": null,
+        "should_compress": false,
+        "defer_preflight": false,
+        "cooldown": null,
+        "should_compress_info": null,
+        "lock_skip": false,
+        "transient_block": false,
+        "timed_out": false,
+        "compress_noop": false
+      },
+      "verdict": {
+        "action": "fallthrough",
+        "api_call_count": 2,
+        "compression_attempts": 0,
+        "messages_len": 4,
+        "final_response": null,
+        "failed": false,
+        "turn_exit_reason": null,
+        "compression_timeout_exhausted": false,
+        "preflight_compression_blocked": false,
+        "provider_overflow_recovery_pending": false,
+        "last_preflight_pressure": null,
+        "result": null
+      },
+      "events": [
+        [
+          "warn_uncompressed_overflow",
+          9000,
+          8000
+        ]
+      ],
+      "compressor_updates": []
+    },
+    {
+      "name": "lock_skip_refunds_attempt",
+      "input": {
+        "request_pressure_tokens": 5000,
+        "api_call_count": 2,
+        "compression_attempts": 1,
+        "max_compression_attempts": 3,
+        "compression_enabled": true,
+        "provider_overflow_recovery_pending": false,
+        "preflight_compression_blocked": false,
+        "last_preflight_pressure": null,
+        "threshold_tokens": 1000,
+        "context_length": 128000,
+        "ollama_num_ctx": null,
+        "has_tools": false,
+        "model": "test-model",
+        "session_id": "sess-fixture",
+        "messages_len": 4,
+        "grow_window": null,
+        "should_compress": true,
+        "defer_preflight": false,
+        "cooldown": null,
+        "should_compress_info": null,
+        "lock_skip": true,
+        "transient_block": false,
+        "timed_out": false,
+        "compress_noop": true
+      },
+      "verdict": {
+        "action": "fallthrough",
+        "api_call_count": 2,
+        "compression_attempts": 1,
+        "messages_len": 4,
+        "final_response": null,
+        "failed": false,
+        "turn_exit_reason": null,
+        "compression_timeout_exhausted": false,
+        "preflight_compression_blocked": false,
+        "provider_overflow_recovery_pending": false,
+        "last_preflight_pressure": null,
+        "result": null
+      },
+      "events": [
+        [
+          "clear_overflow_warn"
+        ],
+        [
+          "status",
+          "\ud83d\udce6 Pre-API compression: ~5,000 tokens near the context/output limit. Compacting before the next model call."
+        ],
+        [
+          "compress_context",
+          "pre_api",
+          5000,
+          null
+        ]
+      ],
+      "compressor_updates": []
+    },
+    {
+      "name": "transient_block_refunds_attempt",
+      "input": {
+        "request_pressure_tokens": 5000,
+        "api_call_count": 2,
+        "compression_attempts": 1,
+        "max_compression_attempts": 3,
+        "compression_enabled": true,
+        "provider_overflow_recovery_pending": false,
+        "preflight_compression_blocked": false,
+        "last_preflight_pressure": null,
+        "threshold_tokens": 1000,
+        "context_length": 128000,
+        "ollama_num_ctx": null,
+        "has_tools": false,
+        "model": "test-model",
+        "session_id": "sess-fixture",
+        "messages_len": 4,
+        "grow_window": null,
+        "should_compress": true,
+        "defer_preflight": false,
+        "cooldown": null,
+        "should_compress_info": null,
+        "lock_skip": false,
+        "transient_block": true,
+        "timed_out": false,
+        "compress_noop": true
+      },
+      "verdict": {
+        "action": "fallthrough",
+        "api_call_count": 2,
+        "compression_attempts": 1,
+        "messages_len": 4,
+        "final_response": null,
+        "failed": false,
+        "turn_exit_reason": null,
+        "compression_timeout_exhausted": false,
+        "preflight_compression_blocked": false,
+        "provider_overflow_recovery_pending": false,
+        "last_preflight_pressure": null,
+        "result": null
+      },
+      "events": [
+        [
+          "clear_overflow_warn"
+        ],
+        [
+          "status",
+          "\ud83d\udce6 Pre-API compression: ~5,000 tokens near the context/output limit. Compacting before the next model call."
+        ],
+        [
+          "compress_context",
+          "pre_api",
+          5000,
+          null
+        ]
+      ],
+      "compressor_updates": []
+    },
+    {
+      "name": "compression_timeout_break",
+      "input": {
+        "request_pressure_tokens": 5000,
+        "api_call_count": 2,
+        "compression_attempts": 0,
+        "max_compression_attempts": 3,
+        "compression_enabled": true,
+        "provider_overflow_recovery_pending": false,
+        "preflight_compression_blocked": false,
+        "last_preflight_pressure": null,
+        "threshold_tokens": 1000,
+        "context_length": 128000,
+        "ollama_num_ctx": null,
+        "has_tools": false,
+        "model": "test-model",
+        "session_id": "sess-fixture",
+        "messages_len": 4,
+        "grow_window": null,
+        "should_compress": true,
+        "defer_preflight": false,
+        "cooldown": null,
+        "should_compress_info": null,
+        "lock_skip": false,
+        "transient_block": false,
+        "timed_out": true,
+        "compress_noop": false
+      },
+      "verdict": {
+        "action": "break",
+        "api_call_count": 1,
+        "compression_attempts": 1,
+        "messages_len": 3,
+        "final_response": "Context compression timed out without reducing this conversation. No messages were dropped. Start a fresh session with /new, or check auxiliary.compression before retrying /compress.",
+        "failed": true,
+        "turn_exit_reason": "context_compression_timeout",
+        "compression_timeout_exhausted": true,
+        "preflight_compression_blocked": false,
+        "provider_overflow_recovery_pending": false,
+        "last_preflight_pressure": 5000,
+        "result": null
+      },
+      "events": [
+        [
+          "clear_overflow_warn"
+        ],
+        [
+          "status",
+          "\ud83d\udce6 Pre-API compression: ~5,000 tokens near the context/output limit. Compacting before the next model call."
+        ],
+        [
+          "compress_context",
+          "pre_api",
+          5000,
+          null
+        ],
+        "budget.refund"
+      ],
+      "compressor_updates": []
+    },
+    {
+      "name": "provider_overflow_exhausted",
+      "input": {
+        "request_pressure_tokens": 5000,
+        "api_call_count": 2,
+        "compression_attempts": 3,
+        "max_compression_attempts": 3,
+        "compression_enabled": true,
+        "provider_overflow_recovery_pending": true,
+        "preflight_compression_blocked": false,
+        "last_preflight_pressure": null,
+        "threshold_tokens": 1000,
+        "context_length": 128000,
+        "ollama_num_ctx": null,
+        "has_tools": false,
+        "model": "test-model",
+        "session_id": "sess-fixture",
+        "messages_len": 4,
+        "grow_window": null,
+        "should_compress": false,
+        "defer_preflight": false,
+        "cooldown": null,
+        "should_compress_info": null,
+        "lock_skip": false,
+        "transient_block": false,
+        "timed_out": false,
+        "compress_noop": false
+      },
+      "verdict": {
+        "action": "return",
+        "api_call_count": 2,
+        "compression_attempts": 3,
+        "messages_len": 4,
+        "final_response": null,
+        "failed": false,
+        "turn_exit_reason": null,
+        "compression_timeout_exhausted": false,
+        "preflight_compression_blocked": false,
+        "provider_overflow_recovery_pending": true,
+        "last_preflight_pressure": null,
+        "result": {
+          "final_response": "This conversation has grown too long for test-model to read, and Hermes couldn't shrink it enough automatically. Start a new session with /new (your history is kept), or try /compress once more. Switching to a model with a bigger context window also works.",
+          "completed": false,
+          "api_calls": 2,
+          "error": "This conversation has grown too long for test-model to read, and Hermes couldn't shrink it enough automatically. Start a new session with /new (your history is kept), or try /compress once more. Switching to a model with a bigger context window also works.",
+          "partial": true,
+          "failed": true,
+          "compression_exhausted": true,
+          "turn_exit_reason": "context_compression_exhausted",
+          "failure_reason": "context_overflow",
+          "failure_retryable": false
+        }
+      },
+      "events": [
+        [
+          "flush"
+        ],
+        [
+          "persist",
+          4
+        ]
+      ],
+      "compressor_updates": []
+    },
+    {
+      "name": "provider_overflow_deferred_on_cooldown",
+      "input": {
+        "request_pressure_tokens": 5000,
+        "api_call_count": 2,
+        "compression_attempts": 1,
+        "max_compression_attempts": 3,
+        "compression_enabled": true,
+        "provider_overflow_recovery_pending": true,
+        "preflight_compression_blocked": false,
+        "last_preflight_pressure": null,
+        "threshold_tokens": 1000,
+        "context_length": 128000,
+        "ollama_num_ctx": null,
+        "has_tools": false,
+        "model": "test-model",
+        "session_id": "sess-fixture",
+        "messages_len": 4,
+        "grow_window": null,
+        "should_compress": true,
+        "defer_preflight": false,
+        "cooldown": 120,
+        "should_compress_info": null,
+        "lock_skip": false,
+        "transient_block": false,
+        "timed_out": false,
+        "compress_noop": false
+      },
+      "verdict": {
+        "action": "return",
+        "api_call_count": 2,
+        "compression_attempts": 1,
+        "messages_len": 4,
+        "final_response": null,
+        "failed": false,
+        "turn_exit_reason": null,
+        "compression_timeout_exhausted": false,
+        "preflight_compression_blocked": false,
+        "provider_overflow_recovery_pending": true,
+        "last_preflight_pressure": null,
+        "result": {
+          "final_response": "Context compression is temporarily paused after a recent failed attempt. Please retry in a moment \u2014 compression will resume automatically (or run /compress to force a retry now).",
+          "completed": false,
+          "api_calls": 2,
+          "error": "Context compression is temporarily paused after a recent failed attempt. Please retry in a moment \u2014 compression will resume automatically (or run /compress to force a retry now).",
+          "partial": true,
+          "failed": false,
+          "compression_deferred": true,
+          "session_id": "sess-fixture"
+        }
+      },
+      "events": [
+        [
+          "persist",
+          4
+        ],
+        [
+          "flush"
+        ]
+      ],
+      "compressor_updates": []
+    },
+    {
+      "name": "insufficient_progress_blocks_preflight",
+      "input": {
+        "request_pressure_tokens": 4900,
+        "api_call_count": 2,
+        "compression_attempts": 0,
+        "max_compression_attempts": 3,
+        "compression_enabled": true,
+        "provider_overflow_recovery_pending": false,
+        "preflight_compression_blocked": false,
+        "last_preflight_pressure": 4800,
+        "threshold_tokens": 1000,
+        "context_length": 128000,
+        "ollama_num_ctx": null,
+        "has_tools": false,
+        "model": "test-model",
+        "session_id": "sess-fixture",
+        "messages_len": 4,
+        "grow_window": null,
+        "should_compress": true,
+        "defer_preflight": false,
+        "cooldown": null,
+        "should_compress_info": null,
+        "lock_skip": false,
+        "transient_block": false,
+        "timed_out": false,
+        "compress_noop": false
+      },
+      "verdict": {
+        "action": "fallthrough",
+        "api_call_count": 2,
+        "compression_attempts": 0,
+        "messages_len": 4,
+        "final_response": null,
+        "failed": false,
+        "turn_exit_reason": null,
+        "compression_timeout_exhausted": false,
+        "preflight_compression_blocked": true,
+        "provider_overflow_recovery_pending": false,
+        "last_preflight_pressure": null,
+        "result": null
+      },
+      "events": [],
+      "compressor_updates": []
+    },
+    {
+      "name": "ollama_runtime_context_too_small",
+      "input": {
+        "request_pressure_tokens": 20000,
+        "api_call_count": 2,
+        "compression_attempts": 0,
+        "max_compression_attempts": 3,
+        "compression_enabled": true,
+        "provider_overflow_recovery_pending": false,
+        "preflight_compression_blocked": false,
+        "last_preflight_pressure": null,
+        "threshold_tokens": 100000,
+        "context_length": 128000,
+        "ollama_num_ctx": 4096,
+        "has_tools": true,
+        "model": "test-model",
+        "session_id": "sess-fixture",
+        "messages_len": 4,
+        "grow_window": null,
+        "should_compress": false,
+        "defer_preflight": false,
+        "cooldown": null,
+        "should_compress_info": null,
+        "lock_skip": false,
+        "transient_block": false,
+        "timed_out": false,
+        "compress_noop": false
+      },
+      "verdict": {
+        "action": "break",
+        "api_call_count": 1,
+        "compression_attempts": 0,
+        "messages_len": 5,
+        "final_response": "Ollama loaded `test-model` with only 4,096 tokens of runtime context, but Hermes needs at least 64,000 tokens for reliable tool use.\n\nIncrease the Ollama context for this model and restart/reload the model before trying again. A known-good starting point is 65,536 tokens. In Hermes config, set `model.ollama_num_ctx: 65536` (and `model.context_length: 65536` if you also override the displayed model context). If you manage the model through an Ollama Modelfile, set `PARAMETER num_ctx 65536` there instead.",
+        "failed": true,
+        "turn_exit_reason": "ollama_runtime_context_too_small",
+        "compression_timeout_exhausted": false,
+        "preflight_compression_blocked": false,
+        "provider_overflow_recovery_pending": false,
+        "last_preflight_pressure": null,
+        "result": null
+      },
+      "events": [
+        [
+          "diagnostic",
+          "\u274c Ollama runtime context is too small for Hermes tool use"
+        ],
+        "budget.refund"
+      ],
+      "compressor_updates": []
+    },
+    {
+      "name": "grow_local_window_continue",
+      "input": {
+        "request_pressure_tokens": 5000,
+        "api_call_count": 2,
+        "compression_attempts": 0,
+        "max_compression_attempts": 3,
+        "compression_enabled": true,
+        "provider_overflow_recovery_pending": false,
+        "preflight_compression_blocked": false,
+        "last_preflight_pressure": null,
+        "threshold_tokens": 1000,
+        "context_length": 131072,
+        "ollama_num_ctx": null,
+        "has_tools": false,
+        "model": "test-model",
+        "session_id": "sess-fixture",
+        "messages_len": 4,
+        "grow_window": 131072,
+        "should_compress": true,
+        "defer_preflight": false,
+        "cooldown": null,
+        "should_compress_info": null,
+        "lock_skip": false,
+        "transient_block": false,
+        "timed_out": false,
+        "compress_noop": false
+      },
+      "verdict": {
+        "action": "continue",
+        "api_call_count": 1,
+        "compression_attempts": 0,
+        "messages_len": 4,
+        "final_response": null,
+        "failed": false,
+        "turn_exit_reason": null,
+        "compression_timeout_exhausted": false,
+        "preflight_compression_blocked": false,
+        "provider_overflow_recovery_pending": false,
+        "last_preflight_pressure": null,
+        "result": null
+      },
+      "events": [
+        [
+          "buffer_status",
+          "\ud83d\udcc8 Context window grown to 128K (local model; conversation continues uncompressed)"
+        ],
+        "budget.refund"
+      ],
+      "compressor_updates": [
+        {
+          "model": "test-model",
+          "context_length": 131072,
+          "base_url": "https://api.example.com/v1",
+          "api_key": "test-key",
+          "provider": "openai",
+          "api_mode": "chat_completions"
+        }
+      ]
+    }
+  ],
+  "overflow_classify": [
+    {
+      "name": "payload_413",
+      "input": {
+        "message": "request entity too large",
+        "status": 413
+      },
+      "classified": {
+        "reason": "payload_too_large",
+        "retryable": true,
+        "should_compress": true
+      },
+      "parsed": {
+        "available_output_tokens": null,
+        "context_limit_vs_200k": null,
+        "context_limit_vs_64k": null,
+        "is_output_cap": false
+      }
+    },
+    {
+      "name": "payload_message_400",
+      "input": {
+        "message": "Request payload too large for processing",
+        "status": 400
+      },
+      "classified": {
+        "reason": "payload_too_large",
+        "retryable": true,
+        "should_compress": true
+      },
+      "parsed": {
+        "available_output_tokens": null,
+        "context_limit_vs_200k": null,
+        "context_limit_vs_64k": null,
+        "is_output_cap": false
+      }
+    },
+    {
+      "name": "context_openai_split",
+      "input": {
+        "message": "This model's maximum context length is 128000 tokens. However, you requested 36865 tokens (36865 in the messages, 65536 in the completion). Please reduce the length of the messages or completion.",
+        "status": 400
+      },
+      "classified": {
+        "reason": "context_overflow",
+        "retryable": true,
+        "should_compress": true
+      },
+      "parsed": {
+        "available_output_tokens": 91135,
+        "context_limit_vs_200k": 128000,
+        "context_limit_vs_64k": null,
+        "is_output_cap": true
+      }
+    },
+    {
+      "name": "context_anthropic_style",
+      "input": {
+        "message": "prompt is too long: 233153 tokens > 200000 maximum",
+        "status": 400
+      },
+      "classified": {
+        "reason": "context_overflow",
+        "retryable": true,
+        "should_compress": true
+      },
+      "parsed": {
+        "available_output_tokens": null,
+        "context_limit_vs_200k": null,
+        "context_limit_vs_64k": null,
+        "is_output_cap": false
+      }
+    },
+    {
+      "name": "context_generic",
+      "input": {
+        "message": "Your prompt exceeds the maximum context length for this model.",
+        "status": 400
+      },
+      "classified": {
+        "reason": "context_overflow",
+        "retryable": true,
+        "should_compress": true
+      },
+      "parsed": {
+        "available_output_tokens": null,
+        "context_limit_vs_200k": null,
+        "context_limit_vs_64k": null,
+        "is_output_cap": false
+      }
+    },
+    {
+      "name": "output_cap_parseable",
+      "input": {
+        "message": "max_tokens is too large: 65536. This model supports at most 32768 completion tokens.",
+        "status": 400
+      },
+      "classified": {
+        "reason": "context_overflow",
+        "retryable": true,
+        "should_compress": true
+      },
+      "parsed": {
+        "available_output_tokens": 32768,
+        "context_limit_vs_200k": null,
+        "context_limit_vs_64k": null,
+        "is_output_cap": true
+      }
+    },
+    {
+      "name": "output_cap_anthropic",
+      "input": {
+        "message": "max_tokens: 100000 > 64000, which is the maximum allowed number of output tokens",
+        "status": 400
+      },
+      "classified": {
+        "reason": "context_overflow",
+        "retryable": true,
+        "should_compress": true
+      },
+      "parsed": {
+        "available_output_tokens": 64000,
+        "context_limit_vs_200k": null,
+        "context_limit_vs_64k": null,
+        "is_output_cap": true
+      }
+    },
+    {
+      "name": "output_cap_unparseable",
+      "input": {
+        "message": "The requested max_tokens exceeds the model's allowed output cap.",
+        "status": 400
+      },
+      "classified": {
+        "reason": "context_overflow",
+        "retryable": true,
+        "should_compress": true
+      },
+      "parsed": {
+        "available_output_tokens": null,
+        "context_limit_vs_200k": null,
+        "context_limit_vs_64k": null,
+        "is_output_cap": false
+      }
+    },
+    {
+      "name": "ratelimit_not_overflow",
+      "input": {
+        "message": "rate limit exceeded",
+        "status": 429
+      },
+      "classified": {
+        "reason": "rate_limit",
+        "retryable": true,
+        "should_compress": false
+      },
+      "parsed": {
+        "available_output_tokens": null,
+        "context_limit_vs_200k": null,
+        "context_limit_vs_64k": null,
+        "is_output_cap": false
+      }
+    },
+    {
+      "name": "server_not_overflow",
+      "input": {
+        "message": "internal server error",
+        "status": 500
+      },
+      "classified": {
+        "reason": "server_error",
+        "retryable": true,
+        "should_compress": false
+      },
+      "parsed": {
+        "available_output_tokens": null,
+        "context_limit_vs_200k": null,
+        "context_limit_vs_64k": null,
+        "is_output_cap": false
+      }
+    },
+    {
+      "name": "unauthorized_not_overflow",
+      "input": {
+        "message": "invalid api key",
+        "status": 401
+      },
+      "classified": {
+        "reason": "auth",
+        "retryable": false,
+        "should_compress": false
+      },
+      "parsed": {
+        "available_output_tokens": null,
+        "context_limit_vs_200k": null,
+        "context_limit_vs_64k": null,
+        "is_output_cap": false
+      }
+    },
+    {
+      "name": "sglang_window_and_input",
+      "input": {
+        "message": "The request exceeds the maximum context length of 131072 tokens. You requested a total of 132528 tokens: 66992 tokens from the input messages and 65536 tokens for the completion, but the model can only handle a maximum of 131072.",
+        "status": 400
+      },
+      "classified": {
+        "reason": "context_overflow",
+        "retryable": true,
+        "should_compress": true
+      },
+      "parsed": {
+        "available_output_tokens": 64080,
+        "context_limit_vs_200k": 131072,
+        "context_limit_vs_64k": null,
+        "is_output_cap": true
+      }
+    },
+    {
+      "name": "lmstudio_chars",
+      "input": {
+        "message": "the maximum context length is 8192 tokens. However, the prompt contains 30000 characters.",
+        "status": 400
+      },
+      "classified": {
+        "reason": "context_overflow",
+        "retryable": true,
+        "should_compress": true
+      },
+      "parsed": {
+        "available_output_tokens": null,
+        "context_limit_vs_200k": 8192,
+        "context_limit_vs_64k": 8192,
+        "is_output_cap": false
+      }
+    },
+    {
+      "name": "vllm_at_least",
+      "input": {
+        "message": "This model's maximum context length is 8192 tokens. However, you requested 9000 tokens (1000 in the messages, 8000 in the completion). Please reduce the length of either.",
+        "status": 400
+      },
+      "classified": {
+        "reason": "context_overflow",
+        "retryable": true,
+        "should_compress": true
+      },
+      "parsed": {
+        "available_output_tokens": 7192,
+        "context_limit_vs_200k": 8192,
+        "context_limit_vs_64k": 8192,
+        "is_output_cap": true
+      }
+    }
+  ],
+  "overflow_ladder": [
+    {
+      "name": "payload_413_compress_shrink",
+      "input": {
+        "error": "request entity too large",
+        "status": 413,
+        "classified_reason": "payload_too_large",
+        "compression_attempts": 0,
+        "max_compression_attempts": 3,
+        "api_call_count": 1,
+        "context_length": 200000,
+        "base_url": "https://api.example.com/v1",
+        "provider": "openai",
+        "wrapped_output_cap_budget": null,
+        "request_tokens": 834,
+        "approx_tokens": 40000,
+        "messages_bytes": 3310,
+        "max_tokens": 4096,
+        "compress_noop": false,
+        "lock_skip": false,
+        "transient_block": false,
+        "model": "test-model",
+        "session_id": "sess-fixture",
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "go"
+          },
+          {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "c1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\": \"a.py\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "tool_call_id": "c1"
+          },
+          {
+            "role": "user",
+            "content": "continue"
+          }
+        ]
+      },
+      "verdict": {
+        "action": "break",
+        "compression_attempts": 1,
+        "provider_overflow_recovery_pending": false,
+        "is_context_length_error": false,
+        "approx_tokens": 35,
+        "messages_len": 3,
+        "result": null,
+        "restart_with_compressed_messages": true,
+        "restart_with_length_continuation": false
+      },
+      "events": [
+        [
+          "buffer_diagnostic",
+          "\u26a0\ufe0f  Request payload too large \u2014 compression attempt 1/3..."
+        ],
+        [
+          "compress_context",
+          "overflow",
+          834,
+          "payload_too_large"
+        ],
+        [
+          "buffer_diagnostic",
+          "\ud83d\udddc\ufe0f Compressed 5 \u2192 3 messages, retrying..."
+        ]
+      ],
+      "ephemeral_max_output_tokens": null,
+      "compressor_context_length": 200000,
+      "saved_context_lengths": []
+    },
+    {
+      "name": "payload_413_cannot_compress",
+      "input": {
+        "error": "request entity too large",
+        "status": 413,
+        "classified_reason": "payload_too_large",
+        "compression_attempts": 0,
+        "max_compression_attempts": 3,
+        "api_call_count": 1,
+        "context_length": 200000,
+        "base_url": "https://api.example.com/v1",
+        "provider": "openai",
+        "wrapped_output_cap_budget": null,
+        "request_tokens": 834,
+        "approx_tokens": 40000,
+        "messages_bytes": 3310,
+        "max_tokens": 4096,
+        "compress_noop": true,
+        "lock_skip": false,
+        "transient_block": false,
+        "model": "test-model",
+        "session_id": "sess-fixture",
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "go"
+          },
+          {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "c1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\": \"a.py\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "tool_call_id": "c1"
+          },
+          {
+            "role": "user",
+            "content": "continue"
+          }
+        ]
+      },
+      "verdict": {
+        "action": "return",
+        "compression_attempts": 1,
+        "provider_overflow_recovery_pending": false,
+        "is_context_length_error": false,
+        "approx_tokens": 834,
+        "messages_len": 5,
+        "result": {
+          "final_response": "This conversation (including attachments) has grown too large to send to test-model, and Hermes couldn't shrink it enough automatically. Start a new session with /new (your history is kept), or try /compress once more.",
+          "completed": false,
+          "api_calls": 1,
+          "error": "This conversation (including attachments) has grown too large to send to test-model, and Hermes couldn't shrink it enough automatically. Start a new session with /new (your history is kept), or try /compress once more.",
+          "partial": true,
+          "failed": true,
+          "failure_reason": "context_overflow",
+          "failure_retryable": false,
+          "compression_exhausted": true
+        },
+        "restart_with_compressed_messages": false,
+        "restart_with_length_continuation": false
+      },
+      "events": [
+        [
+          "buffer_diagnostic",
+          "\u26a0\ufe0f  Request payload too large \u2014 compression attempt 1/3..."
+        ],
+        [
+          "compress_context",
+          "overflow",
+          834,
+          "payload_too_large"
+        ],
+        [
+          "flush"
+        ],
+        [
+          "vprint",
+          "\u274c Payload too large and cannot compress further."
+        ],
+        [
+          "vprint",
+          "   \ud83d\udca1 Try /new to start a fresh conversation, or /compress to retry compression."
+        ],
+        [
+          "persist",
+          5
+        ]
+      ],
+      "ephemeral_max_output_tokens": null,
+      "compressor_context_length": 200000,
+      "saved_context_lengths": []
+    },
+    {
+      "name": "payload_413_attempts_exhausted",
+      "input": {
+        "error": "request entity too large",
+        "status": 413,
+        "classified_reason": "payload_too_large",
+        "compression_attempts": 3,
+        "max_compression_attempts": 3,
+        "api_call_count": 1,
+        "context_length": 200000,
+        "base_url": "https://api.example.com/v1",
+        "provider": "openai",
+        "wrapped_output_cap_budget": null,
+        "request_tokens": 834,
+        "approx_tokens": 40000,
+        "messages_bytes": 3310,
+        "max_tokens": 4096,
+        "compress_noop": false,
+        "lock_skip": false,
+        "transient_block": false,
+        "model": "test-model",
+        "session_id": "sess-fixture",
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "go"
+          },
+          {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "c1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\": \"a.py\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "tool_call_id": "c1"
+          },
+          {
+            "role": "user",
+            "content": "continue"
+          }
+        ]
+      },
+      "verdict": {
+        "action": "return",
+        "compression_attempts": 4,
+        "provider_overflow_recovery_pending": false,
+        "is_context_length_error": false,
+        "approx_tokens": 40000,
+        "messages_len": 5,
+        "result": {
+          "final_response": "This conversation (including attachments) has grown too large to send to test-model, and Hermes couldn't shrink it enough automatically. Start a new session with /new (your history is kept), or try /compress once more.",
+          "completed": false,
+          "api_calls": 1,
+          "error": "This conversation (including attachments) has grown too large to send to test-model, and Hermes couldn't shrink it enough automatically. Start a new session with /new (your history is kept), or try /compress once more.",
+          "partial": true,
+          "failed": true,
+          "failure_reason": "context_overflow",
+          "failure_retryable": false,
+          "compression_exhausted": true
+        },
+        "restart_with_compressed_messages": false,
+        "restart_with_length_continuation": false
+      },
+      "events": [
+        [
+          "flush"
+        ],
+        [
+          "vprint",
+          "\u274c Max compression attempts (3) reached for payload-too-large error."
+        ],
+        [
+          "vprint",
+          "   \ud83d\udca1 Try /new to start a fresh conversation, or /compress to retry compression."
+        ],
+        [
+          "persist",
+          5
+        ]
+      ],
+      "ephemeral_max_output_tokens": null,
+      "compressor_context_length": 200000,
+      "saved_context_lengths": []
+    },
+    {
+      "name": "payload_413_lock_deferred",
+      "input": {
+        "error": "request entity too large",
+        "status": 413,
+        "classified_reason": "payload_too_large",
+        "compression_attempts": 0,
+        "max_compression_attempts": 3,
+        "api_call_count": 1,
+        "context_length": 200000,
+        "base_url": "https://api.example.com/v1",
+        "provider": "openai",
+        "wrapped_output_cap_budget": null,
+        "request_tokens": 834,
+        "approx_tokens": 40000,
+        "messages_bytes": 3310,
+        "max_tokens": 4096,
+        "compress_noop": true,
+        "lock_skip": true,
+        "transient_block": false,
+        "model": "test-model",
+        "session_id": "sess-fixture",
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "go"
+          },
+          {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "c1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\": \"a.py\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "tool_call_id": "c1"
+          },
+          {
+            "role": "user",
+            "content": "continue"
+          }
+        ]
+      },
+      "verdict": {
+        "action": "return",
+        "compression_attempts": 0,
+        "provider_overflow_recovery_pending": false,
+        "is_context_length_error": false,
+        "approx_tokens": 40000,
+        "messages_len": 5,
+        "result": {
+          "final_response": "Context compression is already running for this session. Please retry in a moment \u2014 your next message will be processed once the concurrent compression finishes.",
+          "completed": false,
+          "api_calls": 1,
+          "error": "Context compression is already running for this session. Please retry in a moment \u2014 your next message will be processed once the concurrent compression finishes.",
+          "partial": true,
+          "failed": false,
+          "compression_deferred": true,
+          "session_id": "sess-fixture"
+        },
+        "restart_with_compressed_messages": false,
+        "restart_with_length_continuation": false
+      },
+      "events": [
+        [
+          "buffer_diagnostic",
+          "\u26a0\ufe0f  Request payload too large \u2014 compression attempt 1/3..."
+        ],
+        [
+          "compress_context",
+          "overflow",
+          834,
+          "payload_too_large"
+        ],
+        [
+          "flush"
+        ],
+        [
+          "persist",
+          5
+        ]
+      ],
+      "ephemeral_max_output_tokens": null,
+      "compressor_context_length": 200000,
+      "saved_context_lengths": []
+    },
+    {
+      "name": "payload_413_transient_deferred",
+      "input": {
+        "error": "request entity too large",
+        "status": 413,
+        "classified_reason": "payload_too_large",
+        "compression_attempts": 0,
+        "max_compression_attempts": 3,
+        "api_call_count": 1,
+        "context_length": 200000,
+        "base_url": "https://api.example.com/v1",
+        "provider": "openai",
+        "wrapped_output_cap_budget": null,
+        "request_tokens": 834,
+        "approx_tokens": 40000,
+        "messages_bytes": 3310,
+        "max_tokens": 4096,
+        "compress_noop": true,
+        "lock_skip": false,
+        "transient_block": true,
+        "model": "test-model",
+        "session_id": "sess-fixture",
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "go"
+          },
+          {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "c1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\": \"a.py\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "tool_call_id": "c1"
+          },
+          {
+            "role": "user",
+            "content": "continue"
+          }
+        ]
+      },
+      "verdict": {
+        "action": "return",
+        "compression_attempts": 0,
+        "provider_overflow_recovery_pending": false,
+        "is_context_length_error": false,
+        "approx_tokens": 40000,
+        "messages_len": 5,
+        "result": {
+          "final_response": "Context compression is temporarily paused after a recent failed attempt. Please retry in a moment \u2014 compression will resume automatically (or run /compress to force a retry now).",
+          "completed": false,
+          "api_calls": 1,
+          "error": "Context compression is temporarily paused after a recent failed attempt. Please retry in a moment \u2014 compression will resume automatically (or run /compress to force a retry now).",
+          "partial": true,
+          "failed": false,
+          "compression_deferred": true,
+          "session_id": "sess-fixture"
+        },
+        "restart_with_compressed_messages": false,
+        "restart_with_length_continuation": false
+      },
+      "events": [
+        [
+          "buffer_diagnostic",
+          "\u26a0\ufe0f  Request payload too large \u2014 compression attempt 1/3..."
+        ],
+        [
+          "compress_context",
+          "overflow",
+          834,
+          "payload_too_large"
+        ],
+        [
+          "flush"
+        ],
+        [
+          "persist",
+          5
+        ]
+      ],
+      "ephemeral_max_output_tokens": null,
+      "compressor_context_length": 200000,
+      "saved_context_lengths": []
+    },
+    {
+      "name": "context_length_adopt_and_compress",
+      "input": {
+        "error": "This model's maximum context length is 32768 tokens. However, your prompt has 40000 tokens.",
+        "status": 400,
+        "classified_reason": "context_overflow",
+        "compression_attempts": 0,
+        "max_compression_attempts": 3,
+        "api_call_count": 1,
+        "context_length": 200000,
+        "base_url": "https://api.example.com/v1",
+        "provider": "openai",
+        "wrapped_output_cap_budget": null,
+        "request_tokens": 834,
+        "approx_tokens": 40000,
+        "messages_bytes": 3310,
+        "max_tokens": 4096,
+        "compress_noop": false,
+        "lock_skip": false,
+        "transient_block": false,
+        "model": "test-model",
+        "session_id": "sess-fixture",
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "go"
+          },
+          {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "c1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\": \"a.py\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "tool_call_id": "c1"
+          },
+          {
+            "role": "user",
+            "content": "continue"
+          }
+        ]
+      },
+      "verdict": {
+        "action": "break",
+        "compression_attempts": 1,
+        "provider_overflow_recovery_pending": true,
+        "is_context_length_error": true,
+        "approx_tokens": 35,
+        "messages_len": 3,
+        "result": null,
+        "restart_with_compressed_messages": true,
+        "restart_with_length_continuation": false
+      },
+      "events": [
+        [
+          "buffer_vprint",
+          "Context limit detected from API: 32,768 tokens (was 200,000)"
+        ],
+        [
+          "buffer_vprint",
+          "\u26a0\ufe0f  Context length exceeded \u2014 using provider limit: 200,000 \u2192 32,768 tokens"
+        ],
+        [
+          "buffer_diagnostic",
+          "\ud83d\udddc\ufe0f Context too large (~40,000 tokens) \u2014 compressing (1/3)..."
+        ],
+        [
+          "compress_context",
+          "overflow",
+          834,
+          "context_overflow"
+        ],
+        [
+          "buffer_diagnostic",
+          "\ud83d\udddc\ufe0f Compressed 5 \u2192 3 messages, retrying..."
+        ]
+      ],
+      "ephemeral_max_output_tokens": null,
+      "compressor_context_length": 32768,
+      "saved_context_lengths": [
+        {
+          "model": "test-model",
+          "base_url": "https://api.example.com/v1",
+          "length": 32768
+        }
+      ]
+    },
+    {
+      "name": "output_cap_clamped",
+      "input": {
+        "error": "max_tokens is too large: 65536. This model supports at most 32768 completion tokens.",
+        "status": 400,
+        "classified_reason": "context_overflow",
+        "compression_attempts": 0,
+        "max_compression_attempts": 3,
+        "api_call_count": 1,
+        "context_length": 200000,
+        "base_url": "https://api.example.com/v1",
+        "provider": "openai",
+        "wrapped_output_cap_budget": null,
+        "request_tokens": 834,
+        "approx_tokens": 40000,
+        "messages_bytes": 3310,
+        "max_tokens": 4096,
+        "compress_noop": false,
+        "lock_skip": false,
+        "transient_block": false,
+        "model": "test-model",
+        "session_id": "sess-fixture",
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "go"
+          },
+          {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "c1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\": \"a.py\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "tool_call_id": "c1"
+          },
+          {
+            "role": "user",
+            "content": "continue"
+          }
+        ]
+      },
+      "verdict": {
+        "action": "break",
+        "compression_attempts": 1,
+        "provider_overflow_recovery_pending": false,
+        "is_context_length_error": true,
+        "approx_tokens": 40000,
+        "messages_len": 3,
+        "result": null,
+        "restart_with_compressed_messages": true,
+        "restart_with_length_continuation": false
+      },
+      "events": [
+        [
+          "buffer_vprint",
+          "\u26a0\ufe0f  Output cap too large for current prompt \u2014 retrying with max_tokens=32,704 (provider_available=32,768, estimated_request_tokens=834; context_length unchanged at 200,000)"
+        ],
+        [
+          "compress_context",
+          "overflow",
+          834,
+          "context_overflow"
+        ],
+        [
+          "buffer_diagnostic",
+          "\ud83d\udddc\ufe0f Compressed 5 \u2192 3 messages, retrying..."
+        ]
+      ],
+      "ephemeral_max_output_tokens": 32704,
+      "compressor_context_length": 200000,
+      "saved_context_lengths": []
+    },
+    {
+      "name": "output_cap_unparseable_fails_fast",
+      "input": {
+        "error": "max_tokens is too large for this model. Supports at most the configured limit.",
+        "status": 400,
+        "classified_reason": "context_overflow",
+        "compression_attempts": 0,
+        "max_compression_attempts": 3,
+        "api_call_count": 1,
+        "context_length": 200000,
+        "base_url": "https://api.example.com/v1",
+        "provider": "openai",
+        "wrapped_output_cap_budget": null,
+        "request_tokens": 834,
+        "approx_tokens": 40000,
+        "messages_bytes": 3310,
+        "max_tokens": 4096,
+        "compress_noop": false,
+        "lock_skip": false,
+        "transient_block": false,
+        "model": "test-model",
+        "session_id": "sess-fixture",
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "go"
+          },
+          {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "c1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\": \"a.py\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "tool_call_id": "c1"
+          },
+          {
+            "role": "user",
+            "content": "continue"
+          }
+        ]
+      },
+      "verdict": {
+        "action": "return",
+        "compression_attempts": 0,
+        "provider_overflow_recovery_pending": false,
+        "is_context_length_error": true,
+        "approx_tokens": 40000,
+        "messages_len": 5,
+        "result": {
+          "final_response": "The requested output length exceeds the provider's output cap for this model, and the error did not state the allowed limit.",
+          "completed": false,
+          "api_calls": 1,
+          "error": "The requested output length exceeds the provider's output cap for this model, and the error did not state the allowed limit.",
+          "partial": true,
+          "failed": true,
+          "failure_reason": "context_overflow",
+          "failure_retryable": false
+        },
+        "restart_with_compressed_messages": false,
+        "restart_with_length_continuation": false
+      },
+      "events": [
+        [
+          "flush"
+        ],
+        [
+          "vprint",
+          "\u274c The provider rejected the request because the requested output length exceeds its output cap for this model, and the error did not state the allowed limit."
+        ],
+        [
+          "vprint",
+          "   \ud83d\udca1 Hermes has no user setting for the output cap \u2014 check the endpoint's default max output (completion) tokens for this model on the server or proxy. (This is an output-cap error, not a context overflow \u2014 compression cannot fix it.)"
+        ],
+        [
+          "persist",
+          5
+        ]
+      ],
+      "ephemeral_max_output_tokens": null,
+      "compressor_context_length": 200000,
+      "saved_context_lengths": []
+    },
+    {
+      "name": "unexplained_rejection_local_server",
+      "input": {
+        "error": "Your prompt exceeds the maximum context length for this model.",
+        "status": 400,
+        "classified_reason": "context_overflow",
+        "compression_attempts": 0,
+        "max_compression_attempts": 3,
+        "api_call_count": 1,
+        "context_length": 200000,
+        "base_url": "http://127.0.0.1:11434/v1",
+        "provider": "openai",
+        "wrapped_output_cap_budget": null,
+        "request_tokens": 834,
+        "approx_tokens": 40000,
+        "messages_bytes": 3310,
+        "max_tokens": 4096,
+        "compress_noop": false,
+        "lock_skip": false,
+        "transient_block": false,
+        "model": "test-model",
+        "session_id": "sess-fixture",
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "go"
+          },
+          {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "c1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\": \"a.py\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "tool_call_id": "c1"
+          },
+          {
+            "role": "user",
+            "content": "continue"
+          }
+        ]
+      },
+      "verdict": {
+        "action": "return",
+        "compression_attempts": 0,
+        "provider_overflow_recovery_pending": false,
+        "is_context_length_error": true,
+        "approx_tokens": 40000,
+        "messages_len": 5,
+        "result": {
+          "final_response": "The model server rejected this request as too large, but this conversation is only about 4,930 tokens \u2014 well under the 200,000-token window Hermes knows for test-model \u2014 so shrinking it would not help. Another request on the same server (for example a background memory review from an earlier session) was probably holding its capacity, or the server runs test-model with a smaller window than Hermes assumes. Wait a moment and send /retry; if it keeps happening, check the server's context setting.",
+          "completed": false,
+          "api_calls": 1,
+          "error": "The model server rejected this request as too large, but this conversation is only about 4,930 tokens \u2014 well under the 200,000-token window Hermes knows for test-model \u2014 so shrinking it would not help. Another request on the same server (for example a background memory review from an earlier session) was probably holding its capacity, or the server runs test-model with a smaller window than Hermes assumes. Wait a moment and send /retry; if it keeps happening, check the server's context setting.",
+          "partial": true,
+          "failed": true,
+          "failure_reason": "server_error",
+          "failure_retryable": true
+        },
+        "restart_with_compressed_messages": false,
+        "restart_with_length_continuation": false
+      },
+      "events": [
+        [
+          "buffer_vprint",
+          "\u26a0\ufe0f  Context length exceeded, but provider did not report a max context length; keeping context_length at 200,000 tokens."
+        ],
+        [
+          "flush"
+        ],
+        [
+          "vprint",
+          "\u274c The server rejected the request as too large, but it is only ~4,930 tokens against a 200,000-token window \u2014 not compressing."
+        ],
+        [
+          "vprint",
+          "   \ud83d\udca1 Wait a moment and /retry; another request on the same server (e.g. a background review) may have been holding its context."
+        ],
+        [
+          "persist",
+          5
+        ]
+      ],
+      "ephemeral_max_output_tokens": null,
+      "compressor_context_length": 200000,
+      "saved_context_lengths": []
+    },
+    {
+      "name": "context_length_attempts_exhausted",
+      "input": {
+        "error": "prompt is too long: 233153 tokens > 200000 maximum",
+        "status": 400,
+        "classified_reason": "context_overflow",
+        "compression_attempts": 3,
+        "max_compression_attempts": 3,
+        "api_call_count": 1,
+        "context_length": 200000,
+        "base_url": "https://api.example.com/v1",
+        "provider": "openai",
+        "wrapped_output_cap_budget": null,
+        "request_tokens": 834,
+        "approx_tokens": 40000,
+        "messages_bytes": 3310,
+        "max_tokens": 4096,
+        "compress_noop": false,
+        "lock_skip": false,
+        "transient_block": false,
+        "model": "test-model",
+        "session_id": "sess-fixture",
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "go"
+          },
+          {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "c1",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\": \"a.py\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "tool_call_id": "c1"
+          },
+          {
+            "role": "user",
+            "content": "continue"
+          }
+        ]
+      },
+      "verdict": {
+        "action": "return",
+        "compression_attempts": 4,
+        "provider_overflow_recovery_pending": false,
+        "is_context_length_error": true,
+        "approx_tokens": 40000,
+        "messages_len": 5,
+        "result": {
+          "final_response": "This conversation has grown too long for test-model to read, and Hermes couldn't shrink it enough automatically. Start a new session with /new (your history is kept), or try /compress once more. Switching to a model with a bigger context window also works.",
+          "completed": false,
+          "api_calls": 1,
+          "error": "This conversation has grown too long for test-model to read, and Hermes couldn't shrink it enough automatically. Start a new session with /new (your history is kept), or try /compress once more. Switching to a model with a bigger context window also works.",
+          "partial": true,
+          "failed": true,
+          "failure_reason": "context_overflow",
+          "failure_retryable": false,
+          "compression_exhausted": true
+        },
+        "restart_with_compressed_messages": false,
+        "restart_with_length_continuation": false
+      },
+      "events": [
+        [
+          "buffer_vprint",
+          "\u26a0\ufe0f  Context length exceeded, but provider did not report a max context length; keeping context_length at 200,000 tokens."
+        ],
+        [
+          "flush"
+        ],
+        [
+          "vprint",
+          "\u274c Max compression attempts (3) reached."
+        ],
+        [
+          "vprint",
+          "   \ud83d\udca1 Try /new to start a fresh conversation, or /compress to retry compression."
+        ],
+        [
+          "persist",
+          5
+        ]
+      ],
+      "ephemeral_max_output_tokens": null,
+      "compressor_context_length": 200000,
+      "saved_context_lengths": []
+    }
+  ],
+  "truncation_ladder": [
+    {
+      "name": "text_continuation_nudge",
+      "input": {
+        "response_content": "partial text so far, and the",
+        "has_tool_calls": false,
+        "response_id": "resp-1",
+        "finish_reason": "length",
+        "usage_prompt_tokens": null,
+        "context_length": 0,
+        "api_mode": "chat_completions",
+        "length_continue_retries": 0,
+        "truncated_response_parts": [],
+        "truncated_tool_call_retries": 0,
+        "api_kwargs": {
+          "max_tokens": 4096
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "write a long essay"
+          }
+        ],
+        "max_tokens": 4096,
+        "api_call_count": 1,
+        "normalized_response_is_none": false
+      },
+      "verdict": {
+        "action": "break",
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "write a long essay"
+          },
+          {
+            "role": "assistant",
+            "content": "partial text so far, and the",
+            "finish_reason": "length",
+            "_length_continuation_fragment": true
+          },
+          {
+            "role": "user",
+            "content": "[System: Your previous response was truncated by the output length limit. Continue exactly where you left off. Do not restart or repeat prior text. Finish the answer directly.]",
+            "_length_continuation_nudge": true
+          }
+        ],
+        "length_continue_retries": 1,
+        "truncated_response_parts": [
+          [
+            "partial text so far, and the",
+            false
+          ]
+        ],
+        "truncated_tool_call_retries": 0,
+        "result": null
+      },
+      "events": [
+        [
+          "vprint",
+          "\u26a0\ufe0f  Response truncated (finish_reason='length') - model hit max output tokens"
+        ],
+        [
+          "vprint",
+          "\u21bb Requesting continuation (1/4)..."
+        ]
+      ],
+      "ephemeral_max_output_tokens": null,
+      "ephemeral_reasoning_off": false
+    },
+    {
+      "name": "text_continuation_network_stub",
+      "input": {
+        "response_content": "partial after drop",
+        "has_tool_calls": false,
+        "response_id": "partial-stream-stub",
+        "finish_reason": "length",
+        "usage_prompt_tokens": null,
+        "context_length": 0,
+        "api_mode": "chat_completions",
+        "length_continue_retries": 0,
+        "truncated_response_parts": [],
+        "truncated_tool_call_retries": 0,
+        "api_kwargs": {
+          "max_tokens": 4096
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "write a long essay"
+          }
+        ],
+        "max_tokens": 4096,
+        "api_call_count": 1,
+        "normalized_response_is_none": false
+      },
+      "verdict": {
+        "action": "break",
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "write a long essay"
+          },
+          {
+            "role": "assistant",
+            "content": "partial after drop",
+            "finish_reason": "length",
+            "_length_continuation_fragment": true
+          },
+          {
+            "role": "user",
+            "content": "[System: The previous response was cut off by a network error mid-stream \u2014 a transport interruption, NOT a change in your capabilities. Your tools are still fully available; call them as normal and ignore any earlier claim that you lack tool access. Continue the task from where you left off. Do not restart or repeat prior text.]",
+            "_length_continuation_nudge": true
+          }
+        ],
+        "length_continue_retries": 1,
+        "truncated_response_parts": [
+          [
+            "partial after drop",
+            true
+          ]
+        ],
+        "truncated_tool_call_retries": 0,
+        "result": null
+      },
+      "events": [
+        [
+          "vprint",
+          "\u26a0\ufe0f  Response truncated \u2014 stream ended before completion"
+        ],
+        [
+          "vprint",
+          "\u21bb Stream interrupted \u2014 requesting continuation (1/4)..."
+        ]
+      ],
+      "ephemeral_max_output_tokens": null,
+      "ephemeral_reasoning_off": false
+    },
+    {
+      "name": "thinking_only_turns_reasoning_off",
+      "input": {
+        "response_content": null,
+        "has_tool_calls": false,
+        "response_id": "resp-1",
+        "finish_reason": "length",
+        "usage_prompt_tokens": null,
+        "context_length": 0,
+        "api_mode": "chat_completions",
+        "length_continue_retries": 0,
+        "truncated_response_parts": [],
+        "truncated_tool_call_retries": 0,
+        "api_kwargs": {
+          "max_tokens": 4096
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "write a long essay"
+          }
+        ],
+        "max_tokens": 4096,
+        "api_call_count": 1,
+        "normalized_response_is_none": false
+      },
+      "verdict": {
+        "action": "break",
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "write a long essay"
+          },
+          {
+            "role": "user",
+            "content": "[System: Your previous response was truncated by the output length limit. Continue exactly where you left off. Do not restart or repeat prior text. Finish the answer directly.]",
+            "_length_continuation_nudge": true
+          }
+        ],
+        "length_continue_retries": 1,
+        "truncated_response_parts": [],
+        "truncated_tool_call_retries": 0,
+        "result": null
+      },
+      "events": [
+        [
+          "vprint",
+          "\u26a0\ufe0f  Response truncated (finish_reason='length') - model hit max output tokens"
+        ],
+        [
+          "vprint",
+          "\u21bb Requesting continuation (1/4)..."
+        ]
+      ],
+      "ephemeral_max_output_tokens": null,
+      "ephemeral_reasoning_off": true
+    },
+    {
+      "name": "thinking_exhausted_aborts",
+      "input": {
+        "response_content": "<think>long reasoning only</think>",
+        "has_tool_calls": false,
+        "response_id": "resp-1",
+        "finish_reason": "length",
+        "usage_prompt_tokens": null,
+        "context_length": 0,
+        "api_mode": "chat_completions",
+        "length_continue_retries": 0,
+        "truncated_response_parts": [],
+        "truncated_tool_call_retries": 0,
+        "api_kwargs": {
+          "max_tokens": 4096
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "write a long essay"
+          }
+        ],
+        "max_tokens": 4096,
+        "api_call_count": 1,
+        "normalized_response_is_none": false
+      },
+      "verdict": {
+        "action": "return",
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "write a long essay"
+          }
+        ],
+        "length_continue_retries": 0,
+        "truncated_response_parts": [],
+        "truncated_tool_call_retries": 0,
+        "result": {
+          "final_response": "\u26a0\ufe0f **Thinking Budget Exhausted**\n\nThe model used all its output tokens on reasoning and had none left for the actual response.\n\nTo fix this:\n\u2192 Lower reasoning effort: `/reasoning low` or `/reasoning minimal`\n\u2192 Or switch to a larger/non-reasoning model with `/model`",
+          "api_calls": 1,
+          "completed": false,
+          "partial": true,
+          "error": "Model used all output tokens on reasoning with none left for the response. Try lowering reasoning effort or increasing max_tokens.",
+          "failure_reason": "truncated",
+          "failure_retryable": true
+        }
+      },
+      "events": [
+        [
+          "vprint",
+          "\u26a0\ufe0f  Response truncated (finish_reason='length') - model hit max output tokens"
+        ],
+        [
+          "vprint",
+          "\ud83d\udcad Reasoning exhausted the output token budget \u2014 no visible response was produced."
+        ],
+        [
+          "cleanup",
+          "task"
+        ],
+        [
+          "persist",
+          2
+        ]
+      ],
+      "ephemeral_max_output_tokens": null,
+      "ephemeral_reasoning_off": false
+    },
+    {
+      "name": "repetition_dominated_aborts",
+      "input": {
+        "response_content": "The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. The same line repeats forever here. ",
+        "has_tool_calls": false,
+        "response_id": "resp-1",
+        "finish_reason": "length",
+        "usage_prompt_tokens": null,
+        "context_length": 0,
+        "api_mode": "chat_completions",
+        "length_continue_retries": 0,
+        "truncated_response_parts": [],
+        "truncated_tool_call_retries": 0,
+        "api_kwargs": {
+          "max_tokens": 4096
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "write a long essay"
+          }
+        ],
+        "max_tokens": 4096,
+        "api_call_count": 1,
+        "normalized_response_is_none": false
+      },
+      "verdict": {
+        "action": "return",
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "write a long essay"
+          }
+        ],
+        "length_continue_retries": 0,
+        "truncated_response_parts": [],
+        "truncated_tool_call_retries": 0,
+        "result": {
+          "final_response": "\u26a0\ufe0f **Response Stopped \u2014 Repetition Detected**\n\nThe model fell into a repetition loop while writing this response, so continuing would only produce more repeated text. The partial response was discarded.\n\n\u2192 Switch to a different model with `/model`\n\u2192 Or resend your message (your conversation history is preserved)",
+          "api_calls": 1,
+          "completed": false,
+          "partial": true,
+          "error": "Model output entered a repetition loop and was truncated mid-loop; refusing to continue a degenerate response.",
+          "failure_reason": "truncated",
+          "failure_retryable": true
+        }
+      },
+      "events": [
+        [
+          "vprint",
+          "\u26a0\ufe0f  Response truncated (finish_reason='length') - model hit max output tokens"
+        ],
+        [
+          "vprint",
+          "\ud83d\udd01 Response dominated by repeated text \u2014 stopping instead of continuing a degenerate response."
+        ],
+        [
+          "cleanup",
+          "task"
+        ],
+        [
+          "persist",
+          2
+        ]
+      ],
+      "ephemeral_max_output_tokens": null,
+      "ephemeral_reasoning_off": false
+    },
+    {
+      "name": "continuation_ceiling_collapses_trail",
+      "input": {
+        "response_content": "final fragment",
+        "has_tool_calls": false,
+        "response_id": "resp-1",
+        "finish_reason": "length",
+        "usage_prompt_tokens": null,
+        "context_length": 0,
+        "api_mode": "chat_completions",
+        "length_continue_retries": 3,
+        "truncated_response_parts": [
+          [
+            "partial one",
+            false
+          ],
+          [
+            "partial two",
+            false
+          ]
+        ],
+        "truncated_tool_call_retries": 0,
+        "api_kwargs": {
+          "max_tokens": 4096
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "write a long essay"
+          },
+          {
+            "role": "assistant",
+            "content": "partial one",
+            "_length_continuation_fragment": true,
+            "finish_reason": "length"
+          },
+          {
+            "role": "user",
+            "content": "[System: Your previous response was truncated by the output length limit. Continue exactly where you left off. Do not restart or repeat prior text. Finish the answer directly.]",
+            "_length_continuation_nudge": true
+          }
+        ],
+        "max_tokens": 4096,
+        "api_call_count": 1,
+        "normalized_response_is_none": false
+      },
+      "verdict": {
+        "action": "return",
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "write a long essay"
+          },
+          {
+            "role": "assistant",
+            "content": "partial one\npartial two\nfinal fragment",
+            "finish_reason": "length"
+          }
+        ],
+        "length_continue_retries": 4,
+        "truncated_response_parts": [
+          [
+            "partial one",
+            false
+          ],
+          [
+            "partial two",
+            false
+          ],
+          [
+            "final fragment",
+            false
+          ]
+        ],
+        "truncated_tool_call_retries": 0,
+        "result": {
+          "final_response": "partial one\npartial two\nfinal fragment",
+          "api_calls": 1,
+          "completed": false,
+          "partial": true,
+          "error": "Response remained truncated after 4 continuation attempts",
+          "failure_reason": "truncated",
+          "failure_retryable": true
+        }
+      },
+      "events": [
+        [
+          "vprint",
+          "\u26a0\ufe0f  Response truncated (finish_reason='length') - model hit max output tokens"
+        ],
+        [
+          "vprint",
+          "\u26a0\ufe0f  Response still truncated after 4 continuation attempts \u2014 keeping the partial response received so far."
+        ],
+        [
+          "cleanup",
+          "task"
+        ],
+        [
+          "persist",
+          3
+        ]
+      ],
+      "ephemeral_max_output_tokens": null,
+      "ephemeral_reasoning_off": false
+    },
+    {
+      "name": "window_filled_no_room",
+      "input": {
+        "response_content": "started the answer",
+        "has_tool_calls": false,
+        "response_id": "resp-1",
+        "finish_reason": "length",
+        "usage_prompt_tokens": 9900,
+        "context_length": 10000,
+        "api_mode": "chat_completions",
+        "length_continue_retries": 0,
+        "truncated_response_parts": [],
+        "truncated_tool_call_retries": 0,
+        "api_kwargs": {
+          "max_tokens": 4096
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "write a long essay"
+          }
+        ],
+        "max_tokens": 4096,
+        "api_call_count": 1,
+        "normalized_response_is_none": false
+      },
+      "verdict": {
+        "action": "return",
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "write a long essay"
+          },
+          {
+            "role": "assistant",
+            "content": "started the answer",
+            "finish_reason": "length"
+          }
+        ],
+        "length_continue_retries": 1,
+        "truncated_response_parts": [
+          [
+            "started the answer",
+            false
+          ]
+        ],
+        "truncated_tool_call_retries": 0,
+        "result": {
+          "final_response": "started the answer\n\n\u26a0\ufe0f **Context window full.** The prompt used 9,900 of this model's 10,000-token context window, leaving no room to answer in. This is a context-window limit, not an output-length limit.\n\nTo fix this:\n\u2192 Compress the conversation with `/compress` or start a new session\n\u2192 Or raise the model's context window (e.g. Ollama `num_ctx`)",
+          "api_calls": 1,
+          "completed": false,
+          "partial": true,
+          "error": "Prompt used 9900 of 10000 context tokens; no room to answer",
+          "failure_reason": "truncated",
+          "failure_retryable": true
+        }
+      },
+      "events": [
+        [
+          "vprint",
+          "\u26a0\ufe0f  Response truncated (finish_reason='length') - the prompt filled the context window (9,900/10,000 tokens)"
+        ],
+        [
+          "vprint",
+          "\u26a0\ufe0f  Not continuing \u2014 each attempt would only grow the prompt."
+        ],
+        [
+          "cleanup",
+          "task"
+        ],
+        [
+          "persist",
+          3
+        ]
+      ],
+      "ephemeral_max_output_tokens": null,
+      "ephemeral_reasoning_off": false
+    },
+    {
+      "name": "truncated_tool_call_retry",
+      "input": {
+        "response_content": null,
+        "has_tool_calls": true,
+        "response_id": "resp-1",
+        "finish_reason": "length",
+        "usage_prompt_tokens": null,
+        "context_length": 0,
+        "api_mode": "chat_completions",
+        "length_continue_retries": 0,
+        "truncated_response_parts": [],
+        "truncated_tool_call_retries": 0,
+        "api_kwargs": {
+          "max_tokens": 4096
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "write a long essay"
+          }
+        ],
+        "max_tokens": 4096,
+        "api_call_count": 1,
+        "normalized_response_is_none": false
+      },
+      "verdict": {
+        "action": "continue",
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "write a long essay"
+          }
+        ],
+        "length_continue_retries": 0,
+        "truncated_response_parts": [],
+        "truncated_tool_call_retries": 1,
+        "result": null
+      },
+      "events": [
+        [
+          "vprint",
+          "\u26a0\ufe0f  Response truncated (finish_reason='length') - model hit max output tokens"
+        ],
+        [
+          "buffer_vprint",
+          "\u26a0\ufe0f  Truncated tool call detected \u2014 retrying API call (1/4)..."
+        ]
+      ],
+      "ephemeral_max_output_tokens": 8192,
+      "ephemeral_reasoning_off": false
+    },
+    {
+      "name": "truncated_tool_call_exhausted",
+      "input": {
+        "response_content": null,
+        "has_tool_calls": true,
+        "response_id": "resp-1",
+        "finish_reason": "length",
+        "usage_prompt_tokens": null,
+        "context_length": 0,
+        "api_mode": "chat_completions",
+        "length_continue_retries": 0,
+        "truncated_response_parts": [],
+        "truncated_tool_call_retries": 4,
+        "api_kwargs": {
+          "max_tokens": 4096
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "write the file"
+          },
+          {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "c0",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\": \"a.py\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "content": "old",
+            "tool_call_id": "c0"
+          }
+        ],
+        "max_tokens": 4096,
+        "api_call_count": 1,
+        "normalized_response_is_none": false
+      },
+      "verdict": {
+        "action": "return",
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "write the file"
+          },
+          {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "c0",
+                "type": "function",
+                "function": {
+                  "name": "read_file",
+                  "arguments": "{\"path\": \"a.py\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "content": "old",
+            "tool_call_id": "c0"
+          },
+          {
+            "role": "assistant",
+            "content": "The model's reply was cut off before it finished (it hit its output length limit), so Hermes didn't run the incomplete action. Nothing was changed. Send `continue`, ask for the work in smaller steps, or raise max_tokens for this model."
+          }
+        ],
+        "length_continue_retries": 0,
+        "truncated_response_parts": [],
+        "truncated_tool_call_retries": 4,
+        "result": {
+          "final_response": "The model's reply was cut off before it finished (it hit its output length limit), so Hermes didn't run the incomplete action. Nothing was changed. Send `continue`, ask for the work in smaller steps, or raise max_tokens for this model.",
+          "api_calls": 1,
+          "completed": false,
+          "partial": true,
+          "error": "The model's reply was cut off before it finished (it hit its output length limit), so Hermes didn't run the incomplete action. Nothing was changed. Send `continue`, ask for the work in smaller steps, or raise max_tokens for this model.",
+          "failure_reason": "truncated",
+          "failure_retryable": true
+        }
+      },
+      "events": [
+        [
+          "vprint",
+          "\u26a0\ufe0f  Response truncated (finish_reason='length') - model hit max output tokens"
+        ],
+        [
+          "flush"
+        ],
+        [
+          "vprint",
+          "\u26a0\ufe0f  Truncated tool call response detected again \u2014 refusing to execute incomplete tool arguments."
+        ],
+        [
+          "cleanup",
+          "task"
+        ],
+        [
+          "persist",
+          5
+        ]
+      ],
+      "ephemeral_max_output_tokens": null,
+      "ephemeral_reasoning_off": false
+    },
+    {
+      "name": "rollback_to_last_assistant",
+      "input": {
+        "response_content": "x",
+        "has_tool_calls": false,
+        "response_id": "resp-1",
+        "finish_reason": "length",
+        "usage_prompt_tokens": null,
+        "context_length": 0,
+        "api_mode": "chat_completions",
+        "length_continue_retries": 0,
+        "truncated_response_parts": [],
+        "truncated_tool_call_retries": 0,
+        "api_kwargs": {
+          "max_tokens": 4096
+        },
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "write a long essay"
+          }
+        ],
+        "max_tokens": 4096,
+        "api_call_count": 1,
+        "normalized_response_is_none": true
+      },
+      "verdict": {
+        "action": "return",
+        "messages": [
+          {
+            "role": "system",
+            "content": "system prompt"
+          },
+          {
+            "role": "user",
+            "content": "write a long essay"
+          }
+        ],
+        "length_continue_retries": 0,
+        "truncated_response_parts": [],
+        "truncated_tool_call_retries": 0,
+        "result": {
+          "final_response": "The model's reply was cut off before it finished (it hit its output length limit), so Hermes didn't run the incomplete action. Nothing was changed. Send `continue`, ask for the work in smaller steps, or raise max_tokens for this model.",
+          "api_calls": 1,
+          "completed": false,
+          "partial": true,
+          "error": "The model's reply was cut off before it finished (it hit its output length limit), so Hermes didn't run the incomplete action. Nothing was changed. Send `continue`, ask for the work in smaller steps, or raise max_tokens for this model.",
+          "failure_reason": "truncated",
+          "failure_retryable": true
+        }
+      },
+      "events": [
+        [
+          "vprint",
+          "\u26a0\ufe0f  Response truncated (finish_reason='length') - model hit max output tokens"
+        ],
+        [
+          "vprint",
+          "   \u23ea Rolling back to last complete assistant turn"
+        ],
+        [
+          "cleanup",
+          "task"
+        ],
+        [
+          "persist",
+          2
+        ]
+      ],
+      "ephemeral_max_output_tokens": null,
+      "ephemeral_reasoning_off": false
+    },
+    {
+      "name": "first_message_truncated_fails",
+      "input": {
+        "response_content": "x",
+        "has_tool_calls": false,
+        "response_id": "resp-1",
+        "finish_reason": "length",
+        "usage_prompt_tokens": null,
+        "context_length": 0,
+        "api_mode": "chat_completions",
+        "length_continue_retries": 0,
+        "truncated_response_parts": [],
+        "truncated_tool_call_retries": 0,
+        "api_kwargs": {
+          "max_tokens": 4096
+        },
+        "messages": [
+          {
+            "role": "user",
+            "content": "only message"
+          }
+        ],
+        "max_tokens": 4096,
+        "api_call_count": 1,
+        "normalized_response_is_none": true
+      },
+      "verdict": {
+        "action": "return",
+        "messages": [
+          {
+            "role": "user",
+            "content": "only message"
+          }
+        ],
+        "length_continue_retries": 0,
+        "truncated_response_parts": [],
+        "truncated_tool_call_retries": 0,
+        "result": {
+          "final_response": "The model's reply was cut off before it finished (it hit its output length limit), so Hermes didn't run the incomplete action. Nothing was changed. Send `continue`, ask for the work in smaller steps, or raise max_tokens for this model.",
+          "api_calls": 1,
+          "completed": false,
+          "failed": true,
+          "error": "The model's reply was cut off before it finished (it hit its output length limit), so Hermes didn't run the incomplete action. Nothing was changed. Send `continue`, ask for the work in smaller steps, or raise max_tokens for this model.",
+          "failure_reason": "truncated",
+          "failure_retryable": true
+        }
+      },
+      "events": [
+        [
+          "vprint",
+          "\u26a0\ufe0f  Response truncated (finish_reason='length') - model hit max output tokens"
+        ],
+        [
+          "flush"
+        ],
+        [
+          "vprint",
+          "\u274c First response truncated - cannot recover"
+        ],
+        [
+          "persist",
+          1
+        ]
+      ],
+      "ephemeral_max_output_tokens": null,
+      "ephemeral_reasoning_off": false
+    }
+  ],
+  "primitives": {
+    "boosted_output_cap": [
+      {
+        "requested_cap": 4096,
+        "n": 1,
+        "base": null,
+        "max_tokens": 4096,
+        "model_output_limit": null,
+        "result": 8192
+      },
+      {
+        "requested_cap": 4096,
+        "n": 2,
+        "base": null,
+        "max_tokens": 4096,
+        "model_output_limit": null,
+        "result": 16384
+      },
+      {
+        "requested_cap": 4096,
+        "n": 4,
+        "base": null,
+        "max_tokens": 4096,
+        "model_output_limit": null,
+        "result": 32768
+      },
+      {
+        "requested_cap": 30000,
+        "n": 1,
+        "base": null,
+        "max_tokens": 30000,
+        "model_output_limit": null,
+        "result": 60000
+      },
+      {
+        "requested_cap": 50000,
+        "n": 1,
+        "base": null,
+        "max_tokens": 50000,
+        "model_output_limit": null,
+        "result": 100000
+      },
+      {
+        "requested_cap": null,
+        "n": 1,
+        "base": null,
+        "max_tokens": 4096,
+        "model_output_limit": null,
+        "result": 8192
+      },
+      {
+        "requested_cap": 4096,
+        "n": 1,
+        "base": 2048,
+        "max_tokens": 4096,
+        "model_output_limit": null,
+        "result": 4096
+      },
+      {
+        "requested_cap": 70000,
+        "n": 1,
+        "base": null,
+        "max_tokens": 70000,
+        "model_output_limit": null,
+        "result": 140000
+      }
+    ],
+    "repetition": [
+      {
+        "name": "short_repeat_ok",
+        "text": "abababababababababababababababababababababababababababababababababababababababababababababababababab",
+        "dominated": false
+      },
+      {
+        "name": "line_loop",
+        "text": "The same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\nThe same line repeats forever here.\n",
+        "dominated": true
+      },
+      {
+        "name": "window_loop",
+        "text": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA012345678901234567890123456789",
+        "dominated": true
+      },
+      {
+        "name": "long_prose_ok",
+        "text": "Distinct sentence 0 talks about topic 0. Distinct sentence 1 talks about topic 1. Distinct sentence 2 talks about topic 2. Distinct sentence 3 talks about topic 3. Distinct sentence 4 talks about topic 4. Distinct sentence 5 talks about topic 5. Distinct sentence 6 talks about topic 6. Distinct sentence 7 talks about topic 7. Distinct sentence 8 talks about topic 8. Distinct sentence 9 talks about topic 9. Distinct sentence 10 talks about topic 10. Distinct sentence 11 talks about topic 11. Distinct sentence 12 talks about topic 12. Distinct sentence 13 talks about topic 13. Distinct sentence 14 talks about topic 14. Distinct sentence 15 talks about topic 15. Distinct sentence 16 talks about topic 16. Distinct sentence 17 talks about topic 17. Distinct sentence 18 talks about topic 18. Distinct sentence 19 talks about topic 19. Distinct sentence 20 talks about topic 20. Distinct sentence 21 talks about topic 21. Distinct sentence 22 talks about topic 22. Distinct sentence 23 talks about topic 23. Distinct sentence 24 talks about topic 24. Distinct sentence 25 talks about topic 25. Distinct sentence 26 talks about topic 26. Distinct sentence 27 talks about topic 27. Distinct sentence 28 talks about topic 28. Distinct sentence 29 talks about topic 29. Distinct sentence 30 talks about topic 30. Distinct sentence 31 talks about topic 31. Distinct sentence 32 talks about topic 32. Distinct sentence 33 talks about topic 33. Distinct sentence 34 talks about topic 34. Distinct sentence 35 talks about topic 35. Distinct sentence 36 talks about topic 36. Distinct sentence 37 talks about topic 37. Distinct sentence 38 talks about topic 38. Distinct sentence 39 talks about topic 39. ",
+        "dominated": false
+      },
+      {
+        "name": "exactly_threshold",
+        "text": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ",
+        "dominated": true
+      }
+    ],
+    "join_parts": [
+      {
+        "name": "simple_join",
+        "parts": [
+          [
+            "partial one",
+            false
+          ],
+          [
+            "partial two",
+            false
+          ]
+        ],
+        "joined": "partial one\npartial two",
+        "overlap": 0
+      },
+      {
+        "name": "space_seam",
+        "parts": [
+          [
+            "ends with ",
+            false
+          ],
+          [
+            "continues",
+            false
+          ]
+        ],
+        "joined": "ends with continues",
+        "overlap": 0
+      },
+      {
+        "name": "no_overlap_short",
+        "parts": [
+          [
+            "abc",
+            false
+          ],
+          [
+            "def",
+            false
+          ]
+        ],
+        "joined": "abc\ndef",
+        "overlap": 0
+      },
+      {
+        "name": "stub_overlap",
+        "parts": [
+          [
+            "common tail of forty chars ----XXXXXXXX",
+            true
+          ],
+          [
+            "common tail of forty chars ----XXXXXXXX and more",
+            false
+          ]
+        ],
+        "joined": "common tail of forty chars ----XXXXXXXX and more",
+        "overlap": 39
+      },
+      {
+        "name": "empty_fragment",
+        "parts": [
+          [
+            "",
+            false
+          ],
+          [
+            "text",
+            false
+          ]
+        ],
+        "joined": "text",
+        "overlap": 0
+      }
+    ],
+    "normalize_finish_reason": [
+      {
+        "raw": "MAX_TOKENS",
+        "normalized": "length"
+      },
+      {
+        "raw": "end",
+        "normalized": "stop"
+      },
+      {
+        "raw": "function_call",
+        "normalized": "tool_calls"
+      },
+      {
+        "raw": "stop",
+        "normalized": "stop"
+      },
+      {
+        "raw": "STOP",
+        "normalized": "stop"
+      },
+      {
+        "raw": "length",
+        "normalized": "length"
+      },
+      {
+        "raw": null,
+        "normalized": null
+      },
+      {
+        "raw": "",
+        "normalized": ""
+      }
+    ],
+    "tool_call_id_variants": [
+      {
+        "tc": {
+          "id": "call_1",
+          "type": "function",
+          "function": {
+            "name": "f",
+            "arguments": "{}"
+          }
+        },
+        "variants": [
+          "call_1"
+        ]
+      },
+      {
+        "tc": {
+          "id": "call_1",
+          "call_id": "call_1|resp_9"
+        },
+        "variants": [
+          "call_1",
+          "call_1|resp_9",
+          "resp_9"
+        ]
+      },
+      {
+        "tc": {
+          "id": "  "
+        },
+        "variants": []
+      }
+    ],
+    "coerce_tool_name": [
+      {
+        "name": "read_file",
+        "coerced": "read_file"
+      },
+      {
+        "name": "multi_tool_use.parallel",
+        "coerced": "multi_tool_use_parallel"
+      },
+      {
+        "name": "",
+        "coerced": "invalid_tool_call"
+      },
+      {
+        "name": null,
+        "coerced": "invalid_tool_call"
+      },
+      {
+        "name": "bad name!",
+        "coerced": "bad_name"
+      },
+      {
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "coerced": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    ],
+    "provider_labels": [
+      {
+        "provider": "openrouter",
+        "label": "OpenRouter"
+      },
+      {
+        "provider": "nous",
+        "label": "Nous Portal"
+      },
+      {
+        "provider": "openai",
+        "label": "openai"
+      },
+      {
+        "provider": "",
+        "label": "OpenRouter"
+      }
+    ]
+  }
+}

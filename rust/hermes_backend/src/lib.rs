@@ -11,6 +11,7 @@
 pub mod agent_loop;
 pub mod cli;
 pub mod config;
+pub mod cron_runtime;
 pub mod dispatch;
 pub mod error;
 pub mod llm;
