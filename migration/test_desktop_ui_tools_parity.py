@@ -48,6 +48,9 @@ def test_desktop_ui_fixture_matches_python_source() -> None:
 def test_schemas_match_pinned_definitions() -> None:
     doc = _load()
     os.environ["HERMES_HOME"] = gen._HERMES_HOME
+    # Other generators can leave stale check_fn verdicts cached for this home;
+    # drop them before asking the registry which tools are available.
+    registry_mod.invalidate_check_fn_cache()
     with patch.object(registry_mod, "_call_check_fn", lambda fn, **kw: True):
         live = gen._schemas()
     assert set(live) == set(gen.TOOLS)

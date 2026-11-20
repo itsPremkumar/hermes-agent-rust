@@ -1,0 +1,502 @@
+[
+  {
+    "facts": {
+      "active_profile": "default",
+      "completed": [],
+      "in_flight": []
+    },
+    "job": {
+      "id": "p1",
+      "name": "p1",
+      "prompt": "run",
+      "schedule": {
+        "kind": "interval",
+        "minutes": 30
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "next_run_at": "2026-06-15T12:30:00+00:00",
+      "profile": "",
+      "catch_up": null
+    },
+    "kind": "plan",
+    "name": "deliver_on_time",
+    "occurrence": {
+      "job_id": "p1",
+      "profile": "",
+      "scheduled_instant": "2026-06-15T12:30:00+00:00",
+      "due_ms": 1781526600000,
+      "lateness_ms": 10000,
+      "grace_ms": 900000,
+      "lateness": "on_time"
+    },
+    "expected": {
+      "deliver": true,
+      "plan": {
+        "job_id": "p1",
+        "name": "p1",
+        "scheduled_instant": "2026-06-15T12:30:00+00:00",
+        "lateness": "on_time",
+        "manual": false,
+        "prompt": "run"
+      }
+    }
+  },
+  {
+    "facts": {
+      "active_profile": "default",
+      "completed": [],
+      "in_flight": []
+    },
+    "job": {
+      "id": "p2",
+      "name": "p2",
+      "prompt": "run",
+      "schedule": {
+        "kind": "interval",
+        "minutes": 30
+      },
+      "enabled": false,
+      "state": "scheduled",
+      "paused_at": null,
+      "next_run_at": "2026-06-15T12:30:00+00:00",
+      "profile": "",
+      "catch_up": null
+    },
+    "kind": "plan",
+    "name": "disabled",
+    "occurrence": {
+      "job_id": "p2",
+      "profile": "",
+      "scheduled_instant": "2026-06-15T12:30:00+00:00",
+      "due_ms": 1781526600000,
+      "lateness_ms": 10000,
+      "grace_ms": 900000,
+      "lateness": "on_time"
+    },
+    "expected": {
+      "deliver": false,
+      "reason": "disabled"
+    }
+  },
+  {
+    "facts": {
+      "active_profile": "default",
+      "completed": [],
+      "in_flight": []
+    },
+    "job": {
+      "id": "p3",
+      "name": "p3",
+      "prompt": "run",
+      "schedule": {
+        "kind": "interval",
+        "minutes": 30
+      },
+      "enabled": true,
+      "state": "completed",
+      "paused_at": null,
+      "next_run_at": "2026-06-15T12:30:00+00:00",
+      "profile": "",
+      "catch_up": null
+    },
+    "kind": "plan",
+    "name": "terminal",
+    "occurrence": {
+      "job_id": "p3",
+      "profile": "",
+      "scheduled_instant": "2026-06-15T12:30:00+00:00",
+      "due_ms": 1781526600000,
+      "lateness_ms": 10000,
+      "grace_ms": 900000,
+      "lateness": "on_time"
+    },
+    "expected": {
+      "deliver": false,
+      "reason": "terminal"
+    }
+  },
+  {
+    "facts": {
+      "active_profile": "default",
+      "completed": [
+        {
+          "claimed_at": "2026-06-15T12:30:00+00:00",
+          "finished_at": "2026-06-15T12:30:40+00:00",
+          "id": "exec-1",
+          "job_id": "p4",
+          "scheduled_instant": "2026-06-15T12:30:00+00:00",
+          "status": "completed"
+        }
+      ],
+      "in_flight": []
+    },
+    "job": {
+      "id": "p4",
+      "name": "p4",
+      "prompt": "run",
+      "schedule": {
+        "kind": "interval",
+        "minutes": 30
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "next_run_at": "2026-06-15T12:30:00+00:00",
+      "profile": "",
+      "catch_up": null
+    },
+    "kind": "plan",
+    "name": "duplicate_occurrence",
+    "occurrence": {
+      "job_id": "p4",
+      "profile": "",
+      "scheduled_instant": "2026-06-15T12:30:00+00:00",
+      "due_ms": 1781526600000,
+      "lateness_ms": 10000,
+      "grace_ms": 900000,
+      "lateness": "on_time"
+    },
+    "expected": {
+      "deliver": false,
+      "reason": "duplicate_occurrence"
+    }
+  },
+  {
+    "facts": {
+      "active_profile": "default",
+      "completed": [],
+      "in_flight": []
+    },
+    "job": {
+      "id": "p5",
+      "name": "p5",
+      "prompt": "run",
+      "schedule": {
+        "kind": "interval",
+        "minutes": 30
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "next_run_at": "2026-06-15T12:30:00+00:00",
+      "profile": "",
+      "catch_up": null
+    },
+    "kind": "plan",
+    "name": "profile_scope_mismatch",
+    "occurrence": {
+      "job_id": "p5",
+      "profile": "coder",
+      "scheduled_instant": "2026-06-15T12:30:00+00:00",
+      "due_ms": 1781526600000,
+      "lateness_ms": 10000,
+      "grace_ms": 900000,
+      "lateness": "on_time"
+    },
+    "expected": {
+      "deliver": false,
+      "reason": "profile_scope_mismatch"
+    }
+  },
+  {
+    "facts": {
+      "active_profile": "default",
+      "completed": [],
+      "in_flight": [
+        "p6"
+      ]
+    },
+    "job": {
+      "id": "p6",
+      "name": "p6",
+      "prompt": "run",
+      "schedule": {
+        "kind": "interval",
+        "minutes": 30
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "next_run_at": "2026-06-15T12:30:00+00:00",
+      "profile": "",
+      "catch_up": null
+    },
+    "kind": "plan",
+    "name": "in_flight",
+    "occurrence": {
+      "job_id": "p6",
+      "profile": "",
+      "scheduled_instant": "2026-06-15T12:30:00+00:00",
+      "due_ms": 1781526600000,
+      "lateness_ms": 10000,
+      "grace_ms": 900000,
+      "lateness": "on_time"
+    },
+    "expected": {
+      "deliver": false,
+      "reason": "in_flight"
+    }
+  },
+  {
+    "expected": [
+      {
+        "job_id": "o1",
+        "profile": "",
+        "scheduled_instant": "2026-06-15T12:30:00+00:00",
+        "due_ms": 1781526600000,
+        "lateness_ms": 10000,
+        "grace_ms": 900000,
+        "lateness": "on_time"
+      },
+      {
+        "job_id": "o5",
+        "profile": "coder",
+        "scheduled_instant": null,
+        "due_ms": 1781526580000,
+        "lateness_ms": 30000,
+        "grace_ms": 900000,
+        "lateness": "on_time"
+      }
+    ],
+    "grace_seconds": 900,
+    "jobs": [
+      {
+        "id": "o1",
+        "name": "o1",
+        "prompt": "run",
+        "schedule": {
+          "kind": "interval",
+          "minutes": 30
+        },
+        "enabled": true,
+        "state": "scheduled",
+        "paused_at": null,
+        "next_run_at": "2026-06-15T12:30:00+00:00",
+        "profile": "",
+        "catch_up": true
+      },
+      {
+        "id": "o2",
+        "name": "o2",
+        "prompt": "run",
+        "schedule": {
+          "kind": "interval",
+          "minutes": 30
+        },
+        "enabled": true,
+        "state": "scheduled",
+        "paused_at": null,
+        "next_run_at": "2026-06-15T12:45:00+00:00",
+        "profile": "",
+        "catch_up": true
+      },
+      {
+        "id": "o3",
+        "name": "o3",
+        "prompt": "run",
+        "schedule": {
+          "kind": "interval",
+          "minutes": 30
+        },
+        "enabled": true,
+        "state": "scheduled",
+        "paused_at": null,
+        "next_run_at": "2026-06-15T12:00:00+00:00",
+        "profile": "",
+        "catch_up": false
+      },
+      {
+        "id": "o4",
+        "name": "o4",
+        "prompt": "run",
+        "schedule": {
+          "kind": "interval",
+          "minutes": 30
+        },
+        "enabled": true,
+        "state": "scheduled",
+        "paused_at": "2026-06-15T12:00:00+00:00",
+        "next_run_at": "2026-06-15T12:30:00+00:00",
+        "profile": "",
+        "catch_up": null
+      },
+      {
+        "id": "o5",
+        "name": "o5",
+        "prompt": "run",
+        "schedule": {
+          "kind": "interval",
+          "minutes": 30
+        },
+        "enabled": true,
+        "state": "scheduled",
+        "paused_at": null,
+        "next_run_at": "2026-06-15T12:29:40",
+        "profile": "coder",
+        "catch_up": true
+      }
+    ],
+    "kind": "occurrence",
+    "name": "due_selection_mix",
+    "now": "2026-06-15T12:30:10+00:00"
+  },
+  {
+    "expected": [
+      {
+        "job_id": "o6",
+        "profile": "",
+        "scheduled_instant": "2026-06-15T12:30:00+00:00",
+        "due_ms": 1781526600000,
+        "lateness_ms": 10000,
+        "grace_ms": 900000,
+        "lateness": "on_time"
+      }
+    ],
+    "grace_seconds": 900,
+    "jobs": [
+      {
+        "id": "o6",
+        "name": "o6",
+        "prompt": "run",
+        "schedule": {
+          "kind": "cron",
+          "expr": "0 9 * * *"
+        },
+        "enabled": true,
+        "state": "error",
+        "paused_at": null,
+        "next_run_at": "2026-06-15T12:30:00+00:00",
+        "profile": "",
+        "catch_up": true
+      },
+      {
+        "id": "o7",
+        "name": "o7",
+        "prompt": "run",
+        "schedule": {
+          "kind": "once",
+          "run_at": "2026-06-15T12:30:00+00:00"
+        },
+        "enabled": true,
+        "state": "error",
+        "paused_at": null,
+        "next_run_at": "2026-06-15T12:30:00+00:00",
+        "profile": "",
+        "catch_up": null
+      }
+    ],
+    "kind": "occurrence",
+    "name": "recoverable_error_scoped_out",
+    "now": "2026-06-15T12:30:10+00:00"
+  },
+  {
+    "kind": "result",
+    "name": "delivered",
+    "result": {
+      "delivered": true,
+      "retry_applicable": true,
+      "retry_attempt": 0,
+      "retry_rungs": 3,
+      "transient_unreachable": false
+    },
+    "state": {
+      "delivered": false,
+      "failed": false,
+      "job_id": "r1",
+      "retry_attempt": 0,
+      "retry_class": "none",
+      "scheduled_instant": "2026-06-15T12:30:00+00:00"
+    },
+    "expected": {
+      "delivered": true,
+      "failed": false,
+      "job_id": "r1",
+      "retry_attempt": 0,
+      "retry_class": "none",
+      "scheduled_instant": "2026-06-15T12:30:00+00:00"
+    }
+  },
+  {
+    "kind": "result",
+    "name": "transient_retry",
+    "result": {
+      "delivered": false,
+      "retry_applicable": true,
+      "retry_attempt": 0,
+      "retry_rungs": 3,
+      "transient_unreachable": true
+    },
+    "state": {
+      "delivered": false,
+      "failed": false,
+      "job_id": "r1",
+      "retry_attempt": 0,
+      "retry_class": "none",
+      "scheduled_instant": "2026-06-15T12:30:00+00:00"
+    },
+    "expected": {
+      "delivered": false,
+      "failed": true,
+      "job_id": "r1",
+      "retry_attempt": 1,
+      "retry_class": "transient_unreachable",
+      "scheduled_instant": "2026-06-15T12:30:00+00:00"
+    }
+  },
+  {
+    "kind": "result",
+    "name": "retry_exhausted",
+    "result": {
+      "delivered": false,
+      "retry_applicable": true,
+      "retry_attempt": 3,
+      "retry_rungs": 3,
+      "transient_unreachable": true
+    },
+    "state": {
+      "delivered": false,
+      "failed": false,
+      "job_id": "r1",
+      "retry_attempt": 0,
+      "retry_class": "none",
+      "scheduled_instant": "2026-06-15T12:30:00+00:00"
+    },
+    "expected": {
+      "delivered": false,
+      "failed": true,
+      "job_id": "r1",
+      "retry_attempt": 3,
+      "retry_class": "exhausted",
+      "scheduled_instant": "2026-06-15T12:30:00+00:00"
+    }
+  },
+  {
+    "kind": "result",
+    "name": "plain_failure",
+    "result": {
+      "delivered": false,
+      "retry_applicable": true,
+      "retry_attempt": 0,
+      "retry_rungs": 3,
+      "transient_unreachable": false
+    },
+    "state": {
+      "delivered": false,
+      "failed": false,
+      "job_id": "r1",
+      "retry_attempt": 0,
+      "retry_class": "none",
+      "scheduled_instant": "2026-06-15T12:30:00+00:00"
+    },
+    "expected": {
+      "delivered": false,
+      "failed": true,
+      "job_id": "r1",
+      "retry_attempt": 0,
+      "retry_class": "none",
+      "scheduled_instant": "2026-06-15T12:30:00+00:00"
+    }
+  }
+]

@@ -30,6 +30,14 @@
 //!   hermes_backend vault list
 //!   hermes_backend webhook list
 //!   hermes_backend pairing list
+//!   hermes_backend connectors list
+//!   hermes_backend cron list
+//!   hermes_backend mcp list
+//!   hermes_backend worktree list
+//!   hermes_backend curator status
+//!   hermes_backend memory pending
+//!   hermes_backend journey list
+//!   hermes_backend debug
 //!   hermes_backend help
 //!   hermes_backend run --prompt "hello"
 
@@ -187,6 +195,43 @@ enum Command {
         #[command(subcommand)]
         action: ListAction,
     },
+    /// Render caller-supplied connector listing facts (no data is invented).
+    Connectors {
+        #[command(subcommand)]
+        action: ListAction,
+    },
+    /// Render caller-supplied cron listing facts (no data is invented).
+    Cron {
+        #[command(subcommand)]
+        action: ListAction,
+    },
+    /// Render caller-supplied MCP server listing facts (no data is invented).
+    Mcp {
+        #[command(subcommand)]
+        action: ListAction,
+    },
+    /// Render caller-supplied worktree listing facts (no data is invented).
+    Worktree {
+        #[command(subcommand)]
+        action: ListAction,
+    },
+    /// Render caller-supplied curator status facts (no data is invented).
+    Curator {
+        #[command(subcommand)]
+        action: StatusAction,
+    },
+    /// Render caller-supplied pending memory write facts (no data is invented).
+    Memory {
+        #[command(subcommand)]
+        action: PendingAction,
+    },
+    /// Render caller-supplied journey listing facts (no data is invented).
+    Journey {
+        #[command(subcommand)]
+        action: ListAction,
+    },
+    /// Render caller-supplied debug report facts (no data is invented).
+    Debug,
     /// List native commands and the ones served by this backend.
     Help,
     /// Run one user turn through the agent loop.
@@ -239,6 +284,13 @@ enum StatusAction {
 enum StatsAction {
     /// Show caller-supplied statistics facts.
     Stats,
+}
+
+/// The only subcommand the native backend serves for pending memory writes.
+#[derive(Debug, Subcommand)]
+enum PendingAction {
+    /// Show caller-supplied pending memory write facts.
+    Pending,
 }
 
 #[tokio::main]
@@ -374,6 +426,28 @@ async fn run() -> Result<()> {
         Command::Pairing { action } => match action {
             ListAction::List => emit(cli::dispatch("pairing", &["list".into()], &cli_ctx)?),
         },
+        Command::Connectors { action } => match action {
+            ListAction::List => emit(cli::dispatch("connectors", &["list".into()], &cli_ctx)?),
+        },
+        Command::Cron { action } => match action {
+            ListAction::List => emit(cli::dispatch("cron", &["list".into()], &cli_ctx)?),
+        },
+        Command::Mcp { action } => match action {
+            ListAction::List => emit(cli::dispatch("mcp", &["list".into()], &cli_ctx)?),
+        },
+        Command::Worktree { action } => match action {
+            ListAction::List => emit(cli::dispatch("worktree", &["list".into()], &cli_ctx)?),
+        },
+        Command::Curator { action } => match action {
+            StatusAction::Status => emit(cli::dispatch("curator", &["status".into()], &cli_ctx)?),
+        },
+        Command::Memory { action } => match action {
+            PendingAction::Pending => emit(cli::dispatch("memory", &["pending".into()], &cli_ctx)?),
+        },
+        Command::Journey { action } => match action {
+            ListAction::List => emit(cli::dispatch("journey", &["list".into()], &cli_ctx)?),
+        },
+        Command::Debug => emit(cli::dispatch("debug", &[], &cli_ctx)?),
         Command::Run { prompt, session } => {
             let id = session.unwrap_or_else(new_session_id);
             if !valid_session_id(&id) {

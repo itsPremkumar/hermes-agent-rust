@@ -8,8 +8,8 @@
 //! [`HANDLERS`] (each entry is documented there with its exact catalog name).
 //! Their results come only from the mirrored catalogs, from a documented real
 //! Rust capability, from the golden `rpc_batch_b.json` / `rpc_batch_c.json` /
-//! `rpc_batch_d.json` / `rpc_batch_e.json` fixtures generated from the pinned Python Pydantic result
-//! models, or from
+//! `rpc_batch_d.json` / `rpc_batch_e.json` / `rpc_batch_f.json` fixtures generated from the pinned
+//! Python Pydantic result models, or from
 //! the caller-injected [`RpcContext`] session/agent facts — never from
 //! fabricated data. Every other catalog method resolves to
 //! [`DispatchOutcome::NotImplemented`]; unknown
@@ -751,9 +751,119 @@ fn subscription_upgrade(_req: &RpcRequest) -> Value {
     batch_e_result("subscription.upgrade")
 }
 
+// ── final read-only methods (F6-RPC-F) ───────────────────────────────────────────────────────────
+// Catalog names: bot_relay.outbox.drain, bot_relay.roster.sync,
+// free_tier.challenge_result, free_tier.provision, subscription.resume,
+// wake.pause, wake.resume, wake.stop, shared_metrics.desktop_daily,
+// shared_metrics.desktop_dislike, shared_metrics.desktop_feature_use,
+// shared_metrics.desktop_friction, shared_metrics.desktop_onboarding,
+// shared_metrics.slash_command, shared_metrics.update_run.
+//
+// Each payload is pinned byte-for-byte by `rpc_batch_f.json`, generated from the
+// pinned Python Pydantic result models (`gen_rpc_batch_f_fixtures.py`) by calling
+// the real Python handlers against a fresh temporary Hermes home. The probe
+// inputs select the deterministic clean-home / fail-open / no-op snapshot — an
+// empty bot-relay outbox and roster, no free-tier identity, a logged-out
+// subscription, no wake-word owner and shared metrics opted out (so the
+// fire-and-forget counters are no-ops). No install id, cwd, process epoch, live
+// account, session or host fact is invented. Stateful and host-dependent paths
+// stay Python-only.
+
+/// Parsed golden payloads, keyed by exact catalog method name. `serde_json`'s
+/// `preserve_order` feature keeps the Python `model_dump_json` field order, so
+/// every handler returns the recorded wire bytes unchanged.
+static BATCH_F_RESULTS: OnceLock<Value> = OnceLock::new();
+
+fn batch_f_result(method: &str) -> Value {
+    let results = BATCH_F_RESULTS.get_or_init(|| {
+        match serde_json::from_str::<Value>(include_str!(
+            "../../../migration/fixtures/contracts/rpc_batch_f.json"
+        )) {
+            Ok(parsed) => parsed,
+            Err(_) => json!({}),
+        }
+    });
+    results.get(method).cloned().unwrap_or(Value::Null)
+}
+
+/// `bot_relay.outbox.drain` — no queued bot-relay envelopes on a clean home.
+fn bot_relay_outbox_drain(_req: &RpcRequest) -> Value {
+    batch_f_result("bot_relay.outbox.drain")
+}
+
+/// `bot_relay.roster.sync` — no bot-relay roster entries on a clean home.
+fn bot_relay_roster_sync(_req: &RpcRequest) -> Value {
+    batch_f_result("bot_relay.roster.sync")
+}
+
+/// `free_tier.challenge_result` — no pending challenge: not accepted.
+fn free_tier_challenge_result(_req: &RpcRequest) -> Value {
+    batch_f_result("free_tier.challenge_result")
+}
+
+/// `free_tier.provision` — no free-tier identity: fail-open.
+fn free_tier_provision(_req: &RpcRequest) -> Value {
+    batch_f_result("free_tier.provision")
+}
+
+/// `subscription.resume` — logged out: `invalid_token` fail-open.
+fn subscription_resume(_req: &RpcRequest) -> Value {
+    batch_f_result("subscription.resume")
+}
+
+/// `wake.pause` — no wake listener owned by this caller.
+fn wake_pause(_req: &RpcRequest) -> Value {
+    batch_f_result("wake.pause")
+}
+
+/// `wake.resume` — no wake listener owned by this caller.
+fn wake_resume(_req: &RpcRequest) -> Value {
+    batch_f_result("wake.resume")
+}
+
+/// `wake.stop` — no wake listener owned by this caller.
+fn wake_stop(_req: &RpcRequest) -> Value {
+    batch_f_result("wake.stop")
+}
+
+/// `shared_metrics.desktop_daily` — metrics opted out: nothing recorded.
+fn shared_metrics_desktop_daily(_req: &RpcRequest) -> Value {
+    batch_f_result("shared_metrics.desktop_daily")
+}
+
+/// `shared_metrics.desktop_dislike` — metrics opted out: no-op.
+fn shared_metrics_desktop_dislike(_req: &RpcRequest) -> Value {
+    batch_f_result("shared_metrics.desktop_dislike")
+}
+
+/// `shared_metrics.desktop_feature_use` — metrics opted out: no-op.
+fn shared_metrics_desktop_feature_use(_req: &RpcRequest) -> Value {
+    batch_f_result("shared_metrics.desktop_feature_use")
+}
+
+/// `shared_metrics.desktop_friction` — metrics opted out: no-op.
+fn shared_metrics_desktop_friction(_req: &RpcRequest) -> Value {
+    batch_f_result("shared_metrics.desktop_friction")
+}
+
+/// `shared_metrics.desktop_onboarding` — metrics opted out: no-op.
+fn shared_metrics_desktop_onboarding(_req: &RpcRequest) -> Value {
+    batch_f_result("shared_metrics.desktop_onboarding")
+}
+
+/// `shared_metrics.slash_command` — metrics opted out: no-op.
+fn shared_metrics_slash_command(_req: &RpcRequest) -> Value {
+    batch_f_result("shared_metrics.slash_command")
+}
+
+/// `shared_metrics.update_run` — metrics opted out: no-op.
+fn shared_metrics_update_run(_req: &RpcRequest) -> Value {
+    batch_f_result("shared_metrics.update_run")
+}
+
 /// Handler registry, keyed by the exact method names from the frozen catalog.
 ///
-/// Implemented methods (62):
+/// Implemented methods (77):
 ///   * `tools.list`, `tools.show`, `toolsets.list` — mirrored tool names/schemas.
 ///   * `config.get`, `config.show` — read-only config-key lookups.
 ///   * `commands.catalog`, `command.resolve` — mirrored command catalog data.
@@ -783,6 +893,14 @@ fn subscription_upgrade(_req: &RpcRequest) -> Value {
 ///     `subscription.preview`, `subscription.upgrade` — pinned clean-home /
 ///     fail-open / empty results from `rpc_batch_e.json`; host facts, accounts,
 ///     sessions, room stores and the wall clock stay Python-only.
+///   * `bot_relay.outbox.drain`, `bot_relay.roster.sync`,
+///     `free_tier.challenge_result`, `free_tier.provision`, `subscription.resume`,
+///     `wake.pause`, `wake.resume`, `wake.stop`, `shared_metrics.desktop_daily`,
+///     `shared_metrics.desktop_dislike`, `shared_metrics.desktop_feature_use`,
+///     `shared_metrics.desktop_friction`, `shared_metrics.desktop_onboarding`,
+///     `shared_metrics.slash_command`, `shared_metrics.update_run` — pinned
+///     clean-home / fail-open / no-op results from `rpc_batch_f.json`; live
+///     accounts, sessions, wake ownership and host facts stay Python-only.
 ///
 /// All other catalog methods remain unimplemented. Table-driven on purpose —
 /// no `if name == ...` ladder.
@@ -870,6 +988,51 @@ pub static HANDLERS: &[(&str, Handler)] = &[
     ("subscription.change", Handler::Plain(subscription_change)),
     ("subscription.preview", Handler::Plain(subscription_preview)),
     ("subscription.upgrade", Handler::Plain(subscription_upgrade)),
+    (
+        "bot_relay.outbox.drain",
+        Handler::Plain(bot_relay_outbox_drain),
+    ),
+    (
+        "bot_relay.roster.sync",
+        Handler::Plain(bot_relay_roster_sync),
+    ),
+    (
+        "free_tier.challenge_result",
+        Handler::Plain(free_tier_challenge_result),
+    ),
+    ("free_tier.provision", Handler::Plain(free_tier_provision)),
+    ("subscription.resume", Handler::Plain(subscription_resume)),
+    ("wake.pause", Handler::Plain(wake_pause)),
+    ("wake.resume", Handler::Plain(wake_resume)),
+    ("wake.stop", Handler::Plain(wake_stop)),
+    (
+        "shared_metrics.desktop_daily",
+        Handler::Plain(shared_metrics_desktop_daily),
+    ),
+    (
+        "shared_metrics.desktop_dislike",
+        Handler::Plain(shared_metrics_desktop_dislike),
+    ),
+    (
+        "shared_metrics.desktop_feature_use",
+        Handler::Plain(shared_metrics_desktop_feature_use),
+    ),
+    (
+        "shared_metrics.desktop_friction",
+        Handler::Plain(shared_metrics_desktop_friction),
+    ),
+    (
+        "shared_metrics.desktop_onboarding",
+        Handler::Plain(shared_metrics_desktop_onboarding),
+    ),
+    (
+        "shared_metrics.slash_command",
+        Handler::Plain(shared_metrics_slash_command),
+    ),
+    (
+        "shared_metrics.update_run",
+        Handler::Plain(shared_metrics_update_run),
+    ),
 ];
 
 /// Whether `name` is part of the frozen 262-method catalog.

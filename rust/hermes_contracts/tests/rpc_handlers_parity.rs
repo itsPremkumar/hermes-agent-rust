@@ -108,6 +108,22 @@ fn implemented_methods_are_all_in_the_262_catalog() {
         "subscription.change",
         "subscription.preview",
         "subscription.upgrade",
+        // F6-RPC-F: read-only methods backed by the Python golden batch-F fixture.
+        "bot_relay.outbox.drain",
+        "bot_relay.roster.sync",
+        "free_tier.challenge_result",
+        "free_tier.provision",
+        "subscription.resume",
+        "wake.pause",
+        "wake.resume",
+        "wake.stop",
+        "shared_metrics.desktop_daily",
+        "shared_metrics.desktop_dislike",
+        "shared_metrics.desktop_feature_use",
+        "shared_metrics.desktop_friction",
+        "shared_metrics.desktop_onboarding",
+        "shared_metrics.slash_command",
+        "shared_metrics.update_run",
     ];
     assert_eq!(HANDLERS.len(), expected.len(), "handler set drifted");
 

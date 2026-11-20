@@ -737,3 +737,220 @@ pub fn next_wake_ms(jobs: &[JobRecord], now_ms: i64) -> Option<i64> {
         .map(|instant| instant.epoch_ms)
         .min()
 }
+
+// --- F8-Cron: pure delivery / occurrence state machine over injected facts --------------------
+//
+// Additive to the tick loop above. This is a DELIVERY STATE MACHINE ONLY: no scheduler, no timers,
+// no wall-clock/env reads, no DB and no sends. Every external fact is injected. The Python source
+// of truth for the gates is `cron.jobs.is_job_runnable` / `is_terminal_job` /
+// `_is_recoverable_error_job`, `cron.occurrences.scheduled_instant` (exact occurrence identity),
+// `cron.jobs._classify_dispatch_lateness` and `cron.unreachable_retry` (the bounded retry ladder).
+// Fixtures: `migration/fixtures/cron_delivery.json` (generator `gen_cron_delivery_fixtures.py`).
+//
+// Deliberately NOT modelled here (documented, never faked): the cross-process tick/fire locks,
+// the timezone-shift repair, execution-ledger writes, gateway adapter sends and the real retry
+// timer. Profile scope is injected as the ticker-bound scope compared against a job's owning
+// scope; a real Rust scheduler must bind that scope for the whole tick (see gateway/AGENTS.md).
+
+/// One exact scheduled occurrence, selected by [`due_occurrences`] and consumed by
+/// [`plan_delivery`]. `scheduled_instant` is the canonical UTC dedup key (`None` for naive or
+/// off-schedule runs, which carry no exact identity). `profile` is the job-owning store scope;
+/// empty means "the active/ticking profile".
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Occurrence {
+    pub job_id: String,
+    pub profile: String,
+    pub scheduled_instant: Option<String>,
+    pub due_ms: i64,
+    pub lateness_ms: i64,
+    pub grace_ms: i64,
+    pub lateness: &'static str,
+}
+
+/// The external facts one delivery decision reads. No clocks, env, locks, DB or sends.
+#[derive(Debug, Clone, Copy)]
+pub struct DeliveryFacts<'a> {
+    /// The profile scope bound to this tick (the owning store's home).
+    pub active_profile: &'a str,
+    /// Completed execution rows the duplicate-occurrence gate may consult (injected; the Rust
+    /// slice never opens `executions.db`).
+    pub completed: &'a [LedgerRow],
+    /// Job ids with a live in-process run in this profile.
+    pub in_flight: &'a HashSet<String>,
+}
+
+/// Why an occurrence was refused delivery. Fail-closed: no reason means deliver.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeliverySkipReason {
+    Disabled,
+    Paused,
+    Terminal,
+    ProfileScopeMismatch,
+    DuplicateOccurrence,
+    InFlight,
+    MissingOccurrenceId,
+}
+
+impl DeliverySkipReason {
+    /// Stable machine-readable reason (mirrors the Python skip diagnostics).
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Disabled => "disabled",
+            Self::Paused => "paused",
+            Self::Terminal => "terminal",
+            Self::ProfileScopeMismatch => "profile_scope_mismatch",
+            Self::DuplicateOccurrence => "duplicate_occurrence",
+            Self::InFlight => "in_flight",
+            Self::MissingOccurrenceId => "missing_occurrence_id",
+        }
+    }
+}
+
+/// Decide whether one occurrence may be delivered. `Ok(plan)` reuses the tick's [`DeliveryPlan`];
+/// any refused gate returns `Err(reason)` so the caller never delivers on a missing/unknown fact.
+///
+/// Gate order mirrors the Python scan: enabled (`is_job_runnable`), pause marker, terminal state
+/// (with the recoverable recurring-error exception), profile scope, exact occurrence identity,
+/// completed-occurrence dedup (`cron.occurrences.completed_occurrence`) and the in-flight guard.
+pub fn plan_delivery(
+    job: &JobRecord,
+    occurrence: &Occurrence,
+    facts: DeliveryFacts<'_>,
+) -> Result<DeliveryPlan, DeliverySkipReason> {
+    if !job.enabled() {
+        return Err(DeliverySkipReason::Disabled);
+    }
+    if job.has_pause_marker() {
+        return Err(DeliverySkipReason::Paused);
+    }
+    if job.is_terminal() && !job.is_recoverable_error() {
+        return Err(DeliverySkipReason::Terminal);
+    }
+    if !occurrence.profile.is_empty() && occurrence.profile != facts.active_profile {
+        return Err(DeliverySkipReason::ProfileScopeMismatch);
+    }
+    let Some(id) = occurrence.scheduled_instant.as_deref() else {
+        return Err(DeliverySkipReason::MissingOccurrenceId);
+    };
+    if completed_occurrence_seen(facts.completed, job.id(), id) {
+        return Err(DeliverySkipReason::DuplicateOccurrence);
+    }
+    if facts.in_flight.contains(&occurrence.job_id) {
+        return Err(DeliverySkipReason::InFlight);
+    }
+    Ok(DeliveryPlan {
+        job_id: job.id().to_string(),
+        name: job.name().to_string(),
+        scheduled_instant: Some(id.to_string()),
+        lateness: occurrence.lateness,
+        manual: false,
+        prompt: job.get_str("prompt").unwrap_or("").to_string(),
+    })
+}
+
+/// Pure due-occurrence selection over `JobRecord`s. Uses the same `cron_store` helpers as the
+/// tick (`parse_iso`, `classify_lateness_ms`, `job_catches_up`) plus the `JobRecord` state gates;
+/// it never reads a clock or env — `now_ms` and `grace_ms` are injected. A job with no exact
+/// identity (naive `next_run_at`) is still selected with `scheduled_instant = None`, so
+/// [`plan_delivery`] can fail it closed. Output is sorted by `(profile, id, due_ms)` for
+/// deterministic replay, matching `cron_model::classify_due`.
+pub fn due_occurrences(jobs: &[JobRecord], now_ms: i64, grace_ms: i64) -> Vec<Occurrence> {
+    let mut due = Vec::new();
+    for job in jobs {
+        if !job.is_runnable() || (job.is_terminal() && !job.is_recoverable_error()) {
+            continue;
+        }
+        let Some(next) = job.next_run_at() else {
+            continue;
+        };
+        let Some(instant) = parse_iso(next) else {
+            continue;
+        };
+        if instant.epoch_ms > now_ms {
+            continue;
+        }
+        let lateness_ms = now_ms.saturating_sub(instant.epoch_ms);
+        let lateness = classify_lateness_ms(lateness_ms, grace_ms);
+        // Python's `cron.catch_up_missed` default is true; an explicit per-job choice wins.
+        if lateness == "catch_up" && !job_catches_up(job, true) {
+            continue;
+        }
+        due.push(Occurrence {
+            job_id: job.id().to_string(),
+            profile: job.get_str("profile").unwrap_or("").to_string(),
+            scheduled_instant: scheduled_instant(Some(next)),
+            due_ms: instant.epoch_ms,
+            lateness_ms,
+            grace_ms,
+            lateness,
+        });
+    }
+    due.sort_by(|a, b| (&a.profile, &a.job_id, a.due_ms).cmp(&(&b.profile, &b.job_id, b.due_ms)));
+    due
+}
+
+/// Retry classification of a failed delivery, from injected facts (never a clock or timer).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RetryClass {
+    None,
+    /// A transient network/DNS failure with zero model calls: spend-neutral ladder re-run.
+    TransientUnreachable,
+    /// The bounded ladder is exhausted; wait for the schedule's own next occurrence.
+    Exhausted,
+}
+
+/// Immutable occurrence delivery state. `delivered`/`failed` are mutually exclusive.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OccurrenceState {
+    pub job_id: String,
+    pub scheduled_instant: Option<String>,
+    pub delivered: bool,
+    pub failed: bool,
+    pub retry_class: RetryClass,
+    pub retry_attempt: usize,
+}
+
+/// The injected outcome of a delivery attempt plus the facts needed to classify a retry:
+/// `transient_unreachable` mirrors `cron.unreachable_retry.is_model_unreachable_failure`,
+/// `retry_applicable` mirrors its `_ladder_applies` (recurring, not paused, enabled), and
+/// `retry_rungs` is the pinned Cowork ladder length (`RETRY_DELAYS_SECONDS` = 3).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeliveryResult {
+    pub delivered: bool,
+    pub transient_unreachable: bool,
+    pub retry_applicable: bool,
+    pub retry_attempt: usize,
+    pub retry_rungs: usize,
+}
+
+/// Apply one delivery result to an occurrence state, returning a new state. No side effects:
+/// a real re-run timer, ledger write or adapter send is not part of this slice.
+pub fn apply_delivery_result(state: &OccurrenceState, result: &DeliveryResult) -> OccurrenceState {
+    let mut next = state.clone();
+    next.delivered = result.delivered;
+    next.failed = !result.delivered;
+    if result.delivered {
+        next.retry_class = RetryClass::None;
+        next.retry_attempt = 0;
+        return next;
+    }
+    if result.retry_applicable && result.retry_attempt < result.retry_rungs {
+        next.retry_class = if result.transient_unreachable {
+            RetryClass::TransientUnreachable
+        } else {
+            RetryClass::None
+        };
+        next.retry_attempt = if result.transient_unreachable {
+            result.retry_attempt + 1
+        } else {
+            result.retry_attempt
+        };
+    } else if result.transient_unreachable && result.retry_applicable {
+        next.retry_class = RetryClass::Exhausted;
+        next.retry_attempt = result.retry_attempt;
+    } else {
+        next.retry_class = RetryClass::None;
+        next.retry_attempt = result.retry_attempt;
+    }
+    next
+}

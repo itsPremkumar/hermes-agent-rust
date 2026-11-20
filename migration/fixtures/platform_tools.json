@@ -1,0 +1,1050 @@
+{
+  "schemas": {
+    "computer_use": {
+      "name": "computer_use",
+      "description": "Drive the desktop via cua-driver: screenshots, mouse, keyboard, scroll, drag. macOS, Windows, and Linux. Input is background-FIRST, not background-only: the default delivery routes to the target window without stealing the user's cursor or focus (works even on hidden/minimized windows), and when a result's `verdict` says to escalate you climb — pixel coordinates, or delivery_mode='foreground' (briefly fronts the window; separate approval). Each result carries a `verdict` with the next step; follow it — never repeat confirmed input, and re-capture to verify an unverifiable one before retrying. Workflow: action='capture' (mode='som' gives numbered element overlays), then click by `element` index; re-capture after state-changing actions (or pass capture_after=true). Image captures include a shareable `screenshot_path`; deliver it via the platform's MEDIA syntax when the user asks to see it — not for captures used only for control.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "capture",
+              "click",
+              "double_click",
+              "right_click",
+              "middle_click",
+              "drag",
+              "scroll",
+              "type",
+              "key",
+              "set_value",
+              "wait",
+              "list_apps",
+              "list_windows",
+              "focus_app"
+            ],
+            "description": "Which action to perform. `capture` is free (no side effects). All other actions require approval unless auto-approved. Use `set_value` for select/popup elements and sliders — it selects the matching option directly without opening the native menu (no focus steal)."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "som",
+              "vision",
+              "ax"
+            ],
+            "description": "Capture mode. `som` (default) is a screenshot with numbered overlays on every interactable element plus the AX tree — best for vision models, lets you click by element index. `vision` is a plain screenshot. `ax` is the accessibility tree only (no image; useful for text-only models)."
+          },
+          "app": {
+            "type": "string",
+            "description": "Optional. Limit capture/action to one app (name e.g. 'Safari', or bundle ID). Omitted = frontmost window. app='screen' = composited full-screen grab (image only, no clickable elements); app='desktop' = the OS desktop/shell surface (wallpaper, icons, taskbar) with its elements."
+          },
+          "pid": {
+            "type": "integer",
+            "description": "Optional exact process target for action='capture'. Pair with window_id when discovery cannot resolve an X11 app."
+          },
+          "window_id": {
+            "type": "integer",
+            "description": "Optional exact native window target for action='capture'. Pair with pid when an external cua-driver list_windows lookup has already identified the window."
+          },
+          "element": {
+            "type": "integer",
+            "description": "The 1-based SOM index returned by the last `capture(mode='som')` call. Strongly preferred over raw coordinates."
+          },
+          "coordinate": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Pixel coordinates [x, y] relative to the captured window screenshot (top-left origin). Only use this if no element index is available."
+          },
+          "button": {
+            "type": "string",
+            "enum": [
+              "left",
+              "right",
+              "middle"
+            ],
+            "description": "Mouse button. Defaults to left."
+          },
+          "modifiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "cmd",
+                "shift",
+                "option",
+                "alt",
+                "ctrl",
+                "fn",
+                "win",
+                "windows",
+                "super",
+                "meta"
+              ]
+            },
+            "description": "Modifier keys held during the action."
+          },
+          "from_element": {
+            "type": "integer",
+            "description": "Source element index (drag)."
+          },
+          "to_element": {
+            "type": "integer",
+            "description": "Target element index (drag)."
+          },
+          "from_coordinate": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Source [x,y] (drag; use when no element available)."
+          },
+          "to_coordinate": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Target [x,y] (drag; use when no element available)."
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down",
+              "left",
+              "right"
+            ],
+            "description": "Scroll direction."
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Scroll wheel ticks. Default 3."
+          },
+          "value": {
+            "type": "string",
+            "description": "For action='set_value': the value to set on the element. For AXPopUpButton / select dropdowns, pass the option's display label (e.g. 'Blue'). For sliders and other AXValue-settable elements, pass the numeric or string value."
+          },
+          "text": {
+            "type": "string",
+            "description": "Text to type (respects the current layout)."
+          },
+          "keys": {
+            "type": "string",
+            "description": "Key combo, e.g. 'cmd+s', 'ctrl+alt+t', 'return', 'escape', 'tab'. Use '+' to combine."
+          },
+          "seconds": {
+            "type": "number",
+            "description": "wait: seconds to pause (max 30)."
+          },
+          "raise_window": {
+            "type": "boolean",
+            "description": "Only for action='focus_app'. If true, brings the window to front (DISRUPTS the user). Default false — input is routed to the app without raising, matching the background co-work model."
+          },
+          "delivery_mode": {
+            "type": "string",
+            "enum": [
+              "background",
+              "foreground"
+            ],
+            "description": "For input actions (click, type, key, drag, scroll). `background` (DEFAULT) delivers without raising the window or stealing focus. `foreground` briefly fronts the window then restores focus — a visible change needing its own approval; use it only when a result's verdict tells you to escalate there. Each result's `verdict` carries the next step; follow it rather than guessing."
+          },
+          "bring_to_front": {
+            "type": "boolean",
+            "description": "Optional and only valid with delivery_mode='foreground'. Explicitly invokes cua-driver's standalone bring_to_front tool before the input; it is never passed as an input property. This persistent focus change has a separate approval scope. Default false."
+          },
+          "capture_after": {
+            "type": "boolean",
+            "description": "If true, take a follow-up capture after the action and include it in the response. Saves a round-trip when you need to verify an action's effect."
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    "discord": {
+      "name": "discord",
+      "description": "Read and participate in a Discord server.\n\nAvailable actions:\n  search_members(guild_id, query)  — find members by name prefix\n  fetch_messages(channel_id)  — recent messages; optional before/after snowflakes\n  create_thread(channel_id, name)  — create a public thread; optional message_id anchor\n\nUse the channel_id from the current conversation context. Use search_members to look up user IDs by name prefix.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "search_members",
+              "fetch_messages",
+              "create_thread"
+            ]
+          },
+          "guild_id": {
+            "type": "string",
+            "description": "Discord server (guild) ID."
+          },
+          "channel_id": {
+            "type": "string",
+            "description": "Discord channel ID."
+          },
+          "user_id": {
+            "type": "string",
+            "description": "Discord user ID."
+          },
+          "role_id": {
+            "type": "string",
+            "description": "Discord role ID."
+          },
+          "message_id": {
+            "type": "string",
+            "description": "Discord message ID."
+          },
+          "query": {
+            "type": "string",
+            "description": "Member name prefix to search for (search_members)."
+          },
+          "name": {
+            "type": "string",
+            "description": "New thread name (create_thread)."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Max results (default 50). Applies to fetch_messages, search_members."
+          },
+          "before": {
+            "type": "string",
+            "description": "Snowflake ID for reverse pagination (fetch_messages)."
+          },
+          "after": {
+            "type": "string",
+            "description": "Snowflake ID for forward pagination (fetch_messages)."
+          },
+          "auto_archive_duration": {
+            "type": "integer",
+            "enum": [
+              60,
+              1440,
+              4320,
+              10080
+            ],
+            "description": "Thread archive duration in minutes (create_thread, default 1440)."
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    "discord_admin": {
+      "name": "discord_admin",
+      "description": "Manage a Discord server via the REST API.\n\nAvailable actions:\n  list_guilds()  — list servers the bot is in\n  server_info(guild_id)  — server details + member counts\n  list_channels(guild_id)  — all channels grouped by category\n  channel_info(channel_id)  — single channel details\n  list_roles(guild_id)  — roles sorted by position\n  member_info(guild_id, user_id)  — lookup a specific member\n  list_pins(channel_id)  — pinned messages in a channel\n  pin_message(channel_id, message_id)  — pin a message\n  unpin_message(channel_id, message_id)  — unpin a message\n  delete_message(channel_id, message_id)  — delete a message\n  add_role(guild_id, user_id, role_id)  — assign a role\n  remove_role(guild_id, user_id, role_id)  — remove a role\n\nCall list_guilds first to discover guild_ids, then list_channels for channel_ids. Runtime errors will tell you if the bot lacks a specific per-guild permission (e.g. MANAGE_ROLES for add_role).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list_guilds",
+              "server_info",
+              "list_channels",
+              "channel_info",
+              "list_roles",
+              "member_info",
+              "list_pins",
+              "pin_message",
+              "unpin_message",
+              "delete_message",
+              "add_role",
+              "remove_role"
+            ]
+          },
+          "guild_id": {
+            "type": "string",
+            "description": "Discord server (guild) ID."
+          },
+          "channel_id": {
+            "type": "string",
+            "description": "Discord channel ID."
+          },
+          "user_id": {
+            "type": "string",
+            "description": "Discord user ID."
+          },
+          "role_id": {
+            "type": "string",
+            "description": "Discord role ID."
+          },
+          "message_id": {
+            "type": "string",
+            "description": "Discord message ID."
+          },
+          "query": {
+            "type": "string",
+            "description": "Member name prefix to search for (search_members)."
+          },
+          "name": {
+            "type": "string",
+            "description": "New thread name (create_thread)."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Max results (default 50). Applies to fetch_messages, search_members."
+          },
+          "before": {
+            "type": "string",
+            "description": "Snowflake ID for reverse pagination (fetch_messages)."
+          },
+          "after": {
+            "type": "string",
+            "description": "Snowflake ID for forward pagination (fetch_messages)."
+          },
+          "auto_archive_duration": {
+            "type": "integer",
+            "enum": [
+              60,
+              1440,
+              4320,
+              10080
+            ],
+            "description": "Thread archive duration in minutes (create_thread, default 1440)."
+          }
+        },
+        "required": [
+          "action"
+        ]
+      }
+    },
+    "feishu_doc_read": {
+      "name": "feishu_doc_read",
+      "description": "Read the full content of a Feishu/Lark document as plain text. Useful when you need more context beyond the quoted text in a comment.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "doc_token": {
+            "type": "string",
+            "description": "The document token (from the document URL or comment context)."
+          }
+        },
+        "required": [
+          "doc_token"
+        ]
+      }
+    },
+    "feishu_drive_add_comment": {
+      "name": "feishu_drive_add_comment",
+      "description": "Add a new whole-document comment on a Feishu document. Use this for whole-document comments or as a fallback when reply_comment fails with code 1069302.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_token": {
+            "type": "string",
+            "description": "The document file token."
+          },
+          "content": {
+            "type": "string",
+            "description": "The comment text content (plain text only, no markdown)."
+          },
+          "file_type": {
+            "type": "string",
+            "description": "File type (default: docx).",
+            "default": "docx"
+          }
+        },
+        "required": [
+          "file_token",
+          "content"
+        ]
+      }
+    },
+    "feishu_drive_list_comment_replies": {
+      "name": "feishu_drive_list_comment_replies",
+      "description": "List all replies in a comment thread on a Feishu document.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_token": {
+            "type": "string",
+            "description": "The document file token."
+          },
+          "comment_id": {
+            "type": "string",
+            "description": "The comment ID to list replies for."
+          },
+          "file_type": {
+            "type": "string",
+            "description": "File type (default: docx).",
+            "default": "docx"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "Number of replies per page (max 100).",
+            "default": 100
+          },
+          "page_token": {
+            "type": "string",
+            "description": "Pagination token for next page."
+          }
+        },
+        "required": [
+          "file_token",
+          "comment_id"
+        ]
+      }
+    },
+    "feishu_drive_list_comments": {
+      "name": "feishu_drive_list_comments",
+      "description": "List comments on a Feishu document. Use is_whole=true to list whole-document comments only.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_token": {
+            "type": "string",
+            "description": "The document file token."
+          },
+          "file_type": {
+            "type": "string",
+            "description": "File type (default: docx).",
+            "default": "docx"
+          },
+          "is_whole": {
+            "type": "boolean",
+            "description": "If true, only return whole-document comments.",
+            "default": false
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "Number of comments per page (max 100).",
+            "default": 100
+          },
+          "page_token": {
+            "type": "string",
+            "description": "Pagination token for next page."
+          }
+        },
+        "required": [
+          "file_token"
+        ]
+      }
+    },
+    "feishu_drive_reply_comment": {
+      "name": "feishu_drive_reply_comment",
+      "description": "Reply to a local comment thread on a Feishu document. Use this for local (quoted-text) comments. For whole-document comments, use feishu_drive_add_comment instead.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_token": {
+            "type": "string",
+            "description": "The document file token."
+          },
+          "comment_id": {
+            "type": "string",
+            "description": "The comment ID to reply to."
+          },
+          "content": {
+            "type": "string",
+            "description": "The reply text content (plain text only, no markdown)."
+          },
+          "file_type": {
+            "type": "string",
+            "description": "File type (default: docx).",
+            "default": "docx"
+          }
+        },
+        "required": [
+          "file_token",
+          "comment_id",
+          "content"
+        ]
+      }
+    },
+    "manage_catalog": {
+      "name": "manage_catalog",
+      "description": "Find and install Hermes catalog plugins and hub skills for the user. 'search' lists matches (id, kind, display, tier, platforms, installed) and changes nothing. 'install' shows the user one approval card with a row per item and blocks until every row is installed, skipped or failed, or the card is closed; the host installs each approved row into this chat's profile at the catalog's reviewed version, and turns on a catalog plugin that is installed but not enabled. Pass only catalog ids exactly as 'search' returns them; the host decides the source, version, profile and settings, and the user can change them on the card. Offer an install only for something the user asked for or agreed to.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "search",
+              "install"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "plugin",
+              "skill"
+            ],
+            "description": "search only: limit results to plugins or skills."
+          },
+          "query": {
+            "type": "string",
+            "description": "search only: words to match; empty lists plugins."
+          },
+          "items": {
+            "type": "array",
+            "description": "install only: the catalog items to offer, one card row each.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "plugin",
+                    "skill"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "description": "Catalog id as 'search' returns it."
+                }
+              },
+              "required": [
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "reason": {
+            "type": "string",
+            "description": "install only: one line on why these are offered."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "manage_connections": {
+      "name": "manage_connections",
+      "description": "Connect the user's app accounts and install MCP servers. Two kinds: a hosted connector account (Gmail, Notion, ...) served through the tool gateway, and a local MCP server from the bundled catalog. Many names exist on both sides, so the user's own words decide: a target is MCP only when the user asks for an MCP server, a local server or an install, or when the name exists only as a catalog entry; otherwise it is hosted. A target the other side owns is refused with the call that does work. Hosted: 'status' lists connectors, their accounts and whether each is connected. 'display' (desktop only; elsewhere returns status) shows every connector and waits for Continue (300 s); put slugs to suggest in 'connectors'. Returns connected/newly_connected (+timed_out); the user saw the list, so do not repeat it. 'connect' starts an authorization for apps the user names; use it when a hosted connector tool call returns CONNECTION_REQUIRED. 'reconnect' checks each one and repairs only what is not connected. 'rename' names or renames an account. Pass SEVERAL slugs in one call. In the desktop app, the terminal UI and the interactive CLI the call shows the user a card and blocks until every app is connected, skipped, or the deadline passes; the result lists each target as connected / skipped / not_connected and never carries a link. Where no card exists (a one-shot run, a scheduled job, a messaging platform) the result carries a connect_url per app for the USER to open in a browser (never open it yourself); ask them to say when they are done, then use 'status'. MCP: 'install' adds a catalog entry, 'enable' re-enables a disabled configured server, 'authorize' runs its OAuth. They show the user an approval card and block until it settles; where no card exists the target runs at once and the result says what happened, with a link for the user to open when one is needed. A connected server's tools are named in the result and are callable at once through tool_describe/tool_call. Never hand-edit mcp_servers config — always use this tool. After a skip or a timeout, do not re-ask on your own: continue without the app or ask in chat. A later request from the USER for that same app is not a re-ask — run it. This tool can NOT disconnect, delete, or revoke an account — that is deliberately user-only. When asked, say so and direct the user to the Nous Portal (their org's Connectors page) or the desktop app.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "display",
+              "status",
+              "connect",
+              "reconnect",
+              "rename",
+              "install",
+              "enable",
+              "authorize"
+            ],
+            "description": "Defaults to status. connect, reconnect and rename take hosted connector slugs only; install, enable and authorize take mcp:true targets only."
+          },
+          "connectors": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "mcp": {
+                      "type": "boolean",
+                      "description": "true = a local MCP server from the catalog; absent, false or a bare slug = a hosted connector account."
+                    },
+                    "alias": {
+                      "type": "string",
+                      "description": "Hosted only: the account's name. connect: a new name adds another account of the app (pick a short lowercase name from the user's words, e.g. 'work'; ask the user if unsure); reconnect: repairs that account; rename: its current name (or its label when unnamed). One aliased target per call."
+                    },
+                    "to": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
+                      "description": "rename only: the new name."
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "description": "Targets. REQUIRED for every action but status and display (e.g. [\"gmail\", {\"name\": \"linear\", \"mcp\": true}]); optional filter for status."
+          },
+          "force": {
+            "type": "boolean",
+            "description": "reconnect only: restart the authorization even if the app is connected (account switch)."
+          }
+        },
+        "required": []
+      }
+    },
+    "react_to_message": {
+      "name": "react_to_message",
+      "description": "React to a message with a single emoji, the way you'd tapback in iMessage. Reach for it when a reaction is what a person would do: something funny gets a 😂, warmth gets a ❤️, a plan you're on board with gets a 👍 — then just carry on with whatever the message actually needs. If a reaction says it all, it can BE the reply (skip the redundant 'sounds good!' turn). Use it like a person would: occasionally, when felt — not on every message, and never as a status signal. NEVER narrate or explain a reaction ('I reacted with...', 'Reacting now') — the emoji appearing on the bubble is the whole point, and commentary kills it. Defaults to the user's most recent message. One reaction per message: a different emoji replaces yours, an empty string retracts it.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "emoji": {
+            "type": "string",
+            "description": "The emoji to react with (e.g. '❤️', '😂', '👍'). Pass an empty string to remove your reaction."
+          },
+          "message_row_id": {
+            "type": "integer",
+            "description": "Optional. The specific message to react to. Omit to react to the user's latest message, which is almost always what you want."
+          },
+          "messages_back": {
+            "type": "integer",
+            "description": "Optional. React to an EARLIER user message: 1 = the one before the latest, 2 = two before, and so on. For when something lands late — the joke you only got after answering."
+          }
+        },
+        "required": [
+          "emoji"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "cua_screenshot",
+      "tool": "computer_use",
+      "args": {
+        "action": "screenshot"
+      },
+      "expected": "{\"ok\": true, \"action\": \"screenshot\", \"width\": 1280, \"height\": 720}",
+      "backend_result": {
+        "ok": true,
+        "action": "screenshot",
+        "width": 1280,
+        "height": 720
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "cua_click",
+      "tool": "computer_use",
+      "args": {
+        "action": "click",
+        "coordinate": [
+          10,
+          20
+        ]
+      },
+      "expected": "{\"ok\": true, \"action\": \"click\", \"x\": 10, \"y\": 20}",
+      "backend_result": {
+        "ok": true,
+        "action": "click",
+        "x": 10,
+        "y": 20
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "discord_fetch_messages",
+      "tool": "discord",
+      "args": {
+        "action": "fetch_messages",
+        "channel_id": "ch-1"
+      },
+      "expected": "{\"messages\": [{\"id\": \"m1\", \"author\": \"u1\", \"content\": \"hi\"}], \"has_more\": false}",
+      "backend_result": {
+        "messages": [
+          {
+            "id": "m1",
+            "author": "u1",
+            "content": "hi"
+          }
+        ],
+        "has_more": false
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "discord_search_members",
+      "tool": "discord",
+      "args": {
+        "action": "search_members",
+        "guild_id": "g-1",
+        "query": "Ad"
+      },
+      "expected": "{\"members\": [{\"id\": \"u1\", \"name\": \"Ada\"}]}",
+      "backend_result": {
+        "members": [
+          {
+            "id": "u1",
+            "name": "Ada"
+          }
+        ]
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "discord_admin_list_guilds",
+      "tool": "discord_admin",
+      "args": {
+        "action": "list_guilds"
+      },
+      "expected": "{\"guilds\": [{\"id\": \"g-1\", \"name\": \"Home\"}]}",
+      "backend_result": {
+        "guilds": [
+          {
+            "id": "g-1",
+            "name": "Home"
+          }
+        ]
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "discord_admin_add_role",
+      "tool": "discord_admin",
+      "args": {
+        "action": "add_role",
+        "guild_id": "g-1",
+        "user_id": "u1",
+        "role_id": "r1"
+      },
+      "expected": "{\"ok\": true, \"user_id\": \"u1\", \"role_id\": \"r1\"}",
+      "backend_result": {
+        "ok": true,
+        "user_id": "u1",
+        "role_id": "r1"
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "feishu_doc_ok",
+      "tool": "feishu_doc_read",
+      "args": {
+        "doc_token": "doc-1"
+      },
+      "expected": "{\"success\": true, \"content\": \"Quarterly report: revenue up 12%.\"}",
+      "backend_result": {
+        "success": true,
+        "content": "Quarterly report: revenue up 12%."
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "feishu_doc_missing",
+      "tool": "feishu_doc_read",
+      "args": {
+        "doc_token": "  "
+      },
+      "expected": "{\"error\": \"doc_token is required\"}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "feishu_list_comments",
+      "tool": "feishu_drive_list_comments",
+      "args": {
+        "file_token": "f-1",
+        "page_size": 20
+      },
+      "expected": "{\"items\": [{\"comment_id\": \"c1\", \"content\": \"first\"}], \"has_more\": false}",
+      "backend_result": {
+        "items": [
+          {
+            "comment_id": "c1",
+            "content": "first"
+          }
+        ],
+        "has_more": false
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "feishu_list_comments_missing",
+      "tool": "feishu_drive_list_comments",
+      "args": {
+        "file_token": ""
+      },
+      "expected": "{\"error\": \"file_token is required\"}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "feishu_list_replies",
+      "tool": "feishu_drive_list_comment_replies",
+      "args": {
+        "file_token": "f-1",
+        "comment_id": "c1"
+      },
+      "expected": "{\"items\": [{\"reply_id\": \"r1\", \"content\": \"agree\"}], \"total\": 1}",
+      "backend_result": {
+        "items": [
+          {
+            "reply_id": "r1",
+            "content": "agree"
+          }
+        ],
+        "total": 1
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "feishu_list_replies_missing",
+      "tool": "feishu_drive_list_comment_replies",
+      "args": {
+        "file_token": "f-1",
+        "comment_id": ""
+      },
+      "expected": "{\"error\": \"file_token and comment_id are required\"}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "feishu_reply_comment",
+      "tool": "feishu_drive_reply_comment",
+      "args": {
+        "file_token": "f-1",
+        "comment_id": "c1",
+        "content": " thanks "
+      },
+      "expected": "{\"reply_id\": \"r2\"}",
+      "backend_result": {
+        "reply_id": "r2"
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "feishu_reply_comment_missing",
+      "tool": "feishu_drive_reply_comment",
+      "args": {
+        "file_token": "f-1",
+        "comment_id": "c1",
+        "content": ""
+      },
+      "expected": "{\"error\": \"file_token, comment_id, and content are required\"}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "feishu_add_comment",
+      "tool": "feishu_drive_add_comment",
+      "args": {
+        "file_token": "f-1",
+        "content": "nice"
+      },
+      "expected": "{\"comment_id\": \"c2\"}",
+      "backend_result": {
+        "comment_id": "c2"
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "feishu_add_comment_missing",
+      "tool": "feishu_drive_add_comment",
+      "args": {
+        "file_token": "",
+        "content": "x"
+      },
+      "expected": "{\"error\": \"file_token and content are required\"}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "catalog_search",
+      "tool": "manage_catalog",
+      "args": {
+        "action": "search",
+        "query": "web"
+      },
+      "expected": "{\"results\": [{\"id\": \"hermes-web\", \"kind\": \"plugin\", \"display\": \"Hermes Web\", \"tier\": \"official\", \"platforms\": [\"linux\"], \"installed\": false}], \"installed_in\": \"default\"}",
+      "backend_result": {
+        "results": [
+          {
+            "id": "hermes-web",
+            "kind": "plugin",
+            "display": "Hermes Web",
+            "tier": "official",
+            "platforms": [
+              "linux"
+            ],
+            "installed": false
+          }
+        ],
+        "installed_in": "default"
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "catalog_install",
+      "tool": "manage_catalog",
+      "args": {
+        "action": "install",
+        "items": [
+          {
+            "kind": "plugin",
+            "id": "hermes-web"
+          }
+        ],
+        "reason": "requested"
+      },
+      "expected": "{\"results\": [{\"id\": \"hermes-web\", \"status\": \"installed\"}]}",
+      "backend_result": {
+        "results": [
+          {
+            "id": "hermes-web",
+            "status": "installed"
+          }
+        ]
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "catalog_bad_kind",
+      "tool": "manage_catalog",
+      "args": {
+        "action": "search",
+        "kind": "nope"
+      },
+      "expected": "{\"error\": \"kind must be one of plugin, skill.\"}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "connections_status",
+      "tool": "manage_connections",
+      "args": {
+        "action": "status"
+      },
+      "expected": "{\"success\": true, \"connectors\": []}",
+      "backend_result": {
+        "success": true,
+        "connectors": []
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "connections_mcp_install",
+      "tool": "manage_connections",
+      "args": {
+        "action": "install",
+        "connectors": [
+          {
+            "name": "linear",
+            "mcp": true
+          }
+        ]
+      },
+      "expected": "{\"success\": true, \"installed\": [\"linear\"]}",
+      "backend_result": {
+        "success": true,
+        "installed": [
+          "linear"
+        ]
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "connections_bad_connectors",
+      "tool": "manage_connections",
+      "args": {
+        "connectors": 123
+      },
+      "expected": "{\"error\": \"'connectors' must be a list of names or {name, mcp} objects.\"}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "connections_mcp_misroute",
+      "tool": "manage_connections",
+      "args": {
+        "action": "install",
+        "connectors": [
+          "gmail"
+        ]
+      },
+      "expected": "{\"error\": \"'install' is an MCP action: every target must carry \\\"mcp\\\": true (got managed connector(s) gmail). Managed connectors use connect / reconnect / status.\"}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "connections_bad_action",
+      "tool": "manage_connections",
+      "args": {
+        "action": "frobnicate"
+      },
+      "expected": "{\"error\": \"action must be one of display, status, connect, reconnect, rename, install, enable, authorize. install, enable, authorize apply to local MCP servers (targets {\\\"name\\\": ..., \\\"mcp\\\": true}); the rest apply to managed connectors. Disconnecting an account is done by the user in the Nous Portal dashboard, not through this tool.\"}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "react_add",
+      "tool": "react_to_message",
+      "args": {
+        "emoji": "😂"
+      },
+      "expected": "{\"success\": true, \"row_id\": 42, \"reactions\": [{\"emoji\": \"😂\", \"author\": \"agent\", \"at\": \"2026-01-01T00:00:00Z\"}]}",
+      "backend_result": {
+        "success": true,
+        "row_id": 42,
+        "reactions": [
+          {
+            "emoji": "😂",
+            "author": "agent",
+            "at": "2026-01-01T00:00:00Z"
+          }
+        ]
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "react_retract",
+      "tool": "react_to_message",
+      "args": {
+        "emoji": "",
+        "message_row_id": 7
+      },
+      "expected": "{\"success\": true, \"row_id\": 7, \"reactions\": []}",
+      "backend_result": {
+        "success": true,
+        "row_id": 7,
+        "reactions": []
+      },
+      "serialization": "flat_utf8"
+    }
+  ],
+  "meta": {
+    "toolsets": [
+      "computer_use",
+      "discord",
+      "discord_admin",
+      "feishu_doc",
+      "feishu_drive",
+      "connections",
+      "catalog",
+      "desktop_ui"
+    ],
+    "check_fn_forced_true": true,
+    "discord_schema_inputs_pinned": true,
+    "temp_home_normalized_to": "<TMP>",
+    "ported": {
+      "computer_use": "exact schema + local validation + injected platform backend result (PARTIAL: no live Discord/Feishu client, catalog store or reaction session)",
+      "discord": "exact schema + local validation + injected platform backend result (PARTIAL: no live Discord/Feishu client, catalog store or reaction session)",
+      "discord_admin": "exact schema + local validation + injected platform backend result (PARTIAL: no live Discord/Feishu client, catalog store or reaction session)",
+      "feishu_doc_read": "exact schema + local validation + injected platform backend result (PARTIAL: no live Discord/Feishu client, catalog store or reaction session)",
+      "feishu_drive_add_comment": "exact schema + local validation + injected platform backend result (PARTIAL: no live Discord/Feishu client, catalog store or reaction session)",
+      "feishu_drive_list_comment_replies": "exact schema + local validation + injected platform backend result (PARTIAL: no live Discord/Feishu client, catalog store or reaction session)",
+      "feishu_drive_list_comments": "exact schema + local validation + injected platform backend result (PARTIAL: no live Discord/Feishu client, catalog store or reaction session)",
+      "feishu_drive_reply_comment": "exact schema + local validation + injected platform backend result (PARTIAL: no live Discord/Feishu client, catalog store or reaction session)",
+      "manage_catalog": "exact schema + local validation + injected platform backend result (PARTIAL: no live Discord/Feishu client, catalog store or reaction session)",
+      "manage_connections": "exact schema + local validation + injected platform backend result (PARTIAL: no live Discord/Feishu client, catalog store or reaction session)",
+      "react_to_message": "exact schema + local validation + injected platform backend result (PARTIAL: no live Discord/Feishu client, catalog store or reaction session)"
+    }
+  }
+}

@@ -47,6 +47,7 @@ def test_media_fixture_matches_python_source() -> None:
 def test_schemas_match_pinned_definitions() -> None:
     doc = _load()
     os.environ["HERMES_HOME"] = gen._HERMES_HOME
+    registry_mod.invalidate_check_fn_cache()
     with patch.object(registry_mod, "_call_check_fn", lambda fn, **kw: True):
         live = gen._schemas()
     assert set(live) == set(gen.TOOLS)

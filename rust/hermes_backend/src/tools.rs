@@ -7784,6 +7784,401 @@ impl Tool for DesktopUiTool {
     }
 }
 
+// ── F4-Tools final batch — platform tools ────────────────────────────────────
+// The eleven catalogued computer_use / discord / feishu / connector / reaction
+// tools share one `PlatformToolBackend` seam. Every platform side effect (Bot
+// Desktop lease, approval, cua-driver, Discord REST, Feishu SDK, catalog store,
+// gateway connector and reaction session) goes through it: a fake supplies
+// deterministic result dicts in parity tests, and the production default fails
+// closed with a typed error instead of touching a live client, catalog DB or
+// user home. Schemas and the recorded result bytes are frozen from the pinned
+// Python (migration/fixtures/platform_tools.json).
+//
+// Documented parity gaps (live seams stay in the Python services): Bot Desktop
+// lease/approval flow, cua-driver capture/multimodal envelopes, Discord intent
+// detection + 403 enrichment, Feishu SDK client injection and typed responses,
+// plugin/skill catalog search + install card, hosted connector/MCP lifecycle and
+// the persisted reaction session. Those are owned by the injected backend; the
+// handler ports the exact schema bytes, local argument validation, result shape
+// and `json.dumps(..., ensure_ascii=False)` serialization.
+
+/// One injected platform backend call. `tool` is the registered name; `args`
+/// are the already-coerced call arguments.
+#[derive(Debug, Clone)]
+pub struct PlatformToolRequest {
+    pub tool: &'static str,
+    pub args: Value,
+}
+
+/// The single seam every platform handler uses for its side effect.
+pub trait PlatformToolBackend: Send + Sync {
+    fn call(&self, request: &PlatformToolRequest) -> Result<Value>;
+}
+
+/// Production default: no platform client is wired into the native backend, so
+/// every side effect fails closed with a typed error. Never calls a live API,
+/// writes a catalog DB or reads the user home.
+pub struct NoPlatformToolBackend;
+impl PlatformToolBackend for NoPlatformToolBackend {
+    fn call(&self, request: &PlatformToolRequest) -> Result<Value> {
+        Err(BackendError::Tool(format!(
+            "{}: no platform backend configured; native platform side effects are not implemented",
+            request.tool
+        )))
+    }
+}
+
+/// Parity-test adapter: routes the request through the shared command sink,
+/// which a test replaces with an in-memory fake.
+struct SinkPlatformToolBackend {
+    sink: CommandSink,
+}
+impl PlatformToolBackend for SinkPlatformToolBackend {
+    fn call(&self, request: &PlatformToolRequest) -> Result<Value> {
+        (self.sink)(&SinkRequest {
+            tool: request.tool,
+            args: request.args.clone(),
+        })
+    }
+}
+
+/// Frozen schema (description, parameters) for one catalogued platform tool.
+/// The `json!` literals are generated from the pinned Python definitions.
+fn platform_tool_schema(name: &str) -> (&'static str, Value) {
+    match name {
+        "computer_use" => (
+            r##########"Drive the desktop via cua-driver: screenshots, mouse, keyboard, scroll, drag. macOS, Windows, and Linux. Input is background-FIRST, not background-only: the default delivery routes to the target window without stealing the user's cursor or focus (works even on hidden/minimized windows), and when a result's `verdict` says to escalate you climb — pixel coordinates, or delivery_mode='foreground' (briefly fronts the window; separate approval). Each result carries a `verdict` with the next step; follow it — never repeat confirmed input, and re-capture to verify an unverifiable one before retrying. Workflow: action='capture' (mode='som' gives numbered element overlays), then click by `element` index; re-capture after state-changing actions (or pass capture_after=true). Image captures include a shareable `screenshot_path`; deliver it via the platform's MEDIA syntax when the user asks to see it — not for captures used only for control."##########,
+            json!({r##########"type"##########: r##########"object"##########, r##########"properties"##########: {r##########"action"##########: {r##########"type"##########: r##########"string"##########, r##########"enum"##########: [r##########"capture"##########, r##########"click"##########, r##########"double_click"##########, r##########"right_click"##########, r##########"middle_click"##########, r##########"drag"##########, r##########"scroll"##########, r##########"type"##########, r##########"key"##########, r##########"set_value"##########, r##########"wait"##########, r##########"list_apps"##########, r##########"list_windows"##########, r##########"focus_app"##########], r##########"description"##########: r##########"Which action to perform. `capture` is free (no side effects). All other actions require approval unless auto-approved. Use `set_value` for select/popup elements and sliders — it selects the matching option directly without opening the native menu (no focus steal)."##########}, r##########"mode"##########: {r##########"type"##########: r##########"string"##########, r##########"enum"##########: [r##########"som"##########, r##########"vision"##########, r##########"ax"##########], r##########"description"##########: r##########"Capture mode. `som` (default) is a screenshot with numbered overlays on every interactable element plus the AX tree — best for vision models, lets you click by element index. `vision` is a plain screenshot. `ax` is the accessibility tree only (no image; useful for text-only models)."##########}, r##########"app"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"Optional. Limit capture/action to one app (name e.g. 'Safari', or bundle ID). Omitted = frontmost window. app='screen' = composited full-screen grab (image only, no clickable elements); app='desktop' = the OS desktop/shell surface (wallpaper, icons, taskbar) with its elements."##########}, r##########"pid"##########: {r##########"type"##########: r##########"integer"##########, r##########"description"##########: r##########"Optional exact process target for action='capture'. Pair with window_id when discovery cannot resolve an X11 app."##########}, r##########"window_id"##########: {r##########"type"##########: r##########"integer"##########, r##########"description"##########: r##########"Optional exact native window target for action='capture'. Pair with pid when an external cua-driver list_windows lookup has already identified the window."##########}, r##########"element"##########: {r##########"type"##########: r##########"integer"##########, r##########"description"##########: r##########"The 1-based SOM index returned by the last `capture(mode='som')` call. Strongly preferred over raw coordinates."##########}, r##########"coordinate"##########: {r##########"type"##########: r##########"array"##########, r##########"items"##########: {r##########"type"##########: r##########"integer"##########}, r##########"minItems"##########: 2, r##########"maxItems"##########: 2, r##########"description"##########: r##########"Pixel coordinates [x, y] relative to the captured window screenshot (top-left origin). Only use this if no element index is available."##########}, r##########"button"##########: {r##########"type"##########: r##########"string"##########, r##########"enum"##########: [r##########"left"##########, r##########"right"##########, r##########"middle"##########], r##########"description"##########: r##########"Mouse button. Defaults to left."##########}, r##########"modifiers"##########: {r##########"type"##########: r##########"array"##########, r##########"items"##########: {r##########"type"##########: r##########"string"##########, r##########"enum"##########: [r##########"cmd"##########, r##########"shift"##########, r##########"option"##########, r##########"alt"##########, r##########"ctrl"##########, r##########"fn"##########, r##########"win"##########, r##########"windows"##########, r##########"super"##########, r##########"meta"##########]}, r##########"description"##########: r##########"Modifier keys held during the action."##########}, r##########"from_element"##########: {r##########"type"##########: r##########"integer"##########, r##########"description"##########: r##########"Source element index (drag)."##########}, r##########"to_element"##########: {r##########"type"##########: r##########"integer"##########, r##########"description"##########: r##########"Target element index (drag)."##########}, r##########"from_coordinate"##########: {r##########"type"##########: r##########"array"##########, r##########"items"##########: {r##########"type"##########: r##########"integer"##########}, r##########"minItems"##########: 2, r##########"maxItems"##########: 2, r##########"description"##########: r##########"Source [x,y] (drag; use when no element available)."##########}, r##########"to_coordinate"##########: {r##########"type"##########: r##########"array"##########, r##########"items"##########: {r##########"type"##########: r##########"integer"##########}, r##########"minItems"##########: 2, r##########"maxItems"##########: 2, r##########"description"##########: r##########"Target [x,y] (drag; use when no element available)."##########}, r##########"direction"##########: {r##########"type"##########: r##########"string"##########, r##########"enum"##########: [r##########"up"##########, r##########"down"##########, r##########"left"##########, r##########"right"##########], r##########"description"##########: r##########"Scroll direction."##########}, r##########"amount"##########: {r##########"type"##########: r##########"integer"##########, r##########"description"##########: r##########"Scroll wheel ticks. Default 3."##########}, r##########"value"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"For action='set_value': the value to set on the element. For AXPopUpButton / select dropdowns, pass the option's display label (e.g. 'Blue'). For sliders and other AXValue-settable elements, pass the numeric or string value."##########}, r##########"text"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"Text to type (respects the current layout)."##########}, r##########"keys"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"Key combo, e.g. 'cmd+s', 'ctrl+alt+t', 'return', 'escape', 'tab'. Use '+' to combine."##########}, r##########"seconds"##########: {r##########"type"##########: r##########"number"##########, r##########"description"##########: r##########"wait: seconds to pause (max 30)."##########}, r##########"raise_window"##########: {r##########"type"##########: r##########"boolean"##########, r##########"description"##########: r##########"Only for action='focus_app'. If true, brings the window to front (DISRUPTS the user). Default false — input is routed to the app without raising, matching the background co-work model."##########}, r##########"delivery_mode"##########: {r##########"type"##########: r##########"string"##########, r##########"enum"##########: [r##########"background"##########, r##########"foreground"##########], r##########"description"##########: r##########"For input actions (click, type, key, drag, scroll). `background` (DEFAULT) delivers without raising the window or stealing focus. `foreground` briefly fronts the window then restores focus — a visible change needing its own approval; use it only when a result's verdict tells you to escalate there. Each result's `verdict` carries the next step; follow it rather than guessing."##########}, r##########"bring_to_front"##########: {r##########"type"##########: r##########"boolean"##########, r##########"description"##########: r##########"Optional and only valid with delivery_mode='foreground'. Explicitly invokes cua-driver's standalone bring_to_front tool before the input; it is never passed as an input property. This persistent focus change has a separate approval scope. Default false."##########}, r##########"capture_after"##########: {r##########"type"##########: r##########"boolean"##########, r##########"description"##########: r##########"If true, take a follow-up capture after the action and include it in the response. Saves a round-trip when you need to verify an action's effect."##########}}, r##########"required"##########: [r##########"action"##########]}),
+        ),
+        "discord" => (
+            r##########"Read and participate in a Discord server.
+
+Available actions:
+  search_members(guild_id, query)  — find members by name prefix
+  fetch_messages(channel_id)  — recent messages; optional before/after snowflakes
+  create_thread(channel_id, name)  — create a public thread; optional message_id anchor
+
+Use the channel_id from the current conversation context. Use search_members to look up user IDs by name prefix."##########,
+            json!({r##########"type"##########: r##########"object"##########, r##########"properties"##########: {r##########"action"##########: {r##########"type"##########: r##########"string"##########, r##########"enum"##########: [r##########"search_members"##########, r##########"fetch_messages"##########, r##########"create_thread"##########]}, r##########"guild_id"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"Discord server (guild) ID."##########}, r##########"channel_id"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"Discord channel ID."##########}, r##########"user_id"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"Discord user ID."##########}, r##########"role_id"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"Discord role ID."##########}, r##########"message_id"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"Discord message ID."##########}, r##########"query"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"Member name prefix to search for (search_members)."##########}, r##########"name"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"New thread name (create_thread)."##########}, r##########"limit"##########: {r##########"type"##########: r##########"integer"##########, r##########"minimum"##########: 1, r##########"maximum"##########: 100, r##########"description"##########: r##########"Max results (default 50). Applies to fetch_messages, search_members."##########}, r##########"before"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"Snowflake ID for reverse pagination (fetch_messages)."##########}, r##########"after"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"Snowflake ID for forward pagination (fetch_messages)."##########}, r##########"auto_archive_duration"##########: {r##########"type"##########: r##########"integer"##########, r##########"enum"##########: [60, 1440, 4320, 10080], r##########"description"##########: r##########"Thread archive duration in minutes (create_thread, default 1440)."##########}}, r##########"required"##########: [r##########"action"##########]}),
+        ),
+        "discord_admin" => (
+            r##########"Manage a Discord server via the REST API.
+
+Available actions:
+  list_guilds()  — list servers the bot is in
+  server_info(guild_id)  — server details + member counts
+  list_channels(guild_id)  — all channels grouped by category
+  channel_info(channel_id)  — single channel details
+  list_roles(guild_id)  — roles sorted by position
+  member_info(guild_id, user_id)  — lookup a specific member
+  list_pins(channel_id)  — pinned messages in a channel
+  pin_message(channel_id, message_id)  — pin a message
+  unpin_message(channel_id, message_id)  — unpin a message
+  delete_message(channel_id, message_id)  — delete a message
+  add_role(guild_id, user_id, role_id)  — assign a role
+  remove_role(guild_id, user_id, role_id)  — remove a role
+
+Call list_guilds first to discover guild_ids, then list_channels for channel_ids. Runtime errors will tell you if the bot lacks a specific per-guild permission (e.g. MANAGE_ROLES for add_role)."##########,
+            json!({r##########"type"##########: r##########"object"##########, r##########"properties"##########: {r##########"action"##########: {r##########"type"##########: r##########"string"##########, r##########"enum"##########: [r##########"list_guilds"##########, r##########"server_info"##########, r##########"list_channels"##########, r##########"channel_info"##########, r##########"list_roles"##########, r##########"member_info"##########, r##########"list_pins"##########, r##########"pin_message"##########, r##########"unpin_message"##########, r##########"delete_message"##########, r##########"add_role"##########, r##########"remove_role"##########]}, r##########"guild_id"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"Discord server (guild) ID."##########}, r##########"channel_id"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"Discord channel ID."##########}, r##########"user_id"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"Discord user ID."##########}, r##########"role_id"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"Discord role ID."##########}, r##########"message_id"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"Discord message ID."##########}, r##########"query"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"Member name prefix to search for (search_members)."##########}, r##########"name"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"New thread name (create_thread)."##########}, r##########"limit"##########: {r##########"type"##########: r##########"integer"##########, r##########"minimum"##########: 1, r##########"maximum"##########: 100, r##########"description"##########: r##########"Max results (default 50). Applies to fetch_messages, search_members."##########}, r##########"before"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"Snowflake ID for reverse pagination (fetch_messages)."##########}, r##########"after"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"Snowflake ID for forward pagination (fetch_messages)."##########}, r##########"auto_archive_duration"##########: {r##########"type"##########: r##########"integer"##########, r##########"enum"##########: [60, 1440, 4320, 10080], r##########"description"##########: r##########"Thread archive duration in minutes (create_thread, default 1440)."##########}}, r##########"required"##########: [r##########"action"##########]}),
+        ),
+        "feishu_doc_read" => (
+            r##########"Read the full content of a Feishu/Lark document as plain text. Useful when you need more context beyond the quoted text in a comment."##########,
+            json!({r##########"type"##########: r##########"object"##########, r##########"properties"##########: {r##########"doc_token"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"The document token (from the document URL or comment context)."##########}}, r##########"required"##########: [r##########"doc_token"##########]}),
+        ),
+        "feishu_drive_add_comment" => (
+            r##########"Add a new whole-document comment on a Feishu document. Use this for whole-document comments or as a fallback when reply_comment fails with code 1069302."##########,
+            json!({r##########"type"##########: r##########"object"##########, r##########"properties"##########: {r##########"file_token"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"The document file token."##########}, r##########"content"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"The comment text content (plain text only, no markdown)."##########}, r##########"file_type"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"File type (default: docx)."##########, r##########"default"##########: r##########"docx"##########}}, r##########"required"##########: [r##########"file_token"##########, r##########"content"##########]}),
+        ),
+        "feishu_drive_list_comment_replies" => (
+            r##########"List all replies in a comment thread on a Feishu document."##########,
+            json!({r##########"type"##########: r##########"object"##########, r##########"properties"##########: {r##########"file_token"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"The document file token."##########}, r##########"comment_id"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"The comment ID to list replies for."##########}, r##########"file_type"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"File type (default: docx)."##########, r##########"default"##########: r##########"docx"##########}, r##########"page_size"##########: {r##########"type"##########: r##########"integer"##########, r##########"description"##########: r##########"Number of replies per page (max 100)."##########, r##########"default"##########: 100}, r##########"page_token"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"Pagination token for next page."##########}}, r##########"required"##########: [r##########"file_token"##########, r##########"comment_id"##########]}),
+        ),
+        "feishu_drive_list_comments" => (
+            r##########"List comments on a Feishu document. Use is_whole=true to list whole-document comments only."##########,
+            json!({r##########"type"##########: r##########"object"##########, r##########"properties"##########: {r##########"file_token"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"The document file token."##########}, r##########"file_type"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"File type (default: docx)."##########, r##########"default"##########: r##########"docx"##########}, r##########"is_whole"##########: {r##########"type"##########: r##########"boolean"##########, r##########"description"##########: r##########"If true, only return whole-document comments."##########, r##########"default"##########: false}, r##########"page_size"##########: {r##########"type"##########: r##########"integer"##########, r##########"description"##########: r##########"Number of comments per page (max 100)."##########, r##########"default"##########: 100}, r##########"page_token"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"Pagination token for next page."##########}}, r##########"required"##########: [r##########"file_token"##########]}),
+        ),
+        "feishu_drive_reply_comment" => (
+            r##########"Reply to a local comment thread on a Feishu document. Use this for local (quoted-text) comments. For whole-document comments, use feishu_drive_add_comment instead."##########,
+            json!({r##########"type"##########: r##########"object"##########, r##########"properties"##########: {r##########"file_token"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"The document file token."##########}, r##########"comment_id"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"The comment ID to reply to."##########}, r##########"content"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"The reply text content (plain text only, no markdown)."##########}, r##########"file_type"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"File type (default: docx)."##########, r##########"default"##########: r##########"docx"##########}}, r##########"required"##########: [r##########"file_token"##########, r##########"comment_id"##########, r##########"content"##########]}),
+        ),
+        "manage_catalog" => (
+            r##########"Find and install Hermes catalog plugins and hub skills for the user. 'search' lists matches (id, kind, display, tier, platforms, installed) and changes nothing. 'install' shows the user one approval card with a row per item and blocks until every row is installed, skipped or failed, or the card is closed; the host installs each approved row into this chat's profile at the catalog's reviewed version, and turns on a catalog plugin that is installed but not enabled. Pass only catalog ids exactly as 'search' returns them; the host decides the source, version, profile and settings, and the user can change them on the card. Offer an install only for something the user asked for or agreed to."##########,
+            json!({r##########"type"##########: r##########"object"##########, r##########"properties"##########: {r##########"action"##########: {r##########"type"##########: r##########"string"##########, r##########"enum"##########: [r##########"search"##########, r##########"install"##########]}, r##########"kind"##########: {r##########"type"##########: r##########"string"##########, r##########"enum"##########: [r##########"plugin"##########, r##########"skill"##########], r##########"description"##########: r##########"search only: limit results to plugins or skills."##########}, r##########"query"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"search only: words to match; empty lists plugins."##########}, r##########"items"##########: {r##########"type"##########: r##########"array"##########, r##########"description"##########: r##########"install only: the catalog items to offer, one card row each."##########, r##########"items"##########: {r##########"type"##########: r##########"object"##########, r##########"properties"##########: {r##########"kind"##########: {r##########"type"##########: r##########"string"##########, r##########"enum"##########: [r##########"plugin"##########, r##########"skill"##########]}, r##########"id"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"Catalog id as 'search' returns it."##########}}, r##########"required"##########: [r##########"kind"##########, r##########"id"##########], r##########"additionalProperties"##########: false}}, r##########"reason"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"install only: one line on why these are offered."##########}}, r##########"required"##########: [r##########"action"##########], r##########"additionalProperties"##########: false}),
+        ),
+        "manage_connections" => (
+            r##########"Connect the user's app accounts and install MCP servers. Two kinds: a hosted connector account (Gmail, Notion, ...) served through the tool gateway, and a local MCP server from the bundled catalog. Many names exist on both sides, so the user's own words decide: a target is MCP only when the user asks for an MCP server, a local server or an install, or when the name exists only as a catalog entry; otherwise it is hosted. A target the other side owns is refused with the call that does work. Hosted: 'status' lists connectors, their accounts and whether each is connected. 'display' (desktop only; elsewhere returns status) shows every connector and waits for Continue (300 s); put slugs to suggest in 'connectors'. Returns connected/newly_connected (+timed_out); the user saw the list, so do not repeat it. 'connect' starts an authorization for apps the user names; use it when a hosted connector tool call returns CONNECTION_REQUIRED. 'reconnect' checks each one and repairs only what is not connected. 'rename' names or renames an account. Pass SEVERAL slugs in one call. In the desktop app, the terminal UI and the interactive CLI the call shows the user a card and blocks until every app is connected, skipped, or the deadline passes; the result lists each target as connected / skipped / not_connected and never carries a link. Where no card exists (a one-shot run, a scheduled job, a messaging platform) the result carries a connect_url per app for the USER to open in a browser (never open it yourself); ask them to say when they are done, then use 'status'. MCP: 'install' adds a catalog entry, 'enable' re-enables a disabled configured server, 'authorize' runs its OAuth. They show the user an approval card and block until it settles; where no card exists the target runs at once and the result says what happened, with a link for the user to open when one is needed. A connected server's tools are named in the result and are callable at once through tool_describe/tool_call. Never hand-edit mcp_servers config — always use this tool. After a skip or a timeout, do not re-ask on your own: continue without the app or ask in chat. A later request from the USER for that same app is not a re-ask — run it. This tool can NOT disconnect, delete, or revoke an account — that is deliberately user-only. When asked, say so and direct the user to the Nous Portal (their org's Connectors page) or the desktop app."##########,
+            json!({r##########"type"##########: r##########"object"##########, r##########"properties"##########: {r##########"action"##########: {r##########"type"##########: r##########"string"##########, r##########"enum"##########: [r##########"display"##########, r##########"status"##########, r##########"connect"##########, r##########"reconnect"##########, r##########"rename"##########, r##########"install"##########, r##########"enable"##########, r##########"authorize"##########], r##########"description"##########: r##########"Defaults to status. connect, reconnect and rename take hosted connector slugs only; install, enable and authorize take mcp:true targets only."##########}, r##########"connectors"##########: {r##########"type"##########: r##########"array"##########, r##########"items"##########: {r##########"anyOf"##########: [{r##########"type"##########: r##########"string"##########}, {r##########"type"##########: r##########"object"##########, r##########"properties"##########: {r##########"name"##########: {r##########"type"##########: r##########"string"##########}, r##########"mcp"##########: {r##########"type"##########: r##########"boolean"##########, r##########"description"##########: r##########"true = a local MCP server from the catalog; absent, false or a bare slug = a hosted connector account."##########}, r##########"alias"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"Hosted only: the account's name. connect: a new name adds another account of the app (pick a short lowercase name from the user's words, e.g. 'work'; ask the user if unsure); reconnect: repairs that account; rename: its current name (or its label when unnamed). One aliased target per call."##########}, r##########"to"##########: {r##########"type"##########: r##########"string"##########, r##########"pattern"##########: r##########"^[a-z0-9][a-z0-9-]{0,31}$"##########, r##########"description"##########: r##########"rename only: the new name."##########}}, r##########"required"##########: [r##########"name"##########], r##########"additionalProperties"##########: false}]}, r##########"description"##########: r##########"Targets. REQUIRED for every action but status and display (e.g. ["gmail", {"name": "linear", "mcp": true}]); optional filter for status."##########}, r##########"force"##########: {r##########"type"##########: r##########"boolean"##########, r##########"description"##########: r##########"reconnect only: restart the authorization even if the app is connected (account switch)."##########}}, r##########"required"##########: []}),
+        ),
+        "react_to_message" => (
+            r##########"React to a message with a single emoji, the way you'd tapback in iMessage. Reach for it when a reaction is what a person would do: something funny gets a 😂, warmth gets a ❤️, a plan you're on board with gets a 👍 — then just carry on with whatever the message actually needs. If a reaction says it all, it can BE the reply (skip the redundant 'sounds good!' turn). Use it like a person would: occasionally, when felt — not on every message, and never as a status signal. NEVER narrate or explain a reaction ('I reacted with...', 'Reacting now') — the emoji appearing on the bubble is the whole point, and commentary kills it. Defaults to the user's most recent message. One reaction per message: a different emoji replaces yours, an empty string retracts it."##########,
+            json!({r##########"type"##########: r##########"object"##########, r##########"properties"##########: {r##########"emoji"##########: {r##########"type"##########: r##########"string"##########, r##########"description"##########: r##########"The emoji to react with (e.g. '❤️', '😂', '👍'). Pass an empty string to remove your reaction."##########}, r##########"message_row_id"##########: {r##########"type"##########: r##########"integer"##########, r##########"description"##########: r##########"Optional. The specific message to react to. Omit to react to the user's latest message, which is almost always what you want."##########}, r##########"messages_back"##########: {r##########"type"##########: r##########"integer"##########, r##########"description"##########: r##########"Optional. React to an EARLIER user message: 1 = the one before the latest, 2 = two before, and so on. For when something lands late — the joke you only got after answering."##########}}, r##########"required"##########: [r##########"emoji"##########]}),
+        ),
+        _ => ("", json!({"type": "object", "properties": {}})),
+    }
+}
+
+/// Python `str(value).strip()` for an optional string argument.
+fn plat_trimmed<'a>(args: &'a Value, key: &str) -> &'a str {
+    args.get(key).and_then(Value::as_str).unwrap_or("").trim()
+}
+
+/// `manage_catalog._check_args` — pure argument validation that runs before the
+/// host's approval card (the card itself lives behind the backend seam).
+fn validate_catalog(args: &Value) -> Option<String> {
+    let error = |message: &str| crate::dispatch::tool_error(message, &[]);
+    const TOP: [&str; 5] = ["action", "kind", "query", "items", "reason"];
+    let mut unknown: Vec<&str> = args
+        .as_object()
+        .map(|map| {
+            map.keys()
+                .map(String::as_str)
+                .filter(|key| !TOP.contains(key))
+                .collect()
+        })
+        .unwrap_or_default();
+    if !unknown.is_empty() {
+        unknown.sort_unstable();
+        return Some(error(&format!(
+            "unknown parameter(s) {}: manage_catalog takes action, kind, query, items and reason. The host decides source, version, profile and settings.",
+            unknown.join(", ")
+        )));
+    }
+    let action = plat_trimmed(args, "action");
+    if action != "search" && action != "install" {
+        return Some(error("action must be one of search, install."));
+    }
+    if let Some(kind) = args.get("kind").and_then(Value::as_str) {
+        if kind != "plugin" && kind != "skill" {
+            return Some(error("kind must be one of plugin, skill."));
+        }
+    }
+    if action == "search" {
+        return None;
+    }
+    let items = match args.get("items").and_then(Value::as_array) {
+        Some(items) if !items.is_empty() => items,
+        _ => {
+            return Some(error(
+                r#"install needs 'items': [{"kind": "plugin", "id": "<catalog id>"}, ...]."#,
+            ));
+        }
+    };
+    for item in items {
+        let object = match item.as_object() {
+            Some(object) => object,
+            None => return Some(error("every item is an object {kind, id}.")),
+        };
+        let mut extra: Vec<&str> = object
+            .keys()
+            .map(String::as_str)
+            .filter(|key| *key != "kind" && *key != "id")
+            .collect();
+        if !extra.is_empty() {
+            extra.sort_unstable();
+            return Some(error(&format!(
+                "unknown item field(s) {}: an item is {{kind, id}}. The host decides source, version, profile and settings.",
+                extra.join(", ")
+            )));
+        }
+        let kind = object.get("kind").and_then(Value::as_str).unwrap_or("");
+        let id = object.get("id").and_then(Value::as_str).unwrap_or("");
+        if (kind != "plugin" && kind != "skill") || id.trim().is_empty() {
+            return Some(error(
+                "every item needs kind (plugin or skill) and a non-empty id.",
+            ));
+        }
+    }
+    None
+}
+
+/// `connectors.targets.normalize_targets` + `validate_action` — the pure part
+/// that runs before any hosted/MCP backend call.
+fn validate_connections(args: &Value) -> Option<String> {
+    let error = |message: &str| crate::dispatch::tool_error(message, &[]);
+    const CONNECTOR_ACTIONS: [&str; 5] = ["display", "status", "connect", "reconnect", "rename"];
+    const MCP_ACTIONS: [&str; 3] = ["install", "enable", "authorize"];
+    let raw_action = plat_trimmed(args, "action");
+    let action = if raw_action.is_empty() {
+        "status"
+    } else {
+        raw_action
+    };
+
+    let mut managed: Vec<&str> = Vec::new();
+    let mut mcp: Vec<&str> = Vec::new();
+    if let Some(raw) = args.get("connectors") {
+        if !raw.is_null() {
+            let items: Vec<&Value> = if let Some(array) = raw.as_array() {
+                array.iter().collect()
+            } else if raw.is_string() || raw.is_object() {
+                vec![raw]
+            } else {
+                return Some(error(
+                    "'connectors' must be a list of names or {name, mcp} objects.",
+                ));
+            };
+            for item in items {
+                let (name, is_mcp) = if let Some(object) = item.as_object() {
+                    let mut extra: Vec<&str> = object
+                        .keys()
+                        .map(String::as_str)
+                        .filter(|key| !["name", "mcp", "alias", "to"].contains(key))
+                        .collect();
+                    if !extra.is_empty() {
+                        extra.sort_unstable();
+                        return Some(error(&format!(
+                            "unknown target field(s) {}: a target is {{\"name\": \"<slug>\"}} or {{\"name\": \"<server>\", \"mcp\": true}}. Transport, URLs and credentials come from the catalog manifest, never from the call.",
+                            extra.join(", ")
+                        )));
+                    }
+                    (
+                        object
+                            .get("name")
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .trim(),
+                        object.get("mcp").and_then(Value::as_bool).unwrap_or(false),
+                    )
+                } else {
+                    (item.as_str().unwrap_or("").trim(), false)
+                };
+                if name.is_empty() {
+                    return Some(error("every target needs a non-empty 'name'."));
+                }
+                if is_mcp {
+                    if !mcp.contains(&name) {
+                        mcp.push(name);
+                    }
+                } else if !managed.contains(&name) {
+                    managed.push(name);
+                }
+            }
+        }
+    }
+
+    if !CONNECTOR_ACTIONS.contains(&action) && !MCP_ACTIONS.contains(&action) {
+        return Some(error(
+            "action must be one of display, status, connect, reconnect, rename, install, enable, authorize. install, enable, authorize apply to local MCP servers (targets {\"name\": ..., \"mcp\": true}); the rest apply to managed connectors. Disconnecting an account is done by the user in the Nous Portal dashboard, not through this tool.",
+        ));
+    }
+    if MCP_ACTIONS.contains(&action) {
+        if !managed.is_empty() {
+            return Some(error(&format!(
+                "'{action}' is an MCP action: every target must carry \"mcp\": true (got managed connector(s) {}). Managed connectors use connect / reconnect / status.",
+                managed.join(", ")
+            )));
+        }
+        if mcp.is_empty() {
+            return Some(error(&format!(
+                "'{}' requires 'connectors': the MCP server name(s), e.g. [{{\"name\": \"linear\", \"mcp\": true}}].",
+                action
+            )));
+        }
+    } else if !mcp.is_empty() {
+        return Some(error(&format!(
+            "'{action}' is a managed-connector action; MCP targets ({}) use install, enable, authorize.",
+            mcp.join(", ")
+        )));
+    }
+    None
+}
+
+/// Deterministic handler-local refusals that never reach the platform backend.
+fn validate_platform(name: &str, args: &Value) -> Option<String> {
+    let error = |message: &str| crate::dispatch::tool_error(message, &[]);
+    match name {
+        "feishu_doc_read" => {
+            if plat_trimmed(args, "doc_token").is_empty() {
+                Some(error("doc_token is required"))
+            } else {
+                None
+            }
+        }
+        "feishu_drive_list_comments" => {
+            if plat_trimmed(args, "file_token").is_empty() {
+                Some(error("file_token is required"))
+            } else {
+                None
+            }
+        }
+        "feishu_drive_list_comment_replies" => {
+            if plat_trimmed(args, "file_token").is_empty()
+                || plat_trimmed(args, "comment_id").is_empty()
+            {
+                Some(error("file_token and comment_id are required"))
+            } else {
+                None
+            }
+        }
+        "feishu_drive_reply_comment" => {
+            if plat_trimmed(args, "file_token").is_empty()
+                || plat_trimmed(args, "comment_id").is_empty()
+                || plat_trimmed(args, "content").is_empty()
+            {
+                Some(error("file_token, comment_id, and content are required"))
+            } else {
+                None
+            }
+        }
+        "feishu_drive_add_comment" => {
+            if plat_trimmed(args, "file_token").is_empty()
+                || plat_trimmed(args, "content").is_empty()
+            {
+                Some(error("file_token and content are required"))
+            } else {
+                None
+            }
+        }
+        "manage_catalog" => validate_catalog(args),
+        "manage_connections" => validate_connections(args),
+        _ => None,
+    }
+}
+
+/// One generic platform tool. Per-tool differences live in the frozen schema
+/// and the local-validation table; the side effect always uses `backend`.
+struct PlatformTool {
+    name: &'static str,
+    description: &'static str,
+    parameters: Value,
+    backend: Arc<dyn PlatformToolBackend>,
+}
+impl Tool for PlatformTool {
+    fn name(&self) -> &'static str {
+        self.name
+    }
+    fn description(&self) -> &'static str {
+        self.description
+    }
+    fn parameters(&self) -> Value {
+        self.parameters.clone()
+    }
+    fn execute(&self, args: &Value, _ctx: &ToolContext) -> Result<String> {
+        if let Some(error) = validate_platform(self.name, args) {
+            return Ok(error);
+        }
+        let raw = self.backend.call(&PlatformToolRequest {
+            tool: self.name,
+            args: args.clone(),
+        })?;
+        Ok(py_json_dumps_utf8(&raw))
+    }
+}
+
+const PLATFORM_TOOL_NAMES: [&str; 11] = [
+    "computer_use",
+    "discord",
+    "discord_admin",
+    "feishu_doc_read",
+    "feishu_drive_add_comment",
+    "feishu_drive_list_comment_replies",
+    "feishu_drive_list_comments",
+    "feishu_drive_reply_comment",
+    "manage_catalog",
+    "manage_connections",
+    "react_to_message",
+];
+
 pub struct Registry {
     tools: Vec<Box<dyn Tool>>,
     ctx: ToolContext,
@@ -7805,6 +8200,7 @@ impl Registry {
             Arc::new(NoKanbanStore),
             Arc::new(NoMediaBackend),
             Arc::new(NoDesktopUiBackend),
+            Arc::new(NoPlatformToolBackend),
         )
     }
 
@@ -7821,7 +8217,8 @@ impl Registry {
             Arc::new(SinkVisionAnalyzer { sink: sink.clone() }),
             Arc::new(SinkKanbanStore { sink: sink.clone() }),
             Arc::new(SinkMediaBackend { sink: sink.clone() }),
-            Arc::new(SinkDesktopUiBackend { sink }),
+            Arc::new(SinkDesktopUiBackend { sink: sink.clone() }),
+            Arc::new(SinkPlatformToolBackend { sink }),
         )
     }
 
@@ -7838,6 +8235,7 @@ impl Registry {
         kanban_store: Arc<dyn KanbanStore>,
         media_backend: Arc<dyn MediaBackend>,
         desktop_ui_backend: Arc<dyn DesktopUiBackend>,
+        platform_backend: Arc<dyn PlatformToolBackend>,
     ) -> Self {
         let todos = Arc::new(Mutex::new(TodoState::default()));
         let mut tools: Vec<Box<dyn Tool>> = vec![
@@ -7898,6 +8296,15 @@ impl Registry {
                 description,
                 parameters,
                 backend: desktop_ui_backend.clone(),
+            }));
+        }
+        for name in PLATFORM_TOOL_NAMES {
+            let (description, parameters) = platform_tool_schema(name);
+            tools.push(Box::new(PlatformTool {
+                name,
+                description,
+                parameters,
+                backend: platform_backend.clone(),
             }));
         }
         Self { tools, ctx }

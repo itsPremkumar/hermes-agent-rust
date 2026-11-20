@@ -6,16 +6,19 @@
 //! `completion`, `verify`, `checkpoints list`, `profile list`,
 //! `monitoring status`, `memory-graph stats`, `lsp status`, `egress status`,
 //! `security status`, `auth status`, `backup list`, `bundles list`,
-//! `hooks list`, `skin list`, `vault list`, `webhook list` and `pairing list`.
+//! `hooks list`, `skin list`, `vault list`, `webhook list`, `pairing list`,
+//! `connectors list`, `cron list`, `mcp list`, `worktree list`,
+//! `curator status`, `memory pending`, `journey list` and `debug`.
 //! Every other command is either reported as `NotImplemented` (when it appears
 //! in the mirrored CLI catalog) or rejected with a typed error (when unknown).
 //! We never fabricate output for a command we cannot actually run.
 //!
 //! Commands whose state lives outside the injected home (monitoring, security,
 //! LSP, egress, memory-graph, verify, auth, backup, bundles, hooks, skin,
-//! vault, webhook, pairing) render only caller-supplied facts; absent facts are
-//! a typed error, never invented data. `checkpoints list` and `profile list`
-//! read real directory entries from the injected home only.
+//! vault, webhook, pairing, connectors, cron, mcp, worktree, curator, memory,
+//! journey, debug) render only caller-supplied facts; absent facts are a typed
+//! error, never invented data. `checkpoints list` and `profile list` read real
+//! directory entries from the injected home only.
 //!
 //! Catalog data comes from the generated fixtures under `migration/fixtures`,
 //! embedded at compile time so the library and binary targets need no extra
@@ -231,7 +234,9 @@ pub struct CliContext {
     /// outside the injected home (`verify`, `monitoring status`,
     /// `memory-graph stats`, `lsp status`, `egress status`, `security status`,
     /// `auth status`, `backup list`, `bundles list`, `hooks list`, `skin list`,
-    /// `vault list`, `webhook list`, `pairing list`), keyed by canonical command
+    /// `vault list`, `webhook list`, `pairing list`, `connectors list`,
+    /// `cron list`, `mcp list`, `worktree list`, `curator status`,
+    /// `memory pending`, `journey list`, `debug`), keyed by canonical command
     /// name. A missing key refuses — the dispatcher never invents process,
     /// monitoring, credential or listing state.
     pub injected_facts: Option<BTreeMap<String, Vec<String>>>,
@@ -270,6 +275,14 @@ pub fn dispatch(command: &str, args: &[String], ctx: &CliContext) -> Result<Comm
         "vault" => cmd_sub_fact("vault", "list", args, ctx),
         "webhook" => cmd_sub_fact("webhook", "list", args, ctx),
         "pairing" => cmd_sub_fact("pairing", "list", args, ctx),
+        "connectors" => cmd_sub_fact("connectors", "list", args, ctx),
+        "cron" => cmd_sub_fact("cron", "list", args, ctx),
+        "mcp" => cmd_sub_fact("mcp", "list", args, ctx),
+        "worktree" => cmd_sub_fact("worktree", "list", args, ctx),
+        "curator" => cmd_sub_fact("curator", "status", args, ctx),
+        "memory" => cmd_sub_fact("memory", "pending", args, ctx),
+        "journey" => cmd_sub_fact("journey", "list", args, ctx),
+        "debug" => cmd_bare_fact("debug", args, ctx),
         other if is_catalogued(other) => Ok(CommandOutcome::not_implemented(other)),
         other => Err(CliError::UnknownCommand(other.to_string())),
     }
@@ -403,7 +416,8 @@ fn cmd_help() -> CommandOutcome {
          prompt-size, completion, verify, checkpoints list, profile list, \
          monitoring status, memory-graph stats, lsp status, egress status, security status, \
          auth status, backup list, bundles list, hooks list, skin list, vault list, \
-         webhook list, pairing list"
+         webhook list, pairing list, connectors list, cron list, mcp list, worktree list, \
+         curator status, memory pending, journey list, debug"
             .to_string(),
     );
     CommandOutcome::served("help", lines)
@@ -725,11 +739,17 @@ fn cmd_sub_fact(
 }
 
 fn cmd_verify(args: &[String], ctx: &CliContext) -> Result<CommandOutcome> {
+    cmd_bare_fact("verify", args, ctx)
+}
+
+/// A bare command with no subcommand whose data must be injected. Any argument
+/// makes it `NotImplemented`, so an unserved variant never fabricates output.
+fn cmd_bare_fact(command: &str, args: &[String], ctx: &CliContext) -> Result<CommandOutcome> {
     if args.is_empty() {
-        return cmd_fact("verify", ctx);
+        return cmd_fact(command, ctx);
     }
     Ok(CommandOutcome::not_implemented(&subcommand_label(
-        "verify", args,
+        command, args,
     )))
 }
 
