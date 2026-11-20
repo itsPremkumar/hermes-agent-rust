@@ -2,15 +2,23 @@
 //!
 //! The Rust backend serves only commands it can genuinely run: `version`,
 //! `status`, `tools`, `sessions`, `config get/set/unset`, `model`, `doctor`,
-//! `help`, `logs`, `plugins list`, `usage`, `insights`, `prompt-size` and
-//! `completion`. Every other command is either reported as `NotImplemented`
+//! `help`, `logs`, `plugins list`, `usage`, `insights`, `prompt-size`,
+//! `completion`, `verify`, `checkpoints list`, `profile list`,
+//! `monitoring status`, `memory-graph stats`, `lsp status`, `egress status` and
+//! `security status`. Every other command is either reported as `NotImplemented`
 //! (when it appears in the mirrored CLI catalog) or rejected with a typed error
 //! (when unknown). We never fabricate output for a command we cannot actually run.
+//!
+//! Commands whose state lives outside the injected home (monitoring, security,
+//! LSP, egress, memory-graph, verify) render only caller-supplied facts; absent
+//! facts are a typed error, never invented data. `checkpoints list` and
+//! `profile list` read real directory entries from the injected home only.
 //!
 //! Catalog data comes from the generated fixtures under `migration/fixtures`,
 //! embedded at compile time so the library and binary targets need no extra
 //! dependency on `hermes_contracts` (it is only a dev-dependency of this crate).
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -168,6 +176,10 @@ pub enum CliError {
     /// `insights` needs caller-supplied facts; we never synthesise analytics.
     #[error("no insights facts injected; refusing to fabricate an insights report")]
     NoInsightsFacts,
+    /// Status/list commands whose state lives outside the injected home need
+    /// caller-supplied facts; we never synthesise runtime/security state.
+    #[error("no {0} facts injected; refusing to fabricate output")]
+    NoFacts(String),
     #[error("unsupported completion shell: {0}")]
     UnsupportedShell(String),
     #[error("invalid log file name: {0}")]
@@ -212,6 +224,12 @@ pub struct CliContext {
     /// Caller-supplied, already-rendered lines backing `insights`. `None`
     /// refuses — the dispatcher never invents analytics.
     pub insights_facts: Option<Vec<String>>,
+    /// Caller-supplied, already-rendered lines for commands whose state lives
+    /// outside the injected home (`verify`, `monitoring status`,
+    /// `memory-graph stats`, `lsp status`, `egress status`, `security status`),
+    /// keyed by canonical command name. A missing key refuses — the dispatcher
+    /// never invents process, monitoring or security state.
+    pub injected_facts: Option<BTreeMap<String, Vec<String>>>,
 }
 
 /// Serve one command from a fixed context.
@@ -231,6 +249,14 @@ pub fn dispatch(command: &str, args: &[String], ctx: &CliContext) -> Result<Comm
         "insights" => cmd_insights(ctx),
         "prompt-size" => Ok(cmd_prompt_size(ctx)),
         "completion" => cmd_completion(args),
+        "verify" => cmd_verify(args, ctx),
+        "checkpoints" => cmd_checkpoints(args, ctx),
+        "profile" => cmd_profile(args, ctx),
+        "monitoring" => cmd_sub_fact("monitoring", "status", args, ctx),
+        "memory-graph" => cmd_sub_fact("memory-graph", "stats", args, ctx),
+        "lsp" => cmd_sub_fact("lsp", "status", args, ctx),
+        "egress" => cmd_sub_fact("egress", "status", args, ctx),
+        "security" => cmd_sub_fact("security", "status", args, ctx),
         other if is_catalogued(other) => Ok(CommandOutcome::not_implemented(other)),
         other => Err(CliError::UnknownCommand(other.to_string())),
     }
@@ -361,7 +387,8 @@ fn cmd_help() -> CommandOutcome {
     lines.push(
         "served natively: version, status, tools, sessions, config get, config set, \
          config unset, model, doctor, help, logs, plugins list, usage, insights, \
-         prompt-size, completion"
+         prompt-size, completion, verify, checkpoints list, profile list, \
+         monitoring status, memory-graph stats, lsp status, egress status, security status"
             .to_string(),
     );
     CommandOutcome::served("help", lines)
@@ -646,4 +673,157 @@ fn cmd_completion(args: &[String]) -> Result<CommandOutcome> {
             other => return Err(CliError::UnsupportedShell(other.to_string())),
         };
     Ok(CommandOutcome::served("completion", lines))
+}
+
+/// Caller-supplied lines for a command whose state cannot be observed from the
+/// injected home. Refuse with a typed error rather than invent runtime data.
+fn injected_lines<'a>(ctx: &'a CliContext, key: &str) -> Result<&'a [String]> {
+    ctx.injected_facts
+        .as_ref()
+        .and_then(|facts| facts.get(key))
+        .map(|lines| lines.as_slice())
+        .ok_or_else(|| CliError::NoFacts(key.to_string()))
+}
+
+fn cmd_fact(key: &str, ctx: &CliContext) -> Result<CommandOutcome> {
+    Ok(CommandOutcome::served(
+        key,
+        injected_lines(ctx, key)?.to_vec(),
+    ))
+}
+
+/// A status/list command where exactly one subcommand is served and its data
+/// must be injected. Any other (or missing) subcommand is `NotImplemented`, so
+/// an unserved variant never produces fabricated output.
+fn cmd_sub_fact(
+    command: &str,
+    served_sub: &str,
+    args: &[String],
+    ctx: &CliContext,
+) -> Result<CommandOutcome> {
+    if args.len() == 1 && args[0] == served_sub {
+        return cmd_fact(command, ctx);
+    }
+    Ok(CommandOutcome::not_implemented(&subcommand_label(
+        command, args,
+    )))
+}
+
+fn cmd_verify(args: &[String], ctx: &CliContext) -> Result<CommandOutcome> {
+    if args.is_empty() {
+        return cmd_fact("verify", ctx);
+    }
+    Ok(CommandOutcome::not_implemented(&subcommand_label(
+        "verify", args,
+    )))
+}
+
+fn subcommand_label(command: &str, args: &[String]) -> String {
+    match args.first() {
+        Some(sub) => format!("{command} {sub}"),
+        None => command.to_string(),
+    }
+}
+
+/// Immediate, non-hidden entry names under an injected directory. A missing
+/// directory is an empty listing; other I/O failures surface as typed errors.
+fn list_dir_names(dir: &Path) -> Result<Vec<String>> {
+    let mut names = Vec::new();
+    match fs::read_dir(dir) {
+        Ok(entries) => {
+            for entry in entries {
+                let file_name = entry?.file_name();
+                if let Some(name) = file_name.to_str() {
+                    if !name.starts_with('.') {
+                        names.push(name.to_string());
+                    }
+                }
+            }
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+        Err(err) => return Err(err.into()),
+    }
+    Ok(names)
+}
+
+fn checkpoints_dir(ctx: &CliContext) -> PathBuf {
+    match &ctx.profile {
+        Some(profile) => ctx.home.join("profiles").join(profile).join("checkpoints"),
+        None => ctx.home.join("checkpoints"),
+    }
+}
+
+fn cmd_checkpoints(args: &[String], ctx: &CliContext) -> Result<CommandOutcome> {
+    // Bare `checkpoints` lists by default; `checkpoints list` is explicit.
+    if !(args.is_empty() || (args.len() == 1 && args[0] == "list")) {
+        return Ok(CommandOutcome::not_implemented(&subcommand_label(
+            "checkpoints",
+            args,
+        )));
+    }
+    let mut names = list_dir_names(&checkpoints_dir(ctx))?;
+    names.sort_unstable();
+    Ok(CommandOutcome::served("checkpoints", names))
+}
+
+/// A profile directory is "live" (enumerable) only when it carries an identity
+/// marker — mirrors `hermes_constants.named_profile_has_identity`.
+const PROFILE_IDENTITY_MARKERS: &[&str] = &[
+    "config.yaml",
+    ".env",
+    "SOUL.md",
+    "profile.yaml",
+    "auth.json",
+    "state.db",
+];
+
+fn is_live_profile(dir: &Path) -> bool {
+    PROFILE_IDENTITY_MARKERS
+        .iter()
+        .any(|m| dir.join(m).exists())
+}
+
+fn cmd_profile(args: &[String], ctx: &CliContext) -> Result<CommandOutcome> {
+    if !(args.len() == 1 && args[0] == "list") {
+        return Ok(CommandOutcome::not_implemented(&subcommand_label(
+            "profile", args,
+        )));
+    }
+    let dir = ctx.home.join("profiles");
+    let mut names = Vec::new();
+    match fs::read_dir(&dir) {
+        Ok(entries) => {
+            for entry in entries {
+                let path = entry?.path();
+                if !path.is_dir() {
+                    continue;
+                }
+                let Some(name) = path
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .map(str::to_string)
+                else {
+                    continue;
+                };
+                if !name.starts_with('.') && is_live_profile(&path) {
+                    names.push(name);
+                }
+            }
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+        Err(err) => return Err(err.into()),
+    }
+    names.sort_unstable();
+    let active = ctx.profile.as_deref();
+    let lines = names
+        .into_iter()
+        .map(|name| {
+            if active == Some(name.as_str()) {
+                format!("{name} (active)")
+            } else {
+                name
+            }
+        })
+        .collect();
+    Ok(CommandOutcome::served("profile", lines))
 }

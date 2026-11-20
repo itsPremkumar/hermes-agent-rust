@@ -7,8 +7,9 @@
 //! A deterministic set of catalog methods has real handlers registered in
 //! [`HANDLERS`] (each entry is documented there with its exact catalog name).
 //! Their results come only from the mirrored catalogs, from a documented real
-//! Rust capability, from the golden `rpc_batch_b.json` / `rpc_batch_c.json`
-//! fixtures generated from the pinned Python Pydantic result models, or from
+//! Rust capability, from the golden `rpc_batch_b.json` / `rpc_batch_c.json` /
+//! `rpc_batch_d.json` fixtures generated from the pinned Python Pydantic result
+//! models, or from
 //! the caller-injected [`RpcContext`] session/agent facts — never from
 //! fabricated data. Every other catalog method resolves to
 //! [`DispatchOutcome::NotImplemented`]; unknown
@@ -547,9 +548,99 @@ fn verification_status(_req: &RpcRequest) -> Value {
     batch_c_result("verification.status")
 }
 
+// ── further read-only methods (F6-RPC-D) ─────────────────────────────────────────────────────────
+// Catalog names: billing.charge_status, complete.path, complete.slash,
+// free_tier.status, learning.detail, learning.frames, pet.cells,
+// pet.generate.status, pet.info, projects.list, subagent.roster, vault.sources.
+//
+// Each payload is pinned byte-for-byte by `rpc_batch_d.json`, generated from the
+// pinned Python Pydantic result models (`gen_rpc_batch_d_fixtures.py`) by
+// calling the real Python handlers against a fresh temporary Hermes home. The
+// probe inputs select the deterministic clean-home / fail-open / empty snapshot;
+// no host-specific machine facts, live accounts, sessions, install ids, cwd,
+// or plugin state is invented. Host-dependent, stateful and mutating methods
+// stay Python-only.
+
+/// Parsed golden payloads, keyed by exact catalog method name. `serde_json`'s
+/// `preserve_order` feature keeps the Python `model_dump_json` field order, so
+/// every handler returns the recorded wire bytes unchanged.
+static BATCH_D_RESULTS: OnceLock<Value> = OnceLock::new();
+
+fn batch_d_result(method: &str) -> Value {
+    let results = BATCH_D_RESULTS.get_or_init(|| {
+        match serde_json::from_str::<Value>(include_str!(
+            "../../../migration/fixtures/contracts/rpc_batch_d.json"
+        )) {
+            Ok(parsed) => parsed,
+            Err(_) => json!({}),
+        }
+    });
+    results.get(method).cloned().unwrap_or(Value::Null)
+}
+
+/// `billing.charge_status` — no charge id produces the `invalid_charge_id` fail-open result.
+fn billing_charge_status(_req: &RpcRequest) -> Value {
+    batch_d_result("billing.charge_status")
+}
+
+/// `complete.path` — an empty prefix yields no path/@-reference completions.
+fn complete_path(_req: &RpcRequest) -> Value {
+    batch_d_result("complete.path")
+}
+
+/// `complete.slash` — an empty prefix yields no slash/skill completions.
+fn complete_slash(_req: &RpcRequest) -> Value {
+    batch_d_result("complete.slash")
+}
+
+/// `free_tier.status` — a clean profile has the free tier disabled.
+fn free_tier_status(_req: &RpcRequest) -> Value {
+    batch_d_result("free_tier.status")
+}
+
+/// `learning.detail` — an empty slug produces the skill-not-found fail-open result.
+fn learning_detail(_req: &RpcRequest) -> Value {
+    batch_d_result("learning.detail")
+}
+
+/// `learning.frames` — the zeroed `/journey` timeline frames for a clean home.
+fn learning_frames(_req: &RpcRequest) -> Value {
+    batch_d_result("learning.frames")
+}
+
+/// `pet.cells` — pets disabled on a clean profile: an all-null cell result.
+fn pet_cells(_req: &RpcRequest) -> Value {
+    batch_d_result("pet.cells")
+}
+
+/// `pet.generate.status` — generation backend availability on a clean profile.
+fn pet_generate_status(_req: &RpcRequest) -> Value {
+    batch_d_result("pet.generate.status")
+}
+
+/// `pet.info` — no active pet: the all-null sprite/renderer info result.
+fn pet_info(_req: &RpcRequest) -> Value {
+    batch_d_result("pet.info")
+}
+
+/// `projects.list` — a clean profile has no projects and no active id.
+fn projects_list(_req: &RpcRequest) -> Value {
+    batch_d_result("projects.list")
+}
+
+/// `subagent.roster` — no delegated children under a clean home.
+fn subagent_roster(_req: &RpcRequest) -> Value {
+    batch_d_result("subagent.roster")
+}
+
+/// `vault.sources` — the static source list with clean-home install state.
+fn vault_sources(_req: &RpcRequest) -> Value {
+    batch_d_result("vault.sources")
+}
+
 /// Handler registry, keyed by the exact method names from the frozen catalog.
 ///
-/// Implemented methods (35):
+/// Implemented methods (47):
 ///   * `tools.list`, `tools.show`, `toolsets.list` — mirrored tool names/schemas.
 ///   * `config.get`, `config.show` — read-only config-key lookups.
 ///   * `commands.catalog`, `command.resolve` — mirrored command catalog data.
@@ -567,6 +658,11 @@ fn verification_status(_req: &RpcRequest) -> Value {
 ///     `subscription.state`, `vault.list`, `verification.status` — pinned
 ///     clean-home / fail-open / zero-state results from `rpc_batch_c.json`;
 ///     live accounts, sessions, installs and plugins stay Python-only.
+///   * `billing.charge_status`, `complete.path`, `complete.slash`,
+///     `free_tier.status`, `learning.detail`, `learning.frames`, `pet.cells`,
+///     `pet.generate.status`, `pet.info`, `projects.list`, `subagent.roster`,
+///     `vault.sources` — pinned clean-home / fail-open / empty results from
+///     `rpc_batch_d.json`; host facts, accounts, sessions and cwd stay Python-only.
 ///
 /// All other catalog methods remain unimplemented. Table-driven on purpose —
 /// no `if name == ...` ladder.
@@ -618,6 +714,21 @@ pub static HANDLERS: &[(&str, Handler)] = &[
     ("subscription.state", Handler::Plain(subscription_state)),
     ("vault.list", Handler::Plain(vault_list)),
     ("verification.status", Handler::Plain(verification_status)),
+    (
+        "billing.charge_status",
+        Handler::Plain(billing_charge_status),
+    ),
+    ("complete.path", Handler::Plain(complete_path)),
+    ("complete.slash", Handler::Plain(complete_slash)),
+    ("free_tier.status", Handler::Plain(free_tier_status)),
+    ("learning.detail", Handler::Plain(learning_detail)),
+    ("learning.frames", Handler::Plain(learning_frames)),
+    ("pet.cells", Handler::Plain(pet_cells)),
+    ("pet.generate.status", Handler::Plain(pet_generate_status)),
+    ("pet.info", Handler::Plain(pet_info)),
+    ("projects.list", Handler::Plain(projects_list)),
+    ("subagent.roster", Handler::Plain(subagent_roster)),
+    ("vault.sources", Handler::Plain(vault_sources)),
 ];
 
 /// Whether `name` is part of the frozen 262-method catalog.

@@ -14,6 +14,14 @@
 //!   hermes_backend insights
 //!   hermes_backend prompt-size
 //!   hermes_backend completion [bash|zsh|fish]
+//!   hermes_backend verify
+//!   hermes_backend checkpoints list
+//!   hermes_backend profile list
+//!   hermes_backend monitoring status
+//!   hermes_backend memory-graph stats
+//!   hermes_backend lsp status
+//!   hermes_backend egress status
+//!   hermes_backend security status
 //!   hermes_backend help
 //!   hermes_backend run --prompt "hello"
 
@@ -94,6 +102,43 @@ enum Command {
         #[arg(default_value = "bash")]
         shell: String,
     },
+    /// Render caller-supplied verification facts (no data is invented).
+    Verify,
+    /// List persisted checkpoints under the injected home.
+    Checkpoints {
+        #[command(subcommand)]
+        action: ListAction,
+    },
+    /// List live profiles under the injected home.
+    Profile {
+        #[command(subcommand)]
+        action: ListAction,
+    },
+    /// Render caller-supplied monitoring status facts (no data is invented).
+    Monitoring {
+        #[command(subcommand)]
+        action: StatusAction,
+    },
+    /// Render caller-supplied memory-graph stats facts (no data is invented).
+    MemoryGraph {
+        #[command(subcommand)]
+        action: StatsAction,
+    },
+    /// Render caller-supplied LSP status facts (no data is invented).
+    Lsp {
+        #[command(subcommand)]
+        action: StatusAction,
+    },
+    /// Render caller-supplied egress status facts (no data is invented).
+    Egress {
+        #[command(subcommand)]
+        action: StatusAction,
+    },
+    /// Render caller-supplied security status facts (no data is invented).
+    Security {
+        #[command(subcommand)]
+        action: StatusAction,
+    },
     /// List native commands and the ones served by this backend.
     Help,
     /// Run one user turn through the agent loop.
@@ -124,6 +169,28 @@ enum PluginAction {
         #[arg(long)]
         plain: bool,
     },
+}
+
+/// The only listing subcommand the native backend serves for checkpoints and
+/// profiles. Restore/create/prune variants stay unimplemented.
+#[derive(Debug, Subcommand)]
+enum ListAction {
+    /// List the available entries.
+    List,
+}
+
+/// The only subcommand the native backend serves for status-style commands.
+#[derive(Debug, Subcommand)]
+enum StatusAction {
+    /// Show caller-supplied status facts.
+    Status,
+}
+
+/// The only subcommand the native backend serves for the memory graph.
+#[derive(Debug, Subcommand)]
+enum StatsAction {
+    /// Show caller-supplied statistics facts.
+    Stats,
 }
 
 #[tokio::main]
@@ -167,6 +234,7 @@ async fn run() -> Result<()> {
         tool_specs,
         usage_facts: None,
         insights_facts: None,
+        injected_facts: None,
     };
 
     match parsed_cli.command {
@@ -210,6 +278,30 @@ async fn run() -> Result<()> {
         Command::Insights => emit(cli::dispatch("insights", &[], &cli_ctx)?),
         Command::PromptSize => emit(cli::dispatch("prompt-size", &[], &cli_ctx)?),
         Command::Completion { shell } => emit(cli::dispatch("completion", &[shell], &cli_ctx)?),
+        Command::Verify => emit(cli::dispatch("verify", &[], &cli_ctx)?),
+        Command::Checkpoints { action } => match action {
+            ListAction::List => emit(cli::dispatch("checkpoints", &["list".into()], &cli_ctx)?),
+        },
+        Command::Profile { action } => match action {
+            ListAction::List => emit(cli::dispatch("profile", &["list".into()], &cli_ctx)?),
+        },
+        Command::Monitoring { action } => match action {
+            StatusAction::Status => {
+                emit(cli::dispatch("monitoring", &["status".into()], &cli_ctx)?)
+            }
+        },
+        Command::MemoryGraph { action } => match action {
+            StatsAction::Stats => emit(cli::dispatch("memory-graph", &["stats".into()], &cli_ctx)?),
+        },
+        Command::Lsp { action } => match action {
+            StatusAction::Status => emit(cli::dispatch("lsp", &["status".into()], &cli_ctx)?),
+        },
+        Command::Egress { action } => match action {
+            StatusAction::Status => emit(cli::dispatch("egress", &["status".into()], &cli_ctx)?),
+        },
+        Command::Security { action } => match action {
+            StatusAction::Status => emit(cli::dispatch("security", &["status".into()], &cli_ctx)?),
+        },
         Command::Run { prompt, session } => {
             let id = session.unwrap_or_else(new_session_id);
             if !valid_session_id(&id) {

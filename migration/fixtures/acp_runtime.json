@@ -1,0 +1,619 @@
+{
+  "meta": {
+    "protocol_version": 1,
+    "acp_package_version": "0.9.0",
+    "acp_schema_ref": "refs/tags/v0.11.2",
+    "jsonrpc_version": "2.0",
+    "frame_separators": [
+      ",",
+      ":"
+    ],
+    "frame_terminator": "\n",
+    "resp_dump": {
+      "mode": "json",
+      "by_alias": true,
+      "exclude_none": true,
+      "exclude_unset": true
+    },
+    "sources": [
+      "acp_adapter/server.py",
+      "acp_adapter/auth.py",
+      "acp_adapter/commands.py",
+      "acp_adapter/modes.py",
+      "acp_adapter/model_catalog.py",
+      "pinned agent-client-protocol package"
+    ],
+    "gaps": [
+      "No stdio server or transport: only the JSON-RPC frames are recorded.",
+      "No live client/session state: all runtime facts are the sentinels in acp_contract.json, injected into the Rust dispatcher by the parity test.",
+      "session/prompt is the deterministic end_turn + zero-usage skeleton; a real turn needs a live agent and is out of scope for this slice.",
+      "Unsupported methods use RequestError.method_not_found(method).to_error_obj() verbatim, serialized as the pinned acp connection serializes errors."
+    ]
+  },
+  "session": {
+    "session_id": "<acp-session-id>",
+    "agent_version": "<hermes-version>",
+    "provider": "<provider>",
+    "current_model": "<current-model>",
+    "current_mode_id": "default",
+    "modes": [
+      {
+        "id": "default",
+        "name": "Default",
+        "description": "Ask before edits."
+      },
+      {
+        "id": "accept_edits",
+        "name": "Accept Edits",
+        "description": "Auto-allow workspace and temp-dir edits; still asks for sensitive paths."
+      },
+      {
+        "id": "dont_ask",
+        "name": "Don't Ask",
+        "description": "Auto-allow file edits for this session except sensitive paths."
+      }
+    ],
+    "available_commands": [
+      {
+        "name": "help",
+        "description": "List available commands",
+        "hint": null
+      },
+      {
+        "name": "model",
+        "description": "Show current model and provider, or switch models",
+        "hint": "model name to switch to"
+      },
+      {
+        "name": "tools",
+        "description": "List available tools with descriptions",
+        "hint": null
+      },
+      {
+        "name": "context",
+        "description": "Show conversation message counts by role",
+        "hint": null
+      },
+      {
+        "name": "reset",
+        "description": "Clear conversation history",
+        "hint": null
+      },
+      {
+        "name": "compress",
+        "description": "Compress conversation context",
+        "hint": null
+      },
+      {
+        "name": "steer",
+        "description": "Inject guidance into the currently running agent turn",
+        "hint": "guidance for the active turn"
+      },
+      {
+        "name": "queue",
+        "description": "Queue a prompt to run after the current turn finishes",
+        "hint": "prompt to run next"
+      },
+      {
+        "name": "version",
+        "description": "Show Hermes version",
+        "hint": null
+      }
+    ],
+    "sessions": [
+      {
+        "cwd": "<cwd>",
+        "sessionId": "<acp-session-id>"
+      }
+    ]
+  },
+  "methods": [
+    {
+      "method": "authenticate",
+      "side": "agent",
+      "kind": "request",
+      "served_by_hermes": true,
+      "runtime_supported": true
+    },
+    {
+      "method": "initialize",
+      "side": "agent",
+      "kind": "request",
+      "served_by_hermes": true,
+      "runtime_supported": true
+    },
+    {
+      "method": "session/cancel",
+      "side": "agent",
+      "kind": "notification",
+      "served_by_hermes": true,
+      "runtime_supported": false
+    },
+    {
+      "method": "session/close",
+      "side": "agent",
+      "kind": "request",
+      "served_by_hermes": false,
+      "runtime_supported": false
+    },
+    {
+      "method": "session/fork",
+      "side": "agent",
+      "kind": "request",
+      "served_by_hermes": true,
+      "runtime_supported": true
+    },
+    {
+      "method": "session/list",
+      "side": "agent",
+      "kind": "request",
+      "served_by_hermes": true,
+      "runtime_supported": true
+    },
+    {
+      "method": "session/load",
+      "side": "agent",
+      "kind": "request",
+      "served_by_hermes": true,
+      "runtime_supported": true
+    },
+    {
+      "method": "session/new",
+      "side": "agent",
+      "kind": "request",
+      "served_by_hermes": true,
+      "runtime_supported": true
+    },
+    {
+      "method": "session/prompt",
+      "side": "agent",
+      "kind": "request",
+      "served_by_hermes": true,
+      "runtime_supported": true
+    },
+    {
+      "method": "session/resume",
+      "side": "agent",
+      "kind": "request",
+      "served_by_hermes": true,
+      "runtime_supported": true
+    },
+    {
+      "method": "session/set_config_option",
+      "side": "agent",
+      "kind": "request",
+      "served_by_hermes": true,
+      "runtime_supported": true
+    },
+    {
+      "method": "session/set_mode",
+      "side": "agent",
+      "kind": "request",
+      "served_by_hermes": true,
+      "runtime_supported": true
+    },
+    {
+      "method": "session/set_model",
+      "side": "agent",
+      "kind": "request",
+      "served_by_hermes": true,
+      "runtime_supported": true
+    },
+    {
+      "method": "fs/read_text_file",
+      "side": "client",
+      "kind": "request",
+      "served_by_hermes": false,
+      "runtime_supported": false
+    },
+    {
+      "method": "fs/write_text_file",
+      "side": "client",
+      "kind": "request",
+      "served_by_hermes": false,
+      "runtime_supported": false
+    },
+    {
+      "method": "session/request_permission",
+      "side": "client",
+      "kind": "request",
+      "served_by_hermes": true,
+      "runtime_supported": false
+    },
+    {
+      "method": "session/update",
+      "side": "client",
+      "kind": "notification",
+      "served_by_hermes": true,
+      "runtime_supported": false
+    },
+    {
+      "method": "terminal/create",
+      "side": "client",
+      "kind": "request",
+      "served_by_hermes": false,
+      "runtime_supported": false
+    },
+    {
+      "method": "terminal/kill",
+      "side": "client",
+      "kind": "request",
+      "served_by_hermes": false,
+      "runtime_supported": false
+    },
+    {
+      "method": "terminal/output",
+      "side": "client",
+      "kind": "request",
+      "served_by_hermes": false,
+      "runtime_supported": false
+    },
+    {
+      "method": "terminal/release",
+      "side": "client",
+      "kind": "request",
+      "served_by_hermes": false,
+      "runtime_supported": false
+    },
+    {
+      "method": "terminal/wait_for_exit",
+      "side": "client",
+      "kind": "request",
+      "served_by_hermes": false,
+      "runtime_supported": false
+    }
+  ],
+  "extra_implemented": [
+    "session/fork",
+    "session/resume"
+  ],
+  "cases": [
+    {
+      "name": "initialize",
+      "method": "initialize",
+      "supported": true,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {}
+      },
+      "request_frame": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{}}\n",
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "agentCapabilities": {
+            "loadSession": true,
+            "promptCapabilities": {
+              "image": true
+            },
+            "sessionCapabilities": {
+              "fork": {},
+              "list": {},
+              "resume": {}
+            }
+          },
+          "agentInfo": {
+            "name": "hermes-agent",
+            "version": "<hermes-version>"
+          },
+          "authMethods": [
+            {
+              "args": [
+                "--setup"
+              ],
+              "description": "Open Hermes' interactive model/provider setup in a terminal. Use this when Hermes has not been configured on this machine yet.",
+              "id": "hermes-setup",
+              "name": "Configure Hermes provider",
+              "type": "terminal"
+            }
+          ],
+          "protocolVersion": 1
+        }
+      },
+      "response_frame": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"agentCapabilities\":{\"loadSession\":true,\"promptCapabilities\":{\"image\":true},\"sessionCapabilities\":{\"fork\":{},\"list\":{},\"resume\":{}}},\"agentInfo\":{\"name\":\"hermes-agent\",\"version\":\"<hermes-version>\"},\"authMethods\":[{\"args\":[\"--setup\"],\"description\":\"Open Hermes' interactive model/provider setup in a terminal. Use this when Hermes has not been configured on this machine yet.\",\"id\":\"hermes-setup\",\"name\":\"Configure Hermes provider\",\"type\":\"terminal\"}],\"protocolVersion\":1}}\n"
+    },
+    {
+      "name": "authenticate",
+      "method": "authenticate",
+      "supported": true,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "authenticate",
+        "params": {}
+      },
+      "request_frame": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"authenticate\",\"params\":{}}\n",
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {}
+      },
+      "response_frame": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{}}\n"
+    },
+    {
+      "name": "session/new",
+      "method": "session/new",
+      "supported": true,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "session/new",
+        "params": {}
+      },
+      "request_frame": "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"session/new\",\"params\":{}}\n",
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "result": {
+          "models": {
+            "availableModels": [
+              {
+                "modelId": "<provider>:<current-model>",
+                "name": "<current-model>"
+              }
+            ],
+            "currentModelId": "<provider>:<current-model>"
+          },
+          "modes": {
+            "availableModes": [
+              {
+                "description": "Ask before edits.",
+                "id": "default",
+                "name": "Default"
+              },
+              {
+                "description": "Auto-allow workspace and temp-dir edits; still asks for sensitive paths.",
+                "id": "accept_edits",
+                "name": "Accept Edits"
+              },
+              {
+                "description": "Auto-allow file edits for this session except sensitive paths.",
+                "id": "dont_ask",
+                "name": "Don't Ask"
+              }
+            ],
+            "currentModeId": "default"
+          },
+          "sessionId": "<acp-session-id>"
+        }
+      },
+      "response_frame": "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"models\":{\"availableModels\":[{\"modelId\":\"<provider>:<current-model>\",\"name\":\"<current-model>\"}],\"currentModelId\":\"<provider>:<current-model>\"},\"modes\":{\"availableModes\":[{\"description\":\"Ask before edits.\",\"id\":\"default\",\"name\":\"Default\"},{\"description\":\"Auto-allow workspace and temp-dir edits; still asks for sensitive paths.\",\"id\":\"accept_edits\",\"name\":\"Accept Edits\"},{\"description\":\"Auto-allow file edits for this session except sensitive paths.\",\"id\":\"dont_ask\",\"name\":\"Don't Ask\"}],\"currentModeId\":\"default\"},\"sessionId\":\"<acp-session-id>\"}}\n"
+    },
+    {
+      "name": "session/load",
+      "method": "session/load",
+      "supported": true,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "session/load",
+        "params": {}
+      },
+      "request_frame": "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"session/load\",\"params\":{}}\n",
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "result": {
+          "models": {
+            "availableModels": [
+              {
+                "modelId": "<provider>:<current-model>",
+                "name": "<current-model>"
+              }
+            ],
+            "currentModelId": "<provider>:<current-model>"
+          },
+          "modes": {
+            "availableModes": [
+              {
+                "description": "Ask before edits.",
+                "id": "default",
+                "name": "Default"
+              },
+              {
+                "description": "Auto-allow workspace and temp-dir edits; still asks for sensitive paths.",
+                "id": "accept_edits",
+                "name": "Accept Edits"
+              },
+              {
+                "description": "Auto-allow file edits for this session except sensitive paths.",
+                "id": "dont_ask",
+                "name": "Don't Ask"
+              }
+            ],
+            "currentModeId": "default"
+          }
+        }
+      },
+      "response_frame": "{\"jsonrpc\":\"2.0\",\"id\":4,\"result\":{\"models\":{\"availableModels\":[{\"modelId\":\"<provider>:<current-model>\",\"name\":\"<current-model>\"}],\"currentModelId\":\"<provider>:<current-model>\"},\"modes\":{\"availableModes\":[{\"description\":\"Ask before edits.\",\"id\":\"default\",\"name\":\"Default\"},{\"description\":\"Auto-allow workspace and temp-dir edits; still asks for sensitive paths.\",\"id\":\"accept_edits\",\"name\":\"Accept Edits\"},{\"description\":\"Auto-allow file edits for this session except sensitive paths.\",\"id\":\"dont_ask\",\"name\":\"Don't Ask\"}],\"currentModeId\":\"default\"}}}\n"
+    },
+    {
+      "name": "session/list",
+      "method": "session/list",
+      "supported": true,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "session/list",
+        "params": {}
+      },
+      "request_frame": "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"session/list\",\"params\":{}}\n",
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "result": {
+          "sessions": [
+            {
+              "cwd": "<cwd>",
+              "sessionId": "<acp-session-id>"
+            }
+          ]
+        }
+      },
+      "response_frame": "{\"jsonrpc\":\"2.0\",\"id\":5,\"result\":{\"sessions\":[{\"cwd\":\"<cwd>\",\"sessionId\":\"<acp-session-id>\"}]}}\n"
+    },
+    {
+      "name": "session/set_mode",
+      "method": "session/set_mode",
+      "supported": true,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "method": "session/set_mode",
+        "params": {}
+      },
+      "request_frame": "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"session/set_mode\",\"params\":{}}\n",
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "result": {}
+      },
+      "response_frame": "{\"jsonrpc\":\"2.0\",\"id\":6,\"result\":{}}\n"
+    },
+    {
+      "name": "session/set_model",
+      "method": "session/set_model",
+      "supported": true,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "method": "session/set_model",
+        "params": {}
+      },
+      "request_frame": "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"session/set_model\",\"params\":{}}\n",
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "result": {}
+      },
+      "response_frame": "{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":{}}\n"
+    },
+    {
+      "name": "session/set_config_option",
+      "method": "session/set_config_option",
+      "supported": true,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "method": "session/set_config_option",
+        "params": {}
+      },
+      "request_frame": "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"session/set_config_option\",\"params\":{}}\n",
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "result": {
+          "configOptions": []
+        }
+      },
+      "response_frame": "{\"jsonrpc\":\"2.0\",\"id\":8,\"result\":{\"configOptions\":[]}}\n"
+    },
+    {
+      "name": "session/prompt",
+      "method": "session/prompt",
+      "supported": true,
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 9,
+        "method": "session/prompt",
+        "params": {}
+      },
+      "request_frame": "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"session/prompt\",\"params\":{}}\n",
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 9,
+        "result": {
+          "stopReason": "end_turn",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        }
+      },
+      "response_frame": "{\"jsonrpc\":\"2.0\",\"id\":9,\"result\":{\"stopReason\":\"end_turn\",\"usage\":{\"inputTokens\":0,\"outputTokens\":0,\"totalTokens\":0}}}\n"
+    },
+    {
+      "name": "ping",
+      "method": "ping",
+      "supported": false,
+      "reason": "liveness probe outside the 22-method ACP mirror",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 10,
+        "method": "ping",
+        "params": {}
+      },
+      "request_frame": "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"ping\",\"params\":{}}\n",
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 10,
+        "error": {
+          "code": -32601,
+          "message": "Method not found",
+          "data": {
+            "method": "ping"
+          }
+        }
+      },
+      "response_frame": "{\"jsonrpc\":\"2.0\",\"id\":10,\"error\":{\"code\":-32601,\"message\":\"Method not found\",\"data\":{\"method\":\"ping\"}}}\n"
+    },
+    {
+      "name": "session/close",
+      "method": "session/close",
+      "supported": false,
+      "reason": "agent-side method whose handler is the inherited protocol stub",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 11,
+        "method": "session/close",
+        "params": {}
+      },
+      "request_frame": "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"session/close\",\"params\":{}}\n",
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 11,
+        "error": {
+          "code": -32601,
+          "message": "Method not found",
+          "data": {
+            "method": "session/close"
+          }
+        }
+      },
+      "response_frame": "{\"jsonrpc\":\"2.0\",\"id\":11,\"error\":{\"code\":-32601,\"message\":\"Method not found\",\"data\":{\"method\":\"session/close\"}}}\n"
+    },
+    {
+      "name": "terminal/create",
+      "method": "terminal/create",
+      "supported": false,
+      "reason": "client-side method the agent never serves",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 12,
+        "method": "terminal/create",
+        "params": {}
+      },
+      "request_frame": "{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"terminal/create\",\"params\":{}}\n",
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 12,
+        "error": {
+          "code": -32601,
+          "message": "Method not found",
+          "data": {
+            "method": "terminal/create"
+          }
+        }
+      },
+      "response_frame": "{\"jsonrpc\":\"2.0\",\"id\":12,\"error\":{\"code\":-32601,\"message\":\"Method not found\",\"data\":{\"method\":\"terminal/create\"}}}\n"
+    }
+  ],
+  "counts": {
+    "supported": 9,
+    "not_implemented": 3,
+    "total": 12
+  }
+}

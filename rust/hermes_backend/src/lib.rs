@@ -8,6 +8,7 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+pub mod acp_runtime;
 pub mod agent_loop;
 pub mod cli;
 pub mod config;
@@ -21,6 +22,12 @@ pub mod session;
 pub mod time;
 pub mod tools;
 
+pub use acp_runtime::{
+    ACP_JSONRPC_VERSION, ACP_LIST_SESSIONS_PAGE_SIZE, ACP_METHOD_NOT_FOUND,
+    ACP_METHOD_NOT_FOUND_MESSAGE, ACP_PROTOCOL_VERSION, AcpCommand, AcpDispatchError,
+    AcpDispatchOutcome, AcpErrorObject, AcpMode, AcpRequest, AcpResponse, AcpSession,
+    AcpSessionInfo, acp_method_names, dispatch_acp,
+};
 pub use agent_loop::{ChatClient, TurnOutcome, final_answer, run as run_turn};
 pub use cli::{CliContext, CliError, CommandOutcome, OutcomeKind};
 pub use config::Config;

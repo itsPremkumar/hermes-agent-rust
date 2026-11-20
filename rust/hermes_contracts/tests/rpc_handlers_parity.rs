@@ -79,6 +79,19 @@ fn implemented_methods_are_all_in_the_262_catalog() {
         "subscription.state",
         "vault.list",
         "verification.status",
+        // F6-RPC-D: read-only methods backed by the Python golden batch-D fixture.
+        "billing.charge_status",
+        "complete.path",
+        "complete.slash",
+        "free_tier.status",
+        "learning.detail",
+        "learning.frames",
+        "pet.cells",
+        "pet.generate.status",
+        "pet.info",
+        "projects.list",
+        "subagent.roster",
+        "vault.sources",
     ];
     assert_eq!(HANDLERS.len(), expected.len(), "handler set drifted");
 

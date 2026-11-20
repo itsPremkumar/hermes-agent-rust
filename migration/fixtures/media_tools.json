@@ -1,0 +1,631 @@
+{
+  "schemas": {
+    "image_generate": {
+      "name": "image_generate",
+      "description": "Generate or edit images (with reference images) using the configured model. Pass image_url to edit / transform an existing image. Use this rather than calling image APIs or scripts directly. Returns the result in the `image` field — a URL or an absolute file path; reference it in your response using the current platform's file-delivery convention.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "description": "The text prompt describing the desired image (text-to-image) or the edit to apply (image-to-image). Be detailed and descriptive."
+          },
+          "aspect_ratio": {
+            "type": "string",
+            "enum": [
+              "landscape",
+              "square",
+              "portrait"
+            ],
+            "description": "The aspect ratio of the generated image. 'landscape' is 16:9 wide, 'portrait' is 16:9 tall, 'square' is 1:1.",
+            "default": "landscape"
+          },
+          "image_url": {
+            "type": "string",
+            "description": "Source image to edit/transform (image-to-image). A public URL or an absolute local file path from the conversation. Omit for text-to-image."
+          },
+          "reference_image_urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 9,
+            "description": "Up to 9 additional reference images (style, character, or composition) guiding an edit. URLs or absolute local paths."
+          },
+          "upscale": {
+            "type": "boolean",
+            "description": "Post-generation high-resolution pass (~2x, extra cost/latency), off by default. A creative enhancer that can alter fine detail (rendered text, faces) — use only when resolution matters more than fidelity."
+          }
+        },
+        "required": [
+          "prompt"
+        ]
+      }
+    },
+    "setup_beat": {
+      "name": "setup_beat",
+      "description": "Run the first-run onboarding in this chat. Shows the card for a beat and waits for the user, then returns their answer and what to do next. beat=next shows the next beat. Pass value to record an answer they gave in words, skip to record that they skipped a beat. The build card needs options: your picks from the list its reminder gives. beat=done ends onboarding after the first build is shown and its close card is answered. Nothing here ends it early: a user who wants to stop presses Skip setup.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "beat"
+        ],
+        "properties": {
+          "beat": {
+            "type": "string",
+            "enum": [
+              "next",
+              "name",
+              "theme",
+              "layout",
+              "connectors",
+              "plugins",
+              "tour",
+              "build",
+              "done"
+            ]
+          },
+          "question": {
+            "type": "string",
+            "description": "Your line above the card."
+          },
+          "value": {
+            "type": "string",
+            "description": "Record an answer given in words (a name, or an option id). No card."
+          },
+          "skip": {
+            "type": "boolean",
+            "description": "They skipped this beat in words. No card."
+          },
+          "suggest": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "connectors only: slugs pinned as Suggested."
+          },
+          "options": {
+            "type": "array",
+            "maxItems": 4,
+            "description": "build only: up to four picks, ids from the list.",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "label"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string",
+                  "maxLength": 32
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "text_to_speech": {
+      "name": "text_to_speech",
+      "description": "Convert text to speech audio. Returns a MEDIA: path that the platform delivers as native audio. Compatible providers render as a voice bubble on Telegram; otherwise audio is sent as a regular attachment. In CLI mode, saves to ~/voice-memos/. Voice and provider are user-configured (built-in providers like edge/openai or custom command providers under tts.providers.<name>), not model-selected.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The text to convert to speech. Provider-specific per-request character caps apply automatically (OpenAI 4096, xAI 15000, MiniMax 10000, ElevenLabs 5k-40k depending on model); longer input is split into ordered chunks without silent truncation."
+          },
+          "output_path": {
+            "type": "string",
+            "description": "Optional custom file path to save the audio. Defaults to <TMP>/audio_cache/<timestamp>.mp3"
+          },
+          "speed": {
+            "type": "number",
+            "description": "Playback speed multiplier. 1.0 = normal, 0.5 = very slow (language learning), 2.0 = fast. Range: 0.25-4.0. Overrides the speed configured in config.yaml."
+          },
+          "instructions": {
+            "type": "string",
+            "description": "Optional voice-design guidance: tone, emotion, pacing, accent, whispering, impressions (e.g. 'Speak in a cheerful, excited whisper'). Forwarded to the OpenAI backend (gpt-4o-mini-tts and OpenAI-compatible voice-design servers). Silently ignored by backends that don't support it."
+          }
+        },
+        "required": [
+          "text"
+        ]
+      }
+    },
+    "video_analyze": {
+      "name": "video_analyze",
+      "description": "Analyze a video from a URL or local file path using a multimodal AI model. Sends the video to a video-capable model (e.g. Gemini) for understanding. Use this for video files — for images, use vision_analyze instead. Supports mp4, webm, mov, avi, mkv, mpeg formats. Note: large videos (>20 MB) may be slow; max ~50 MB.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "video_url": {
+            "type": "string",
+            "description": "Video URL (http/https) or local file path to analyze."
+          },
+          "question": {
+            "type": "string",
+            "description": "Your specific question about the video. The AI will describe what happens in the video and answer your question."
+          }
+        },
+        "required": [
+          "video_url",
+          "question"
+        ]
+      }
+    },
+    "video_generate": {
+      "name": "video_generate",
+      "description": "Generate video from text, a still image or reference images (configured model). Pass `image_url` to animate an image or `reference_image_urls` for reference-to-video. Video edit/extend workflows are not part of this unified surface; use a dedicated provider-specific tool when one is available. The backend and model family are user-configured via `hermes tools` → Video Generation; the agent does not pick them. Long-running generations may take 30 seconds to several minutes — the call blocks until the video is ready. Returns the result in the `video` field — either an HTTP URL or an absolute file path; reference it in your response using the current platform's file-delivery convention.\n\nNo video backend is available. Calls will return an error until the user picks one via `hermes tools` → Video Generation.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "description": "Text instruction describing the desired video, motion, subject, style, camera movement, etc."
+          }
+        },
+        "required": [
+          "prompt"
+        ]
+      }
+    },
+    "x_search": {
+      "name": "x_search",
+      "description": "Search X (Twitter) posts, profiles and threads via xAI's built-in X Search. Read-only discovery only: use this for current discussion, reactions, or claims on public X rather than general web pages. Do not use it to post, reply, like, DM, upload media, delete, or inspect the user's authenticated X account — those require a separate authenticated X API surface outside this tool. Available when xAI credentials are configured (SuperGrok OAuth or XAI_API_KEY).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "What to look up on X."
+          },
+          "allowed_x_handles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional list of X handles to include exclusively (max 10)."
+          },
+          "excluded_x_handles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional list of X handles to exclude (max 10)."
+          },
+          "from_date": {
+            "type": "string",
+            "description": "Optional start date in YYYY-MM-DD format."
+          },
+          "to_date": {
+            "type": "string",
+            "description": "Optional end date in YYYY-MM-DD format."
+          },
+          "enable_image_understanding": {
+            "type": "boolean",
+            "description": "Whether xAI should analyze images attached to matching X posts.",
+            "default": false
+          },
+          "enable_video_understanding": {
+            "type": "boolean",
+            "description": "Whether xAI should analyze videos attached to matching X posts.",
+            "default": false
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    },
+    "xai_video_edit": {
+      "name": "xai_video_edit",
+      "description": "Edit an existing video with xAI Imagine. This is separate from `video_generate` because video editing is provider-specific. `video_url` must be the public HTTPS MP4 URL from a prior Imagine result (`video` or `public_url` on files-cdn).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "description": "Instruction for how xAI should modify the source video."
+          },
+          "video_url": {
+            "type": "string",
+            "description": "Public HTTPS MP4 URL of the source video — the `video` or `public_url` from a prior xAI Imagine result."
+          }
+        },
+        "required": [
+          "prompt",
+          "video_url"
+        ]
+      }
+    },
+    "xai_video_extend": {
+      "name": "xai_video_extend",
+      "description": "Extend an existing video with xAI Imagine. This is separate from `video_generate` because video extension is provider-specific. `video_url` must be the public HTTPS MP4 URL from a prior Imagine result (`video` or `public_url` on files-cdn).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "description": "Instruction for how xAI should continue the source video."
+          },
+          "video_url": {
+            "type": "string",
+            "description": "Public HTTPS MP4 URL of the source video — the `video` or `public_url` from a prior xAI Imagine result."
+          },
+          "duration": {
+            "type": "integer",
+            "description": "Desired extension duration in seconds. xAI clamps this to its supported range."
+          }
+        },
+        "required": [
+          "prompt",
+          "video_url"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "tts_success",
+      "tool": "text_to_speech",
+      "args": {
+        "text": "Hello there."
+      },
+      "expected": "{\"success\": true, \"file_path\": \"<TMP>\\\\tts_out.mp3\", \"file_paths\": [\"<TMP>\\\\tts_out.mp3\"], \"media_tag\": \"MEDIA:<TMP>\\\\tts_out.mp3\", \"provider\": \"edge\", \"voice_compatible\": false, \"chunk_count\": 1, \"delivery_file_count\": 1, \"combined_chunks\": false, \"delivery_profile\": {\"platform\": \"cli\", \"max_file_bytes\": 10485760, \"target_file_bytes\": 8912896}}",
+      "backend_result": {
+        "success": true,
+        "file_path": "<TMP>\\tts_out.mp3",
+        "file_paths": [
+          "<TMP>\\tts_out.mp3"
+        ],
+        "media_tag": "MEDIA:<TMP>\\tts_out.mp3",
+        "provider": "edge",
+        "voice_compatible": false,
+        "chunk_count": 1,
+        "delivery_file_count": 1,
+        "combined_chunks": false,
+        "delivery_profile": {
+          "platform": "cli",
+          "max_file_bytes": 10485760,
+          "target_file_bytes": 8912896
+        }
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "tts_empty_text",
+      "tool": "text_to_speech",
+      "args": {
+        "text": "   "
+      },
+      "expected": "{\"error\": \"Text is required\", \"success\": false}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "tts_no_output",
+      "tool": "text_to_speech",
+      "args": {
+        "text": "Hello there."
+      },
+      "expected": "{\"error\": \"TTS long-form generation failed (edge): no audio produced\", \"success\": false}",
+      "backend_result": {
+        "error": "TTS long-form generation failed (edge): no audio produced",
+        "success": false
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "image_success",
+      "tool": "image_generate",
+      "args": {
+        "prompt": "a red kite"
+      },
+      "expected": "{\n  \"success\": true,\n  \"image\": \"https://cdn.example.test/gen/img-1.png\",\n  \"modality\": \"text\",\n  \"upscaled\": false\n}",
+      "backend_result": {
+        "success": true,
+        "image": "https://cdn.example.test/gen/img-1.png",
+        "modality": "text",
+        "upscaled": false
+      },
+      "serialization": "indent2_utf8"
+    },
+    {
+      "name": "image_empty_result",
+      "tool": "image_generate",
+      "args": {
+        "prompt": "a red kite"
+      },
+      "expected": "{\n  \"success\": false,\n  \"image\": null,\n  \"error\": \"No images were generated\",\n  \"error_type\": \"ValueError\"\n}",
+      "backend_result": {
+        "success": false,
+        "image": null,
+        "error": "No images were generated",
+        "error_type": "ValueError"
+      },
+      "serialization": "indent2_utf8"
+    },
+    {
+      "name": "image_error",
+      "tool": "image_generate",
+      "args": {
+        "prompt": "a red kite"
+      },
+      "expected": "{\n  \"success\": false,\n  \"image\": null,\n  \"error\": \"upstream FAL 503\",\n  \"error_type\": \"RuntimeError\"\n}",
+      "backend_result": {
+        "success": false,
+        "image": null,
+        "error": "upstream FAL 503",
+        "error_type": "RuntimeError"
+      },
+      "serialization": "indent2_utf8"
+    },
+    {
+      "name": "video_analyze_success",
+      "tool": "video_analyze",
+      "args": {
+        "video_url": "https://files-cdn.example.test/vid/out.mp4",
+        "question": "What happens?"
+      },
+      "expected": "{\n  \"success\": true,\n  \"analysis\": \"A person rides a bicycle across a bridge.\"\n}",
+      "backend_result": {
+        "success": true,
+        "analysis": "A person rides a bicycle across a bridge."
+      },
+      "serialization": "indent2_utf8"
+    },
+    {
+      "name": "video_analyze_empty_result",
+      "tool": "video_analyze",
+      "args": {
+        "video_url": "https://files-cdn.example.test/vid/out.mp4",
+        "question": "What happens?"
+      },
+      "expected": "{\n  \"success\": true,\n  \"analysis\": \"There was a problem with the request and the video could not be analyzed.\"\n}",
+      "backend_result": {
+        "success": true,
+        "analysis": "There was a problem with the request and the video could not be analyzed."
+      },
+      "serialization": "indent2_utf8"
+    },
+    {
+      "name": "video_analyze_error",
+      "tool": "video_analyze",
+      "args": {
+        "video_url": "https://files-cdn.example.test/vid/out.mp4",
+        "question": "What happens?"
+      },
+      "expected": "{\n  \"success\": false,\n  \"error\": \"Error analyzing video: vision model unavailable\",\n  \"analysis\": \"There was a problem with the request and the video could not be analyzed. Error: vision model unavailable\"\n}",
+      "backend_result": {
+        "success": false,
+        "error": "Error analyzing video: vision model unavailable",
+        "analysis": "There was a problem with the request and the video could not be analyzed. Error: vision model unavailable"
+      },
+      "serialization": "indent2_utf8"
+    },
+    {
+      "name": "video_gen_success",
+      "tool": "video_generate",
+      "args": {
+        "prompt": "a drifting boat"
+      },
+      "expected": "{\"success\": true, \"video\": \"https://files-cdn.example.test/vid/out.mp4\", \"provider\": \"fake\", \"model\": \"fake-model\", \"prompt\": \"a drifting boat\"}",
+      "backend_result": {
+        "success": true,
+        "video": "https://files-cdn.example.test/vid/out.mp4",
+        "provider": "fake",
+        "model": "fake-model",
+        "prompt": "a drifting boat"
+      },
+      "serialization": "flat_ascii"
+    },
+    {
+      "name": "video_gen_no_provider",
+      "tool": "video_generate",
+      "args": {
+        "prompt": "a drifting boat"
+      },
+      "expected": "{\"success\": false, \"video\": null, \"error\": \"video_gen.provider='missing' is set but no plugin registered that name. Run `hermes plugins list` to see installed video gen backends, or `hermes tools` \\u2192 Video Generation to pick one.\", \"error_type\": \"provider_not_registered\", \"model\": \"\", \"prompt\": \"\", \"aspect_ratio\": \"\", \"provider\": \"missing\"}",
+      "backend_result": {
+        "success": false,
+        "video": null,
+        "error": "video_gen.provider='missing' is set but no plugin registered that name. Run `hermes plugins list` to see installed video gen backends, or `hermes tools` → Video Generation to pick one.",
+        "error_type": "provider_not_registered",
+        "model": "",
+        "prompt": "",
+        "aspect_ratio": "",
+        "provider": "missing"
+      },
+      "serialization": "flat_ascii"
+    },
+    {
+      "name": "video_gen_empty_prompt",
+      "tool": "video_generate",
+      "args": {
+        "prompt": ""
+      },
+      "expected": "{\"error\": \"prompt is required for video generation\"}",
+      "backend_result": null,
+      "serialization": "flat_ascii"
+    },
+    {
+      "name": "x_search_success",
+      "tool": "x_search",
+      "args": {
+        "query": "hello world"
+      },
+      "expected": "{\"success\": true, \"provider\": \"xai\", \"credential_source\": \"api_key\", \"tool\": \"x_search\", \"model\": \"grok-4.5\", \"query\": \"hello world\", \"answer\": \"Posts say hello.\", \"citations\": [\"https://x.com/user/status/1\"], \"inline_citations\": [], \"degraded\": false, \"degraded_reason\": null}",
+      "backend_result": {
+        "success": true,
+        "provider": "xai",
+        "credential_source": "api_key",
+        "tool": "x_search",
+        "model": "grok-4.5",
+        "query": "hello world",
+        "answer": "Posts say hello.",
+        "citations": [
+          "https://x.com/user/status/1"
+        ],
+        "inline_citations": [],
+        "degraded": false,
+        "degraded_reason": null
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "x_search_degraded",
+      "tool": "x_search",
+      "args": {
+        "query": "hello world",
+        "from_date": "2026-01-01"
+      },
+      "expected": "{\"success\": true, \"provider\": \"xai\", \"credential_source\": \"api_key\", \"tool\": \"x_search\", \"model\": \"grok-4.5\", \"query\": \"hello world\", \"answer\": \"Posts say hello.\", \"citations\": [], \"inline_citations\": [], \"degraded\": true, \"degraded_reason\": \"no citations returned despite filters: from_date\"}",
+      "backend_result": {
+        "success": true,
+        "provider": "xai",
+        "credential_source": "api_key",
+        "tool": "x_search",
+        "model": "grok-4.5",
+        "query": "hello world",
+        "answer": "Posts say hello.",
+        "citations": [],
+        "inline_citations": [],
+        "degraded": true,
+        "degraded_reason": "no citations returned despite filters: from_date"
+      },
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "x_search_empty_query",
+      "tool": "x_search",
+      "args": {
+        "query": ""
+      },
+      "expected": "{\"error\": \"query is required for x_search\"}",
+      "backend_result": null,
+      "serialization": "flat_utf8"
+    },
+    {
+      "name": "xai_edit_success",
+      "tool": "xai_video_edit",
+      "args": {
+        "prompt": "make it snowy",
+        "video_url": "https://files-cdn.example.test/vid/out.mp4"
+      },
+      "expected": "{\"success\": true, \"video\": \"https://files-cdn.example.test/vid/out.mp4\", \"provider\": \"xai\", \"operation\": \"edit\", \"duration\": null}",
+      "backend_result": {
+        "success": true,
+        "video": "https://files-cdn.example.test/vid/out.mp4",
+        "provider": "xai",
+        "operation": "edit",
+        "duration": null
+      },
+      "serialization": "flat_ascii"
+    },
+    {
+      "name": "xai_edit_no_prompt",
+      "tool": "xai_video_edit",
+      "args": {
+        "video_url": "https://files-cdn.example.test/vid/out.mp4"
+      },
+      "expected": "{\"error\": \"prompt is required for xAI video edit\"}",
+      "backend_result": null,
+      "serialization": "flat_ascii"
+    },
+    {
+      "name": "xai_edit_bad_url",
+      "tool": "xai_video_edit",
+      "args": {
+        "prompt": "make it snowy",
+        "video_url": "not-a-url"
+      },
+      "expected": "{\"error\": \"video_url must be a public HTTPS MP4 URL (the `video`/`public_url` from a prior Imagine result)\"}",
+      "backend_result": null,
+      "serialization": "flat_ascii"
+    },
+    {
+      "name": "xai_extend_success",
+      "tool": "xai_video_extend",
+      "args": {
+        "prompt": "continue",
+        "video_url": "https://files-cdn.example.test/vid/out.mp4",
+        "duration": 5
+      },
+      "expected": "{\"success\": true, \"video\": \"https://files-cdn.example.test/vid/out.mp4\", \"provider\": \"xai\", \"operation\": \"extend\", \"duration\": 5}",
+      "backend_result": {
+        "success": true,
+        "video": "https://files-cdn.example.test/vid/out.mp4",
+        "provider": "xai",
+        "operation": "extend",
+        "duration": 5
+      },
+      "serialization": "flat_ascii"
+    },
+    {
+      "name": "xai_extend_no_prompt",
+      "tool": "xai_video_extend",
+      "args": {
+        "video_url": "https://files-cdn.example.test/vid/out.mp4"
+      },
+      "expected": "{\"error\": \"prompt is required for xAI video extend\"}",
+      "backend_result": null,
+      "serialization": "flat_ascii"
+    },
+    {
+      "name": "setup_beat_bad_beat",
+      "tool": "setup_beat",
+      "args": {
+        "beat": "nonsense"
+      },
+      "expected": "{\"error\": \"beat must be one of: next, name, theme, layout, connectors, plugins, tour, build, done.\"}",
+      "backend_result": null,
+      "serialization": "flat_ascii"
+    },
+    {
+      "name": "setup_beat_missing",
+      "tool": "setup_beat",
+      "args": {
+        "beat": "name"
+      },
+      "expected": "{\"error\": \"Onboarding is not running in this chat.\"}",
+      "backend_result": null,
+      "serialization": "flat_ascii"
+    },
+    {
+      "name": "setup_beat_no_callback",
+      "tool": "setup_beat",
+      "args": {
+        "beat": "name"
+      },
+      "expected": "{\"error\": \"setup_beat cards show only in the Hermes desktop app.\"}",
+      "backend_result": null,
+      "serialization": "flat_ascii"
+    }
+  ],
+  "meta": {
+    "toolsets": [
+      "tts",
+      "image_gen",
+      "video",
+      "video_gen",
+      "x_search",
+      "onboarding"
+    ],
+    "check_fn_forced_true": true,
+    "temp_home_normalized_to": "<TMP>",
+    "ported": {
+      "text_to_speech": "success/local refusals (provider synthesis is a PARTIAL seam)",
+      "image_generate": "success/empty/error via injected FAL result (network is a PARTIAL seam)",
+      "video_analyze": "success/empty/error via injected aux-LLM result (network is a PARTIAL seam)",
+      "video_generate": "success/no-provider/local refusals (provider.generate is a PARTIAL seam)",
+      "x_search": "success/degraded/local refusals (xAI HTTP is a PARTIAL seam)",
+      "xai_video_edit": "success/local refusals (xAI Imagine is a PARTIAL seam)",
+      "xai_video_extend": "success/local refusals (xAI Imagine is a PARTIAL seam)",
+      "setup_beat": "PARTIAL: only local refusals; the desktop card callback and onboarding DB flow are not ported"
+    }
+  }
+}

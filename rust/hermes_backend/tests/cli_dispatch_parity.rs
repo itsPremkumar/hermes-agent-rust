@@ -53,7 +53,21 @@ fn ctx() -> CliContext {
         ],
         usage_facts: None,
         insights_facts: None,
+        injected_facts: None,
     }
+}
+
+/// A context with one canonical command's facts injected. No other facts are
+/// supplied, so a wrong key still fails closed with `NoFacts`.
+fn ctx_with_fact(key: &str, lines: &[&str]) -> CliContext {
+    let mut context = ctx();
+    let mut facts = std::collections::BTreeMap::new();
+    facts.insert(
+        key.to_string(),
+        lines.iter().map(|line| line.to_string()).collect(),
+    );
+    context.injected_facts = Some(facts);
+    context
 }
 
 #[test]
@@ -117,7 +131,8 @@ fn help_lists_all_mirrored_subcommands_and_native_commands() {
     expected.push(
         "served natively: version, status, tools, sessions, config get, config set, \
          config unset, model, doctor, help, logs, plugins list, usage, insights, \
-         prompt-size, completion"
+         prompt-size, completion, verify, checkpoints list, profile list, \
+         monitoring status, memory-graph stats, lsp status, egress status, security status"
             .to_string(),
     );
     assert_eq!(out.lines, expected);
@@ -509,4 +524,166 @@ fn completion_unknown_shell_is_a_typed_error() {
     let err = cli::dispatch("completion", &["powershell".to_string()], &ctx())
         .expect_err("unsupported shell is a typed error");
     assert!(matches!(err, CliError::UnsupportedShell(_)), "got {err:?}");
+}
+
+/// (top-level command, served subcommand arguments, injected-facts key).
+const FACT_COMMANDS: &[(&str, &[&str], &str)] = &[
+    ("verify", &[], "verify"),
+    ("monitoring", &["status"], "monitoring"),
+    ("memory-graph", &["stats"], "memory-graph"),
+    ("lsp", &["status"], "lsp"),
+    ("egress", &["status"], "egress"),
+    ("security", &["status"], "security"),
+];
+
+#[test]
+fn fact_backed_commands_render_only_injected_lines() {
+    for (command, sub, key) in FACT_COMMANDS {
+        let args: Vec<String> = sub.iter().map(|value| value.to_string()).collect();
+        let context = ctx_with_fact(key, &["alpha", "beta"]);
+        let out = cli::dispatch(command, &args, &context)
+            .unwrap_or_else(|err| panic!("{command} is served: {err:?}"));
+        assert_eq!(out.kind, OutcomeKind::Served, "{command}");
+        assert_eq!(&out.command, command);
+        assert_eq!(out.render(), "alpha\nbeta\n", "{command}");
+    }
+}
+
+#[test]
+fn fact_backed_commands_without_facts_are_typed_errors() {
+    for (command, sub, key) in FACT_COMMANDS {
+        let args: Vec<String> = sub.iter().map(|value| value.to_string()).collect();
+        let err = cli::dispatch(command, &args, &ctx()).expect_err("no facts is a typed error");
+        assert!(
+            matches!(&err, CliError::NoFacts(missing) if missing == key),
+            "got {err:?}"
+        );
+    }
+    // A facts map that exists but lacks the requested key also fails closed.
+    let context = ctx_with_fact("verify", &["x"]);
+    let err = cli::dispatch("lsp", &["status".into()], &context)
+        .expect_err("a missing key is a typed error");
+    assert!(
+        matches!(&err, CliError::NoFacts(key) if key == "lsp"),
+        "got {err:?}"
+    );
+}
+
+#[test]
+fn fact_backed_commands_reject_unserved_subcommands() {
+    let unserved: &[(&str, &[&str], &str)] = &[
+        ("monitoring", &["export"], "monitoring export"),
+        ("memory-graph", &[], "memory-graph"),
+        ("lsp", &["servers"], "lsp servers"),
+        ("egress", &[], "egress"),
+        ("security", &["audit"], "security audit"),
+        ("verify", &["--all"], "verify --all"),
+    ];
+    for (command, sub, label) in unserved {
+        let args: Vec<String> = sub.iter().map(|value| value.to_string()).collect();
+        // No facts are injected: an unserved subcommand must be NotImplemented
+        // (never a NoFacts error, and never fabricated output).
+        let out = cli::dispatch(command, &args, &ctx())
+            .unwrap_or_else(|err| panic!("{label} is catalogued: {err:?}"));
+        assert_eq!(out.kind, OutcomeKind::NotImplemented, "{label}");
+        assert_eq!(&out.command, label);
+        assert!(out.lines.is_empty(), "{label} must not fabricate output");
+    }
+}
+
+#[test]
+fn checkpoints_list_reads_only_the_injected_profile_home() {
+    let dir = temp_dir("checkpoints");
+    let home = dir.join("home");
+    let checkpoints = home.join("profiles").join("work").join("checkpoints");
+    fs::create_dir_all(&checkpoints).expect("create checkpoints dir");
+    fs::write(checkpoints.join("snap-b.json"), "{}").expect("seed checkpoint");
+    fs::write(checkpoints.join("snap-a.json"), "{}").expect("seed checkpoint");
+    fs::write(checkpoints.join(".gitkeep"), "").expect("seed hidden file");
+    // A decoy at the home root must be ignored when a profile is active.
+    let root = home.join("checkpoints");
+    fs::create_dir_all(&root).expect("create root decoy dir");
+    fs::write(root.join("decoy"), "no").expect("seed decoy");
+
+    let mut context = ctx();
+    context.home = home.clone();
+    for args in [vec![], vec!["list".to_string()]] {
+        let out =
+            cli::dispatch("checkpoints", &args, &context).expect("checkpoints list is served");
+        assert_eq!(out.kind, OutcomeKind::Served);
+        assert_eq!(out.command, "checkpoints");
+        assert_eq!(out.render(), "snap-a.json\nsnap-b.json\n");
+        assert!(!out.render().contains("decoy"));
+        assert!(!out.render().contains(".gitkeep"));
+    }
+
+    fs::remove_dir_all(&dir).expect("cleanup");
+}
+
+#[test]
+fn checkpoints_list_without_profile_uses_the_home_root() {
+    let dir = temp_dir("checkpoints-root");
+    let home = dir.join("home");
+    let checkpoints = home.join("checkpoints");
+    fs::create_dir_all(&checkpoints).expect("create checkpoints dir");
+    fs::write(checkpoints.join("only.json"), "{}").expect("seed checkpoint");
+
+    let mut context = ctx();
+    context.home = home;
+    context.profile = None;
+    let out = cli::dispatch("checkpoints", &["list".into()], &context)
+        .expect("checkpoints list is served");
+    assert_eq!(out.render(), "only.json\n");
+
+    fs::remove_dir_all(&dir).expect("cleanup");
+}
+
+#[test]
+fn checkpoints_unserved_subcommand_is_not_implemented() {
+    let out = cli::dispatch("checkpoints", &["restore".into()], &ctx())
+        .expect("catalogued subcommand is not an error");
+    assert_eq!(out.kind, OutcomeKind::NotImplemented);
+    assert_eq!(out.command, "checkpoints restore");
+    assert!(out.lines.is_empty());
+}
+
+#[test]
+fn profile_list_lists_only_live_profiles_and_marks_the_active_one() {
+    let dir = temp_dir("profiles");
+    let home = dir.join("home");
+    let root = home.join("profiles");
+    // Two live profiles (each carries an identity marker).
+    fs::create_dir_all(root.join("work")).expect("create work profile");
+    fs::write(root.join("work").join("config.yaml"), "model: x\n").expect("seed marker");
+    fs::create_dir_all(root.join("personal")).expect("create personal profile");
+    fs::write(root.join("personal").join("SOUL.md"), "hi").expect("seed marker");
+    // A marker-less directory and a hidden directory must be skipped.
+    fs::create_dir_all(root.join("stray")).expect("create stray dir");
+    fs::create_dir_all(root.join(".hidden")).expect("create hidden dir");
+    fs::write(root.join(".hidden").join(".env"), "X=1\n").expect("seed hidden marker");
+
+    let mut context = ctx(); // profile = Some("work")
+    context.home = home.clone();
+    let out = cli::dispatch("profile", &["list".into()], &context).expect("profile list is served");
+    assert_eq!(out.kind, OutcomeKind::Served);
+    assert_eq!(out.command, "profile");
+    assert_eq!(out.render(), "personal\nwork (active)\n");
+    assert!(!out.render().contains("stray"));
+    assert!(!out.render().contains(".hidden"));
+
+    fs::remove_dir_all(&dir).expect("cleanup");
+}
+
+#[test]
+fn profile_list_unserved_invocation_is_not_implemented() {
+    for (args, label) in [
+        (vec![], "profile"),
+        (vec!["delete".to_string()], "profile delete"),
+    ] {
+        let out =
+            cli::dispatch("profile", &args, &ctx()).expect("catalogued invocation is not an error");
+        assert_eq!(out.kind, OutcomeKind::NotImplemented);
+        assert_eq!(out.command, label);
+        assert!(out.lines.is_empty());
+    }
 }

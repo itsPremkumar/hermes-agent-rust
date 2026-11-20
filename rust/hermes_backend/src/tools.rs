@@ -6528,6 +6528,258 @@ const KANBAN_TOOL_NAMES: [&str; 14] = [
     "kanban_unblock",
 ];
 
+// ── F4-Tools batch H — media / search tools ──────────────────────────────────
+// The eight catalogued media/search tools share one `MediaBackend` seam. Every
+// generation/search side effect goes through it: a fake supplies deterministic
+// result dicts in parity tests, and the production default fails closed with a
+// typed error instead of calling a live API or writing a real file. Schemas and
+// recorded result bytes are frozen from the pinned Python
+// (migration/fixtures/media_tools.json).
+//
+// Documented parity gaps (live seams stay in the Python services): provider
+// discovery/credentials, FAL/xAI/x_search HTTP calls and retries, TTS synthesis
+// and audio delivery, aux-vision model routing, and the desktop onboarding card
+// callback + DB flow (setup_beat is PARTIAL: only its local refusals are ported).
+
+/// One injected media backend call. `tool` is the registered name; `args` are
+/// the already-coerced call arguments.
+#[derive(Debug, Clone)]
+pub struct MediaRequest {
+    pub tool: &'static str,
+    pub args: Value,
+}
+
+/// The single seam every media/search handler uses for generation or search.
+pub trait MediaBackend: Send + Sync {
+    fn call(&self, request: &MediaRequest) -> Result<Value>;
+}
+
+/// Production default: no generation/search backend is wired into the native
+/// backend, so each side effect fails closed with a typed error. Never calls a
+/// network API and never writes a file outside an injected temp dir.
+pub struct NoMediaBackend;
+impl MediaBackend for NoMediaBackend {
+    fn call(&self, request: &MediaRequest) -> Result<Value> {
+        Err(BackendError::Tool(format!(
+            "{}: no media backend configured; native media side effects are not implemented",
+            request.tool
+        )))
+    }
+}
+
+/// Parity-test adapter: routes the media request through the shared command
+/// sink, which a test replaces with an in-memory fake.
+struct SinkMediaBackend {
+    sink: CommandSink,
+}
+impl MediaBackend for SinkMediaBackend {
+    fn call(&self, request: &MediaRequest) -> Result<Value> {
+        (self.sink)(&SinkRequest {
+            tool: request.tool,
+            args: request.args.clone(),
+        })
+    }
+}
+
+/// Python `json.dumps` form each handler uses on its result dict.
+#[derive(Clone, Copy)]
+enum MediaFormat {
+    FlatUtf8,    // json.dumps(x, ensure_ascii=False)
+    Indent2Utf8, // json.dumps(x, indent=2, ensure_ascii=False)
+    FlatAscii,   // json.dumps(x) — default ensure_ascii=True
+}
+
+fn media_serialize(format: MediaFormat, raw: &Value) -> String {
+    match format {
+        MediaFormat::FlatUtf8 => py_json_dumps_utf8(raw),
+        MediaFormat::Indent2Utf8 => py_json_dumps_utf8_indent2(raw),
+        MediaFormat::FlatAscii => py_json_dumps_ascii(raw),
+    }
+}
+
+fn media_format(name: &str) -> MediaFormat {
+    match name {
+        "image_generate" | "video_analyze" => MediaFormat::Indent2Utf8,
+        "video_generate" | "xai_video_edit" | "xai_video_extend" | "setup_beat" => {
+            MediaFormat::FlatAscii
+        }
+        _ => MediaFormat::FlatUtf8,
+    }
+}
+
+/// Frozen schema (description, parameters) for one catalogued media tool.
+/// The `json!` literals are generated from the pinned Python definitions.
+fn media_schema(name: &str) -> (&'static str, Value) {
+    match name {
+        "image_generate" => (
+            r######"Generate or edit images (with reference images) using the configured model. Pass image_url to edit / transform an existing image. Use this rather than calling image APIs or scripts directly. Returns the result in the `image` field — a URL or an absolute file path; reference it in your response using the current platform's file-delivery convention."######,
+            json!({r######"type"######: r######"object"######, r######"properties"######: {r######"prompt"######: {r######"type"######: r######"string"######, r######"description"######: r######"The text prompt describing the desired image (text-to-image) or the edit to apply (image-to-image). Be detailed and descriptive."######}, r######"aspect_ratio"######: {r######"type"######: r######"string"######, r######"enum"######: [r######"landscape"######, r######"square"######, r######"portrait"######], r######"description"######: r######"The aspect ratio of the generated image. 'landscape' is 16:9 wide, 'portrait' is 16:9 tall, 'square' is 1:1."######, r######"default"######: r######"landscape"######}, r######"image_url"######: {r######"type"######: r######"string"######, r######"description"######: r######"Source image to edit/transform (image-to-image). A public URL or an absolute local file path from the conversation. Omit for text-to-image."######}, r######"reference_image_urls"######: {r######"type"######: r######"array"######, r######"items"######: {r######"type"######: r######"string"######}, r######"maxItems"######: 9, r######"description"######: r######"Up to 9 additional reference images (style, character, or composition) guiding an edit. URLs or absolute local paths."######}, r######"upscale"######: {r######"type"######: r######"boolean"######, r######"description"######: r######"Post-generation high-resolution pass (~2x, extra cost/latency), off by default. A creative enhancer that can alter fine detail (rendered text, faces) — use only when resolution matters more than fidelity."######}}, r######"required"######: [r######"prompt"######]}),
+        ),
+        "setup_beat" => (
+            r######"Run the first-run onboarding in this chat. Shows the card for a beat and waits for the user, then returns their answer and what to do next. beat=next shows the next beat. Pass value to record an answer they gave in words, skip to record that they skipped a beat. The build card needs options: your picks from the list its reminder gives. beat=done ends onboarding after the first build is shown and its close card is answered. Nothing here ends it early: a user who wants to stop presses Skip setup."######,
+            json!({r######"type"######: r######"object"######, r######"required"######: [r######"beat"######], r######"properties"######: {r######"beat"######: {r######"type"######: r######"string"######, r######"enum"######: [r######"next"######, r######"name"######, r######"theme"######, r######"layout"######, r######"connectors"######, r######"plugins"######, r######"tour"######, r######"build"######, r######"done"######]}, r######"question"######: {r######"type"######: r######"string"######, r######"description"######: r######"Your line above the card."######}, r######"value"######: {r######"type"######: r######"string"######, r######"description"######: r######"Record an answer given in words (a name, or an option id). No card."######}, r######"skip"######: {r######"type"######: r######"boolean"######, r######"description"######: r######"They skipped this beat in words. No card."######}, r######"suggest"######: {r######"type"######: r######"array"######, r######"items"######: {r######"type"######: r######"string"######}, r######"description"######: r######"connectors only: slugs pinned as Suggested."######}, r######"options"######: {r######"type"######: r######"array"######, r######"maxItems"######: 4, r######"description"######: r######"build only: up to four picks, ids from the list."######, r######"items"######: {r######"type"######: r######"object"######, r######"required"######: [r######"id"######, r######"label"######], r######"properties"######: {r######"id"######: {r######"type"######: r######"string"######}, r######"label"######: {r######"type"######: r######"string"######, r######"maxLength"######: 32}}}}}}),
+        ),
+        "text_to_speech" => (
+            r######"Convert text to speech audio. Returns a MEDIA: path that the platform delivers as native audio. Compatible providers render as a voice bubble on Telegram; otherwise audio is sent as a regular attachment. In CLI mode, saves to ~/voice-memos/. Voice and provider are user-configured (built-in providers like edge/openai or custom command providers under tts.providers.<name>), not model-selected."######,
+            json!({r######"type"######: r######"object"######, r######"properties"######: {r######"text"######: {r######"type"######: r######"string"######, r######"description"######: r######"The text to convert to speech. Provider-specific per-request character caps apply automatically (OpenAI 4096, xAI 15000, MiniMax 10000, ElevenLabs 5k-40k depending on model); longer input is split into ordered chunks without silent truncation."######}, r######"output_path"######: {r######"type"######: r######"string"######, r######"description"######: r######"Optional custom file path to save the audio. Defaults to <TMP>/audio_cache/<timestamp>.mp3"######}, r######"speed"######: {r######"type"######: r######"number"######, r######"description"######: r######"Playback speed multiplier. 1.0 = normal, 0.5 = very slow (language learning), 2.0 = fast. Range: 0.25-4.0. Overrides the speed configured in config.yaml."######}, r######"instructions"######: {r######"type"######: r######"string"######, r######"description"######: r######"Optional voice-design guidance: tone, emotion, pacing, accent, whispering, impressions (e.g. 'Speak in a cheerful, excited whisper'). Forwarded to the OpenAI backend (gpt-4o-mini-tts and OpenAI-compatible voice-design servers). Silently ignored by backends that don't support it."######}}, r######"required"######: [r######"text"######]}),
+        ),
+        "video_analyze" => (
+            r######"Analyze a video from a URL or local file path using a multimodal AI model. Sends the video to a video-capable model (e.g. Gemini) for understanding. Use this for video files — for images, use vision_analyze instead. Supports mp4, webm, mov, avi, mkv, mpeg formats. Note: large videos (>20 MB) may be slow; max ~50 MB."######,
+            json!({r######"type"######: r######"object"######, r######"properties"######: {r######"video_url"######: {r######"type"######: r######"string"######, r######"description"######: r######"Video URL (http/https) or local file path to analyze."######}, r######"question"######: {r######"type"######: r######"string"######, r######"description"######: r######"Your specific question about the video. The AI will describe what happens in the video and answer your question."######}}, r######"required"######: [r######"video_url"######, r######"question"######]}),
+        ),
+        "video_generate" => (
+            r######"Generate video from text, a still image or reference images (configured model). Pass `image_url` to animate an image or `reference_image_urls` for reference-to-video. Video edit/extend workflows are not part of this unified surface; use a dedicated provider-specific tool when one is available. The backend and model family are user-configured via `hermes tools` → Video Generation; the agent does not pick them. Long-running generations may take 30 seconds to several minutes — the call blocks until the video is ready. Returns the result in the `video` field — either an HTTP URL or an absolute file path; reference it in your response using the current platform's file-delivery convention.
+
+No video backend is available. Calls will return an error until the user picks one via `hermes tools` → Video Generation."######,
+            json!({r######"type"######: r######"object"######, r######"properties"######: {r######"prompt"######: {r######"type"######: r######"string"######, r######"description"######: r######"Text instruction describing the desired video, motion, subject, style, camera movement, etc."######}}, r######"required"######: [r######"prompt"######]}),
+        ),
+        "x_search" => (
+            r######"Search X (Twitter) posts, profiles and threads via xAI's built-in X Search. Read-only discovery only: use this for current discussion, reactions, or claims on public X rather than general web pages. Do not use it to post, reply, like, DM, upload media, delete, or inspect the user's authenticated X account — those require a separate authenticated X API surface outside this tool. Available when xAI credentials are configured (SuperGrok OAuth or XAI_API_KEY)."######,
+            json!({r######"type"######: r######"object"######, r######"properties"######: {r######"query"######: {r######"type"######: r######"string"######, r######"description"######: r######"What to look up on X."######}, r######"allowed_x_handles"######: {r######"type"######: r######"array"######, r######"items"######: {r######"type"######: r######"string"######}, r######"description"######: r######"Optional list of X handles to include exclusively (max 10)."######}, r######"excluded_x_handles"######: {r######"type"######: r######"array"######, r######"items"######: {r######"type"######: r######"string"######}, r######"description"######: r######"Optional list of X handles to exclude (max 10)."######}, r######"from_date"######: {r######"type"######: r######"string"######, r######"description"######: r######"Optional start date in YYYY-MM-DD format."######}, r######"to_date"######: {r######"type"######: r######"string"######, r######"description"######: r######"Optional end date in YYYY-MM-DD format."######}, r######"enable_image_understanding"######: {r######"type"######: r######"boolean"######, r######"description"######: r######"Whether xAI should analyze images attached to matching X posts."######, r######"default"######: false}, r######"enable_video_understanding"######: {r######"type"######: r######"boolean"######, r######"description"######: r######"Whether xAI should analyze videos attached to matching X posts."######, r######"default"######: false}}, r######"required"######: [r######"query"######]}),
+        ),
+        "xai_video_edit" => (
+            r######"Edit an existing video with xAI Imagine. This is separate from `video_generate` because video editing is provider-specific. `video_url` must be the public HTTPS MP4 URL from a prior Imagine result (`video` or `public_url` on files-cdn)."######,
+            json!({r######"type"######: r######"object"######, r######"properties"######: {r######"prompt"######: {r######"type"######: r######"string"######, r######"description"######: r######"Instruction for how xAI should modify the source video."######}, r######"video_url"######: {r######"type"######: r######"string"######, r######"description"######: r######"Public HTTPS MP4 URL of the source video — the `video` or `public_url` from a prior xAI Imagine result."######}}, r######"required"######: [r######"prompt"######, r######"video_url"######]}),
+        ),
+        "xai_video_extend" => (
+            r######"Extend an existing video with xAI Imagine. This is separate from `video_generate` because video extension is provider-specific. `video_url` must be the public HTTPS MP4 URL from a prior Imagine result (`video` or `public_url` on files-cdn)."######,
+            json!({r######"type"######: r######"object"######, r######"properties"######: {r######"prompt"######: {r######"type"######: r######"string"######, r######"description"######: r######"Instruction for how xAI should continue the source video."######}, r######"video_url"######: {r######"type"######: r######"string"######, r######"description"######: r######"Public HTTPS MP4 URL of the source video — the `video` or `public_url` from a prior xAI Imagine result."######}, r######"duration"######: {r######"type"######: r######"integer"######, r######"description"######: r######"Desired extension duration in seconds. xAI clamps this to its supported range."######}}, r######"required"######: [r######"prompt"######, r######"video_url"######]}),
+        ),
+        _ => ("", json!({"type": "object", "properties": {}})),
+    }
+}
+
+const SETUP_BEATS: [&str; 9] = [
+    "next",
+    "name",
+    "theme",
+    "layout",
+    "connectors",
+    "plugins",
+    "tour",
+    "build",
+    "done",
+];
+
+/// Deterministic handler-local refusals that never reach the media backend.
+/// Returns the finished `tool_error` string when a call must be refused.
+fn validate_media(name: &str, args: &Value) -> Option<String> {
+    let field = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or("").trim();
+    let refusal: Option<&str> = match name {
+        "text_to_speech" => {
+            if field("text").is_empty() {
+                // Python's tools.registry.tool_error(..., success=False) appends
+                // a `success: false` key after `error`.
+                return Some(crate::dispatch::tool_error(
+                    "Text is required",
+                    &[("success", Value::Bool(false))],
+                ));
+            }
+            None
+        }
+        "image_generate" => {
+            if field("prompt").is_empty() {
+                Some("prompt is required for image generation")
+            } else {
+                None
+            }
+        }
+        "video_generate" => {
+            if field("prompt").is_empty() {
+                Some("prompt is required for video generation")
+            } else if args.get("operation").is_some() || args.get("video_url").is_some() {
+                Some(
+                    "video_generate only supports text-to-video, image-to-video, and reference-to-video; use a provider-specific tool for video edit/extend",
+                )
+            } else {
+                None
+            }
+        }
+        "x_search" => {
+            if field("query").is_empty() {
+                Some("query is required for x_search")
+            } else {
+                None
+            }
+        }
+        "xai_video_edit" | "xai_video_extend" => {
+            let op = if name == "xai_video_edit" {
+                "edit"
+            } else {
+                "extend"
+            };
+            // The message is built below (it embeds `op`).
+            if field("prompt").is_empty() {
+                return Some(crate::dispatch::tool_error(
+                    &format!("prompt is required for xAI video {op}"),
+                    &[],
+                ));
+            }
+            let url = field("video_url").to_ascii_lowercase();
+            if !(url.starts_with("http://") || url.starts_with("https://")) {
+                Some(
+                    "video_url must be a public HTTPS MP4 URL (the `video`/`public_url` from a prior Imagine result)",
+                )
+            } else {
+                None
+            }
+        }
+        "setup_beat" => {
+            if !SETUP_BEATS.contains(&field("beat")) {
+                Some(
+                    "beat must be one of: next, name, theme, layout, connectors, plugins, tour, build, done.",
+                )
+            } else {
+                None
+            }
+        }
+        _ => None,
+    };
+    refusal.map(|message| crate::dispatch::tool_error(message, &[]))
+}
+
+/// One generic media tool. Per-tool differences live in the frozen schema, the
+/// local-validation table and the serializer; every side effect uses `backend`.
+struct MediaTool {
+    name: &'static str,
+    description: &'static str,
+    parameters: Value,
+    format: MediaFormat,
+    backend: Arc<dyn MediaBackend>,
+}
+impl Tool for MediaTool {
+    fn name(&self) -> &'static str {
+        self.name
+    }
+    fn description(&self) -> &'static str {
+        self.description
+    }
+    fn parameters(&self) -> Value {
+        self.parameters.clone()
+    }
+    fn execute(&self, args: &Value, _ctx: &ToolContext) -> Result<String> {
+        if let Some(error) = validate_media(self.name, args) {
+            return Ok(error);
+        }
+        let raw = self.backend.call(&MediaRequest {
+            tool: self.name,
+            args: args.clone(),
+        })?;
+        Ok(media_serialize(self.format, &raw))
+    }
+}
+
+const MEDIA_TOOL_NAMES: [&str; 8] = [
+    "text_to_speech",
+    "image_generate",
+    "video_analyze",
+    "video_generate",
+    "x_search",
+    "xai_video_edit",
+    "xai_video_extend",
+    "setup_beat",
+];
+
 pub struct Registry {
     tools: Vec<Box<dyn Tool>>,
     ctx: ToolContext,
@@ -6547,6 +6799,7 @@ impl Registry {
             Arc::new(NoBrowserRunner),
             Arc::new(NoVisionAnalyzer),
             Arc::new(NoKanbanStore),
+            Arc::new(NoMediaBackend),
         )
     }
 
@@ -6561,7 +6814,8 @@ impl Registry {
             Arc::new(SinkChildRunner { sink: sink.clone() }),
             Arc::new(SinkBrowserRunner { sink: sink.clone() }),
             Arc::new(SinkVisionAnalyzer { sink: sink.clone() }),
-            Arc::new(SinkKanbanStore { sink }),
+            Arc::new(SinkKanbanStore { sink: sink.clone() }),
+            Arc::new(SinkMediaBackend { sink }),
         )
     }
 
@@ -6572,6 +6826,7 @@ impl Registry {
         browser_runner: Arc<dyn BrowserRunner>,
         vision_analyzer: Arc<dyn VisionAnalyzer>,
         kanban_store: Arc<dyn KanbanStore>,
+        media_backend: Arc<dyn MediaBackend>,
     ) -> Self {
         let todos = Arc::new(Mutex::new(TodoState::default()));
         let mut tools: Vec<Box<dyn Tool>> = vec![
@@ -6613,6 +6868,16 @@ impl Registry {
                 description,
                 parameters,
                 store: kanban_store.clone(),
+            }));
+        }
+        for name in MEDIA_TOOL_NAMES {
+            let (description, parameters) = media_schema(name);
+            tools.push(Box::new(MediaTool {
+                name,
+                description,
+                parameters,
+                format: media_format(name),
+                backend: media_backend.clone(),
             }));
         }
         Self { tools, ctx }
