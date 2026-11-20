@@ -14,6 +14,7 @@ pub mod compression;
 pub mod cron_model;
 pub mod cron_store;
 pub mod query_safety;
+pub mod skill_catalog;
 pub mod skill_frontmatter;
 pub mod tokens;
 pub mod tool_search;
@@ -29,6 +30,10 @@ pub use query_safety::{
     has_short_cjk_token, is_cjk, like_params, non_operator_tokens, or_relaxed_query,
     quote_fts_tokens, sanitize_fts5_query, search_message_fields, strip_cjk_wildcards,
     trigram_eligible_tokens,
+};
+pub use skill_catalog::{
+    SkillIndexEntry, build_index, filter_by_category, find_skill, is_valid_namespace,
+    list_categories,
 };
 pub use tokens::{
     CHARS_PER_TOKEN, estimate_tokens_from_json, listing_token_budget, should_activate,

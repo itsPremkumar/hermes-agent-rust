@@ -1,0 +1,533 @@
+[
+  {
+    "name": "empty",
+    "files": [],
+    "expected": {
+      "index": [],
+      "categories": [],
+      "filtered": {},
+      "find": [
+        {
+          "query": "anything",
+          "path": null
+        },
+        {
+          "query": "plugin:missing",
+          "path": null
+        }
+      ]
+    }
+  },
+  {
+    "name": "single_flat_no_category",
+    "files": [
+      [
+        "pdf/SKILL.md",
+        "---\nname: pdf\ndescription: Read PDFs.\n---\n# Guide\nBody.\n"
+      ]
+    ],
+    "expected": {
+      "index": [
+        {
+          "name": "pdf",
+          "description": "Read PDFs.",
+          "category": null,
+          "path": "pdf/SKILL.md"
+        }
+      ],
+      "categories": [],
+      "filtered": {},
+      "find": [
+        {
+          "query": "pdf",
+          "path": "pdf/SKILL.md"
+        },
+        {
+          "query": "plugin:pdf",
+          "path": "pdf/SKILL.md"
+        },
+        {
+          "query": "productivity:pdf",
+          "path": null
+        },
+        {
+          "query": "missing",
+          "path": null
+        }
+      ]
+    }
+  },
+  {
+    "name": "category_and_name_sort",
+    "files": [
+      [
+        "zeta/zebra/SKILL.md",
+        "---\nname: zebra\ndescription: Z skill.\n---\n"
+      ],
+      [
+        "alpha/apple/SKILL.md",
+        "---\nname: apple\ndescription: A skill.\n---\n"
+      ],
+      [
+        "mid/mango/SKILL.md",
+        "---\nname: mango\ndescription: M skill.\n---\n"
+      ],
+      [
+        "lonely/SKILL.md",
+        "---\nname: aardvark\ndescription: Flat skill.\n---\n"
+      ]
+    ],
+    "expected": {
+      "index": [
+        {
+          "name": "aardvark",
+          "description": "Flat skill.",
+          "category": null,
+          "path": "lonely/SKILL.md"
+        },
+        {
+          "name": "apple",
+          "description": "A skill.",
+          "category": "alpha",
+          "path": "alpha/apple/SKILL.md"
+        },
+        {
+          "name": "mango",
+          "description": "M skill.",
+          "category": "mid",
+          "path": "mid/mango/SKILL.md"
+        },
+        {
+          "name": "zebra",
+          "description": "Z skill.",
+          "category": "zeta",
+          "path": "zeta/zebra/SKILL.md"
+        }
+      ],
+      "categories": [
+        "alpha",
+        "mid",
+        "zeta"
+      ],
+      "filtered": {
+        "alpha": [
+          "alpha/apple/SKILL.md"
+        ],
+        "mid": [
+          "mid/mango/SKILL.md"
+        ],
+        "zeta": [
+          "zeta/zebra/SKILL.md"
+        ]
+      },
+      "find": [
+        {
+          "query": "apple",
+          "path": "alpha/apple/SKILL.md"
+        },
+        {
+          "query": "mid:mango",
+          "path": "mid/mango/SKILL.md"
+        },
+        {
+          "query": "alpha:apple",
+          "path": "alpha/apple/SKILL.md"
+        },
+        {
+          "query": "zeta:mango",
+          "path": null
+        },
+        {
+          "query": "aardvark",
+          "path": "lonely/SKILL.md"
+        }
+      ]
+    }
+  },
+  {
+    "name": "name_from_parent_dir",
+    "files": [
+      [
+        "productivity/pdf/SKILL.md",
+        "---\ndescription: No declared name.\n---\nBody.\n"
+      ],
+      [
+        "productivity/gcal/SKILL.md",
+        "---\nname: google-calendar\ndescription: Calendar.\n---\n"
+      ]
+    ],
+    "expected": {
+      "index": [
+        {
+          "name": "google-calendar",
+          "description": "Calendar.",
+          "category": "productivity",
+          "path": "productivity/gcal/SKILL.md"
+        },
+        {
+          "name": "pdf",
+          "description": "No declared name.",
+          "category": "productivity",
+          "path": "productivity/pdf/SKILL.md"
+        }
+      ],
+      "categories": [
+        "productivity"
+      ],
+      "filtered": {
+        "productivity": [
+          "productivity/gcal/SKILL.md",
+          "productivity/pdf/SKILL.md"
+        ]
+      },
+      "find": [
+        {
+          "query": "pdf",
+          "path": "productivity/pdf/SKILL.md"
+        },
+        {
+          "query": "productivity:pdf",
+          "path": "productivity/pdf/SKILL.md"
+        },
+        {
+          "query": "google-calendar",
+          "path": "productivity/gcal/SKILL.md"
+        },
+        {
+          "query": "calendar:mismatch",
+          "path": null
+        }
+      ]
+    }
+  },
+  {
+    "name": "description_body_fallback",
+    "files": [
+      [
+        "research/notes/SKILL.md",
+        "---\nname: notes\n---\n# Heading\n  First body line.  \n# Next\nsecond.\n"
+      ]
+    ],
+    "expected": {
+      "index": [
+        {
+          "name": "notes",
+          "description": "First body line.",
+          "category": "research",
+          "path": "research/notes/SKILL.md"
+        }
+      ],
+      "categories": [
+        "research"
+      ],
+      "filtered": {
+        "research": [
+          "research/notes/SKILL.md"
+        ]
+      },
+      "find": [
+        {
+          "query": "notes",
+          "path": "research/notes/SKILL.md"
+        }
+      ]
+    }
+  },
+  {
+    "name": "no_frontmatter",
+    "files": [
+      [
+        "web/recovery/SKILL.md",
+        "# Just Markdown\nNo frontmatter.\nSecond line.\n"
+      ]
+    ],
+    "expected": {
+      "index": [
+        {
+          "name": "recovery",
+          "description": "No frontmatter.",
+          "category": "web",
+          "path": "web/recovery/SKILL.md"
+        }
+      ],
+      "categories": [
+        "web"
+      ],
+      "filtered": {
+        "web": [
+          "web/recovery/SKILL.md"
+        ]
+      },
+      "find": [
+        {
+          "query": "recovery",
+          "path": "web/recovery/SKILL.md"
+        },
+        {
+          "query": "web:recovery",
+          "path": "web/recovery/SKILL.md"
+        }
+      ]
+    }
+  },
+  {
+    "name": "categories_are_sorted_unique",
+    "files": [
+      [
+        "a/one/SKILL.md",
+        "---\nname: one\ndescription: One.\n---\n"
+      ],
+      [
+        "a/two/SKILL.md",
+        "---\nname: two\ndescription: Two.\n---\n"
+      ],
+      [
+        "b/three/SKILL.md",
+        "---\nname: three\ndescription: Three.\n---\n"
+      ],
+      [
+        "b/four/SKILL.md",
+        "---\nname: four\ndescription: Four.\n---\n"
+      ]
+    ],
+    "expected": {
+      "index": [
+        {
+          "name": "one",
+          "description": "One.",
+          "category": "a",
+          "path": "a/one/SKILL.md"
+        },
+        {
+          "name": "two",
+          "description": "Two.",
+          "category": "a",
+          "path": "a/two/SKILL.md"
+        },
+        {
+          "name": "four",
+          "description": "Four.",
+          "category": "b",
+          "path": "b/four/SKILL.md"
+        },
+        {
+          "name": "three",
+          "description": "Three.",
+          "category": "b",
+          "path": "b/three/SKILL.md"
+        }
+      ],
+      "categories": [
+        "a",
+        "b"
+      ],
+      "filtered": {
+        "a": [
+          "a/one/SKILL.md",
+          "a/two/SKILL.md"
+        ],
+        "b": [
+          "b/four/SKILL.md",
+          "b/three/SKILL.md"
+        ]
+      },
+      "find": [
+        {
+          "query": "four",
+          "path": "b/four/SKILL.md"
+        },
+        {
+          "query": "b:four",
+          "path": "b/four/SKILL.md"
+        },
+        {
+          "query": "a:four",
+          "path": null
+        },
+        {
+          "query": "two",
+          "path": "a/two/SKILL.md"
+        }
+      ]
+    }
+  },
+  {
+    "name": "exact_first_then_qualified_disambiguates",
+    "files": [
+      [
+        "x/alpha/SKILL.md",
+        "---\nname: dup\ndescription: First.\n---\n"
+      ],
+      [
+        "y/alpha/SKILL.md",
+        "---\nname: dup\ndescription: Second.\n---\n"
+      ]
+    ],
+    "expected": {
+      "index": [
+        {
+          "name": "dup",
+          "description": "First.",
+          "category": "x",
+          "path": "x/alpha/SKILL.md"
+        },
+        {
+          "name": "dup",
+          "description": "Second.",
+          "category": "y",
+          "path": "y/alpha/SKILL.md"
+        }
+      ],
+      "categories": [
+        "x",
+        "y"
+      ],
+      "filtered": {
+        "x": [
+          "x/alpha/SKILL.md"
+        ],
+        "y": [
+          "y/alpha/SKILL.md"
+        ]
+      },
+      "find": [
+        {
+          "query": "dup",
+          "path": "x/alpha/SKILL.md"
+        },
+        {
+          "query": "x:dup",
+          "path": "x/alpha/SKILL.md"
+        },
+        {
+          "query": "y:dup",
+          "path": "y/alpha/SKILL.md"
+        },
+        {
+          "query": "plugin:dup",
+          "path": "x/alpha/SKILL.md"
+        },
+        {
+          "query": "bad.ns:dup",
+          "path": null
+        },
+        {
+          "query": "missing",
+          "path": null
+        }
+      ]
+    }
+  },
+  {
+    "name": "plugin_qualified_forms",
+    "files": [
+      [
+        "productivity/gmail/SKILL.md",
+        "---\nname: gmail\ndescription: Mail.\n---\n"
+      ]
+    ],
+    "expected": {
+      "index": [
+        {
+          "name": "gmail",
+          "description": "Mail.",
+          "category": "productivity",
+          "path": "productivity/gmail/SKILL.md"
+        }
+      ],
+      "categories": [
+        "productivity"
+      ],
+      "filtered": {
+        "productivity": [
+          "productivity/gmail/SKILL.md"
+        ]
+      },
+      "find": [
+        {
+          "query": "gmail",
+          "path": "productivity/gmail/SKILL.md"
+        },
+        {
+          "query": "plugin:gmail",
+          "path": "productivity/gmail/SKILL.md"
+        },
+        {
+          "query": "plugin:agent-plugin-x:gmail",
+          "path": null
+        },
+        {
+          "query": "productivity:gmail",
+          "path": "productivity/gmail/SKILL.md"
+        },
+        {
+          "query": "bad.ns:gmail",
+          "path": null
+        },
+        {
+          "query": "other:gmail",
+          "path": null
+        }
+      ]
+    }
+  },
+  {
+    "name": "unicode_names_and_long_description",
+    "files": [
+      [
+        "tools/big/SKILL.md",
+        "---\nname: big\ndescription: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n---\n"
+      ],
+      [
+        "intl/naive/SKILL.md",
+        "---\nname: café\ndescription: 日本語 🚀\n---\n"
+      ]
+    ],
+    "expected": {
+      "index": [
+        {
+          "name": "café",
+          "description": "日本語 🚀",
+          "category": "intl",
+          "path": "intl/naive/SKILL.md"
+        },
+        {
+          "name": "big",
+          "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...",
+          "category": "tools",
+          "path": "tools/big/SKILL.md"
+        }
+      ],
+      "categories": [
+        "intl",
+        "tools"
+      ],
+      "filtered": {
+        "intl": [
+          "intl/naive/SKILL.md"
+        ],
+        "tools": [
+          "tools/big/SKILL.md"
+        ]
+      },
+      "find": [
+        {
+          "query": "café",
+          "path": "intl/naive/SKILL.md"
+        },
+        {
+          "query": "intl:café",
+          "path": "intl/naive/SKILL.md"
+        },
+        {
+          "query": "big",
+          "path": "tools/big/SKILL.md"
+        },
+        {
+          "query": "plugin:big",
+          "path": "tools/big/SKILL.md"
+        }
+      ]
+    }
+  }
+]

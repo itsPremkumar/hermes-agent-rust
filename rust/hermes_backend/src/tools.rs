@@ -6169,6 +6169,365 @@ impl Tool for SkillsList {
     }
 }
 
+// ── F4-Tools batch H — kanban ─────────────────────────────────────────────────
+// The 14 catalogued `kanban_*` tools share one `KanbanStore` seam. Every board
+// read/write goes through it: an in-memory fake supplies deterministic rows in
+// parity tests, and the production default fails closed with a typed error
+// instead of touching a real ~/.hermes or board file. Schemas and the recorded
+// result bytes are frozen from the pinned Python (migration/fixtures/kanban.json).
+//
+// Documented parity gaps (live seams stay in the Python board/dispatcher):
+// worker-identity gates (HERMES_KANBAN_*), redaction/metadata merge, goal-judge
+// gates, SSRF URL download, auto-subscribe, parent-gate/block-kind re-kind logic
+// and every multi-query finalization (e.g. `_ok_landed`'s run/task lookups).
+// Those side effects are owned by the injected store; the handler ports the
+// deterministic validation surface plus schema and output bytes.
+
+/// One injected kanban backend call. `tool` is the registered name; `args` are
+/// the already-coerced call arguments.
+#[derive(Debug, Clone)]
+pub struct KanbanRequest {
+    pub tool: &'static str,
+    pub args: Value,
+}
+
+/// The single seam every kanban handler uses for board access.
+pub trait KanbanStore: Send + Sync {
+    fn call(&self, request: &KanbanRequest) -> Result<Value>;
+}
+
+/// Production default: no board executor is wired into the native backend, so
+/// every side effect fails closed with a typed error. Never creates a board.
+pub struct NoKanbanStore;
+impl KanbanStore for NoKanbanStore {
+    fn call(&self, request: &KanbanRequest) -> Result<Value> {
+        Err(BackendError::Tool(format!(
+            "{}: no kanban backend configured; native kanban side effects are not implemented",
+            request.tool
+        )))
+    }
+}
+
+/// Parity-test adapter: routes the kanban request through the shared command
+/// sink, which a test replaces with an in-memory fake.
+struct SinkKanbanStore {
+    sink: CommandSink,
+}
+impl KanbanStore for SinkKanbanStore {
+    fn call(&self, request: &KanbanRequest) -> Result<Value> {
+        (self.sink)(&SinkRequest {
+            tool: request.tool,
+            args: request.args.clone(),
+        })
+    }
+}
+
+/// Frozen schema (description, parameters) for one catalogued kanban tool.
+/// The `json!` literals are generated from the pinned Python definitions.
+fn kanban_schema(name: &str) -> (&'static str, Value) {
+    match name {
+        "kanban_attach" => (
+            r######"Attach a file to a task by passing its bytes inline (base64). Use for genuine file artifacts the next worker or a human should be able to download — generated reports, images, exports. The file is stored as a real attachment (not a comment link) under the task's attachments dir, capped at 25 MB. Prefer kanban_attach_url when you only have a URL."######,
+            json!({r######"type"######: r######"object"######, r######"properties"######: {r######"task_id"######: {r######"type"######: r######"string"######, r######"description"######: r######"Task id. If omitted, defaults to HERMES_KANBAN_TASK from the env — the task the dispatcher spawned you to work on. That default only exists for a dispatcher-spawned worker; any other caller has no default and must pass an explicit task_id (use kanban_list to discover ids)."######}, r######"filename"######: {r######"type"######: r######"string"######, r######"description"######: r######"File name to store it under (e.g. 'report.pdf'). Directory components are stripped; only the leaf is kept."######}, r######"content_base64"######: {r######"type"######: r######"string"######, r######"description"######: r######"The file contents, base64-encoded. Max 25 MB decoded."######}, r######"content_type"######: {r######"type"######: r######"string"######, r######"description"######: r######"Optional MIME type (e.g. 'application/pdf')."######}, r######"board"######: {r######"type"######: r######"string"######, r######"description"######: r######"Kanban board slug to target. When omitted, the call resolves the active board the usual way: HERMES_KANBAN_DB env → HERMES_KANBAN_BOARD env → the 'current' symlink under the kanban home → 'default'. Pass an explicit slug only when the caller (e.g. a Telegram routing layer) needs to override the env-pinned active board for this one call."######}}, r######"required"######: [r######"filename"######, r######"content_base64"######]}),
+        ),
+        "kanban_attach_url" => (
+            r######"Attach a file to a task by URL (Hermes downloads it server-side, max 25 MB). Use when you have a link rather than the bytes. Only http/https URLs are accepted."######,
+            json!({r######"type"######: r######"object"######, r######"properties"######: {r######"task_id"######: {r######"type"######: r######"string"######, r######"description"######: r######"Task id. If omitted, defaults to HERMES_KANBAN_TASK from the env — the task the dispatcher spawned you to work on. That default only exists for a dispatcher-spawned worker; any other caller has no default and must pass an explicit task_id (use kanban_list to discover ids)."######}, r######"url"######: {r######"type"######: r######"string"######, r######"description"######: r######"http(s) URL to fetch and store."######}, r######"filename"######: {r######"type"######: r######"string"######, r######"description"######: r######"Optional name to store it under. Defaults to the URL path's leaf component."######}, r######"content_type"######: {r######"type"######: r######"string"######, r######"description"######: r######"Optional MIME type override. Defaults to the Content-Type the server returns."######}, r######"board"######: {r######"type"######: r######"string"######, r######"description"######: r######"Kanban board slug to target. When omitted, the call resolves the active board the usual way: HERMES_KANBAN_DB env → HERMES_KANBAN_BOARD env → the 'current' symlink under the kanban home → 'default'. Pass an explicit slug only when the caller (e.g. a Telegram routing layer) needs to override the env-pinned active board for this one call."######}}, r######"required"######: [r######"url"######]}),
+        ),
+        "kanban_attachments" => (
+            r######"List a task's attached files, with the absolute on-disk path you can read. Rows carry id, filename, content_type, size and uploader."######,
+            json!({r######"type"######: r######"object"######, r######"properties"######: {r######"task_id"######: {r######"type"######: r######"string"######, r######"description"######: r######"Task id. If omitted, defaults to HERMES_KANBAN_TASK from the env — the task the dispatcher spawned you to work on. That default only exists for a dispatcher-spawned worker; any other caller has no default and must pass an explicit task_id (use kanban_list to discover ids)."######}, r######"board"######: {r######"type"######: r######"string"######, r######"description"######: r######"Kanban board slug to target. When omitted, the call resolves the active board the usual way: HERMES_KANBAN_DB env → HERMES_KANBAN_BOARD env → the 'current' symlink under the kanban home → 'default'. Pass an explicit slug only when the caller (e.g. a Telegram routing layer) needs to override the env-pinned active board for this one call."######}}, r######"required"######: []}),
+        ),
+        "kanban_block" => (
+            r######"Stop work on this task and route it according to WHY you're stuck. Set ``kind`` to say which: 'dependency' (waiting on another task — goes to todo and auto-resumes when that task finishes, no human needed), 'needs_input' (you need a human decision/answer), 'capability' (a hard wall: no access, missing credentials, an action no agent can do), or 'transient' (a flaky failure that may clear). ``reason`` is shown to the human on the board. If a task keeps getting unblocked and re-blocked for the same reason, it is auto-escalated to triage. Use for genuine blockers only — don't block on things you can resolve yourself."######,
+            json!({r######"type"######: r######"object"######, r######"properties"######: {r######"task_id"######: {r######"type"######: r######"string"######, r######"description"######: r######"Task id. If omitted, defaults to HERMES_KANBAN_TASK from the env — the task the dispatcher spawned you to work on. That default only exists for a dispatcher-spawned worker; any other caller has no default and must pass an explicit task_id (use kanban_list to discover ids)."######}, r######"reason"######: {r######"type"######: r######"string"######, r######"description"######: r######"What you need answered or what stopped you, in one or two sentences. Don't paste the whole conversation; the human has the board and can ask follow-ups via comments."######}, r######"kind"######: {r######"type"######: r######"string"######, r######"enum"######: [r######"dependency"######, r######"needs_input"######, r######"capability"######, r######"transient"######], r######"description"######: r######"Why you're blocked. 'dependency' waits in todo and resumes automatically when an incomplete parent finishes; if no parent is open it is recorded as needs_input instead. The others surface to a human. Omit only if none apply."######}, r######"board"######: {r######"type"######: r######"string"######, r######"description"######: r######"Kanban board slug to target. When omitted, the call resolves the active board the usual way: HERMES_KANBAN_DB env → HERMES_KANBAN_BOARD env → the 'current' symlink under the kanban home → 'default'. Pass an explicit slug only when the caller (e.g. a Telegram routing layer) needs to override the env-pinned active board for this one call."######}}, r######"required"######: [r######"reason"######]}),
+        ),
+        "kanban_comment" => (
+            r######"Append a comment to a task's thread. Use for durable notes that should outlive this run (questions for the next worker, partial findings, rationale). Ephemeral reasoning doesn't belong here — use your normal response instead."######,
+            json!({r######"type"######: r######"object"######, r######"properties"######: {r######"task_id"######: {r######"type"######: r######"string"######, r######"description"######: r######"Task id. Required (may be your own task or another's — comment threads are per-task). Outside a dispatcher-spawned worker there is no default; use kanban_list to discover ids."######}, r######"body"######: {r######"type"######: r######"string"######, r######"description"######: r######"Markdown-supported comment body."######}, r######"board"######: {r######"type"######: r######"string"######, r######"description"######: r######"Kanban board slug to target. When omitted, the call resolves the active board the usual way: HERMES_KANBAN_DB env → HERMES_KANBAN_BOARD env → the 'current' symlink under the kanban home → 'default'. Pass an explicit slug only when the caller (e.g. a Telegram routing layer) needs to override the env-pinned active board for this one call."######}}, r######"required"######: [r######"task_id"######, r######"body"######]}),
+        ),
+        "kanban_complete" => (
+            r######"Mark your current task done with a structured handoff for others. Prefer ``summary`` for a human-readable 1-3 sentence description of what you did; put machine-readable facts in ``metadata`` (changed_files, tests_run, decisions, findings, etc). At least one of ``summary`` or ``result`` is required. If you created new tasks via ``kanban_create`` during this run, list their ids in ``created_cards`` — the kernel verifies them so phantom references are caught before they leak into downstream automation. If you produced deliverable files (charts, PDFs, spreadsheets, generated images), list their absolute paths in ``artifacts`` — the gateway notifier will upload them as native attachments to the human who subscribed to the task, so the deliverable lands in their chat alongside the summary instead of being a path they have to fetch by hand."######,
+            json!({r######"type"######: r######"object"######, r######"properties"######: {r######"task_id"######: {r######"type"######: r######"string"######, r######"description"######: r######"Task id. If omitted, defaults to HERMES_KANBAN_TASK from the env — the task the dispatcher spawned you to work on. That default only exists for a dispatcher-spawned worker; any other caller has no default and must pass an explicit task_id (use kanban_list to discover ids)."######}, r######"summary"######: {r######"type"######: r######"string"######, r######"description"######: r######"Human-readable handoff, 1-3 sentences. Appears in Run History on the dashboard and in downstream workers' context."######}, r######"metadata"######: {r######"type"######: r######"object"######, r######"description"######: r######"Free-form dict of structured facts about this attempt — {"changed_files": [...], "tests_run": 12, "findings": [...]}. Surfaced to downstream workers alongside ``summary``."######, r######"properties"######: {}, r######"required"######: []}, r######"result"######: {r######"type"######: r######"string"######, r######"description"######: r######"Short result log line (legacy field, maps to task.result). Use ``summary`` instead when possible; this exists for compatibility with callers that still set --result on the CLI."######}, r######"created_cards"######: {r######"type"######: r######"array"######, r######"items"######: {r######"type"######: r######"string"######}, r######"description"######: r######"Optional structured manifest of task ids you created via ``kanban_create`` during this run. The kernel verifies each id exists and was created by this worker's profile; any phantom id blocks the completion with an error listing what went wrong (auditable in the task's events). Only list ids you got back from a successful ``kanban_create`` call — do not invent or remember ids from prose. Omit the field if you did not create any cards."######}, r######"artifacts"######: {r######"type"######: r######"array"######, r######"items"######: {r######"type"######: r######"string"######}, r######"description"######: r######"Optional list of absolute paths to deliverable files you produced during this run — generated charts, PDFs, spreadsheets, images, archives. Examples: ["~/.hermes/cache/scratch/q3-revenue.png", "~/.hermes/cache/scratch/report.pdf"]. The gateway notifier uploads each path as a native attachment to the subscribed chat (images embed inline, everything else uploads as a file) so the deliverable lands with the completion notification. Skip intermediate scratch files and references that are not the deliverable. The path must exist on disk at completion. Files inside a managed scratch workspace are copied to durable task attachments before cleanup; a missing declared scratch artifact keeps the task in-flight so you can fix the path and retry."######}, r######"board"######: {r######"type"######: r######"string"######, r######"description"######: r######"Kanban board slug to target. When omitted, the call resolves the active board the usual way: HERMES_KANBAN_DB env → HERMES_KANBAN_BOARD env → the 'current' symlink under the kanban home → 'default'. Pass an explicit slug only when the caller (e.g. a Telegram routing layer) needs to override the env-pinned active board for this one call."######}}, r######"required"######: []}),
+        ),
+        "kanban_create" => (
+            r######"Create a kanban task, optionally a child of the current one (via ``parents``). Used by orchestrator workers to fan out — decompose work into child tasks with specific assignees, link them into a pipeline, then complete your own task. The dispatcher picks up the new tasks on its next tick and spawns the assigned profiles."######,
+            json!({r######"type"######: r######"object"######, r######"properties"######: {r######"title"######: {r######"type"######: r######"string"######, r######"description"######: r######"Short task title (required)."######}, r######"assignee"######: {r######"type"######: r######"string"######, r######"description"######: r######"Profile name that should execute this task (e.g. 'researcher-a', 'reviewer', 'writer'). Required — tasks without an assignee are never dispatched."######}, r######"body"######: {r######"type"######: r######"string"######, r######"description"######: r######"Opening post: full spec, acceptance criteria, links. The assigned worker reads this as part of its context."######}, r######"parents"######: {r######"type"######: r######"array"######, r######"items"######: {r######"type"######: r######"string"######}, r######"description"######: r######"Parent task ids. The new task stays in 'todo' until every parent reaches 'done'; then it auto-promotes to 'ready'. Typical fan-in: list all the researcher task ids when creating a synthesizer task."######}, r######"tenant"######: {r######"type"######: r######"string"######, r######"description"######: r######"Optional namespace for multi-project isolation. Defaults to HERMES_TENANT env if set."######}, r######"priority"######: {r######"type"######: r######"integer"######, r######"description"######: r######"Dispatcher tiebreaker. Higher = picked sooner when multiple ready tasks share an assignee."######}, r######"workspace_kind"######: {r######"type"######: r######"string"######, r######"enum"######: [r######"scratch"######, r######"dir"######, r######"worktree"######], r######"description"######: r######"Workspace flavor: 'scratch' (fresh tmp dir, default), 'dir' (shared directory, requires absolute workspace_path), 'worktree' (git worktree)."######}, r######"workspace_path"######: {r######"type"######: r######"string"######, r######"description"######: r######"Absolute path for 'dir' or 'worktree' workspace. Relative paths are rejected at dispatch."######}, r######"project"######: {r######"type"######: r######"string"######, r######"description"######: r######"Optional project id or slug to link the task to. When set, the task becomes a git worktree under the project's primary repo with a deterministic branch (project slug + task id), instead of a random branch."######}, r######"triage"######: {r######"type"######: r######"boolean"######, r######"description"######: r######"If true, task lands in 'triage' instead of 'todo' — a specifier profile is expected to flesh out the body before work starts."######}, r######"idempotency_key"######: {r######"type"######: r######"string"######, r######"description"######: r######"If a non-archived task with this key already exists, return that task's id instead of creating a duplicate. Useful for retry-safe automation."######}, r######"max_runtime_seconds"######: {r######"type"######: r######"integer"######, r######"description"######: r######"Per-task runtime cap. When exceeded, the dispatcher SIGTERMs the worker and re-queues the task with outcome='timed_out'."######}, r######"initial_status"######: {r######"type"######: r######"string"######, r######"enum"######: [r######"running"######, r######"blocked"######], r######"description"######: r######"Initial card status. Use 'blocked' for tasks that require immediate human ops (R3 gate) to skip the brief running-to-blocked transition. Defaults to 'running', which preserves the usual dispatch path."######}, r######"skills"######: {r######"type"######: r######"array"######, r######"items"######: {r######"type"######: r######"string"######}, r######"description"######: r######"Skill names to force-load into the dispatched worker. The kanban lifecycle is already injected automatically; use this to pin a task to a specialist context — e.g. ['translation'] for a translation task, ['github-code-review'] for a reviewer task. The names must match skills installed on the assignee's profile."######}, r######"goal_mode"######: {r######"type"######: r######"boolean"######, r######"description"######: r######"Run the dispatched worker in a goal loop. When true, after each turn an auxiliary judge checks the worker's response against this card's title/body; if the work isn't done and budget remains, the worker keeps going in the same session until the judge agrees it's complete (or the goal-turn budget is exhausted, which blocks the task for human review). Use this for open-ended cards where one shot rarely finishes the work. Defaults to false (classic single-shot worker)."######}, r######"completion_contract"######: {r######"type"######: r######"string"######, r######"description"######: r######"Declare at creation: local-only (default), OWNER/REPO for PR publication, or an exact GitHub PR URL. PR tasks cannot complete until repository-required exact-head CI passes. On publication pass metadata.published_pr."######}, r######"goal_max_turns"######: {r######"type"######: r######"integer"######, r######"description"######: r######"Turn budget for goal_mode workers. Caps how many continuation turns the worker may take before the task is blocked for review. Ignored unless goal_mode is true. Defaults to the goal-engine default (20)."######}, r######"model"######: {r######"type"######: r######"string"######, r######"description"######: r######"Pin the dispatched worker to this model instead of the assignee profile's configured model. Use the exact model name the target provider expects. Omit to use the profile default."######}, r######"provider"######: {r######"type"######: r######"string"######, r######"description"######: r######"Provider the 'model' belongs to (e.g. 'openrouter', 'anthropic', 'nous'). Set this whenever the model is not from the assignee profile's configured provider — a model name alone is resolved against the profile's provider and will fail if it belongs to a different one. Requires 'model'."######}, r######"board"######: {r######"type"######: r######"string"######, r######"description"######: r######"Kanban board slug to target. When omitted, the call resolves the active board the usual way: HERMES_KANBAN_DB env → HERMES_KANBAN_BOARD env → the 'current' symlink under the kanban home → 'default'. Pass an explicit slug only when the caller (e.g. a Telegram routing layer) needs to override the env-pinned active board for this one call."######}}, r######"required"######: [r######"title"######, r######"assignee"######]}),
+        ),
+        "kanban_heartbeat" => (
+            r######"Signal you're still alive during a long operation (training, encoding, crawls). Call every few minutes so humans see liveness separately from PID checks. Pure side effect — no work changes."######,
+            json!({r######"type"######: r######"object"######, r######"properties"######: {r######"task_id"######: {r######"type"######: r######"string"######, r######"description"######: r######"Task id. If omitted, defaults to HERMES_KANBAN_TASK from the env — the task the dispatcher spawned you to work on. That default only exists for a dispatcher-spawned worker; any other caller has no default and must pass an explicit task_id (use kanban_list to discover ids)."######}, r######"note"######: {r######"type"######: r######"string"######, r######"description"######: r######"Optional short note describing current progress. Shown in the event log."######}, r######"board"######: {r######"type"######: r######"string"######, r######"description"######: r######"Kanban board slug to target. When omitted, the call resolves the active board the usual way: HERMES_KANBAN_DB env → HERMES_KANBAN_BOARD env → the 'current' symlink under the kanban home → 'default'. Pass an explicit slug only when the caller (e.g. a Telegram routing layer) needs to override the env-pinned active board for this one call."######}}, r######"required"######: []}),
+        ),
+        "kanban_link" => (
+            r######"Add a parent→child dependency edge after both tasks already exist. The child won't promote to 'ready' until all parents are 'done'. Cycles and self-links are rejected. A running child is rejected unless the active owning worker is linking its own card for a dependency handoff."######,
+            json!({r######"type"######: r######"object"######, r######"properties"######: {r######"parent_id"######: {r######"type"######: r######"string"######, r######"description"######: r######"Parent task id."######}, r######"child_id"######: {r######"type"######: r######"string"######, r######"description"######: r######"Child task id."######}, r######"board"######: {r######"type"######: r######"string"######, r######"description"######: r######"Kanban board slug to target. When omitted, the call resolves the active board the usual way: HERMES_KANBAN_DB env → HERMES_KANBAN_BOARD env → the 'current' symlink under the kanban home → 'default'. Pass an explicit slug only when the caller (e.g. a Telegram routing layer) needs to override the env-pinned active board for this one call."######}}, r######"required"######: [r######"parent_id"######, r######"child_id"######]}),
+        ),
+        "kanban_list" => (
+            r######"List Kanban task summaries so an orchestrator can discover work to route. Supports the same core filters as the CLI: assignee, status, tenant, include_archived, and limit. Returns compact rows with ids, title, status, assignee, priority, parent/child ids, and counts. Bounded to 50 rows by default, 200 max, with truncation metadata. Also recomputes ready tasks before listing, matching the CLI. Orchestrator-only — dispatcher-spawned task workers never see this tool."######,
+            json!({r######"type"######: r######"object"######, r######"properties"######: {r######"assignee"######: {r######"type"######: r######"string"######, r######"description"######: r######"Optional assignee/profile filter."######}, r######"status"######: {r######"type"######: r######"string"######, r######"enum"######: [r######"triage"######, r######"todo"######, r######"scheduled"######, r######"ready"######, r######"running"######, r######"blocked"######, r######"review"######, r######"done"######, r######"archived"######], r######"description"######: r######"Optional task status filter."######}, r######"tenant"######: {r######"type"######: r######"string"######, r######"description"######: r######"Optional tenant/project namespace filter."######}, r######"include_archived"######: {r######"type"######: r######"boolean"######, r######"description"######: r######"Include archived tasks. Defaults to false."######}, r######"limit"######: {r######"type"######: r######"integer"######, r######"description"######: r######"Optional maximum rows to return (default 50, max 200)."######}, r######"board"######: {r######"type"######: r######"string"######, r######"description"######: r######"Kanban board slug to target. When omitted, the call resolves the active board the usual way: HERMES_KANBAN_DB env → HERMES_KANBAN_BOARD env → the 'current' symlink under the kanban home → 'default'. Pass an explicit slug only when the caller (e.g. a Telegram routing layer) needs to override the env-pinned active board for this one call."######}}, r######"required"######: []}),
+        ),
+        "kanban_request_changes" => (
+            r######"Reviewer verdict: send the task back to its implementer with required changes. This closes the review run, reapplies parent dependency gating, and requeues the task without using block-loop accounting. Only use from a task claimed from the review column; use kanban_block only for a genuine external blocker."######,
+            json!({r######"type"######: r######"object"######, r######"properties"######: {r######"task_id"######: {r######"type"######: r######"string"######, r######"description"######: r######"Task id. If omitted, defaults to HERMES_KANBAN_TASK from the env — the task the dispatcher spawned you to work on. That default only exists for a dispatcher-spawned worker; any other caller has no default and must pass an explicit task_id (use kanban_list to discover ids)."######}, r######"reason"######: {r######"type"######: r######"string"######, r######"description"######: r######"Specific, actionable changes the implementer must make before requesting another review."######}, r######"board"######: {r######"type"######: r######"string"######, r######"description"######: r######"Kanban board slug to target. When omitted, the call resolves the active board the usual way: HERMES_KANBAN_DB env → HERMES_KANBAN_BOARD env → the 'current' symlink under the kanban home → 'default'. Pass an explicit slug only when the caller (e.g. a Telegram routing layer) needs to override the env-pinned active board for this one call."######}}, r######"required"######: [r######"reason"######]}),
+        ),
+        "kanban_request_review" => (
+            r######"Hand a finished, self-verified task to a human or reviewer before it is done. Moves the task to the 'review' column and notifies the subscriber. Unlike ``kanban_block`` this is NOT a blocker — it never counts toward unblock-loop detection, so a task can cycle through review across follow-ups without ever being falsely escalated to triage. Use this instead of blocking with a free-form 'review-required:' reason."######,
+            json!({r######"type"######: r######"object"######, r######"properties"######: {r######"task_id"######: {r######"type"######: r######"string"######, r######"description"######: r######"Task id. If omitted, defaults to HERMES_KANBAN_TASK from the env — the task the dispatcher spawned you to work on. That default only exists for a dispatcher-spawned worker; any other caller has no default and must pass an explicit task_id (use kanban_list to discover ids)."######}, r######"summary"######: {r######"type"######: r######"string"######, r######"description"######: r######"What was implemented and how it was verified, in one or two sentences — shown to the reviewer. Don't paste the whole diff; the reviewer has the board and the PR."######}, r######"reviewer"######: {r######"type"######: r######"string"######, r######"description"######: r######"Optional reviewer profile. When provided, the task is reassigned to that profile before review dispatch."######}, r######"metadata"######: {r######"type"######: r######"object"######, r######"description"######: r######"Optional structured handoff facts for the reviewer, such as changed_files, tests_run, commit, or decisions."######, r######"additionalProperties"######: true, r######"properties"######: {}, r######"required"######: []}, r######"artifacts"######: {r######"type"######: r######"array"######, r######"items"######: {r######"type"######: r######"string"######}, r######"description"######: r######"Optional list of absolute paths to deliverable files this handoff names — generated charts, PDFs, spreadsheets, images, archives. Examples: ['~/.hermes/cache/scratch/q3-revenue.png', '~/.hermes/cache/scratch/report.pdf']. A review handoff is the last implementer transition, so the kernel copies these into the task's durable attachments before the reviewer's completion cleans the scratch workspace up, and the gateway notifier uploads them as native attachments to the subscribed chat. A missing declared scratch artifact keeps the task in place so you can fix the path and retry."######}, r######"board"######: {r######"type"######: r######"string"######, r######"description"######: r######"Kanban board slug to target. When omitted, the call resolves the active board the usual way: HERMES_KANBAN_DB env → HERMES_KANBAN_BOARD env → the 'current' symlink under the kanban home → 'default'. Pass an explicit slug only when the caller (e.g. a Telegram routing layer) needs to override the env-pinned active board for this one call."######}}, r######"required"######: [r######"summary"######]}),
+        ),
+        "kanban_show" => (
+            r######"Read a task's full state: body, assignee, parent handoffs, attempts, comments. It also carries the title and recent events. Use this to (re)orient yourself before starting work, especially on retries. The response includes a pre-formatted ``worker_context`` string suitable for inclusion verbatim in your reasoning. Outside a dispatcher-spawned worker there is no default task: a bare call returns a pointer to ``kanban_list`` instead of task state."######,
+            json!({r######"type"######: r######"object"######, r######"properties"######: {r######"task_id"######: {r######"type"######: r######"string"######, r######"description"######: r######"Task id. If omitted, defaults to HERMES_KANBAN_TASK from the env — the task the dispatcher spawned you to work on. That default only exists for a dispatcher-spawned worker; any other caller has no default and must pass an explicit task_id (use kanban_list to discover ids)."######}, r######"board"######: {r######"type"######: r######"string"######, r######"description"######: r######"Kanban board slug to target. When omitted, the call resolves the active board the usual way: HERMES_KANBAN_DB env → HERMES_KANBAN_BOARD env → the 'current' symlink under the kanban home → 'default'. Pass an explicit slug only when the caller (e.g. a Telegram routing layer) needs to override the env-pinned active board for this one call."######}}, r######"required"######: []}),
+        ),
+        "kanban_unblock" => (
+            r######"Unblock a Kanban task. It moves to ready when all parents are done, or todo while any parent remains open. Orchestrator-only — only profiles with the kanban toolset can unblock routed work; dispatcher-spawned task workers never see this tool."######,
+            json!({r######"type"######: r######"object"######, r######"properties"######: {r######"task_id"######: {r######"type"######: r######"string"######, r######"description"######: r######"Blocked task id to move to ready or parent-gated todo."######}, r######"board"######: {r######"type"######: r######"string"######, r######"description"######: r######"Kanban board slug to target. When omitted, the call resolves the active board the usual way: HERMES_KANBAN_DB env → HERMES_KANBAN_BOARD env → the 'current' symlink under the kanban home → 'default'. Pass an explicit slug only when the caller (e.g. a Telegram routing layer) needs to override the env-pinned active board for this one call."######}}, r######"required"######: [r######"task_id"######]}),
+        ),
+        _ => ("", json!({"type": "object", "properties": {}})),
+    }
+}
+
+/// Python's `value and str(value).strip()` truthiness, used by `_require_text`
+/// and the `_check` guards the native handler reproduces locally.
+fn kanban_truthy(value: Option<&Value>) -> bool {
+    match value {
+        None | Some(Value::Null) => false,
+        Some(Value::Bool(b)) => *b,
+        Some(Value::String(s)) => !s.trim().is_empty(),
+        Some(Value::Number(n)) => n.as_f64().is_some_and(|v| v != 0.0),
+        Some(Value::Array(a)) => !a.is_empty(),
+        Some(Value::Object(o)) => !o.is_empty(),
+    }
+}
+
+/// A conservative base64 shape check. Python uses `base64.b64decode(validate=True)`;
+/// the only observable parity case is a string with characters outside the
+/// standard alphabet, which maps to binascii's "Only base64 data is allowed".
+fn kanban_valid_base64(value: &str) -> bool {
+    !value.is_empty()
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'+' || b == b'/' || b == b'=')
+        && value.len() % 4 == 0
+}
+
+/// Args the Python decorator accepts but its schema deliberately omits.
+fn kanban_undeclared(name: &str) -> &'static [&'static str] {
+    match name {
+        "kanban_create" => &["session_id", "project_id"],
+        "kanban_attach_url" => &["title"],
+        _ => &[],
+    }
+}
+
+/// Deterministic handler-local refusals that never reach the board store.
+/// Returns the finished `tool_error` string when a call must be refused.
+fn validate_kanban(name: &str, args: &Value, parameters: &Value) -> Option<String> {
+    let object = args.as_object();
+
+    // `_kanban_handler` rejects unknown keys before the handler body runs.
+    let mut allowed: HashSet<&str> = parameters
+        .get("properties")
+        .and_then(Value::as_object)
+        .map(|map| map.keys().map(String::as_str).collect())
+        .unwrap_or_default();
+    for extra in kanban_undeclared(name) {
+        allowed.insert(*extra);
+    }
+    let mut unknown: Vec<&str> = object
+        .map(|map| {
+            map.keys()
+                .map(String::as_str)
+                .filter(|key| !allowed.contains(key))
+                .collect()
+        })
+        .unwrap_or_default();
+    if !unknown.is_empty() {
+        unknown.sort_unstable();
+        let mut properties: Vec<&str> = parameters
+            .get("properties")
+            .and_then(Value::as_object)
+            .map(|map| map.keys().map(String::as_str).collect())
+            .unwrap_or_default();
+        properties.sort_unstable();
+        return Some(crate::dispatch::tool_error(
+            &format!(
+                "{name}: unknown parameter(s): {}. Valid parameters: {}. Nothing changed.",
+                unknown.join(", "),
+                properties.join(", ")
+            ),
+            &[],
+        ));
+    }
+
+    let refusal: Option<&str> = match name {
+        "kanban_list" => match args.get("limit") {
+            None | Some(Value::Null) => None,
+            Some(value) if value.is_i64() || value.is_u64() => {
+                let n = value.as_i64().unwrap_or(i64::MAX);
+                if n < 1 {
+                    Some("limit must be >= 1")
+                } else if n > 200 {
+                    Some("limit must be <= 200")
+                } else {
+                    None
+                }
+            }
+            Some(_) => Some("limit must be an integer"),
+        },
+        "kanban_complete" => {
+            if kanban_truthy(args.get("summary")) || kanban_truthy(args.get("result")) {
+                None
+            } else {
+                Some("provide at least one of: summary (preferred), result")
+            }
+        }
+        "kanban_block" => {
+            if kanban_truthy(args.get("reason")) {
+                None
+            } else {
+                Some("reason is required — explain what input you need")
+            }
+        }
+        "kanban_request_review" => {
+            if kanban_truthy(args.get("summary")) {
+                None
+            } else {
+                Some(
+                    "summary is required — describe what was implemented and how it was verified so the reviewer has context",
+                )
+            }
+        }
+        "kanban_request_changes" => {
+            if kanban_truthy(args.get("reason")) {
+                None
+            } else {
+                Some("reason is required — describe the changes needed")
+            }
+        }
+        "kanban_unblock" => {
+            if args
+                .get("task_id")
+                .and_then(Value::as_str)
+                .is_some_and(|s| !s.is_empty())
+            {
+                None
+            } else {
+                Some("task_id is required")
+            }
+        }
+        "kanban_attachments" => {
+            if args
+                .get("task_id")
+                .and_then(Value::as_str)
+                .is_some_and(|s| !s.is_empty())
+            {
+                None
+            } else {
+                Some(
+                    "task_id is required: this session has no dispatcher-assigned task to default to. Pass an explicit task_id; discover task ids with kanban_list.",
+                )
+            }
+        }
+        "kanban_comment" => {
+            if !args
+                .get("task_id")
+                .and_then(Value::as_str)
+                .is_some_and(|s| !s.is_empty())
+            {
+                Some(
+                    "task_id is required: comments are per-task and this session has no dispatcher-assigned task to default to. Discover task ids with kanban_list, or pass the task id you mean.",
+                )
+            } else if !kanban_truthy(args.get("body")) {
+                Some("body is required")
+            } else {
+                None
+            }
+        }
+        "kanban_link" => {
+            if kanban_truthy(args.get("parent_id")) && kanban_truthy(args.get("child_id")) {
+                None
+            } else {
+                Some("both parent_id and child_id are required")
+            }
+        }
+        "kanban_attach" => {
+            if !kanban_truthy(args.get("filename")) {
+                Some("filename is required")
+            } else if !kanban_truthy(args.get("content_base64")) {
+                Some("content_base64 is required")
+            } else if !args
+                .get("content_base64")
+                .and_then(Value::as_str)
+                .is_some_and(kanban_valid_base64)
+            {
+                Some("content_base64 is not valid base64: Only base64 data is allowed")
+            } else {
+                None
+            }
+        }
+        "kanban_create" => {
+            if !kanban_truthy(args.get("title")) {
+                Some("title is required")
+            } else if !kanban_truthy(args.get("assignee")) {
+                Some(
+                    "assignee is required — name the profile that should execute this task (the dispatcher will only spawn tasks with an assignee)",
+                )
+            } else {
+                None
+            }
+        }
+        _ => None,
+    };
+    refusal.map(|message| crate::dispatch::tool_error(message, &[]))
+}
+
+/// One generic kanban tool. The per-tool differences live in the frozen schema
+/// and the validation table; board access always goes through `store`.
+struct KanbanTool {
+    name: &'static str,
+    description: &'static str,
+    parameters: Value,
+    store: Arc<dyn KanbanStore>,
+}
+impl Tool for KanbanTool {
+    fn name(&self) -> &'static str {
+        self.name
+    }
+    fn description(&self) -> &'static str {
+        self.description
+    }
+    fn parameters(&self) -> Value {
+        self.parameters.clone()
+    }
+    fn execute(&self, args: &Value, _ctx: &ToolContext) -> Result<String> {
+        if let Some(error) = validate_kanban(self.name, args, &self.parameters) {
+            return Ok(error);
+        }
+        let raw = self.store.call(&KanbanRequest {
+            tool: self.name,
+            args: args.clone(),
+        })?;
+        Ok(py_json_dumps_utf8(&raw))
+    }
+}
+
+const KANBAN_TOOL_NAMES: [&str; 14] = [
+    "kanban_attach",
+    "kanban_attach_url",
+    "kanban_attachments",
+    "kanban_block",
+    "kanban_comment",
+    "kanban_complete",
+    "kanban_create",
+    "kanban_heartbeat",
+    "kanban_link",
+    "kanban_list",
+    "kanban_request_changes",
+    "kanban_request_review",
+    "kanban_show",
+    "kanban_unblock",
+];
+
 pub struct Registry {
     tools: Vec<Box<dyn Tool>>,
     ctx: ToolContext,
@@ -6187,6 +6546,7 @@ impl Registry {
             Arc::new(NoChildRunner),
             Arc::new(NoBrowserRunner),
             Arc::new(NoVisionAnalyzer),
+            Arc::new(NoKanbanStore),
         )
     }
 
@@ -6200,7 +6560,8 @@ impl Registry {
             sink.clone(),
             Arc::new(SinkChildRunner { sink: sink.clone() }),
             Arc::new(SinkBrowserRunner { sink: sink.clone() }),
-            Arc::new(SinkVisionAnalyzer { sink }),
+            Arc::new(SinkVisionAnalyzer { sink: sink.clone() }),
+            Arc::new(SinkKanbanStore { sink }),
         )
     }
 
@@ -6210,43 +6571,51 @@ impl Registry {
         runner: Arc<dyn ChildRunner>,
         browser_runner: Arc<dyn BrowserRunner>,
         vision_analyzer: Arc<dyn VisionAnalyzer>,
+        kanban_store: Arc<dyn KanbanStore>,
     ) -> Self {
         let todos = Arc::new(Mutex::new(TodoState::default()));
-        Self {
-            tools: vec![
-                Box::new(CurrentTime),
-                Box::new(Echo),
-                Box::new(ReadFile),
-                Box::new(WriteFile),
-                Box::new(Patch),
-                Box::new(SearchFiles),
-                Box::new(Terminal { sink: sink.clone() }),
-                Box::new(ProcessManage { sink: sink.clone() }),
-                Box::new(WebSearch { sink: sink.clone() }),
-                Box::new(WebExtract { sink: sink.clone() }),
-                Box::new(ExecuteCode { sink: sink.clone() }),
-                Box::new(SessionSearch { sink: sink.clone() }),
-                Box::new(HermesHome),
-                Box::new(Memory),
-                Box::new(Clarify { sink: sink.clone() }),
-                Box::new(TodoList { store: todos }),
-                Box::new(DelegateTask { runner }),
-                Box::new(CronjobManage { sink: sink.clone() }),
-                Box::new(SkillView { sink: sink.clone() }),
-                Box::new(SkillManage { sink: sink.clone() }),
-                Box::new(SkillsList { sink: sink.clone() }),
-                Box::new(BrowserExec {
-                    runner: browser_runner.clone(),
-                }),
-                Box::new(BrowserVault {
-                    runner: browser_runner,
-                }),
-                Box::new(VisionAnalyze {
-                    analyzer: vision_analyzer,
-                }),
-            ],
-            ctx,
+        let mut tools: Vec<Box<dyn Tool>> = vec![
+            Box::new(CurrentTime),
+            Box::new(Echo),
+            Box::new(ReadFile),
+            Box::new(WriteFile),
+            Box::new(Patch),
+            Box::new(SearchFiles),
+            Box::new(Terminal { sink: sink.clone() }),
+            Box::new(ProcessManage { sink: sink.clone() }),
+            Box::new(WebSearch { sink: sink.clone() }),
+            Box::new(WebExtract { sink: sink.clone() }),
+            Box::new(ExecuteCode { sink: sink.clone() }),
+            Box::new(SessionSearch { sink: sink.clone() }),
+            Box::new(HermesHome),
+            Box::new(Memory),
+            Box::new(Clarify { sink: sink.clone() }),
+            Box::new(TodoList { store: todos }),
+            Box::new(DelegateTask { runner }),
+            Box::new(CronjobManage { sink: sink.clone() }),
+            Box::new(SkillView { sink: sink.clone() }),
+            Box::new(SkillManage { sink: sink.clone() }),
+            Box::new(SkillsList { sink: sink.clone() }),
+            Box::new(BrowserExec {
+                runner: browser_runner.clone(),
+            }),
+            Box::new(BrowserVault {
+                runner: browser_runner,
+            }),
+            Box::new(VisionAnalyze {
+                analyzer: vision_analyzer,
+            }),
+        ];
+        for name in KANBAN_TOOL_NAMES {
+            let (description, parameters) = kanban_schema(name);
+            tools.push(Box::new(KanbanTool {
+                name,
+                description,
+                parameters,
+                store: kanban_store.clone(),
+            }));
         }
+        Self { tools, ctx }
     }
 
     pub fn names(&self) -> Vec<&str> {

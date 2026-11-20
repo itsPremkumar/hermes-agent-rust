@@ -7,10 +7,11 @@
 //! A deterministic set of catalog methods has real handlers registered in
 //! [`HANDLERS`] (each entry is documented there with its exact catalog name).
 //! Their results come only from the mirrored catalogs, from a documented real
-//! Rust capability, from the golden `rpc_batch_b.json` fixture generated from
-//! the pinned Python Pydantic result models, or from the caller-injected
-//! [`RpcContext`] session/agent facts — never from fabricated data. Every other
-//! catalog method resolves to [`DispatchOutcome::NotImplemented`]; unknown
+//! Rust capability, from the golden `rpc_batch_b.json` / `rpc_batch_c.json`
+//! fixtures generated from the pinned Python Pydantic result models, or from
+//! the caller-injected [`RpcContext`] session/agent facts — never from
+//! fabricated data. Every other catalog method resolves to
+//! [`DispatchOutcome::NotImplemented`]; unknown
 //! methods resolve to [`DispatchOutcome::UnknownMethod`].
 //!
 //! Catalog-only handlers use the original [`dispatch`] entry point. Handlers
@@ -457,9 +458,98 @@ fn process_list(_req: &RpcRequest) -> Value {
     batch_b_result("process.list")
 }
 
+// ── more read-only methods (F6-RPC-C) ───────────────────────────────────────────────────────────
+// Catalog names: billing.state, delegation.status, i18n.catalog,
+// mcp.servers.list, pet.info.meta, plugins.catalog.lookup, session.events.stats,
+// shared_metrics.status, spawn_tree.list, subscription.state, vault.list,
+// verification.status.
+//
+// Each payload is pinned byte-for-byte by `rpc_batch_c.json`, generated from
+// the pinned Python Pydantic result models (`gen_rpc_batch_c_fixtures.py`) by
+// calling the real Python handlers against a fresh temporary Hermes home. The
+// probe inputs select the deterministic clean-home / fail-open / zero-state
+// snapshot; no live account, install id, session or plugin state is invented.
+
+/// Parsed golden payloads, keyed by exact catalog method name. `serde_json`'s
+/// `preserve_order` feature keeps the Python `model_dump_json` field order, so
+/// every handler returns the recorded wire bytes unchanged.
+static BATCH_C_RESULTS: OnceLock<Value> = OnceLock::new();
+
+fn batch_c_result(method: &str) -> Value {
+    let results = BATCH_C_RESULTS.get_or_init(|| {
+        match serde_json::from_str::<Value>(include_str!(
+            "../../../migration/fixtures/contracts/rpc_batch_c.json"
+        )) {
+            Ok(parsed) => parsed,
+            Err(_) => json!({}),
+        }
+    });
+    results.get(method).cloned().unwrap_or(Value::Null)
+}
+
+/// `billing.state` — the fail-open, logged-out billing snapshot for a clean profile.
+fn billing_state(_req: &RpcRequest) -> Value {
+    batch_c_result("billing.state")
+}
+
+/// `delegation.status` — no active children, spawn unpaused, default limits.
+fn delegation_status(_req: &RpcRequest) -> Value {
+    batch_c_result("delegation.status")
+}
+
+/// `i18n.catalog` — an unknown language id resolves to `en` with an empty overlay layer.
+fn i18n_catalog(_req: &RpcRequest) -> Value {
+    batch_c_result("i18n.catalog")
+}
+
+/// `mcp.servers.list` — a clean profile has no configured MCP servers.
+fn mcp_servers_list(_req: &RpcRequest) -> Value {
+    batch_c_result("mcp.servers.list")
+}
+
+/// `pet.info.meta` — pets disabled on a clean profile.
+fn pet_info_meta(_req: &RpcRequest) -> Value {
+    batch_c_result("pet.info.meta")
+}
+
+/// `plugins.catalog.lookup` — no `name` param produces the `invalid_name` fail-open result.
+fn plugins_catalog_lookup(_req: &RpcRequest) -> Value {
+    batch_c_result("plugins.catalog.lookup")
+}
+
+/// `session.events.stats` — zeroed event-store counters and the documented limits.
+fn session_events_stats(_req: &RpcRequest) -> Value {
+    batch_c_result("session.events.stats")
+}
+
+/// `shared_metrics.status` — no consent recorded in a clean profile.
+fn shared_metrics_status(_req: &RpcRequest) -> Value {
+    batch_c_result("shared_metrics.status")
+}
+
+/// `spawn_tree.list` — no spawn tree stored under a clean home.
+fn spawn_tree_list(_req: &RpcRequest) -> Value {
+    batch_c_result("spawn_tree.list")
+}
+
+/// `subscription.state` — the fail-open, logged-out personal subscription snapshot.
+fn subscription_state(_req: &RpcRequest) -> Value {
+    batch_c_result("subscription.state")
+}
+
+/// `vault.list` — no vault items stored under a clean home.
+fn vault_list(_req: &RpcRequest) -> Value {
+    batch_c_result("vault.list")
+}
+
+/// `verification.status` — verification disabled on a clean profile.
+fn verification_status(_req: &RpcRequest) -> Value {
+    batch_c_result("verification.status")
+}
+
 /// Handler registry, keyed by the exact method names from the frozen catalog.
 ///
-/// Implemented methods (23):
+/// Implemented methods (35):
 ///   * `tools.list`, `tools.show`, `toolsets.list` — mirrored tool names/schemas.
 ///   * `config.get`, `config.show` — read-only config-key lookups.
 ///   * `commands.catalog`, `command.resolve` — mirrored command catalog data.
@@ -471,6 +561,12 @@ fn process_list(_req: &RpcRequest) -> Value {
 ///   * `approval.pending`, `usage.bars`, `session.usage`, `plugins.list`,
 ///     `onboarding.state`, `process.list` — pinned canonical empty / fail-open
 ///     / zero-state Python results; live runtime state stays Python-only.
+///   * `billing.state`, `delegation.status`, `i18n.catalog`,
+///     `mcp.servers.list`, `pet.info.meta`, `plugins.catalog.lookup`,
+///     `session.events.stats`, `shared_metrics.status`, `spawn_tree.list`,
+///     `subscription.state`, `vault.list`, `verification.status` — pinned
+///     clean-home / fail-open / zero-state results from `rpc_batch_c.json`;
+///     live accounts, sessions, installs and plugins stay Python-only.
 ///
 /// All other catalog methods remain unimplemented. Table-driven on purpose —
 /// no `if name == ...` ladder.
@@ -504,6 +600,24 @@ pub static HANDLERS: &[(&str, Handler)] = &[
     ("plugins.list", Handler::Plain(plugins_list)),
     ("onboarding.state", Handler::Plain(onboarding_state)),
     ("process.list", Handler::Plain(process_list)),
+    ("billing.state", Handler::Plain(billing_state)),
+    ("delegation.status", Handler::Plain(delegation_status)),
+    ("i18n.catalog", Handler::Plain(i18n_catalog)),
+    ("mcp.servers.list", Handler::Plain(mcp_servers_list)),
+    ("pet.info.meta", Handler::Plain(pet_info_meta)),
+    (
+        "plugins.catalog.lookup",
+        Handler::Plain(plugins_catalog_lookup),
+    ),
+    ("session.events.stats", Handler::Plain(session_events_stats)),
+    (
+        "shared_metrics.status",
+        Handler::Plain(shared_metrics_status),
+    ),
+    ("spawn_tree.list", Handler::Plain(spawn_tree_list)),
+    ("subscription.state", Handler::Plain(subscription_state)),
+    ("vault.list", Handler::Plain(vault_list)),
+    ("verification.status", Handler::Plain(verification_status)),
 ];
 
 /// Whether `name` is part of the frozen 262-method catalog.

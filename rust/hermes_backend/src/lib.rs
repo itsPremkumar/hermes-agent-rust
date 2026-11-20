@@ -14,6 +14,7 @@ pub mod config;
 pub mod cron_runtime;
 pub mod dispatch;
 pub mod error;
+pub mod gateway_runtime;
 pub mod llm;
 pub mod plugin_host;
 pub mod session;
@@ -25,6 +26,10 @@ pub use cli::{CliContext, CliError, CommandOutcome, OutcomeKind};
 pub use config::Config;
 pub use dispatch::{coerce_args, resolve_alias, tool_error};
 pub use error::{BackendError, Result};
+pub use gateway_runtime::{
+    Adapter, ContractAdapter, DeliverySink, FailClosedSink, GatewayError, NormalizedInbound,
+    NormalizedOutbound, RecordingSink, Router, TransportKind, is_delivery_allowed,
+};
 pub use llm::{LlmClient, Message, ToolSpec};
 pub use session::{SessionStore, new_session_id, valid_session_id};
 pub use tools::{Registry, ToolContext};

@@ -1,0 +1,842 @@
+{
+  "generated_by": "migration/gen_gateway_runtime_fixtures.py",
+  "note": "F7 skeleton: deterministic pure-helper probes + routing cases, no live network/adapters. Payload values are deterministic stand-ins from the contract's payload field names, not real provider payloads.",
+  "default_scope": "default",
+  "no_delivery_sink_message": "no adapter delivery sink configured",
+  "counts": {
+    "inbound": 12,
+    "outbound": 8,
+    "profile": 5,
+    "delivery": 2
+  },
+  "cases": [
+    {
+      "kind": "inbound",
+      "name": "discord",
+      "adapter": "discord",
+      "event": {
+        "type": "MESSAGE_CREATE",
+        "message": {
+          "id": "m1",
+          "channel_id": "c1",
+          "guild_id": "g1",
+          "content": "ping",
+          "author": {
+            "id": "u1",
+            "username": "alice",
+            "bot": false
+          }
+        },
+        "user_id": "u2",
+        "emoji": {
+          "name": "thumbsup"
+        },
+        "_probe": {
+          "helper": "",
+          "kind": "identity",
+          "input": "ping",
+          "message_id": "m1"
+        }
+      },
+      "normalized": {
+        "adapter": "discord",
+        "transport": "websocket",
+        "field_names": [
+          "auto_skill",
+          "channel_context",
+          "channel_prompt",
+          "media_text_inlined",
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "raw_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp"
+        ],
+        "probe_helper": "",
+        "probe_output": "ping",
+        "message_id": "m1"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "slack",
+      "adapter": "slack",
+      "event": {
+        "type": "event_callback",
+        "event": {
+          "type": "message",
+          "channel": "C1",
+          "user": "U1",
+          "text": "hello",
+          "ts": "1",
+          "thread_ts": "0",
+          "blocks": [
+            {
+              "type": "rich_text",
+              "elements": []
+            }
+          ]
+        },
+        "_probe": {
+          "helper": "plugins.platforms.slack.adapter:_extract_text_from_slack_blocks",
+          "kind": "slack_blocks",
+          "input": [
+            {
+              "type": "rich_text",
+              "elements": [
+                {
+                  "type": "rich_text_section",
+                  "elements": [
+                    {
+                      "type": "text",
+                      "text": "hello"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "message_id": "m1"
+        }
+      },
+      "normalized": {
+        "adapter": "slack",
+        "transport": "websocket",
+        "field_names": [
+          "auto_skill",
+          "channel_context",
+          "channel_prompt",
+          "media_text_inlined",
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "raw_message",
+          "reply_expected",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text"
+        ],
+        "probe_helper": "plugins.platforms.slack.adapter:_extract_text_from_slack_blocks",
+        "probe_output": "hello",
+        "message_id": "m1"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "telegram",
+      "adapter": "telegram",
+      "event": {
+        "update_id": 1,
+        "message": {
+          "message_id": 2,
+          "chat": {
+            "id": 3,
+            "type": "private"
+          },
+          "from": {
+            "id": 4,
+            "first_name": "A"
+          },
+          "text": "hi"
+        },
+        "_probe": {
+          "helper": "plugins.platforms.telegram.adapter:TelegramAdapter._normalize_chat_type",
+          "kind": "telegram_chat_type",
+          "input": {
+            "chat_type": "private",
+            "is_forum": false
+          },
+          "message_id": "2"
+        }
+      },
+      "normalized": {
+        "adapter": "telegram",
+        "transport": "http",
+        "field_names": [
+          "auto_skill",
+          "channel_prompt",
+          "edit_revision",
+          "message_id",
+          "message_type",
+          "platform_update_id",
+          "raw_message",
+          "reply_expected",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp",
+          "user_id",
+          "user_name"
+        ],
+        "probe_helper": "plugins.platforms.telegram.adapter:TelegramAdapter._normalize_chat_type",
+        "probe_output": "dm",
+        "message_id": "2"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "matrix",
+      "adapter": "matrix",
+      "event": {
+        "type": "m.room.message",
+        "event_id": "$e1",
+        "room_id": "!r:server",
+        "sender": "@u:server",
+        "content": {
+          "msgtype": "m.text",
+          "body": "hello"
+        },
+        "_probe": {
+          "helper": "plugins.platforms.matrix.adapter:_normalize_matrix_bang_command",
+          "kind": "matrix_bang",
+          "input": "hello",
+          "message_id": "$e1"
+        }
+      },
+      "normalized": {
+        "adapter": "matrix",
+        "transport": "http",
+        "field_names": [
+          "message_id",
+          "raw_message",
+          "reply_to_author_id",
+          "reply_to_author_name",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "user_id",
+          "user_name"
+        ],
+        "probe_helper": "plugins.platforms.matrix.adapter:_normalize_matrix_bang_command",
+        "probe_output": "hello",
+        "message_id": "$e1"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "feishu",
+      "adapter": "feishu",
+      "event": {
+        "message_type": "text",
+        "raw_content": "{\"text\":\"hi <at user_id=\\\"@_all\\\">@all</at>\"}",
+        "mentions": [],
+        "message_id": "om1",
+        "_probe": {
+          "helper": "plugins.platforms.feishu.adapter:normalize_feishu_message",
+          "kind": "feishu_text",
+          "input": "{\"text\":\"hi\"}",
+          "message_id": "om1"
+        }
+      },
+      "normalized": {
+        "adapter": "feishu",
+        "transport": "websocket",
+        "field_names": [
+          "image_keys",
+          "media_refs",
+          "mentions",
+          "metadata",
+          "preferred_message_type",
+          "raw_type",
+          "relation_kind",
+          "text_content"
+        ],
+        "probe_helper": "plugins.platforms.feishu.adapter:normalize_feishu_message",
+        "probe_output": "hi",
+        "message_id": "om1"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "whatsapp",
+      "adapter": "whatsapp",
+      "event": {
+        "id": "w1",
+        "from": "12345@s.whatsapp.net",
+        "body": "hello",
+        "type": "chat",
+        "chatId": "12345@s.whatsapp.net",
+        "timestamp": 1,
+        "_probe": {
+          "helper": "gateway.platforms.whatsapp_common:WhatsAppBehaviorMixin._normalize_whatsapp_id",
+          "kind": "whatsapp_id",
+          "input": "12345:2@s.whatsapp.net",
+          "message_id": "w1"
+        }
+      },
+      "normalized": {
+        "adapter": "whatsapp",
+        "transport": "http",
+        "field_names": [
+          "media_text_inlined",
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "metadata",
+          "raw_message",
+          "reply_expected",
+          "reply_to_author_id",
+          "reply_to_is_own_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text"
+        ],
+        "probe_helper": "gateway.platforms.whatsapp_common:WhatsAppBehaviorMixin._normalize_whatsapp_id",
+        "probe_output": "12345@s.whatsapp.net",
+        "message_id": "w1"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "wecom",
+      "adapter": "wecom",
+      "event": {
+        "msgid": "wc1",
+        "from": {
+          "id": "u1",
+          "name": "A"
+        },
+        "chatid": "c1",
+        "msgtype": "text",
+        "text": {
+          "content": "hello"
+        },
+        "_probe": {
+          "helper": "plugins.platforms.wecom.adapter:_normalize_entry",
+          "kind": "wecom_entry",
+          "input": "wecom:user:foo",
+          "message_id": "wc1"
+        }
+      },
+      "normalized": {
+        "adapter": "wecom",
+        "transport": "websocket",
+        "field_names": [
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "raw_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp"
+        ],
+        "probe_helper": "plugins.platforms.wecom.adapter:_normalize_entry",
+        "probe_output": "foo",
+        "message_id": "wc1"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "relay",
+      "adapter": "relay",
+      "event": {
+        "text": "hi",
+        "message_type": "text",
+        "message_id": "m1",
+        "source": {
+          "platform": "discord",
+          "chat_id": "C1",
+          "chat_type": "dm",
+          "user_id": "U1",
+          "user_name": "alice"
+        },
+        "media_urls": [
+          "http://x/a.png"
+        ],
+        "media": [
+          {
+            "url": "http://x/a.png",
+            "mime": "image/png",
+            "filename": "a.png"
+          }
+        ],
+        "_probe": {
+          "helper": "gateway.relay.ws_transport:_event_from_wire",
+          "kind": "relay_text",
+          "input": {
+            "text": "hi",
+            "message_type": "text",
+            "message_id": "m1",
+            "source": {
+              "platform": "discord",
+              "chat_id": "C1",
+              "chat_type": "dm",
+              "user_id": "U1",
+              "user_name": "alice"
+            }
+          },
+          "message_id": "m1"
+        }
+      },
+      "normalized": {
+        "adapter": "relay",
+        "transport": "websocket",
+        "field_names": [
+          "_admitted_before_drain",
+          "_gateway_accepted",
+          "_notification_reply_muted",
+          "allow_gateway_control",
+          "auto_skill",
+          "channel_context",
+          "channel_prompt",
+          "edit_revision",
+          "inherit_channel_pin",
+          "internal",
+          "ledger_message_id",
+          "media_filenames",
+          "media_text_inlined",
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "metadata",
+          "platform_update_id",
+          "prompt_response",
+          "raw_message",
+          "reply_anchor_override",
+          "reply_expected",
+          "reply_to_author_id",
+          "reply_to_author_name",
+          "reply_to_is_own_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp",
+          "user_id",
+          "user_name"
+        ],
+        "probe_helper": "gateway.relay.ws_transport:_event_from_wire",
+        "probe_output": "hi",
+        "message_id": "m1"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "telegram-supergroup-forum",
+      "adapter": "telegram",
+      "event": {
+        "update_id": 1,
+        "message": {
+          "message_id": 2,
+          "chat": {
+            "id": 3,
+            "type": "private"
+          },
+          "from": {
+            "id": 4,
+            "first_name": "A"
+          },
+          "text": "hi"
+        },
+        "_probe": {
+          "helper": "plugins.platforms.telegram.adapter:TelegramAdapter._normalize_chat_type",
+          "kind": "telegram_chat_type",
+          "input": {
+            "chat_type": "supergroup",
+            "is_forum": true
+          },
+          "message_id": "3"
+        }
+      },
+      "normalized": {
+        "adapter": "telegram",
+        "transport": "http",
+        "field_names": [
+          "auto_skill",
+          "channel_prompt",
+          "edit_revision",
+          "message_id",
+          "message_type",
+          "platform_update_id",
+          "raw_message",
+          "reply_expected",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp",
+          "user_id",
+          "user_name"
+        ],
+        "probe_helper": "plugins.platforms.telegram.adapter:TelegramAdapter._normalize_chat_type",
+        "probe_output": "forum",
+        "message_id": "3"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "matrix-unknown-bang",
+      "adapter": "matrix",
+      "event": {
+        "type": "m.room.message",
+        "event_id": "$e1",
+        "room_id": "!r:server",
+        "sender": "@u:server",
+        "content": {
+          "msgtype": "m.text",
+          "body": "hello"
+        },
+        "_probe": {
+          "helper": "plugins.platforms.matrix.adapter:_normalize_matrix_bang_command",
+          "kind": "matrix_bang",
+          "input": "!notarealcommand_xyz",
+          "message_id": "$e2"
+        }
+      },
+      "normalized": {
+        "adapter": "matrix",
+        "transport": "http",
+        "field_names": [
+          "message_id",
+          "raw_message",
+          "reply_to_author_id",
+          "reply_to_author_name",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "user_id",
+          "user_name"
+        ],
+        "probe_helper": "plugins.platforms.matrix.adapter:_normalize_matrix_bang_command",
+        "probe_output": "!notarealcommand_xyz",
+        "message_id": "$e2"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "whatsapp-bare-id",
+      "adapter": "whatsapp",
+      "event": {
+        "id": "w1",
+        "from": "12345@s.whatsapp.net",
+        "body": "hello",
+        "type": "chat",
+        "chatId": "12345@s.whatsapp.net",
+        "timestamp": 1,
+        "_probe": {
+          "helper": "gateway.platforms.whatsapp_common:WhatsAppBehaviorMixin._normalize_whatsapp_id",
+          "kind": "whatsapp_id",
+          "input": "12345@s.whatsapp.net",
+          "message_id": "w2"
+        }
+      },
+      "normalized": {
+        "adapter": "whatsapp",
+        "transport": "http",
+        "field_names": [
+          "media_text_inlined",
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "metadata",
+          "raw_message",
+          "reply_expected",
+          "reply_to_author_id",
+          "reply_to_is_own_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text"
+        ],
+        "probe_helper": "gateway.platforms.whatsapp_common:WhatsAppBehaviorMixin._normalize_whatsapp_id",
+        "probe_output": "12345@s.whatsapp.net",
+        "message_id": "w2"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "wecom-group-entry",
+      "adapter": "wecom",
+      "event": {
+        "msgid": "wc1",
+        "from": {
+          "id": "u1",
+          "name": "A"
+        },
+        "chatid": "c1",
+        "msgtype": "text",
+        "text": {
+          "content": "hello"
+        },
+        "_probe": {
+          "helper": "plugins.platforms.wecom.adapter:_normalize_entry",
+          "kind": "wecom_entry",
+          "input": "  GROUP:bar  ",
+          "message_id": "wc2"
+        }
+      },
+      "normalized": {
+        "adapter": "wecom",
+        "transport": "websocket",
+        "field_names": [
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "raw_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp"
+        ],
+        "probe_helper": "plugins.platforms.wecom.adapter:_normalize_entry",
+        "probe_output": "bar",
+        "message_id": "wc2"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "discord",
+      "adapter": "discord",
+      "message": {
+        "adapter": "discord",
+        "chat_id": "c1",
+        "content": "pong",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "content",
+        "message_ids",
+        "reference"
+      ],
+      "payload": {
+        "content": "pong",
+        "message_ids": "pong",
+        "reference": "pong"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "slack",
+      "adapter": "slack",
+      "message": {
+        "adapter": "slack",
+        "chat_id": "C1",
+        "content": "hello",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "channel",
+        "mrkdwn",
+        "text"
+      ],
+      "payload": {
+        "channel": "C1",
+        "mrkdwn": "hello",
+        "text": "hello"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "telegram",
+      "adapter": "telegram",
+      "message": {
+        "adapter": "telegram",
+        "chat_id": "3",
+        "content": "hi",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "chat_id",
+        "outcome",
+        "parse_mode",
+        "text"
+      ],
+      "payload": {
+        "chat_id": "3",
+        "outcome": "hi",
+        "parse_mode": "hi",
+        "text": "hi"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "matrix",
+      "adapter": "matrix",
+      "message": {
+        "adapter": "matrix",
+        "chat_id": "!r:server",
+        "content": "hello",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "body",
+        "msgtype",
+        "user_ids"
+      ],
+      "payload": {
+        "body": "hello",
+        "msgtype": "hello",
+        "user_ids": "hello"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "feishu",
+      "adapter": "feishu",
+      "message": {
+        "adapter": "feishu",
+        "chat_id": "oc1",
+        "content": "hi",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "text"
+      ],
+      "payload": {
+        "text": "hi"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "whatsapp",
+      "adapter": "whatsapp",
+      "message": {
+        "adapter": "whatsapp",
+        "chat_id": "12345@s.whatsapp.net",
+        "content": "hi",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "chatId",
+        "message",
+        "message_ids"
+      ],
+      "payload": {
+        "chatId": "12345@s.whatsapp.net",
+        "message": "hi",
+        "message_ids": "hi"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "wecom",
+      "adapter": "wecom",
+      "message": {
+        "adapter": "wecom",
+        "chat_id": "c1",
+        "content": "hi",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "content",
+        "markdown",
+        "msgtype"
+      ],
+      "payload": {
+        "content": "hi",
+        "markdown": "hi",
+        "msgtype": "hi"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "relay",
+      "adapter": "relay",
+      "message": {
+        "adapter": "relay",
+        "chat_id": "C1",
+        "content": "hi",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "chat_id",
+        "content",
+        "draft_id",
+        "final",
+        "metadata",
+        "op"
+      ],
+      "payload": {
+        "chat_id": "C1",
+        "content": "hi",
+        "draft_id": "hi",
+        "final": "hi",
+        "metadata": "hi",
+        "op": "hi"
+      }
+    },
+    {
+      "kind": "profile",
+      "name": "same-profile",
+      "adapter": "telegram",
+      "target_profile": "default",
+      "active_profile": "default",
+      "allowed": true
+    },
+    {
+      "kind": "profile",
+      "name": "cross-profile",
+      "adapter": "telegram",
+      "target_profile": "work",
+      "active_profile": "default",
+      "allowed": false
+    },
+    {
+      "kind": "profile",
+      "name": "relay-same-profile",
+      "adapter": "relay",
+      "target_profile": "work",
+      "active_profile": "work",
+      "allowed": true
+    },
+    {
+      "kind": "profile",
+      "name": "empty-target",
+      "adapter": "relay",
+      "target_profile": "",
+      "active_profile": "default",
+      "allowed": false
+    },
+    {
+      "kind": "profile",
+      "name": "empty-active",
+      "adapter": "relay",
+      "target_profile": "default",
+      "active_profile": "",
+      "allowed": false
+    },
+    {
+      "kind": "delivery",
+      "name": "production-fails-closed",
+      "adapter": "discord",
+      "sink": "production",
+      "payload": {
+        "content": "pong",
+        "message_ids": "pong",
+        "reference": "pong"
+      },
+      "error": "no adapter delivery sink configured"
+    },
+    {
+      "kind": "delivery",
+      "name": "fake-sink-records",
+      "adapter": "discord",
+      "sink": "recording",
+      "payload": {
+        "content": "pong",
+        "message_ids": "pong",
+        "reference": "pong"
+      },
+      "delivered": 1
+    }
+  ]
+}

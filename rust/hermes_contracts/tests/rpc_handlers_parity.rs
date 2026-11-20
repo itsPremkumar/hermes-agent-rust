@@ -66,6 +66,19 @@ fn implemented_methods_are_all_in_the_262_catalog() {
         "plugins.list",
         "onboarding.state",
         "process.list",
+        // F6-RPC-C: read-only methods backed by the Python golden batch-C fixture.
+        "billing.state",
+        "delegation.status",
+        "i18n.catalog",
+        "mcp.servers.list",
+        "pet.info.meta",
+        "plugins.catalog.lookup",
+        "session.events.stats",
+        "shared_metrics.status",
+        "spawn_tree.list",
+        "subscription.state",
+        "vault.list",
+        "verification.status",
     ];
     assert_eq!(HANDLERS.len(), expected.len(), "handler set drifted");
 
