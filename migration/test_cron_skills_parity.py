@@ -9,6 +9,7 @@ re-reads all four schemas from ``get_tool_definitions(skip_tool_search_assembly=
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from unittest.mock import patch
 
@@ -33,6 +34,10 @@ def test_cron_skills_fixture_matches_python_source() -> None:
         "cronjob_manage": 5, "skills_list": 3, "skill_view": 3, "skill_manage": 3,
     }, counts
 
+    # Sibling generators also set HERMES_HOME at import time; re-pin this
+    # generator's throwaway home before replaying so skills_list sees the
+    # staged skill directories instead of another module's home.
+    os.environ["HERMES_HOME"] = gen._HERMES_HOME
     fresh = gen._cron_cases() + gen._skills_cases()
     assert [case["name"] for case in fresh] == [case["name"] for case in cases]
     for recorded, replayed in zip(cases, fresh):

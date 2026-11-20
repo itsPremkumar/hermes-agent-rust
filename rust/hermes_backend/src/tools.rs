@@ -6009,17 +6009,15 @@ impl Tool for CronjobManage {
 
 fn skill_manage_parameters() -> Value {
     let old_string = json!({"type": "string", "description": "Text to find (same matching semantics as the patch tool)."});
-    let new_string = json!({"type": "string", "description": "Replacement; empty string deletes the match."});
+    let new_string =
+        json!({"type": "string", "description": "Replacement; empty string deletes the match."});
     let file_path = json!({"type": "string", "description": r#"Path RELATIVE to the skill's own directory, e.g. 'references/api.md' — no leading slash, never absolute; first segment references/, templates/, scripts/, or assets/."#});
     // Python `_op_schema`: per-action branch, additionalProperties:false, and
     // `required` = name + action + the action's own slots, in that order.
     fn op(action: &str, props: Vec<(&str, Value)>, required: &[&str]) -> Value {
         let mut object = Map::new();
         object.insert("type".to_string(), Value::String("object".to_string()));
-        object.insert(
-            "additionalProperties".to_string(),
-            Value::Bool(false),
-        );
+        object.insert("additionalProperties".to_string(), Value::Bool(false));
         let mut properties = Map::new();
         properties.insert("name".to_string(), json!({"type": "string"}));
         properties.insert(

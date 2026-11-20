@@ -525,7 +525,7 @@ fn cmd_logs(args: &[String], ctx: &CliContext) -> Result<CommandOutcome> {
             Ok(entries) => {
                 for entry in entries {
                     let path = entry?.path();
-                    if path.is_file() {
+                    if path.is_file() && path.extension().and_then(|e| e.to_str()) == Some("log") {
                         let name = path
                             .file_name()
                             .and_then(|n| n.to_str())
@@ -576,7 +576,9 @@ fn cmd_plugins(args: &[String]) -> Result<CommandOutcome> {
     if !rest.is_empty() && !(rest.len() == 1 && rest[0] == "--plain") {
         // The rich TTY table and the JSON dump (which also includes user
         // plugins discovered from the real home) are not reproduced here.
-        return Ok(CommandOutcome::not_implemented("plugins list --json/--rich"));
+        return Ok(CommandOutcome::not_implemented(
+            "plugins list --json/--rich",
+        ));
     }
     let cat = catalog();
     let mut lines = Vec::with_capacity(cat.plugins.len());
@@ -596,7 +598,10 @@ fn cmd_usage(ctx: &CliContext) -> Result<CommandOutcome> {
 }
 
 fn cmd_insights(ctx: &CliContext) -> Result<CommandOutcome> {
-    let facts = ctx.insights_facts.as_ref().ok_or(CliError::NoInsightsFacts)?;
+    let facts = ctx
+        .insights_facts
+        .as_ref()
+        .ok_or(CliError::NoInsightsFacts)?;
     Ok(CommandOutcome::served("insights", facts.clone()))
 }
 
@@ -619,25 +624,26 @@ fn cmd_prompt_size(ctx: &CliContext) -> CommandOutcome {
 fn cmd_completion(args: &[String]) -> Result<CommandOutcome> {
     let shell = args.first().map(String::as_str).unwrap_or("bash");
     let commands = &catalog().subcommands;
-    let lines = match shell {
-        "bash" => vec![
-            "# native hermes completion (bash)".to_string(),
-            format!("_hermes_commands=\"{}\"", commands.join(" ")),
-            "complete -W \"$_hermes_commands\" hermes".to_string(),
-        ],
-        "zsh" => vec![
-            "#compdef hermes".to_string(),
-            format!("_hermes_commands=({})", commands.join(" ")),
-            "_arguments '1: :($_hermes_commands)'".to_string(),
-        ],
-        "fish" => {
-            let mut lines = vec!["complete -c hermes -f".to_string()];
-            lines.extend(commands.iter().map(|name| {
-                format!("complete -c hermes -n '__fish_use_subcommand' -a '{name}'")
-            }));
-            lines
-        }
-        other => return Err(CliError::UnsupportedShell(other.to_string())),
-    };
+    let lines =
+        match shell {
+            "bash" => vec![
+                "# native hermes completion (bash)".to_string(),
+                format!("_hermes_commands=\"{}\"", commands.join(" ")),
+                "complete -W \"$_hermes_commands\" hermes".to_string(),
+            ],
+            "zsh" => vec![
+                "#compdef hermes".to_string(),
+                format!("_hermes_commands=({})", commands.join(" ")),
+                "_arguments '1: :($_hermes_commands)'".to_string(),
+            ],
+            "fish" => {
+                let mut lines = vec!["complete -c hermes -f".to_string()];
+                lines.extend(commands.iter().map(|name| {
+                    format!("complete -c hermes -n '__fish_use_subcommand' -a '{name}'")
+                }));
+                lines
+            }
+            other => return Err(CliError::UnsupportedShell(other.to_string())),
+        };
     Ok(CommandOutcome::served("completion", lines))
 }

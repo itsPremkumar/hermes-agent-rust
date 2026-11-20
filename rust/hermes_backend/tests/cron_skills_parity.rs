@@ -17,8 +17,8 @@ use hermes_backend::{Registry, ToolContext};
 use serde_json::Value;
 
 fn fixture() -> Value {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../migration/fixtures/cron_skills.json");
+    let path =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../migration/fixtures/cron_skills.json");
     let text = fs::read_to_string(&path).expect("cron_skills fixture exists");
     serde_json::from_str(&text).expect("fixture is JSON")
 }
@@ -98,7 +98,12 @@ fn pinned_schemas_match_recorded_bytes() {
     names.sort();
     assert_eq!(
         names,
-        vec!["cronjob_manage", "skill_manage", "skill_view", "skills_list"]
+        vec![
+            "cronjob_manage",
+            "skill_manage",
+            "skill_view",
+            "skills_list"
+        ]
     );
 }
 

@@ -377,8 +377,8 @@ fn logs_reads_a_named_file_from_the_injected_home() {
 
     let mut context = ctx();
     context.home = home;
-    let out = cli::dispatch("logs", &["agent.log".to_string()], &context)
-        .expect("log read is served");
+    let out =
+        cli::dispatch("logs", &["agent.log".to_string()], &context).expect("log read is served");
     assert_eq!(out.kind, OutcomeKind::Served);
     assert_eq!(out.render(), "line one\nline two\n");
 
@@ -392,10 +392,16 @@ fn logs_rejects_traversal_and_missing_files() {
     context.home = dir.join("home"); // no logs directory at all
     let traversal = cli::dispatch("logs", &["../secret".to_string()], &context)
         .expect_err("traversal is rejected");
-    assert!(matches!(traversal, CliError::InvalidLogName(_)), "got {traversal:?}");
+    assert!(
+        matches!(traversal, CliError::InvalidLogName(_)),
+        "got {traversal:?}"
+    );
     let missing = cli::dispatch("logs", &["nope.log".to_string()], &context)
         .expect_err("a missing log is a typed error");
-    assert!(matches!(missing, CliError::LogNotFound(_)), "got {missing:?}");
+    assert!(
+        matches!(missing, CliError::LogNotFound(_)),
+        "got {missing:?}"
+    );
 
     fs::remove_dir_all(&dir).expect("cleanup");
 }
@@ -411,8 +417,14 @@ fn plugins_list_plain_matches_the_mirrored_catalog() {
         out.lines.first().expect("at least one plugin"),
         "enabled      bundled  1.0.0    browser-browser-use"
     );
-    assert!(out.lines.contains(&"not enabled  bundled  2.0.0    disk-cleanup".to_string()));
-    assert!(out.lines.len() > 50, "mirrored catalog has many bundled plugins");
+    assert!(
+        out.lines
+            .contains(&"not enabled  bundled  2.0.0    disk-cleanup".to_string())
+    );
+    assert!(
+        out.lines.len() > 50,
+        "mirrored catalog has many bundled plugins"
+    );
 }
 
 #[test]
@@ -444,10 +456,7 @@ fn usage_uses_only_injected_facts() {
 #[test]
 fn insights_uses_only_injected_facts() {
     let mut context = ctx();
-    context.insights_facts = Some(vec![
-        "peak day: Monday".to_string(),
-        "avg: 12".to_string(),
-    ]);
+    context.insights_facts = Some(vec!["peak day: Monday".to_string(), "avg: 12".to_string()]);
     let out = cli::dispatch("insights", &[], &context).expect("insights is served");
     assert_eq!(out.kind, OutcomeKind::Served);
     assert_eq!(out.command, "insights");

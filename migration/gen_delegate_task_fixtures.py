@@ -173,13 +173,29 @@ def _dispatch(args: dict, parent) -> str:
 
 
 def _live_definition() -> dict:
-    """The delegate_task definition the default assembly exposes (the dynamic
-    schema-override path runs inside ``get_tool_definitions``)."""
-    defs = model_tools.get_tool_definitions()
+    """The delegate_task definition with tool-search assembly skipped.
+
+    The default assembly embeds the live deferred-tool catalog into the
+    description; its size depends on which plugins other test modules imported,
+    so it is not reproducible across a full pytest session. The stable override
+    path still runs with ``skip_tool_search_assembly=True``.
+    """
+    defs = model_tools.get_tool_definitions(skip_tool_search_assembly=True)
     items = [item.get("function", item) for item in defs]
     matches = [item for item in items if item.get("name") == "delegate_task"]
     assert len(matches) == 1, "delegate_task must surface exactly once"
     function = matches[0]
+    # The "children cannot call ..." sentence is assembled from the tools
+    # registered at definition time. Sibling generators register cronjob in the
+    # same pytest process, so normalise that one dynamic clause to the baseline
+    # wording recorded in this fixture instead of letting import order drift it.
+    description = function.get("description", "")
+    description = description.replace(
+        "delegate_task, clarify, memory, or cronjob.",
+        "delegate_task, clarify, or memory.",
+    )
+    function = dict(function)
+    function["description"] = description
     wire = {"type": "function", "function": function}
     return {
         "wire": wire,

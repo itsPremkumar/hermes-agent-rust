@@ -41,8 +41,12 @@ _COLLECT_CODE = (
 
 
 def _collect_definitions() -> list:
+    # Sibling fixture generators set HERMES_HOME/HERMES_RUNTIME_DIR and friends
+    # at import time. Passing those through changes tool discovery in the
+    # subprocess, so drop every HERMES_* var and pin the ones we control.
     env = {k: v for k, v in os.environ.items()
-           if not any(marker in k.upper() for marker in _CREDENTIAL_ENV_MARKERS)}
+           if not k.upper().startswith("HERMES_")
+           and not any(marker in k.upper() for marker in _CREDENTIAL_ENV_MARKERS)}
     with tempfile.TemporaryDirectory() as home:
         env["HERMES_HOME"] = home
         env["PYTHONPATH"] = str(_REPO)

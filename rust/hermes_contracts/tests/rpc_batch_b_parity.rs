@@ -82,7 +82,11 @@ fn every_result_is_byte_identical_to_the_python_golden() {
     for name in IMPLEMENTED {
         let payload = expected.get(name).expect("method has a golden payload");
         let expected = serde_json::to_string(payload).expect("golden payload is serializable");
-        assert_eq!(handled_bytes(&request(name)), expected, "{name} result drifted");
+        assert_eq!(
+            handled_bytes(&request(name)),
+            expected,
+            "{name} result drifted"
+        );
     }
 }
 
