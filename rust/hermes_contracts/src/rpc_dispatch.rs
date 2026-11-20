@@ -8,7 +8,8 @@
 //! [`HANDLERS`] (each entry is documented there with its exact catalog name).
 //! Their results come only from the mirrored catalogs, from a documented real
 //! Rust capability, from the golden `rpc_batch_b.json` / `rpc_batch_c.json` /
-//! `rpc_batch_d.json` / `rpc_batch_e.json` / `rpc_batch_f.json` fixtures generated from the pinned
+//! `rpc_batch_d.json` / `rpc_batch_e.json` / `rpc_batch_f.json` /
+//! `rpc_batch_g.json` fixtures generated from the pinned
 //! Python Pydantic result models, or from
 //! the caller-injected [`RpcContext`] session/agent facts — never from
 //! fabricated data. Every other catalog method resolves to
@@ -861,9 +862,103 @@ fn shared_metrics_update_run(_req: &RpcRequest) -> Value {
     batch_f_result("shared_metrics.update_run")
 }
 
+// ── last read-only methods (F6-RPC-G) ───────────────────────────────────────────────────────────
+// Catalog names: pet.thumb, pet.gallery, pet.cancel, shared_metrics.startup_latency,
+// process.stop, skills.reload, display.lease.release, plugins.manage, image.generate,
+// browser.manage, wake.start, reload.mcp.
+//
+// Each payload is pinned byte-for-byte by `rpc_batch_g.json`, generated from the
+// pinned Python Pydantic result models (`gen_rpc_batch_g_fixtures.py`) by calling
+// the real Python handlers against a fresh temporary Hermes home. The probe
+// inputs select the deterministic clean-home / fail-open / no-op snapshot: no
+// installed/generated pets, no in-flight generation token, metrics opted out,
+// no tracked child processes, no skills, no display lease, no image backend, no
+// browser connection, no wake listener and an MCP reload still awaiting
+// confirmation. Host lookups (room store, thumbnail framebuffer, inline-image
+// mode, wall clock and the skill registry) are pinned to fixed clean-home values.
+// No install id, cwd, process epoch, live account, session or host fact is
+// invented. Stateful and host-dependent paths stay Python-only.
+
+/// Parsed golden payloads, keyed by exact catalog method name. `serde_json`'s
+/// `preserve_order` feature keeps the Python `model_dump_json` field order, so
+/// every handler returns the recorded wire bytes unchanged.
+static BATCH_G_RESULTS: OnceLock<Value> = OnceLock::new();
+
+fn batch_g_result(method: &str) -> Value {
+    let results = BATCH_G_RESULTS.get_or_init(|| {
+        match serde_json::from_str::<Value>(include_str!(
+            "../../../migration/fixtures/contracts/rpc_batch_g.json"
+        )) {
+            Ok(parsed) => parsed,
+            Err(_) => json!({}),
+        }
+    });
+    results.get(method).cloned().unwrap_or(Value::Null)
+}
+
+/// `pet.thumb` — a missing pet yields the `ok=false` fail-open thumbnail wire.
+fn pet_thumb(_req: &RpcRequest) -> Value {
+    batch_g_result("pet.thumb")
+}
+
+/// `pet.gallery` — a local-only gallery on a clean home has no entries.
+fn pet_gallery(_req: &RpcRequest) -> Value {
+    batch_g_result("pet.gallery")
+}
+
+/// `pet.cancel` — no in-flight generation token: no-op.
+fn pet_cancel(_req: &RpcRequest) -> Value {
+    batch_g_result("pet.cancel")
+}
+
+/// `shared_metrics.startup_latency` — metrics opted out: no-op.
+fn shared_metrics_startup_latency(_req: &RpcRequest) -> Value {
+    batch_g_result("shared_metrics.startup_latency")
+}
+
+/// `process.stop` — no tracked child processes: nothing killed.
+fn process_stop(_req: &RpcRequest) -> Value {
+    batch_g_result("process.stop")
+}
+
+/// `skills.reload` — a clean home has zero added/removed/unchanged skills.
+fn skills_reload(_req: &RpcRequest) -> Value {
+    batch_g_result("skills.reload")
+}
+
+/// `display.lease.release` — no lease held: the default clean-home lease.
+fn display_lease_release(_req: &RpcRequest) -> Value {
+    batch_g_result("display.lease.release")
+}
+
+/// `plugins.manage` — the read-only `auto_update` probe resolves to the all-null snapshot.
+fn plugins_manage(_req: &RpcRequest) -> Value {
+    batch_g_result("plugins.manage")
+}
+
+/// `image.generate` — no image backend configured: fail-open.
+fn image_generate(_req: &RpcRequest) -> Value {
+    batch_g_result("image.generate")
+}
+
+/// `browser.manage` — no CDP browser connected: the `status` fail-open wire.
+fn browser_manage(_req: &RpcRequest) -> Value {
+    batch_g_result("browser.manage")
+}
+
+/// `wake.start` — no speech-to-text configured: unavailable fail-open.
+fn wake_start(_req: &RpcRequest) -> Value {
+    batch_g_result("wake.start")
+}
+
+/// `reload.mcp` — no confirmation given: the `confirm_required` guard, no reload.
+fn reload_mcp(_req: &RpcRequest) -> Value {
+    batch_g_result("reload.mcp")
+}
+
 /// Handler registry, keyed by the exact method names from the frozen catalog.
 ///
-/// Implemented methods (77):
+/// Implemented methods (89):
 ///   * `tools.list`, `tools.show`, `toolsets.list` — mirrored tool names/schemas.
 ///   * `config.get`, `config.show` — read-only config-key lookups.
 ///   * `commands.catalog`, `command.resolve` — mirrored command catalog data.
@@ -901,6 +996,12 @@ fn shared_metrics_update_run(_req: &RpcRequest) -> Value {
 ///     `shared_metrics.slash_command`, `shared_metrics.update_run` — pinned
 ///     clean-home / fail-open / no-op results from `rpc_batch_f.json`; live
 ///     accounts, sessions, wake ownership and host facts stay Python-only.
+///   * `pet.thumb`, `pet.gallery`, `pet.cancel`, `shared_metrics.startup_latency`,
+///     `process.stop`, `skills.reload`, `display.lease.release`, `plugins.manage`,
+///     `image.generate`, `browser.manage`, `wake.start`, `reload.mcp` — pinned
+///     clean-home / fail-open / no-op results from `rpc_batch_g.json`; installed
+///     pets, live processes, skills, image/browser/wake backends and host facts
+///     stay Python-only.
 ///
 /// All other catalog methods remain unimplemented. Table-driven on purpose —
 /// no `if name == ...` ladder.
@@ -1033,6 +1134,24 @@ pub static HANDLERS: &[(&str, Handler)] = &[
         "shared_metrics.update_run",
         Handler::Plain(shared_metrics_update_run),
     ),
+    ("pet.thumb", Handler::Plain(pet_thumb)),
+    ("pet.gallery", Handler::Plain(pet_gallery)),
+    ("pet.cancel", Handler::Plain(pet_cancel)),
+    (
+        "shared_metrics.startup_latency",
+        Handler::Plain(shared_metrics_startup_latency),
+    ),
+    ("process.stop", Handler::Plain(process_stop)),
+    ("skills.reload", Handler::Plain(skills_reload)),
+    (
+        "display.lease.release",
+        Handler::Plain(display_lease_release),
+    ),
+    ("plugins.manage", Handler::Plain(plugins_manage)),
+    ("image.generate", Handler::Plain(image_generate)),
+    ("browser.manage", Handler::Plain(browser_manage)),
+    ("wake.start", Handler::Plain(wake_start)),
+    ("reload.mcp", Handler::Plain(reload_mcp)),
 ];
 
 /// Whether `name` is part of the frozen 262-method catalog.

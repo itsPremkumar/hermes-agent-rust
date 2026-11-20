@@ -9,7 +9,10 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use hermes_backend::cli::{self, CliContext, CliError, OutcomeKind};
+use hermes_backend::cli::{
+    self, CliContext, CliError, OutcomeKind, gateway_visible_commands, is_catalogued,
+    resolve_slash, slash_commands_by_category,
+};
 use hermes_contracts::cli_catalog::SUBCOMMANDS;
 use hermes_contracts::config_keys::CONFIG_KEYS;
 
@@ -894,4 +897,149 @@ fn debug_renders_only_injected_facts() {
     assert!(upload.is_not_implemented());
     assert_eq!(upload.command, "debug upload");
     assert!(upload.lines.is_empty(), "no fabricated debug output");
+}
+
+// ── F5 slash-command registry (contract only, no REPL / no execution) ──────
+
+/// The mirrored slash registry has exactly 105 commands across five categories.
+#[test]
+fn slash_registry_is_the_mirrored_105_commands() {
+    let categories = ["Session", "Configuration", "Tools & Skills", "Info", "Exit"];
+    let all: Vec<_> = categories
+        .iter()
+        .flat_map(|category| slash_commands_by_category(category))
+        .collect();
+    assert_eq!(all.len(), 105, "mirrored catalog has 105 slash commands");
+    for command in &all {
+        assert!(!command.name.is_empty());
+        assert!(
+            categories.contains(&command.category.as_str()),
+            "unexpected category: {}",
+            command.category
+        );
+    }
+    assert_eq!(slash_commands_by_category("Exit").len(), 1);
+}
+
+#[test]
+fn resolve_slash_resolves_names_aliases_slashes_and_case() {
+    for (query, expected) in [
+        ("agents", "agents"),
+        ("tasks", "agents"),
+        ("/COMPRESS", "compress"),
+        ("compact", "compress"),
+        ("new", "new"),
+        ("reset", "new"),
+    ] {
+        let command = resolve_slash(query).unwrap_or_else(|| panic!("{query} resolves"));
+        assert_eq!(command.name, expected, "{query}");
+    }
+    assert!(resolve_slash("agents").expect("agents").is_alias("tasks"));
+    assert!(
+        resolve_slash("/COMPRESS")
+            .expect("case/slash insensitive")
+            .is_alias("compact")
+    );
+    assert_eq!(resolve_slash("agents").expect("agents").category, "Session");
+}
+
+#[test]
+fn resolve_slash_unknown_and_is_catalogued_are_distinct() {
+    assert!(resolve_slash("definitely-not-a-command").is_none());
+    assert!(!is_catalogued("definitely-not-a-command"));
+
+    // `is_catalogued` checks canonical names only; aliases resolve but are not
+    // themselves catalog names. `slash` is a new dispatch verb, not a catalog
+    // entry, and `acp` is a subcommand with no slash-command counterpart.
+    assert!(resolve_slash("compact").is_some());
+    assert!(!is_catalogued("compact"));
+    assert!(is_catalogued("compress"));
+    assert!(!is_catalogued("slash"));
+    assert!(is_catalogued("acp"));
+    assert!(resolve_slash("acp").is_none());
+}
+
+#[test]
+fn slash_commands_by_category_filters_the_registry() {
+    let exit = slash_commands_by_category("Exit");
+    assert_eq!(exit.len(), 1);
+    assert_eq!(exit[0].name, "quit");
+    assert!(exit[0].is_alias("exit"));
+
+    let config = slash_commands_by_category("Configuration");
+    assert!(config.iter().any(|command| command.name == "approvals"));
+    assert!(config.iter().any(|command| command.name == "verbose"));
+    assert!(!config.iter().any(|command| command.name == "quit"));
+
+    let skills = slash_commands_by_category("Tools & Skills");
+    assert!(skills.iter().any(|command| command.name == "skills"));
+    assert!(!skills.iter().any(|command| command.name == "agents"));
+    assert!(slash_commands_by_category("No Such Category").is_empty());
+}
+
+#[test]
+fn gateway_visibility_honours_cli_only_and_config_gates() {
+    let closed = gateway_visible_commands(false);
+    let open = gateway_visible_commands(true);
+    let has =
+        |list: &[&cli::SlashCommand], name: &str| list.iter().any(|command| command.name == name);
+
+    // A cli-only command without a config gate is never advertised.
+    assert!(!has(&closed, "clear"));
+    assert!(!has(&open, "clear"));
+    assert!(!has(&closed, "quit"));
+    assert!(!has(&open, "quit"));
+
+    // The two gated cli-only commands appear only when the gate is open.
+    assert!(!has(&closed, "skills"));
+    assert!(has(&open, "skills"));
+    assert!(!has(&closed, "verbose"));
+    assert!(has(&open, "verbose"));
+    assert_eq!(open.len() - closed.len(), 2);
+
+    // Non-cli-only commands (including gateway-only ones) are always visible.
+    assert!(has(&closed, "approve"));
+    assert!(has(&open, "approve"));
+    assert!(has(&closed, "status"));
+}
+
+#[test]
+fn slash_dispatch_never_executes_catalogued_commands() {
+    for (name, label) in [
+        ("status", "slash status"),
+        ("compact", "slash compact"),
+        ("/agents", "slash /agents"),
+    ] {
+        let args = vec![name.to_string()];
+        let out = cli::dispatch("slash", &args, &ctx())
+            .unwrap_or_else(|err| panic!("{name} is catalogued: {err:?}"));
+        assert_eq!(out.kind, OutcomeKind::NotImplemented, "{name}");
+        assert_eq!(out.command, label, "{name}");
+        assert!(out.lines.is_empty(), "{name} must not fabricate output");
+        assert_eq!(out.render(), "", "{name}");
+    }
+
+    // Extra arguments never turn a contract description into an execution.
+    let args = vec!["model".to_string(), "gpt-x".to_string()];
+    let out = cli::dispatch("slash", &args, &ctx()).expect("catalogued");
+    assert!(out.is_not_implemented());
+    assert_eq!(out.command, "slash model");
+    assert!(out.lines.is_empty());
+}
+
+#[test]
+fn slash_dispatch_typed_errors_for_missing_and_unknown() {
+    let missing = cli::dispatch("slash", &[], &ctx()).expect_err("missing name is a typed error");
+    assert!(
+        matches!(&missing, CliError::MissingArgument { command, expected }
+            if command == "slash" && expected.contains("<command>")),
+        "got {missing:?}"
+    );
+
+    let unknown = cli::dispatch("slash", &["definitely-not-a-command".into()], &ctx())
+        .expect_err("unknown slash command is a typed error");
+    assert!(
+        matches!(&unknown, CliError::UnknownCommand(name) if name == "definitely-not-a-command"),
+        "got {unknown:?}"
+    );
 }

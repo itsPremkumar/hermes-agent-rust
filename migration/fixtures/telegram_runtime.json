@@ -1,0 +1,347 @@
+{
+  "generated_by": "migration/gen_telegram_runtime_fixtures.py",
+  "note": "F7 Telegram runtime slice: ONE real adapter over a fake HTTP transport seam. Literal updates are normalized by the pinned pure helper plugins.platforms.telegram.telegram_ids:normalize_telegram_chat_id; payload values are deterministic stand-ins from the contract's payload field names. No network, credential or live Telegram API (PARTIAL).",
+  "default_scope": "default",
+  "chat_id_helper": "plugins.platforms.telegram.telegram_ids:normalize_telegram_chat_id",
+  "counts": {
+    "inbound": 5,
+    "outbound": 5
+  },
+  "cases": [
+    {
+      "kind": "inbound",
+      "name": "update-1",
+      "adapter": "telegram",
+      "event": {
+        "update_id": 1,
+        "message": {
+          "message_id": 101,
+          "chat": {
+            "id": 12345,
+            "type": "private"
+          },
+          "from": {
+            "id": 7,
+            "first_name": "Ada"
+          },
+          "text": "hello"
+        }
+      },
+      "normalized": {
+        "adapter": "telegram",
+        "transport": "http",
+        "field_names": [
+          "auto_skill",
+          "channel_prompt",
+          "edit_revision",
+          "message_id",
+          "message_type",
+          "platform_update_id",
+          "raw_message",
+          "reply_expected",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp",
+          "user_id",
+          "user_name"
+        ],
+        "probe_helper": "plugins.platforms.telegram.telegram_ids:normalize_telegram_chat_id",
+        "probe_output": "12345",
+        "message_id": "1"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "update-2",
+      "adapter": "telegram",
+      "event": {
+        "update_id": 2,
+        "message": {
+          "message_id": 102,
+          "chat": {
+            "id": -1001234567890,
+            "type": "supergroup"
+          },
+          "from": {
+            "id": 8,
+            "first_name": "Channel"
+          },
+          "text": "broadcast"
+        }
+      },
+      "normalized": {
+        "adapter": "telegram",
+        "transport": "http",
+        "field_names": [
+          "auto_skill",
+          "channel_prompt",
+          "edit_revision",
+          "message_id",
+          "message_type",
+          "platform_update_id",
+          "raw_message",
+          "reply_expected",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp",
+          "user_id",
+          "user_name"
+        ],
+        "probe_helper": "plugins.platforms.telegram.telegram_ids:normalize_telegram_chat_id",
+        "probe_output": "-1001234567890",
+        "message_id": "2"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "update-3",
+      "adapter": "telegram",
+      "event": {
+        "update_id": 3,
+        "message": {
+          "message_id": 103,
+          "chat": {
+            "id": "@my_channel",
+            "type": "group"
+          },
+          "from": {
+            "id": 9,
+            "first_name": "Grace"
+          },
+          "text": "public group ping"
+        }
+      },
+      "normalized": {
+        "adapter": "telegram",
+        "transport": "http",
+        "field_names": [
+          "auto_skill",
+          "channel_prompt",
+          "edit_revision",
+          "message_id",
+          "message_type",
+          "platform_update_id",
+          "raw_message",
+          "reply_expected",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp",
+          "user_id",
+          "user_name"
+        ],
+        "probe_helper": "plugins.platforms.telegram.telegram_ids:normalize_telegram_chat_id",
+        "probe_output": "@my_channel",
+        "message_id": "3"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "update-4",
+      "adapter": "telegram",
+      "event": {
+        "update_id": 4,
+        "message": {
+          "message_id": 104,
+          "chat": {
+            "id": " 67890 ",
+            "type": "private"
+          },
+          "from": {
+            "id": 10,
+            "first_name": "Lin"
+          },
+          "text": "spaced numeric id"
+        }
+      },
+      "normalized": {
+        "adapter": "telegram",
+        "transport": "http",
+        "field_names": [
+          "auto_skill",
+          "channel_prompt",
+          "edit_revision",
+          "message_id",
+          "message_type",
+          "platform_update_id",
+          "raw_message",
+          "reply_expected",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp",
+          "user_id",
+          "user_name"
+        ],
+        "probe_helper": "plugins.platforms.telegram.telegram_ids:normalize_telegram_chat_id",
+        "probe_output": "67890",
+        "message_id": "4"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "update-5",
+      "adapter": "telegram",
+      "event": {
+        "update_id": 5,
+        "message": {
+          "message_id": 105,
+          "chat": {
+            "id": "@abc",
+            "type": "private"
+          },
+          "from": {
+            "id": 11,
+            "first_name": "Bob"
+          },
+          "text": "legacy handle"
+        }
+      },
+      "normalized": {
+        "adapter": "telegram",
+        "transport": "http",
+        "field_names": [
+          "auto_skill",
+          "channel_prompt",
+          "edit_revision",
+          "message_id",
+          "message_type",
+          "platform_update_id",
+          "raw_message",
+          "reply_expected",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp",
+          "user_id",
+          "user_name"
+        ],
+        "probe_helper": "plugins.platforms.telegram.telegram_ids:normalize_telegram_chat_id",
+        "probe_output": "@abc",
+        "message_id": "5"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "send-1",
+      "adapter": "telegram",
+      "message": {
+        "adapter": "telegram",
+        "chat_id": "12345",
+        "content": "hello",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "chat_id",
+        "outcome",
+        "parse_mode",
+        "text"
+      ],
+      "payload": {
+        "chat_id": "12345",
+        "outcome": "hello",
+        "parse_mode": "hello",
+        "text": "hello"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "send-2",
+      "adapter": "telegram",
+      "message": {
+        "adapter": "telegram",
+        "chat_id": "-1001234567890",
+        "content": "broadcast",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "chat_id",
+        "outcome",
+        "parse_mode",
+        "text"
+      ],
+      "payload": {
+        "chat_id": "-1001234567890",
+        "outcome": "broadcast",
+        "parse_mode": "broadcast",
+        "text": "broadcast"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "send-3",
+      "adapter": "telegram",
+      "message": {
+        "adapter": "telegram",
+        "chat_id": "@my_channel",
+        "content": "public group ping",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "chat_id",
+        "outcome",
+        "parse_mode",
+        "text"
+      ],
+      "payload": {
+        "chat_id": "@my_channel",
+        "outcome": "public group ping",
+        "parse_mode": "public group ping",
+        "text": "public group ping"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "send-4",
+      "adapter": "telegram",
+      "message": {
+        "adapter": "telegram",
+        "chat_id": "67890",
+        "content": "spaced numeric id",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "chat_id",
+        "outcome",
+        "parse_mode",
+        "text"
+      ],
+      "payload": {
+        "chat_id": "67890",
+        "outcome": "spaced numeric id",
+        "parse_mode": "spaced numeric id",
+        "text": "spaced numeric id"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "send-5",
+      "adapter": "telegram",
+      "message": {
+        "adapter": "telegram",
+        "chat_id": "@abc",
+        "content": "legacy handle",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "chat_id",
+        "outcome",
+        "parse_mode",
+        "text"
+      ],
+      "payload": {
+        "chat_id": "@abc",
+        "outcome": "legacy handle",
+        "parse_mode": "legacy handle",
+        "text": "legacy handle"
+      }
+    }
+  ]
+}

@@ -13,6 +13,7 @@
 
 pub mod anthropic;
 pub mod auth;
+pub mod auth_flow;
 pub mod bedrock;
 pub mod classifier;
 pub mod codex;
@@ -56,6 +57,13 @@ pub use transport::{ApiMode, RetryAction, Transport, TransportError, decide_retr
 pub use classifier::{ClassifiedError, ErrorInput, FailoverReason, classify_api_error};
 pub mod registry;
 pub mod sse;
+
+pub use auth_flow::{
+    AuthMode, CredentialEntry, CredentialSource, DEVICE_CODE_GRANT_TYPE, DeviceCodeFlow,
+    DeviceCodeState, NoTokenEndpoint, PkceFlow, PkceState, SinkTokenEndpoint, TokenEndpoint,
+    TokenOutcome, TokenRequest, TokenResponse, build_authorize_url, credential_precedence,
+    is_device_code_expired, parse_token_response, pkce_challenge, refresh_needed,
+};
 
 pub use credentials::{
     endpoint_serves, exhausted_ttl, is_manual_source, next_priority, norm_url,

@@ -38,6 +38,7 @@
 //!   hermes_backend memory pending
 //!   hermes_backend journey list
 //!   hermes_backend debug
+//!   hermes_backend slash <command> [args...]
 //!   hermes_backend help
 //!   hermes_backend run --prompt "hello"
 
@@ -232,6 +233,15 @@ enum Command {
     },
     /// Render caller-supplied debug report facts (no data is invented).
     Debug,
+    /// Describe a mirrored slash command (contract only; never executed —
+    /// the Rust backend has no REPL).
+    Slash {
+        /// Canonical slash command name or alias (leading slash optional).
+        command: String,
+        /// Optional arguments (forwarded for the contract label only).
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
     /// List native commands and the ones served by this backend.
     Help,
     /// Run one user turn through the agent loop.
@@ -448,6 +458,12 @@ async fn run() -> Result<()> {
             ListAction::List => emit(cli::dispatch("journey", &["list".into()], &cli_ctx)?),
         },
         Command::Debug => emit(cli::dispatch("debug", &[], &cli_ctx)?),
+        Command::Slash { command, args } => {
+            let mut forwarded = Vec::with_capacity(args.len() + 1);
+            forwarded.push(command);
+            forwarded.extend(args);
+            emit(cli::dispatch("slash", &forwarded, &cli_ctx)?)
+        }
         Command::Run { prompt, session } => {
             let id = session.unwrap_or_else(new_session_id);
             if !valid_session_id(&id) {

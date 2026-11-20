@@ -40,6 +40,9 @@ struct Catalog {
     subcommands: Vec<String>,
     /// Names from `cli_catalog.json::commands` (slash-command registry).
     command_names: Vec<String>,
+    /// The mirrored 105-command slash registry. Describes the contract only;
+    /// nothing here is executable in the Rust backend.
+    slash_commands: Vec<SlashCommand>,
     /// 1,141 known config key paths and their mirrored JSON type
     /// (`config_keys.json`).
     config_keys: Vec<(String, String)>,
@@ -62,12 +65,57 @@ fn catalog() -> &'static Catalog {
             .filter_map(Value::as_str)
             .map(str::to_string)
             .collect();
-        let command_names = cli["commands"]
+        let slash_commands: Vec<SlashCommand> = cli["commands"]
             .as_array()
             .expect("cli_catalog.json.commands is an array")
             .iter()
-            .filter_map(|entry| entry.get("name").and_then(Value::as_str))
-            .map(str::to_string)
+            .filter_map(|entry| {
+                Some(SlashCommand {
+                    name: entry.get("name")?.as_str()?.to_string(),
+                    description: entry
+                        .get("description")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_string(),
+                    category: entry
+                        .get("category")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_string(),
+                    aliases: entry
+                        .get("aliases")
+                        .and_then(Value::as_array)
+                        .map(|aliases| {
+                            aliases
+                                .iter()
+                                .filter_map(Value::as_str)
+                                .map(str::to_string)
+                                .collect()
+                        })
+                        .unwrap_or_default(),
+                    args_hint: entry
+                        .get("args_hint")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_string(),
+                    cli_only: entry
+                        .get("cli_only")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false),
+                    gateway_only: entry
+                        .get("gateway_only")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false),
+                    gateway_config_gate: entry
+                        .get("gateway_config_gate")
+                        .and_then(Value::as_str)
+                        .map(str::to_string),
+                })
+            })
+            .collect();
+        let command_names = slash_commands
+            .iter()
+            .map(|command| command.name.clone())
             .collect();
 
         let keys: Value =
@@ -104,10 +152,68 @@ fn catalog() -> &'static Catalog {
         Catalog {
             subcommands,
             command_names,
+            slash_commands,
             config_keys,
             plugins,
         }
     })
+}
+
+/// One slash command from the mirrored registry (`cli_catalog.json::commands`).
+/// Mirrors the contract fields of Python's `hermes_cli.commands.CommandDef` that
+/// `gen_cli_catalog.py` records; no executor, no REPL, no side effects.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SlashCommand {
+    /// Canonical name without a leading slash.
+    pub name: String,
+    pub description: String,
+    /// `Session | Configuration | Tools & Skills | Info | Exit`.
+    pub category: String,
+    pub aliases: Vec<String>,
+    pub args_hint: String,
+    pub cli_only: bool,
+    pub gateway_only: bool,
+    /// Config dotpath whose truthiness opens this command to the gateway.
+    pub gateway_config_gate: Option<String>,
+}
+
+impl SlashCommand {
+    /// True when `name` is one of this command's alternative names.
+    pub fn is_alias(&self, name: &str) -> bool {
+        self.aliases.iter().any(|alias| alias == name)
+    }
+}
+
+/// Resolve a canonical slash-command name or alias (leading slash optional,
+/// case-insensitive). Mirrors Python's `hermes_cli.commands.resolve_command`.
+pub fn resolve_slash(name_or_alias: &str) -> Option<&'static SlashCommand> {
+    let key = name_or_alias.trim_start_matches('/').to_ascii_lowercase();
+    catalog()
+        .slash_commands
+        .iter()
+        .find(|command| command.name.as_str() == key.as_str() || command.is_alias(&key))
+}
+
+/// All mirrored slash commands in one registry category, in catalog order.
+pub fn slash_commands_by_category(category: &str) -> Vec<&'static SlashCommand> {
+    catalog()
+        .slash_commands
+        .iter()
+        .filter(|command| command.category.as_str() == category)
+        .collect()
+}
+
+/// Commands the gateway would advertise with the config gate open or closed.
+/// Mirrors Python's `_is_gateway_available`: a command is visible when it is
+/// not CLI-only, or when it carries a config gate that is currently open.
+pub fn gateway_visible_commands(config_gate_open: bool) -> Vec<&'static SlashCommand> {
+    catalog()
+        .slash_commands
+        .iter()
+        .filter(|command| {
+            !command.cli_only || (config_gate_open && command.gateway_config_gate.is_some())
+        })
+        .collect()
 }
 
 /// How a dispatch call ended.
@@ -252,6 +358,7 @@ pub fn dispatch(command: &str, args: &[String], ctx: &CliContext) -> Result<Comm
         "model" => Ok(cmd_model(args, ctx)),
         "doctor" => Ok(cmd_doctor(ctx)),
         "help" => Ok(cmd_help()),
+        "slash" => cmd_slash(args),
         "config" => cmd_config(args, ctx),
         "logs" => cmd_logs(args, ctx),
         "plugins" => cmd_plugins(args),
@@ -288,9 +395,29 @@ pub fn dispatch(command: &str, args: &[String], ctx: &CliContext) -> Result<Comm
     }
 }
 
-fn is_catalogued(command: &str) -> bool {
+/// True when `name` is a mirrored top-level subcommand or slash-command name.
+/// Aliases are not catalog names; use [`resolve_slash`] for alias-aware lookup.
+pub fn is_catalogued(command: &str) -> bool {
     let cat = catalog();
     cat.subcommands.iter().any(|c| c == command) || cat.command_names.iter().any(|c| c == command)
+}
+
+/// Slash commands are contract-only: the Rust backend has no REPL, so a
+/// catalogued slash command is always `NotImplemented` with no output. A
+/// missing or unresolvable name is a typed error instead of a fabricated run.
+fn cmd_slash(args: &[String]) -> Result<CommandOutcome> {
+    let Some(name) = args.first() else {
+        return Err(CliError::MissingArgument {
+            command: "slash".to_string(),
+            expected: "<command> [args...]".to_string(),
+        });
+    };
+    if resolve_slash(name).is_none() {
+        return Err(CliError::UnknownCommand(name.clone()));
+    }
+    Ok(CommandOutcome::not_implemented(&subcommand_label(
+        "slash", args,
+    )))
 }
 
 fn cmd_version(ctx: &CliContext) -> CommandOutcome {

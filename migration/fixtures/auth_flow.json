@@ -1,0 +1,217 @@
+{
+  "auth_modes": [
+    {
+      "value": "api_key",
+      "expected": "api_key"
+    },
+    {
+      "value": "oauth_device_code",
+      "expected": "oauth_device_code"
+    },
+    {
+      "value": "oauth_external",
+      "expected": "oauth_external"
+    },
+    {
+      "value": "aws_sdk",
+      "expected": "aws_sdk"
+    },
+    {
+      "value": "vertex",
+      "expected": "vertex"
+    },
+    {
+      "value": "plugin-defined",
+      "expected": "plugin-defined"
+    }
+  ],
+  "pkce_challenge": [
+    {
+      "verifier": "abc",
+      "expected": "ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0"
+    },
+    {
+      "verifier": "verifier-with-_and-~",
+      "expected": "7pbSVjGvdmlsQmEteKai8OqmjExi-cgCFNH45xW7fzg"
+    }
+  ],
+  "authorize_url": [
+    {
+      "base": "https://auth.openai.com/oauth/authorize",
+      "params": [
+        [
+          "response_type",
+          "code"
+        ],
+        [
+          "client_id",
+          "app_EMoamEEZ73f0CkXaXp7hrann"
+        ],
+        [
+          "redirect_uri",
+          "http://127.0.0.1:1455/auth/callback"
+        ],
+        [
+          "scope",
+          "openid profile email offline_access"
+        ],
+        [
+          "code_challenge",
+          "xTYRBLTDt1gS3-rw_3FBVafZ0iNg9bZYBbG8fRPvkEs"
+        ],
+        [
+          "code_challenge_method",
+          "S256"
+        ],
+        [
+          "id_token_add_organizations",
+          "true"
+        ],
+        [
+          "state",
+          "state-abc_123"
+        ]
+      ],
+      "expected": "https://auth.openai.com/oauth/authorize?response_type=code&client_id=app_EMoamEEZ73f0CkXaXp7hrann&redirect_uri=http%3A%2F%2F127.0.0.1%3A1455%2Fauth%2Fcallback&scope=openid+profile+email+offline_access&code_challenge=xTYRBLTDt1gS3-rw_3FBVafZ0iNg9bZYBbG8fRPvkEs&code_challenge_method=S256&id_token_add_organizations=true&state=state-abc_123"
+    },
+    {
+      "base": "https://auth.openai.com/oauth/authorize",
+      "params": [
+        [
+          "response_type",
+          "code"
+        ],
+        [
+          "client_id",
+          "app_EMoamEEZ73f0CkXaXp7hrann"
+        ],
+        [
+          "redirect_uri",
+          "https://client.test/cb?next=/done"
+        ],
+        [
+          "scope",
+          "openid profile email offline_access"
+        ],
+        [
+          "code_challenge",
+          "FJO3t0PE8HluwP2_-7vIsnVmjUEqcMhWDRpwAQOBz60"
+        ],
+        [
+          "code_challenge_method",
+          "S256"
+        ],
+        [
+          "id_token_add_organizations",
+          "true"
+        ],
+        [
+          "state",
+          "a b+c/d=e"
+        ]
+      ],
+      "expected": "https://auth.openai.com/oauth/authorize?response_type=code&client_id=app_EMoamEEZ73f0CkXaXp7hrann&redirect_uri=https%3A%2F%2Fclient.test%2Fcb%3Fnext%3D%2Fdone&scope=openid+profile+email+offline_access&code_challenge=FJO3t0PE8HluwP2_-7vIsnVmjUEqcMhWDRpwAQOBz60&code_challenge_method=S256&id_token_add_organizations=true&state=a+b%2Bc%2Fd%3De"
+    }
+  ],
+  "token_request": [
+    {
+      "flow": "device_code",
+      "token_url": "https://auth.openai.com/oauth/token",
+      "client_id": "app_EMoamEEZ73f0CkXaXp7hrann",
+      "device_code": "dev_abc-123",
+      "expected_url": "https://auth.openai.com/oauth/token",
+      "expected_body": "{\"grant_type\":\"urn:ietf:params:oauth:grant-type:device_code\",\"client_id\":\"app_EMoamEEZ73f0CkXaXp7hrann\",\"device_code\":\"dev_abc-123\"}"
+    },
+    {
+      "flow": "pkce",
+      "token_url": "https://auth.openai.com/oauth/token",
+      "client_id": "app_EMoamEEZ73f0CkXaXp7hrann",
+      "redirect_uri": "http://127.0.0.1:1455/auth/callback",
+      "authorization_code": "code-xyz",
+      "code_verifier": "verifier-1",
+      "include_state": false,
+      "expected_url": "https://auth.openai.com/oauth/token",
+      "expected_body": "{\"grant_type\":\"authorization_code\",\"code\":\"code-xyz\",\"redirect_uri\":\"http://127.0.0.1:1455/auth/callback\",\"client_id\":\"app_EMoamEEZ73f0CkXaXp7hrann\",\"code_verifier\":\"verifier-1\"}"
+    },
+    {
+      "flow": "pkce",
+      "token_url": "https://claude.ai/api/oauth/token",
+      "client_id": "anthropic-client",
+      "redirect_uri": "https://claude.ai/oauth/callback",
+      "authorization_code": "code-abc#state-xyz",
+      "code_verifier": "verifier-2",
+      "include_state": true,
+      "received_state": "state-xyz",
+      "expected_url": "https://claude.ai/api/oauth/token",
+      "expected_body": "{\"grant_type\":\"authorization_code\",\"code\":\"code-abc\",\"redirect_uri\":\"https://claude.ai/oauth/callback\",\"client_id\":\"anthropic-client\",\"code_verifier\":\"verifier-2\",\"state\":\"state-xyz\"}"
+    }
+  ],
+  "refresh_needed": [
+    {
+      "expires_at_ms": 1700003600000,
+      "now_ms": 1700000000000,
+      "skew_ms": 0,
+      "expected": false
+    },
+    {
+      "expires_at_ms": 1700000030000,
+      "now_ms": 1700000000000,
+      "skew_ms": 60000,
+      "expected": true
+    },
+    {
+      "expires_at_ms": null,
+      "now_ms": 1700000000000,
+      "skew_ms": 0,
+      "expected": true
+    }
+  ],
+  "is_device_code_expired": [
+    {
+      "code": "device_code_timeout",
+      "oauth_error_code": "",
+      "expected": true
+    },
+    {
+      "code": null,
+      "oauth_error_code": "expired_token",
+      "expected": true
+    }
+  ],
+  "credential_precedence": [
+    {
+      "entries": [
+        {
+          "source": "runtime",
+          "value": "rt-token"
+        },
+        {
+          "source": "auth_json",
+          "value": "aj-token"
+        },
+        {
+          "source": "env",
+          "value": "env-token"
+        }
+      ],
+      "expected": "env-token"
+    },
+    {
+      "entries": [
+        {
+          "source": "runtime",
+          "value": "rt-token"
+        },
+        {
+          "source": "auth_json",
+          "value": "aj-token"
+        },
+        {
+          "source": "env",
+          "value": "   "
+        }
+      ],
+      "expected": "aj-token"
+    }
+  ]
+}

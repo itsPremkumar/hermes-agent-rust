@@ -783,9 +783,9 @@ fn ipv4_octets(value: &str) -> Option<[u32; 4]> {
     Some([parsed[0], parsed[1], parsed[2], parsed[3]])
 }
 
-/// SHA-256 (FIPS 180-4) for [`fingerprint`], matching `hashlib.sha256(...).hexdigest()`.
+/// SHA-256 (FIPS 180-4) digest bytes, shared with `auth_flow` for PKCE S256 challenges.
 /// Hand-rolled to keep the crate dependency-free; the fixture replay pins it byte-equal.
-fn sha256_hex(data: &[u8]) -> String {
+pub(crate) fn sha256_digest(data: &[u8]) -> [u8; 32] {
     const K: [u32; 64] = [
         0x428a_2f98,
         0x7137_4491,
@@ -912,7 +912,15 @@ fn sha256_hex(data: &[u8]) -> String {
     for (i, word) in h.iter().enumerate() {
         bytes[i * 4..i * 4 + 4].copy_from_slice(&word.to_be_bytes());
     }
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
+    bytes
+}
+
+/// SHA-256 hex for [`fingerprint`], matching `hashlib.sha256(...).hexdigest()`.
+fn sha256_hex(data: &[u8]) -> String {
+    sha256_digest(data)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 #[cfg(test)]

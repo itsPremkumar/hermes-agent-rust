@@ -124,6 +124,19 @@ fn implemented_methods_are_all_in_the_262_catalog() {
         "shared_metrics.desktop_onboarding",
         "shared_metrics.slash_command",
         "shared_metrics.update_run",
+        // F6-RPC-G: read-only methods backed by the Python golden batch-G fixture.
+        "pet.thumb",
+        "pet.gallery",
+        "pet.cancel",
+        "shared_metrics.startup_latency",
+        "process.stop",
+        "skills.reload",
+        "display.lease.release",
+        "plugins.manage",
+        "image.generate",
+        "browser.manage",
+        "wake.start",
+        "reload.mcp",
     ];
     assert_eq!(HANDLERS.len(), expected.len(), "handler set drifted");
 
