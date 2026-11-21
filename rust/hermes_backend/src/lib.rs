@@ -13,6 +13,7 @@ pub mod agent_loop;
 pub mod cli;
 pub mod config;
 pub mod cron_runtime;
+pub mod delegation_runtime;
 pub mod dispatch;
 pub mod error;
 pub mod gateway_runtime;
@@ -31,6 +32,10 @@ pub use acp_runtime::{
 pub use agent_loop::{ChatClient, TurnOutcome, final_answer, run as run_turn};
 pub use cli::{CliContext, CliError, CommandOutcome, OutcomeKind};
 pub use config::Config;
+pub use delegation_runtime::{
+    CompletionUnit, HEARTBEAT_MIN_MS, HeartbeatState, HeartbeatTick, SlotAllocator, SlotDecision,
+    StopChild, StopFanout, TaskFact, heartbeat_tick, stop_fanout, units_of,
+};
 pub use dispatch::{coerce_args, resolve_alias, tool_error};
 pub use error::{BackendError, Result};
 pub use gateway_runtime::{

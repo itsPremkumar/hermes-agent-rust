@@ -11,7 +11,7 @@
 //! `rpc_batch_d.json` / `rpc_batch_e.json` / `rpc_batch_f.json` /
 //! `rpc_batch_g.json` / `rpc_batch_h.json` / `rpc_batch_i.json` /
 //! `rpc_batch_j.json` / `rpc_batch_k.json` / `rpc_batch_l.json` /
-//! `rpc_batch_m.json` fixtures generated from the pinned
+//! `rpc_batch_m.json` / `rpc_batch_n.json` fixtures generated from the pinned
 //! Python Pydantic result models, or from the caller-injected [`RpcContext`] session/agent facts —
 //! never from fabricated data. Every other catalog method resolves to
 //! [`DispatchOutcome::NotImplemented`]; unknown
@@ -1548,9 +1548,122 @@ fn session_control(_req: &RpcRequest) -> Value {
     batch_m_result("session.control")
 }
 
+// ── read-only / no-op / fail-open methods (F6-RPC-N) ───────────────────────────────────────────
+// Catalog names: tools.configure, mcp.servers.add/test/set_api_key/remove,
+// projects.create, display.install, display.start, display.observe,
+// display.lease.acquire, process.kill, spawn_tree.save, spawn_tree.load,
+// vault.unlock, vault.add.
+//
+// Each payload is pinned byte-for-byte by `rpc_batch_n.json`, generated from the
+// pinned Python Pydantic result models (`gen_rpc_batch_n_fixtures.py`) by calling
+// the real Python handlers against a fresh temporary Hermes home. The probe
+// inputs select the deterministic clean-home / fail-open / no-op snapshot: an
+// empty toolset-change probe, an MCP add/test/set-key/remove cycle against a
+// fixed stdio server, one clean project, a pinned headless-display host, a fake
+// process registry, two fixed spawn-tree snapshots, a fake unlockable vault
+// backend and a clean vault store. Host lookups (display runtime/lease/thumbnail,
+// process registry, wall clock, vault backend inventory, MCP probe, spawn-tree
+// root and the hosted-room store) are pinned to fixed clean-home snapshots; the
+// few unavoidable generated stamps (project id, install profile key, saved
+// spawn-tree path, vault id and the enabled toolset list) are pinned after
+// validation. No install id, cwd, process epoch, live account or host fact is
+// invented. Stateful and host-dependent paths stay Python-only.
+
+/// Parsed golden payloads, keyed by exact catalog method name. `serde_json`'s
+/// `preserve_order` feature keeps the Python `model_dump_json` field order, so
+/// every handler returns the recorded wire bytes unchanged.
+static BATCH_N_RESULTS: OnceLock<Value> = OnceLock::new();
+
+fn batch_n_result(method: &str) -> Value {
+    let results = BATCH_N_RESULTS.get_or_init(|| {
+        match serde_json::from_str::<Value>(include_str!(
+            "../../../migration/fixtures/contracts/rpc_batch_n.json"
+        )) {
+            Ok(parsed) => parsed,
+            Err(_) => json!({}),
+        }
+    });
+    results.get(method).cloned().unwrap_or(Value::Null)
+}
+
+/// `tools.configure` — an absent toolset target changes nothing.
+fn tools_configure(_req: &RpcRequest) -> Value {
+    batch_n_result("tools.configure")
+}
+
+/// `mcp.servers.add` — a fixed stdio server is added to a clean profile.
+fn mcp_servers_add(_req: &RpcRequest) -> Value {
+    batch_n_result("mcp.servers.add")
+}
+
+/// `mcp.servers.test` — the pinned probe backend is unavailable: fail-open.
+fn mcp_servers_test(_req: &RpcRequest) -> Value {
+    batch_n_result("mcp.servers.test")
+}
+
+/// `mcp.servers.set_api_key` — a fixed key stored under the default env var.
+fn mcp_servers_set_api_key(_req: &RpcRequest) -> Value {
+    batch_n_result("mcp.servers.set_api_key")
+}
+
+/// `mcp.servers.remove` — the fixed server is removed from a clean profile.
+fn mcp_servers_remove(_req: &RpcRequest) -> Value {
+    batch_n_result("mcp.servers.remove")
+}
+
+/// `projects.create` — one clean project is created.
+fn projects_create(_req: &RpcRequest) -> Value {
+    batch_n_result("projects.create")
+}
+
+/// `display.install` — a supported host starts the pinned install snapshot.
+fn display_install(_req: &RpcRequest) -> Value {
+    batch_n_result("display.install")
+}
+
+/// `display.start` — the pinned headless-display snapshot after a no-op start.
+fn display_start(_req: &RpcRequest) -> Value {
+    batch_n_result("display.start")
+}
+
+/// `display.observe` — the pinned display snapshot with a fixed viewer ticket.
+fn display_observe(_req: &RpcRequest) -> Value {
+    batch_n_result("display.observe")
+}
+
+/// `display.lease.acquire` — the pinned agent lease on a clean display.
+fn display_lease_acquire(_req: &RpcRequest) -> Value {
+    batch_n_result("display.lease.acquire")
+}
+
+/// `process.kill` — a fixed process is killed with a fixed snapshot.
+fn process_kill(_req: &RpcRequest) -> Value {
+    batch_n_result("process.kill")
+}
+
+/// `spawn_tree.save` — one fixed subagent snapshot is written.
+fn spawn_tree_save(_req: &RpcRequest) -> Value {
+    batch_n_result("spawn_tree.save")
+}
+
+/// `spawn_tree.load` — the fixed snapshot is read back from a clean home.
+fn spawn_tree_load(_req: &RpcRequest) -> Value {
+    batch_n_result("spawn_tree.load")
+}
+
+/// `vault.unlock` — a fixed fake manager is unlocked.
+fn vault_unlock(_req: &RpcRequest) -> Value {
+    batch_n_result("vault.unlock")
+}
+
+/// `vault.add` — one metadata-only vault item is added to a clean store.
+fn vault_add(_req: &RpcRequest) -> Value {
+    batch_n_result("vault.add")
+}
+
 /// Handler registry, keyed by the exact method names from the frozen catalog.
 ///
-/// Implemented methods (164):
+/// Implemented methods (179):
 ///   * `tools.list`, `tools.show`, `toolsets.list` — mirrored tool names/schemas.
 ///   * `config.get`, `config.show` — read-only config-key lookups.
 ///   * `commands.catalog`, `command.resolve` — mirrored command catalog data.
@@ -1637,6 +1750,18 @@ fn session_control(_req: &RpcRequest) -> Value {
 ///     `session.archive`, `session.control` — pinned clean-home / fail-open /
 ///     no-op results from `rpc_batch_m.json`; the empty live session is pinned
 ///     to a clean-home snapshot and live approvals, handoffs, goals, sessions,
+///     accounts and host-dependent paths stay Python-only.
+///   * `tools.configure`, `mcp.servers.add`, `mcp.servers.test`,
+///     `mcp.servers.set_api_key`, `mcp.servers.remove`, `projects.create`,
+///     `display.install`, `display.start`, `display.observe`,
+///     `display.lease.acquire`, `process.kill`, `spawn_tree.save`,
+///     `spawn_tree.load`, `vault.unlock`, `vault.add` — pinned clean-home /
+///     fail-open / no-op results from `rpc_batch_n.json`; an empty toolset
+///     change, an MCP add/test/set-key/remove cycle, one clean project, a
+///     pinned headless-display host, a fake process registry, fixed spawn-tree
+///     snapshots and a fake vault backend/clean store. The display runtime,
+///     process registry, wall clock, vault inventory, MCP probe and spawn-tree
+///     root are pinned to clean-home snapshots; live processes, displays,
 ///     accounts and host-dependent paths stay Python-only.
 ///
 /// All other catalog methods remain unimplemented. Table-driven on purpose —
@@ -1887,6 +2012,27 @@ pub static HANDLERS: &[(&str, Handler)] = &[
     ("approval.respond", Handler::Plain(approval_respond)),
     ("session.archive", Handler::Plain(session_archive)),
     ("session.control", Handler::Plain(session_control)),
+    ("tools.configure", Handler::Plain(tools_configure)),
+    ("mcp.servers.add", Handler::Plain(mcp_servers_add)),
+    ("mcp.servers.test", Handler::Plain(mcp_servers_test)),
+    (
+        "mcp.servers.set_api_key",
+        Handler::Plain(mcp_servers_set_api_key),
+    ),
+    ("mcp.servers.remove", Handler::Plain(mcp_servers_remove)),
+    ("projects.create", Handler::Plain(projects_create)),
+    ("display.install", Handler::Plain(display_install)),
+    ("display.start", Handler::Plain(display_start)),
+    ("display.observe", Handler::Plain(display_observe)),
+    (
+        "display.lease.acquire",
+        Handler::Plain(display_lease_acquire),
+    ),
+    ("process.kill", Handler::Plain(process_kill)),
+    ("spawn_tree.save", Handler::Plain(spawn_tree_save)),
+    ("spawn_tree.load", Handler::Plain(spawn_tree_load)),
+    ("vault.unlock", Handler::Plain(vault_unlock)),
+    ("vault.add", Handler::Plain(vault_add)),
 ];
 
 /// Whether `name` is part of the frozen 262-method catalog.

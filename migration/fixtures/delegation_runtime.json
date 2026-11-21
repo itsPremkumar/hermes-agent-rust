@@ -1,0 +1,783 @@
+{
+  "schema": {
+    "heartbeat_min_ms": 60000,
+    "status_precedence": [
+      "interrupted",
+      "failed",
+      "completed"
+    ],
+    "note": "All facts injected; no clock/env/process reads. Pure Python mirrors."
+  },
+  "cases": [
+    {
+      "kind": "units_of",
+      "name": "units_off_single_call",
+      "input": {
+        "facts": [
+          {
+            "call_id": "c1",
+            "task_index": 0,
+            "group": null,
+            "status": "completed",
+            "summary": "alpha"
+          },
+          {
+            "call_id": "c1",
+            "task_index": 1,
+            "group": null,
+            "status": "completed",
+            "summary": "beta"
+          },
+          {
+            "call_id": "c1",
+            "task_index": 2,
+            "group": null,
+            "status": "completed",
+            "summary": "gamma"
+          }
+        ],
+        "independent_completions": false
+      },
+      "expected": [
+        {
+          "call_id": "c1",
+          "group": null,
+          "status": "completed",
+          "summary": "alpha\nbeta\ngamma",
+          "task_indexes": [
+            0,
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "units_of",
+      "name": "units_off_two_calls",
+      "input": {
+        "facts": [
+          {
+            "call_id": "c1",
+            "task_index": 0,
+            "group": "g1",
+            "status": "completed",
+            "summary": "a"
+          },
+          {
+            "call_id": "c1",
+            "task_index": 1,
+            "group": null,
+            "status": "completed",
+            "summary": "b"
+          },
+          {
+            "call_id": "c2",
+            "task_index": 0,
+            "group": null,
+            "status": "completed",
+            "summary": "c"
+          }
+        ],
+        "independent_completions": false
+      },
+      "expected": [
+        {
+          "call_id": "c1",
+          "group": null,
+          "status": "completed",
+          "summary": "a\nb",
+          "task_indexes": [
+            0,
+            1
+          ]
+        },
+        {
+          "call_id": "c2",
+          "group": null,
+          "status": "completed",
+          "summary": "c",
+          "task_indexes": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "units_of",
+      "name": "units_on_ungrouped_each_alone",
+      "input": {
+        "facts": [
+          {
+            "call_id": "c1",
+            "task_index": 0,
+            "group": null,
+            "status": "completed",
+            "summary": "a"
+          },
+          {
+            "call_id": "c1",
+            "task_index": 1,
+            "group": null,
+            "status": "failed",
+            "summary": "b"
+          },
+          {
+            "call_id": "c1",
+            "task_index": 2,
+            "group": null,
+            "status": "completed",
+            "summary": "c"
+          }
+        ],
+        "independent_completions": true
+      },
+      "expected": [
+        {
+          "call_id": "c1",
+          "group": null,
+          "status": "completed",
+          "summary": "a",
+          "task_indexes": [
+            0
+          ]
+        },
+        {
+          "call_id": "c1",
+          "group": null,
+          "status": "failed",
+          "summary": "b",
+          "task_indexes": [
+            1
+          ]
+        },
+        {
+          "call_id": "c1",
+          "group": null,
+          "status": "completed",
+          "summary": "c",
+          "task_indexes": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "units_of",
+      "name": "units_on_shared_group_joins",
+      "input": {
+        "facts": [
+          {
+            "call_id": "c1",
+            "task_index": 0,
+            "group": "g1",
+            "status": "completed",
+            "summary": "a"
+          },
+          {
+            "call_id": "c1",
+            "task_index": 1,
+            "group": null,
+            "status": "completed",
+            "summary": "b"
+          },
+          {
+            "call_id": "c1",
+            "task_index": 2,
+            "group": "g1",
+            "status": "completed",
+            "summary": "c"
+          }
+        ],
+        "independent_completions": true
+      },
+      "expected": [
+        {
+          "call_id": "c1",
+          "group": "c1",
+          "status": "completed",
+          "summary": "a\nc",
+          "task_indexes": [
+            0,
+            2
+          ]
+        },
+        {
+          "call_id": "c1",
+          "group": null,
+          "status": "completed",
+          "summary": "b",
+          "task_indexes": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "units_of",
+      "name": "units_on_multi_group_first_appearance",
+      "input": {
+        "facts": [
+          {
+            "call_id": "c1",
+            "task_index": 0,
+            "group": "g1",
+            "status": "completed",
+            "summary": "a"
+          },
+          {
+            "call_id": "c1",
+            "task_index": 1,
+            "group": "g2",
+            "status": "completed",
+            "summary": "b"
+          },
+          {
+            "call_id": "c1",
+            "task_index": 2,
+            "group": "g1",
+            "status": "completed",
+            "summary": "c"
+          }
+        ],
+        "independent_completions": true
+      },
+      "expected": [
+        {
+          "call_id": "c1",
+          "group": "c1",
+          "status": "completed",
+          "summary": "a\nc",
+          "task_indexes": [
+            0,
+            2
+          ]
+        },
+        {
+          "call_id": "c1",
+          "group": "c1",
+          "status": "completed",
+          "summary": "b",
+          "task_indexes": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "units_of",
+      "name": "units_on_group_scoped_per_call",
+      "input": {
+        "facts": [
+          {
+            "call_id": "c1",
+            "task_index": 0,
+            "group": "g1",
+            "status": "completed",
+            "summary": "a"
+          },
+          {
+            "call_id": "c2",
+            "task_index": 0,
+            "group": "g1",
+            "status": "completed",
+            "summary": "b"
+          }
+        ],
+        "independent_completions": true
+      },
+      "expected": [
+        {
+          "call_id": "c1",
+          "group": "c1",
+          "status": "completed",
+          "summary": "a",
+          "task_indexes": [
+            0
+          ]
+        },
+        {
+          "call_id": "c2",
+          "group": "c2",
+          "status": "completed",
+          "summary": "b",
+          "task_indexes": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "units_of",
+      "name": "units_on_status_merge_worst_wins",
+      "input": {
+        "facts": [
+          {
+            "call_id": "c1",
+            "task_index": 0,
+            "group": "g1",
+            "status": "completed",
+            "summary": "first"
+          },
+          {
+            "call_id": "c1",
+            "task_index": 1,
+            "group": "g1",
+            "status": "failed",
+            "summary": "second"
+          },
+          {
+            "call_id": "c1",
+            "task_index": 2,
+            "group": "g1",
+            "status": "completed",
+            "summary": "third"
+          }
+        ],
+        "independent_completions": true
+      },
+      "expected": [
+        {
+          "call_id": "c1",
+          "group": "c1",
+          "status": "failed",
+          "summary": "first\nsecond\nthird",
+          "task_indexes": [
+            0,
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "slot",
+      "name": "slot_within_capacity",
+      "input": {
+        "max_concurrent": 2,
+        "ops": [
+          {
+            "op": "acquire",
+            "unit": "u1",
+            "slot": "s1"
+          },
+          {
+            "op": "acquire",
+            "unit": "u2",
+            "slot": "s2"
+          }
+        ]
+      },
+      "expected": {
+        "active": [
+          "s1",
+          "s2"
+        ],
+        "decisions": [
+          {
+            "unit": "u1",
+            "slot": "s1",
+            "decision": "accepted",
+            "active": [
+              "s1"
+            ]
+          },
+          {
+            "unit": "u2",
+            "slot": "s2",
+            "decision": "accepted",
+            "active": [
+              "s1",
+              "s2"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "slot",
+      "name": "slot_over_capacity_rejected",
+      "input": {
+        "max_concurrent": 1,
+        "ops": [
+          {
+            "op": "acquire",
+            "unit": "u1",
+            "slot": "s1"
+          },
+          {
+            "op": "acquire",
+            "unit": "u2",
+            "slot": "s2"
+          }
+        ]
+      },
+      "expected": {
+        "active": [
+          "s1"
+        ],
+        "decisions": [
+          {
+            "unit": "u1",
+            "slot": "s1",
+            "decision": "accepted",
+            "active": [
+              "s1"
+            ]
+          },
+          {
+            "unit": "u2",
+            "slot": "s2",
+            "decision": "rejected",
+            "active": [
+              "s1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "slot",
+      "name": "slot_shared_when_full",
+      "input": {
+        "max_concurrent": 1,
+        "ops": [
+          {
+            "op": "acquire",
+            "unit": "u1",
+            "slot": "s1"
+          },
+          {
+            "op": "acquire",
+            "unit": "u2",
+            "slot": "s1"
+          },
+          {
+            "op": "acquire",
+            "unit": "u3",
+            "slot": "s2"
+          }
+        ]
+      },
+      "expected": {
+        "active": [
+          "s1"
+        ],
+        "decisions": [
+          {
+            "unit": "u1",
+            "slot": "s1",
+            "decision": "accepted",
+            "active": [
+              "s1"
+            ]
+          },
+          {
+            "unit": "u2",
+            "slot": "s1",
+            "decision": "shared",
+            "active": [
+              "s1"
+            ]
+          },
+          {
+            "unit": "u3",
+            "slot": "s2",
+            "decision": "rejected",
+            "active": [
+              "s1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "slot",
+      "name": "slot_release_then_reacquire",
+      "input": {
+        "max_concurrent": 1,
+        "ops": [
+          {
+            "op": "acquire",
+            "unit": "u1",
+            "slot": "s1"
+          },
+          {
+            "op": "release",
+            "unit": "u1",
+            "slot": "s1"
+          },
+          {
+            "op": "acquire",
+            "unit": "u2",
+            "slot": "s2"
+          }
+        ]
+      },
+      "expected": {
+        "active": [
+          "s2"
+        ],
+        "decisions": [
+          {
+            "unit": "u1",
+            "slot": "s1",
+            "decision": "accepted",
+            "active": [
+              "s1"
+            ]
+          },
+          {
+            "unit": "u1",
+            "slot": "s1",
+            "decision": "released",
+            "active": []
+          },
+          {
+            "unit": "u2",
+            "slot": "s2",
+            "decision": "accepted",
+            "active": [
+              "s2"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "slot",
+      "name": "slot_release_absent",
+      "input": {
+        "max_concurrent": 2,
+        "ops": [
+          {
+            "op": "release",
+            "unit": "u1",
+            "slot": "s9"
+          }
+        ]
+      },
+      "expected": {
+        "active": [],
+        "decisions": [
+          {
+            "unit": "u1",
+            "slot": "s9",
+            "decision": "absent",
+            "active": []
+          }
+        ]
+      }
+    },
+    {
+      "kind": "heartbeat",
+      "name": "hb_floor_quiet_tick_skip",
+      "input": {
+        "initial": {
+          "last_ms": 0,
+          "total_output": 0,
+          "total_at_last": 0,
+          "seq": 0,
+          "status": "active"
+        },
+        "interval_ms": 10,
+        "ticks": [
+          {
+            "now_ms": 59000,
+            "total_output": 5
+          },
+          {
+            "now_ms": 60000,
+            "total_output": 8
+          },
+          {
+            "now_ms": 120000,
+            "total_output": 8
+          }
+        ]
+      },
+      "expected": [
+        {
+          "now_ms": 59000,
+          "fired": false,
+          "seq": 0,
+          "state": {
+            "last_ms": 0,
+            "total_output": 5,
+            "total_at_last": 0,
+            "seq": 0,
+            "status": "active"
+          }
+        },
+        {
+          "now_ms": 60000,
+          "fired": true,
+          "seq": 1,
+          "state": {
+            "last_ms": 60000,
+            "total_output": 8,
+            "total_at_last": 8,
+            "seq": 1,
+            "status": "active"
+          }
+        },
+        {
+          "now_ms": 120000,
+          "fired": false,
+          "seq": 1,
+          "state": {
+            "last_ms": 120000,
+            "total_output": 8,
+            "total_at_last": 8,
+            "seq": 1,
+            "status": "active"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "heartbeat",
+      "name": "hb_exact_boundary_fires",
+      "input": {
+        "initial": {
+          "last_ms": 0,
+          "total_output": 0,
+          "total_at_last": 0,
+          "seq": 4,
+          "status": "active"
+        },
+        "interval_ms": 60000,
+        "ticks": [
+          {
+            "now_ms": 60000,
+            "total_output": 3
+          }
+        ]
+      },
+      "expected": [
+        {
+          "now_ms": 60000,
+          "fired": true,
+          "seq": 5,
+          "state": {
+            "last_ms": 60000,
+            "total_output": 3,
+            "total_at_last": 3,
+            "seq": 5,
+            "status": "active"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "heartbeat",
+      "name": "hb_paused_never_fires",
+      "input": {
+        "initial": {
+          "last_ms": 0,
+          "total_output": 0,
+          "total_at_last": 0,
+          "seq": 0,
+          "status": "paused"
+        },
+        "interval_ms": 60000,
+        "ticks": [
+          {
+            "now_ms": 600000,
+            "total_output": 99
+          }
+        ]
+      },
+      "expected": [
+        {
+          "now_ms": 600000,
+          "fired": false,
+          "seq": 0,
+          "state": {
+            "last_ms": 0,
+            "total_output": 99,
+            "total_at_last": 0,
+            "seq": 0,
+            "status": "paused"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "stop",
+      "name": "stop_turn_reaches_only_active",
+      "input": {
+        "children": [
+          {
+            "id": "a",
+            "detached": false
+          },
+          {
+            "id": "bg",
+            "detached": true
+          }
+        ],
+        "explicit_stop": false
+      },
+      "expected": {
+        "stopped": [
+          "a"
+        ],
+        "survived": [
+          "bg"
+        ],
+        "ended_background": false
+      }
+    },
+    {
+      "kind": "stop",
+      "name": "stop_explicit_ends_background",
+      "input": {
+        "children": [
+          {
+            "id": "a",
+            "detached": false
+          },
+          {
+            "id": "bg",
+            "detached": true
+          }
+        ],
+        "explicit_stop": true
+      },
+      "expected": {
+        "stopped": [
+          "a",
+          "bg"
+        ],
+        "survived": [],
+        "ended_background": true
+      }
+    },
+    {
+      "kind": "stop",
+      "name": "stop_turn_all_detached_survive",
+      "input": {
+        "children": [
+          {
+            "id": "bg1",
+            "detached": true
+          },
+          {
+            "id": "bg2",
+            "detached": true
+          }
+        ],
+        "explicit_stop": false
+      },
+      "expected": {
+        "stopped": [],
+        "survived": [
+          "bg1",
+          "bg2"
+        ],
+        "ended_background": false
+      }
+    }
+  ]
+}

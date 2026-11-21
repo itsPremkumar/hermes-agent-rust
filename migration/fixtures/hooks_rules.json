@@ -1,0 +1,872 @@
+[
+  {
+    "name": "no_rules_default_allow",
+    "rules": [],
+    "probes": [
+      {
+        "event": "pre_tool_call",
+        "tool_name": "terminal"
+      }
+    ],
+    "expected": {
+      "decisions": [
+        {
+          "action": "allow",
+          "matched_rule": null
+        }
+      ],
+      "merged": {
+        "action": "allow",
+        "matched_rule": null
+      },
+      "merged_reasons": [
+        "default|allow|no matching rule"
+      ]
+    }
+  },
+  {
+    "name": "single_deny_exact",
+    "rules": [
+      {
+        "event": "pre_tool_call",
+        "matcher": "terminal",
+        "action": "deny",
+        "priority": 0,
+        "reason": "block-terminal"
+      }
+    ],
+    "probes": [
+      {
+        "event": "pre_tool_call",
+        "tool_name": "terminal"
+      }
+    ],
+    "expected": {
+      "decisions": [
+        {
+          "action": "deny",
+          "matched_rule": {
+            "event": "pre_tool_call",
+            "matcher": "terminal",
+            "action": "deny",
+            "priority": 0,
+            "reason": "block-terminal"
+          }
+        }
+      ],
+      "merged": {
+        "action": "deny",
+        "matched_rule": {
+          "event": "pre_tool_call",
+          "matcher": "terminal",
+          "action": "deny",
+          "priority": 0,
+          "reason": "block-terminal"
+        }
+      },
+      "merged_reasons": [
+        "pre_tool_call|deny|block-terminal"
+      ]
+    }
+  },
+  {
+    "name": "exact_matcher_miss",
+    "rules": [
+      {
+        "event": "pre_tool_call",
+        "matcher": "write_file",
+        "action": "allow",
+        "priority": 0,
+        "reason": "writes-ok"
+      }
+    ],
+    "probes": [
+      {
+        "event": "pre_tool_call",
+        "tool_name": "terminal"
+      }
+    ],
+    "expected": {
+      "decisions": [
+        {
+          "action": "allow",
+          "matched_rule": null
+        }
+      ],
+      "merged": {
+        "action": "allow",
+        "matched_rule": null
+      },
+      "merged_reasons": [
+        "default|allow|no matching rule"
+      ]
+    }
+  },
+  {
+    "name": "glob_star_prefix",
+    "rules": [
+      {
+        "event": "pre_tool_call",
+        "matcher": "write_*",
+        "action": "deny",
+        "priority": 0,
+        "reason": "writes-blocked"
+      }
+    ],
+    "probes": [
+      {
+        "event": "pre_tool_call",
+        "tool_name": "write_file"
+      },
+      {
+        "event": "pre_tool_call",
+        "tool_name": "read_file"
+      }
+    ],
+    "expected": {
+      "decisions": [
+        {
+          "action": "deny",
+          "matched_rule": {
+            "event": "pre_tool_call",
+            "matcher": "write_*",
+            "action": "deny",
+            "priority": 0,
+            "reason": "writes-blocked"
+          }
+        },
+        {
+          "action": "allow",
+          "matched_rule": null
+        }
+      ],
+      "merged": {
+        "action": "deny",
+        "matched_rule": {
+          "event": "pre_tool_call",
+          "matcher": "write_*",
+          "action": "deny",
+          "priority": 0,
+          "reason": "writes-blocked"
+        }
+      },
+      "merged_reasons": [
+        "pre_tool_call|deny|writes-blocked"
+      ]
+    }
+  },
+  {
+    "name": "glob_question",
+    "rules": [
+      {
+        "event": "pre_tool_call",
+        "matcher": "read_file?",
+        "action": "ask",
+        "priority": 0,
+        "reason": "confirm-read"
+      }
+    ],
+    "probes": [
+      {
+        "event": "pre_tool_call",
+        "tool_name": "read_files"
+      },
+      {
+        "event": "pre_tool_call",
+        "tool_name": "read_file"
+      }
+    ],
+    "expected": {
+      "decisions": [
+        {
+          "action": "ask",
+          "matched_rule": {
+            "event": "pre_tool_call",
+            "matcher": "read_file?",
+            "action": "ask",
+            "priority": 0,
+            "reason": "confirm-read"
+          }
+        },
+        {
+          "action": "allow",
+          "matched_rule": null
+        }
+      ],
+      "merged": {
+        "action": "ask",
+        "matched_rule": {
+          "event": "pre_tool_call",
+          "matcher": "read_file?",
+          "action": "ask",
+          "priority": 0,
+          "reason": "confirm-read"
+        }
+      },
+      "merged_reasons": [
+        "pre_tool_call|ask|confirm-read"
+      ]
+    }
+  },
+  {
+    "name": "blank_matcher_matches_all_tools",
+    "rules": [
+      {
+        "event": "post_tool_call",
+        "matcher": null,
+        "action": "allow",
+        "priority": 0,
+        "reason": "observer"
+      }
+    ],
+    "probes": [
+      {
+        "event": "post_tool_call",
+        "tool_name": "terminal"
+      },
+      {
+        "event": "pre_tool_call",
+        "tool_name": "terminal"
+      }
+    ],
+    "expected": {
+      "decisions": [
+        {
+          "action": "allow",
+          "matched_rule": {
+            "event": "post_tool_call",
+            "matcher": null,
+            "action": "allow",
+            "priority": 0,
+            "reason": "observer"
+          }
+        },
+        {
+          "action": "allow",
+          "matched_rule": null
+        }
+      ],
+      "merged": {
+        "action": "allow",
+        "matched_rule": null
+      },
+      "merged_reasons": [
+        "default|allow|no matching rule",
+        "post_tool_call|allow|observer"
+      ]
+    }
+  },
+  {
+    "name": "priority_over_declaration_order",
+    "rules": [
+      {
+        "event": "pre_tool_call",
+        "matcher": "*",
+        "action": "deny",
+        "priority": 1,
+        "reason": "low-priority"
+      },
+      {
+        "event": "pre_tool_call",
+        "matcher": "terminal",
+        "action": "ask",
+        "priority": 10,
+        "reason": "high-priority"
+      }
+    ],
+    "probes": [
+      {
+        "event": "pre_tool_call",
+        "tool_name": "terminal"
+      }
+    ],
+    "expected": {
+      "decisions": [
+        {
+          "action": "ask",
+          "matched_rule": {
+            "event": "pre_tool_call",
+            "matcher": "terminal",
+            "action": "ask",
+            "priority": 10,
+            "reason": "high-priority"
+          }
+        }
+      ],
+      "merged": {
+        "action": "ask",
+        "matched_rule": {
+          "event": "pre_tool_call",
+          "matcher": "terminal",
+          "action": "ask",
+          "priority": 10,
+          "reason": "high-priority"
+        }
+      },
+      "merged_reasons": [
+        "pre_tool_call|ask|high-priority"
+      ]
+    }
+  },
+  {
+    "name": "equal_priority_declaration_order",
+    "rules": [
+      {
+        "event": "pre_tool_call",
+        "matcher": "terminal",
+        "action": "ask",
+        "priority": 5,
+        "reason": "first-declared"
+      },
+      {
+        "event": "pre_tool_call",
+        "matcher": "*",
+        "action": "deny",
+        "priority": 5,
+        "reason": "second-declared"
+      }
+    ],
+    "probes": [
+      {
+        "event": "pre_tool_call",
+        "tool_name": "terminal"
+      }
+    ],
+    "expected": {
+      "decisions": [
+        {
+          "action": "ask",
+          "matched_rule": {
+            "event": "pre_tool_call",
+            "matcher": "terminal",
+            "action": "ask",
+            "priority": 5,
+            "reason": "first-declared"
+          }
+        }
+      ],
+      "merged": {
+        "action": "ask",
+        "matched_rule": {
+          "event": "pre_tool_call",
+          "matcher": "terminal",
+          "action": "ask",
+          "priority": 5,
+          "reason": "first-declared"
+        }
+      },
+      "merged_reasons": [
+        "pre_tool_call|ask|first-declared"
+      ]
+    }
+  },
+  {
+    "name": "event_filter",
+    "rules": [
+      {
+        "event": "post_tool_call",
+        "matcher": "terminal",
+        "action": "deny",
+        "priority": 0,
+        "reason": "post-only"
+      }
+    ],
+    "probes": [
+      {
+        "event": "pre_tool_call",
+        "tool_name": "terminal"
+      },
+      {
+        "event": "post_tool_call",
+        "tool_name": "terminal"
+      }
+    ],
+    "expected": {
+      "decisions": [
+        {
+          "action": "allow",
+          "matched_rule": null
+        },
+        {
+          "action": "deny",
+          "matched_rule": {
+            "event": "post_tool_call",
+            "matcher": "terminal",
+            "action": "deny",
+            "priority": 0,
+            "reason": "post-only"
+          }
+        }
+      ],
+      "merged": {
+        "action": "deny",
+        "matched_rule": {
+          "event": "post_tool_call",
+          "matcher": "terminal",
+          "action": "deny",
+          "priority": 0,
+          "reason": "post-only"
+        }
+      },
+      "merged_reasons": [
+        "post_tool_call|deny|post-only"
+      ]
+    }
+  },
+  {
+    "name": "merge_ask_beats_allow",
+    "rules": [
+      {
+        "event": "pre_tool_call",
+        "matcher": "sudo",
+        "action": "ask",
+        "priority": 0,
+        "reason": "confirm-sudo"
+      }
+    ],
+    "probes": [
+      {
+        "event": "pre_tool_call",
+        "tool_name": "sudo"
+      },
+      {
+        "event": "pre_tool_call",
+        "tool_name": "echo"
+      }
+    ],
+    "expected": {
+      "decisions": [
+        {
+          "action": "ask",
+          "matched_rule": {
+            "event": "pre_tool_call",
+            "matcher": "sudo",
+            "action": "ask",
+            "priority": 0,
+            "reason": "confirm-sudo"
+          }
+        },
+        {
+          "action": "allow",
+          "matched_rule": null
+        }
+      ],
+      "merged": {
+        "action": "ask",
+        "matched_rule": {
+          "event": "pre_tool_call",
+          "matcher": "sudo",
+          "action": "ask",
+          "priority": 0,
+          "reason": "confirm-sudo"
+        }
+      },
+      "merged_reasons": [
+        "pre_tool_call|ask|confirm-sudo"
+      ]
+    }
+  },
+  {
+    "name": "merge_deny_beats_ask_and_allow",
+    "rules": [
+      {
+        "event": "pre_tool_call",
+        "matcher": "terminal",
+        "action": "deny",
+        "priority": 0,
+        "reason": "block-terminal"
+      },
+      {
+        "event": "pre_tool_call",
+        "matcher": "sudo",
+        "action": "ask",
+        "priority": 0,
+        "reason": "confirm-sudo"
+      }
+    ],
+    "probes": [
+      {
+        "event": "pre_tool_call",
+        "tool_name": "terminal"
+      },
+      {
+        "event": "pre_tool_call",
+        "tool_name": "sudo"
+      },
+      {
+        "event": "pre_tool_call",
+        "tool_name": "echo"
+      }
+    ],
+    "expected": {
+      "decisions": [
+        {
+          "action": "deny",
+          "matched_rule": {
+            "event": "pre_tool_call",
+            "matcher": "terminal",
+            "action": "deny",
+            "priority": 0,
+            "reason": "block-terminal"
+          }
+        },
+        {
+          "action": "ask",
+          "matched_rule": {
+            "event": "pre_tool_call",
+            "matcher": "sudo",
+            "action": "ask",
+            "priority": 0,
+            "reason": "confirm-sudo"
+          }
+        },
+        {
+          "action": "allow",
+          "matched_rule": null
+        }
+      ],
+      "merged": {
+        "action": "deny",
+        "matched_rule": {
+          "event": "pre_tool_call",
+          "matcher": "terminal",
+          "action": "deny",
+          "priority": 0,
+          "reason": "block-terminal"
+        }
+      },
+      "merged_reasons": [
+        "pre_tool_call|deny|block-terminal"
+      ]
+    }
+  },
+  {
+    "name": "merge_reason_ordering_deterministic",
+    "rules": [
+      {
+        "event": "pre_tool_call",
+        "matcher": "rm",
+        "action": "deny",
+        "priority": 0,
+        "reason": "z-remove"
+      },
+      {
+        "event": "pre_tool_call",
+        "matcher": "dd",
+        "action": "deny",
+        "priority": 0,
+        "reason": "a-overwrite"
+      },
+      {
+        "event": "pre_tool_call",
+        "matcher": "sudo",
+        "action": "ask",
+        "priority": 0,
+        "reason": "ask-anyway"
+      }
+    ],
+    "probes": [
+      {
+        "event": "pre_tool_call",
+        "tool_name": "rm"
+      },
+      {
+        "event": "pre_tool_call",
+        "tool_name": "dd"
+      },
+      {
+        "event": "pre_tool_call",
+        "tool_name": "sudo"
+      }
+    ],
+    "expected": {
+      "decisions": [
+        {
+          "action": "deny",
+          "matched_rule": {
+            "event": "pre_tool_call",
+            "matcher": "rm",
+            "action": "deny",
+            "priority": 0,
+            "reason": "z-remove"
+          }
+        },
+        {
+          "action": "deny",
+          "matched_rule": {
+            "event": "pre_tool_call",
+            "matcher": "dd",
+            "action": "deny",
+            "priority": 0,
+            "reason": "a-overwrite"
+          }
+        },
+        {
+          "action": "ask",
+          "matched_rule": {
+            "event": "pre_tool_call",
+            "matcher": "sudo",
+            "action": "ask",
+            "priority": 0,
+            "reason": "ask-anyway"
+          }
+        }
+      ],
+      "merged": {
+        "action": "deny",
+        "matched_rule": {
+          "event": "pre_tool_call",
+          "matcher": "dd",
+          "action": "deny",
+          "priority": 0,
+          "reason": "a-overwrite"
+        }
+      },
+      "merged_reasons": [
+        "pre_tool_call|deny|a-overwrite",
+        "pre_tool_call|deny|z-remove"
+      ]
+    }
+  },
+  {
+    "name": "merge_empty",
+    "rules": [
+      {
+        "event": "pre_tool_call",
+        "matcher": "terminal",
+        "action": "deny",
+        "priority": 0,
+        "reason": "unused"
+      }
+    ],
+    "probes": [],
+    "expected": {
+      "decisions": [],
+      "merged": {
+        "action": "allow",
+        "matched_rule": null
+      },
+      "merged_reasons": []
+    }
+  },
+  {
+    "name": "mixed_events_and_tools",
+    "rules": [
+      {
+        "event": "pre_tool_call",
+        "matcher": "terminal",
+        "action": "ask",
+        "priority": 0,
+        "reason": "confirm-terminal"
+      },
+      {
+        "event": "pre_api_request",
+        "matcher": "*",
+        "action": "allow",
+        "priority": 3,
+        "reason": "api-ok"
+      },
+      {
+        "event": "on_session_end",
+        "matcher": null,
+        "action": "allow",
+        "priority": 0,
+        "reason": "finalize"
+      },
+      {
+        "event": "post_tool_call",
+        "matcher": "write_*",
+        "action": "deny",
+        "priority": 0,
+        "reason": "post-write-block"
+      }
+    ],
+    "probes": [
+      {
+        "event": "pre_tool_call",
+        "tool_name": "terminal"
+      },
+      {
+        "event": "pre_api_request",
+        "tool_name": "anything"
+      },
+      {
+        "event": "on_session_end",
+        "tool_name": ""
+      },
+      {
+        "event": "post_tool_call",
+        "tool_name": "write_file"
+      }
+    ],
+    "expected": {
+      "decisions": [
+        {
+          "action": "ask",
+          "matched_rule": {
+            "event": "pre_tool_call",
+            "matcher": "terminal",
+            "action": "ask",
+            "priority": 0,
+            "reason": "confirm-terminal"
+          }
+        },
+        {
+          "action": "allow",
+          "matched_rule": {
+            "event": "pre_api_request",
+            "matcher": "*",
+            "action": "allow",
+            "priority": 3,
+            "reason": "api-ok"
+          }
+        },
+        {
+          "action": "allow",
+          "matched_rule": {
+            "event": "on_session_end",
+            "matcher": null,
+            "action": "allow",
+            "priority": 0,
+            "reason": "finalize"
+          }
+        },
+        {
+          "action": "deny",
+          "matched_rule": {
+            "event": "post_tool_call",
+            "matcher": "write_*",
+            "action": "deny",
+            "priority": 0,
+            "reason": "post-write-block"
+          }
+        }
+      ],
+      "merged": {
+        "action": "deny",
+        "matched_rule": {
+          "event": "post_tool_call",
+          "matcher": "write_*",
+          "action": "deny",
+          "priority": 0,
+          "reason": "post-write-block"
+        }
+      },
+      "merged_reasons": [
+        "post_tool_call|deny|post-write-block"
+      ]
+    }
+  },
+  {
+    "name": "case_sensitive_exact",
+    "rules": [
+      {
+        "event": "pre_tool_call",
+        "matcher": "Terminal",
+        "action": "deny",
+        "priority": 0,
+        "reason": "exact-case"
+      }
+    ],
+    "probes": [
+      {
+        "event": "pre_tool_call",
+        "tool_name": "terminal"
+      },
+      {
+        "event": "pre_tool_call",
+        "tool_name": "Terminal"
+      }
+    ],
+    "expected": {
+      "decisions": [
+        {
+          "action": "allow",
+          "matched_rule": null
+        },
+        {
+          "action": "deny",
+          "matched_rule": {
+            "event": "pre_tool_call",
+            "matcher": "Terminal",
+            "action": "deny",
+            "priority": 0,
+            "reason": "exact-case"
+          }
+        }
+      ],
+      "merged": {
+        "action": "deny",
+        "matched_rule": {
+          "event": "pre_tool_call",
+          "matcher": "Terminal",
+          "action": "deny",
+          "priority": 0,
+          "reason": "exact-case"
+        }
+      },
+      "merged_reasons": [
+        "pre_tool_call|deny|exact-case"
+      ]
+    }
+  },
+  {
+    "name": "glob_all_tools",
+    "rules": [
+      {
+        "event": "pre_api_request",
+        "matcher": "*",
+        "action": "deny",
+        "priority": 0,
+        "reason": "api-shutdown"
+      }
+    ],
+    "probes": [
+      {
+        "event": "pre_api_request",
+        "tool_name": "terminal"
+      },
+      {
+        "event": "pre_api_request",
+        "tool_name": "read_file"
+      }
+    ],
+    "expected": {
+      "decisions": [
+        {
+          "action": "deny",
+          "matched_rule": {
+            "event": "pre_api_request",
+            "matcher": "*",
+            "action": "deny",
+            "priority": 0,
+            "reason": "api-shutdown"
+          }
+        },
+        {
+          "action": "deny",
+          "matched_rule": {
+            "event": "pre_api_request",
+            "matcher": "*",
+            "action": "deny",
+            "priority": 0,
+            "reason": "api-shutdown"
+          }
+        }
+      ],
+      "merged": {
+        "action": "deny",
+        "matched_rule": {
+          "event": "pre_api_request",
+          "matcher": "*",
+          "action": "deny",
+          "priority": 0,
+          "reason": "api-shutdown"
+        }
+      },
+      "merged_reasons": [
+        "pre_api_request|deny|api-shutdown"
+      ]
+    }
+  }
+]

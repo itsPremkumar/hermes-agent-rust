@@ -1,0 +1,733 @@
+{
+  "scope_notes": "pure provider-profile helpers with injected facts; no network/SDK/secret values (header facts are shapes only)",
+  "cases": [
+    {
+      "id": "base-defaults",
+      "profile": {
+        "name": "openai"
+      },
+      "model": "gpt-5.4",
+      "config": null,
+      "session_id": null,
+      "expected": {
+        "api_mode": null,
+        "effective_api_mode": "chat_completions",
+        "normalize_model_id": null,
+        "generic_model_id": "gpt-5.4",
+        "normalized_model_id": "gpt-5.4",
+        "streaming": true,
+        "supports_vision": false,
+        "supports_model_listing": true,
+        "supports_prompt_cache_key": false,
+        "supports_health_check": true,
+        "reasoning_payload": null,
+        "build_extra_body": {},
+        "request_headers": {},
+        "request_headers_attributed": {}
+      }
+    },
+    {
+      "id": "per-model-override-hit",
+      "profile": {
+        "name": "wirefake",
+        "model_api_modes": {
+          "gpt-5-lite": "chat_completions"
+        }
+      },
+      "model": "gpt-5-lite",
+      "config": null,
+      "session_id": null,
+      "expected": {
+        "api_mode": "chat_completions",
+        "effective_api_mode": "chat_completions",
+        "normalize_model_id": null,
+        "generic_model_id": "gpt-5-lite",
+        "normalized_model_id": "gpt-5-lite",
+        "streaming": true,
+        "supports_vision": false,
+        "supports_model_listing": true,
+        "supports_prompt_cache_key": false,
+        "supports_health_check": true,
+        "reasoning_payload": null,
+        "build_extra_body": {},
+        "request_headers": {},
+        "request_headers_attributed": {}
+      }
+    },
+    {
+      "id": "per-model-override-miss",
+      "profile": {
+        "name": "wirefake",
+        "model_api_modes": {
+          "gpt-5-lite": "chat_completions"
+        }
+      },
+      "model": "gpt-5.4",
+      "config": null,
+      "session_id": null,
+      "expected": {
+        "api_mode": null,
+        "effective_api_mode": "chat_completions",
+        "normalize_model_id": null,
+        "generic_model_id": "gpt-5.4",
+        "normalized_model_id": "gpt-5.4",
+        "streaming": true,
+        "supports_vision": false,
+        "supports_model_listing": true,
+        "supports_prompt_cache_key": false,
+        "supports_health_check": true,
+        "reasoning_payload": null,
+        "build_extra_body": {},
+        "request_headers": {},
+        "request_headers_attributed": {}
+      }
+    },
+    {
+      "id": "per-model-override-responses",
+      "profile": {
+        "name": "router",
+        "api_mode": "chat_completions",
+        "model_api_modes": {
+          "gpt-5.6": "responses"
+        }
+      },
+      "model": "gpt-5.6",
+      "config": null,
+      "session_id": null,
+      "expected": {
+        "api_mode": "responses",
+        "effective_api_mode": "responses",
+        "normalize_model_id": null,
+        "generic_model_id": "gpt-5.6",
+        "normalized_model_id": "gpt-5.6",
+        "streaming": true,
+        "supports_vision": false,
+        "supports_model_listing": true,
+        "supports_prompt_cache_key": false,
+        "supports_health_check": true,
+        "reasoning_payload": null,
+        "build_extra_body": {},
+        "request_headers": {},
+        "request_headers_attributed": {}
+      }
+    },
+    {
+      "id": "alias-table-hit-prefixed",
+      "profile": {
+        "name": "idspace",
+        "model_id_aliases": {
+          "fancy-4-5": "fancy-4.5"
+        }
+      },
+      "model": "vendor/fancy-4-5",
+      "config": null,
+      "session_id": null,
+      "expected": {
+        "api_mode": null,
+        "effective_api_mode": "chat_completions",
+        "normalize_model_id": "fancy-4.5",
+        "generic_model_id": "vendor/fancy-4-5",
+        "normalized_model_id": "fancy-4.5",
+        "streaming": true,
+        "supports_vision": false,
+        "supports_model_listing": true,
+        "supports_prompt_cache_key": false,
+        "supports_health_check": true,
+        "reasoning_payload": null,
+        "build_extra_body": {},
+        "request_headers": {},
+        "request_headers_attributed": {}
+      }
+    },
+    {
+      "id": "alias-table-miss",
+      "profile": {
+        "name": "idspace",
+        "model_id_aliases": {
+          "fancy-4-5": "fancy-4.5"
+        }
+      },
+      "model": "plain-1",
+      "config": null,
+      "session_id": null,
+      "expected": {
+        "api_mode": null,
+        "effective_api_mode": "chat_completions",
+        "normalize_model_id": null,
+        "generic_model_id": "plain-1",
+        "normalized_model_id": "plain-1",
+        "streaming": true,
+        "supports_vision": false,
+        "supports_model_listing": true,
+        "supports_prompt_cache_key": false,
+        "supports_health_check": true,
+        "reasoning_payload": null,
+        "build_extra_body": {},
+        "request_headers": {},
+        "request_headers_attributed": {}
+      }
+    },
+    {
+      "id": "dots-to-hyphens",
+      "profile": {
+        "name": "anthropic",
+        "generic_rules": {
+          "dot_to_hyphen": true
+        }
+      },
+      "model": "claude-sonnet-4.6",
+      "config": null,
+      "session_id": null,
+      "expected": {
+        "api_mode": null,
+        "effective_api_mode": "chat_completions",
+        "normalize_model_id": null,
+        "generic_model_id": "claude-sonnet-4-6",
+        "normalized_model_id": "claude-sonnet-4-6",
+        "streaming": true,
+        "supports_vision": false,
+        "supports_model_listing": true,
+        "supports_prompt_cache_key": false,
+        "supports_health_check": true,
+        "reasoning_payload": null,
+        "build_extra_body": {},
+        "request_headers": {},
+        "request_headers_attributed": {}
+      }
+    },
+    {
+      "id": "dots-to-hyphens-prefixed-bare",
+      "profile": {
+        "name": "anthropic",
+        "generic_rules": {
+          "dot_to_hyphen": true
+        }
+      },
+      "model": "vendor/claude-sonnet-4.6",
+      "config": null,
+      "session_id": null,
+      "expected": {
+        "api_mode": null,
+        "effective_api_mode": "chat_completions",
+        "normalize_model_id": null,
+        "generic_model_id": "vendor/claude-sonnet-4.6",
+        "normalized_model_id": "vendor/claude-sonnet-4.6",
+        "streaming": true,
+        "supports_vision": false,
+        "supports_model_listing": true,
+        "supports_prompt_cache_key": false,
+        "supports_health_check": true,
+        "reasoning_payload": null,
+        "build_extra_body": {},
+        "request_headers": {},
+        "request_headers_attributed": {}
+      }
+    },
+    {
+      "id": "strip-own-provider-prefix",
+      "profile": {
+        "name": "anthropic",
+        "generic_rules": {
+          "dot_to_hyphen": true
+        }
+      },
+      "model": "anthropic/claude-sonnet-4.6",
+      "config": null,
+      "session_id": null,
+      "expected": {
+        "api_mode": null,
+        "effective_api_mode": "chat_completions",
+        "normalize_model_id": null,
+        "generic_model_id": "claude-sonnet-4-6",
+        "normalized_model_id": "claude-sonnet-4-6",
+        "streaming": true,
+        "supports_vision": false,
+        "supports_model_listing": true,
+        "supports_prompt_cache_key": false,
+        "supports_health_check": true,
+        "reasoning_payload": null,
+        "build_extra_body": {},
+        "request_headers": {},
+        "request_headers_attributed": {}
+      }
+    },
+    {
+      "id": "matching-prefix-strip",
+      "profile": {
+        "name": "zai",
+        "generic_rules": {
+          "strip_provider_prefix": true
+        }
+      },
+      "model": "zai/glm-5.1",
+      "config": null,
+      "session_id": null,
+      "expected": {
+        "api_mode": null,
+        "effective_api_mode": "chat_completions",
+        "normalize_model_id": null,
+        "generic_model_id": "glm-5.1",
+        "normalized_model_id": "glm-5.1",
+        "streaming": true,
+        "supports_vision": false,
+        "supports_model_listing": true,
+        "supports_prompt_cache_key": false,
+        "supports_health_check": true,
+        "reasoning_payload": null,
+        "build_extra_body": {},
+        "request_headers": {},
+        "request_headers_attributed": {}
+      }
+    },
+    {
+      "id": "non-matching-prefix-kept",
+      "profile": {
+        "name": "zai",
+        "generic_rules": {
+          "strip_provider_prefix": true
+        }
+      },
+      "model": "other/glm-5.1",
+      "config": null,
+      "session_id": null,
+      "expected": {
+        "api_mode": null,
+        "effective_api_mode": "chat_completions",
+        "normalize_model_id": null,
+        "generic_model_id": "other/glm-5.1",
+        "normalized_model_id": "other/glm-5.1",
+        "streaming": true,
+        "supports_vision": false,
+        "supports_model_listing": true,
+        "supports_prompt_cache_key": false,
+        "supports_health_check": true,
+        "reasoning_payload": null,
+        "build_extra_body": {},
+        "request_headers": {},
+        "request_headers_attributed": {}
+      }
+    },
+    {
+      "id": "openai-codex-colon-strip",
+      "profile": {
+        "name": "openai-codex",
+        "generic_rules": {
+          "strip_provider_prefix": true
+        }
+      },
+      "model": "openai:gpt-5.4",
+      "config": null,
+      "session_id": null,
+      "expected": {
+        "api_mode": null,
+        "effective_api_mode": "chat_completions",
+        "normalize_model_id": null,
+        "generic_model_id": "gpt-5.4",
+        "normalized_model_id": "gpt-5.4",
+        "streaming": true,
+        "supports_vision": false,
+        "supports_model_listing": true,
+        "supports_prompt_cache_key": false,
+        "supports_health_check": true,
+        "reasoning_payload": null,
+        "build_extra_body": {},
+        "request_headers": {},
+        "request_headers_attributed": {}
+      }
+    },
+    {
+      "id": "deepseek-retired-alias",
+      "profile": {
+        "name": "deepseek",
+        "generic_rules": {
+          "deepseek": true
+        }
+      },
+      "model": "deepseek-chat",
+      "config": null,
+      "session_id": null,
+      "expected": {
+        "api_mode": null,
+        "effective_api_mode": "chat_completions",
+        "normalize_model_id": null,
+        "generic_model_id": "deepseek-flash",
+        "normalized_model_id": "deepseek-flash",
+        "streaming": true,
+        "supports_vision": false,
+        "supports_model_listing": true,
+        "supports_prompt_cache_key": false,
+        "supports_health_check": true,
+        "reasoning_payload": null,
+        "build_extra_body": {},
+        "request_headers": {},
+        "request_headers_attributed": {}
+      }
+    },
+    {
+      "id": "deepseek-current-id",
+      "profile": {
+        "name": "deepseek",
+        "generic_rules": {
+          "deepseek": true
+        }
+      },
+      "model": "deepseek-v4.1-flash",
+      "config": null,
+      "session_id": null,
+      "expected": {
+        "api_mode": null,
+        "effective_api_mode": "chat_completions",
+        "normalize_model_id": null,
+        "generic_model_id": "deepseek-v4.1-flash",
+        "normalized_model_id": "deepseek-v4.1-flash",
+        "streaming": true,
+        "supports_vision": false,
+        "supports_model_listing": true,
+        "supports_prompt_cache_key": false,
+        "supports_health_check": true,
+        "reasoning_payload": null,
+        "build_extra_body": {},
+        "request_headers": {},
+        "request_headers_attributed": {}
+      }
+    },
+    {
+      "id": "lowercase-ids",
+      "profile": {
+        "name": "xiaomi",
+        "generic_rules": {
+          "lowercase": true
+        }
+      },
+      "model": "MiMo-V2.5-Pro",
+      "config": null,
+      "session_id": null,
+      "expected": {
+        "api_mode": null,
+        "effective_api_mode": "chat_completions",
+        "normalize_model_id": null,
+        "generic_model_id": "mimo-v2.5-pro",
+        "normalized_model_id": "mimo-v2.5-pro",
+        "streaming": true,
+        "supports_vision": false,
+        "supports_model_listing": true,
+        "supports_prompt_cache_key": false,
+        "supports_health_check": true,
+        "reasoning_payload": null,
+        "build_extra_body": {},
+        "request_headers": {},
+        "request_headers_attributed": {}
+      }
+    },
+    {
+      "id": "streaming-explicit-false",
+      "profile": {
+        "name": "proc-off",
+        "supports_streaming": false
+      },
+      "model": "m",
+      "config": null,
+      "session_id": null,
+      "expected": {
+        "api_mode": null,
+        "effective_api_mode": "chat_completions",
+        "normalize_model_id": null,
+        "generic_model_id": "m",
+        "normalized_model_id": "m",
+        "streaming": false,
+        "supports_vision": false,
+        "supports_model_listing": true,
+        "supports_prompt_cache_key": false,
+        "supports_health_check": true,
+        "reasoning_payload": null,
+        "build_extra_body": {},
+        "request_headers": {},
+        "request_headers_attributed": {}
+      }
+    },
+    {
+      "id": "streaming-none-external-process",
+      "profile": {
+        "name": "proc-none",
+        "supports_streaming": null,
+        "external_process": true
+      },
+      "model": "m",
+      "config": null,
+      "session_id": null,
+      "expected": {
+        "api_mode": null,
+        "effective_api_mode": "chat_completions",
+        "normalize_model_id": null,
+        "generic_model_id": "m",
+        "normalized_model_id": "m",
+        "streaming": false,
+        "supports_vision": false,
+        "supports_model_listing": true,
+        "supports_prompt_cache_key": false,
+        "supports_health_check": true,
+        "reasoning_payload": null,
+        "build_extra_body": {},
+        "request_headers": {},
+        "request_headers_attributed": {}
+      }
+    },
+    {
+      "id": "streaming-true-external-process",
+      "profile": {
+        "name": "proc-on",
+        "supports_streaming": true,
+        "external_process": true
+      },
+      "model": "m",
+      "config": null,
+      "session_id": null,
+      "expected": {
+        "api_mode": null,
+        "effective_api_mode": "chat_completions",
+        "normalize_model_id": null,
+        "generic_model_id": "m",
+        "normalized_model_id": "m",
+        "streaming": true,
+        "supports_vision": false,
+        "supports_model_listing": true,
+        "supports_prompt_cache_key": false,
+        "supports_health_check": true,
+        "reasoning_payload": null,
+        "build_extra_body": {},
+        "request_headers": {},
+        "request_headers_attributed": {}
+      }
+    },
+    {
+      "id": "capability-tri-state",
+      "profile": {
+        "name": "caps",
+        "supports_vision": true,
+        "supports_model_listing": false,
+        "supports_prompt_cache_key": true,
+        "supports_health_check": false
+      },
+      "model": "m",
+      "config": null,
+      "session_id": null,
+      "expected": {
+        "api_mode": null,
+        "effective_api_mode": "chat_completions",
+        "normalize_model_id": null,
+        "generic_model_id": "m",
+        "normalized_model_id": "m",
+        "streaming": true,
+        "supports_vision": true,
+        "supports_model_listing": false,
+        "supports_prompt_cache_key": true,
+        "supports_health_check": false,
+        "reasoning_payload": null,
+        "build_extra_body": {},
+        "request_headers": {},
+        "request_headers_attributed": {}
+      }
+    },
+    {
+      "id": "reasoning-enabled-merge",
+      "profile": {
+        "name": "reasoner",
+        "reasoning_template": {
+          "effort": "medium",
+          "summary": "auto"
+        }
+      },
+      "model": "m",
+      "config": {
+        "enabled": true,
+        "effort": "high"
+      },
+      "session_id": null,
+      "expected": {
+        "api_mode": null,
+        "effective_api_mode": "chat_completions",
+        "normalize_model_id": null,
+        "generic_model_id": "m",
+        "normalized_model_id": "m",
+        "streaming": true,
+        "supports_vision": false,
+        "supports_model_listing": true,
+        "supports_prompt_cache_key": false,
+        "supports_health_check": true,
+        "reasoning_payload": {
+          "effort": "high",
+          "summary": "auto",
+          "enabled": true
+        },
+        "build_extra_body": {},
+        "request_headers": {},
+        "request_headers_attributed": {}
+      }
+    },
+    {
+      "id": "reasoning-disabled",
+      "profile": {
+        "name": "reasoner",
+        "reasoning_template": {
+          "effort": "medium"
+        }
+      },
+      "model": "m",
+      "config": {
+        "enabled": false,
+        "effort": "high"
+      },
+      "session_id": null,
+      "expected": {
+        "api_mode": null,
+        "effective_api_mode": "chat_completions",
+        "normalize_model_id": null,
+        "generic_model_id": "m",
+        "normalized_model_id": "m",
+        "streaming": true,
+        "supports_vision": false,
+        "supports_model_listing": true,
+        "supports_prompt_cache_key": false,
+        "supports_health_check": true,
+        "reasoning_payload": null,
+        "build_extra_body": {},
+        "request_headers": {},
+        "request_headers_attributed": {}
+      }
+    },
+    {
+      "id": "reasoning-no-template",
+      "profile": {
+        "name": "plain"
+      },
+      "model": "m",
+      "config": {
+        "effort": "high"
+      },
+      "session_id": null,
+      "expected": {
+        "api_mode": null,
+        "effective_api_mode": "chat_completions",
+        "normalize_model_id": null,
+        "generic_model_id": "m",
+        "normalized_model_id": "m",
+        "streaming": true,
+        "supports_vision": false,
+        "supports_model_listing": true,
+        "supports_prompt_cache_key": false,
+        "supports_health_check": true,
+        "reasoning_payload": null,
+        "build_extra_body": {},
+        "request_headers": {},
+        "request_headers_attributed": {}
+      }
+    },
+    {
+      "id": "extra-body-session-id",
+      "profile": {
+        "name": "scheduled",
+        "extra_body": {
+          "provider": {
+            "ignore": [
+              "x"
+            ]
+          }
+        },
+        "session_id_key": "session_id"
+      },
+      "model": "m",
+      "config": null,
+      "session_id": "cron_42",
+      "expected": {
+        "api_mode": null,
+        "effective_api_mode": "chat_completions",
+        "normalize_model_id": null,
+        "generic_model_id": "m",
+        "normalized_model_id": "m",
+        "streaming": true,
+        "supports_vision": false,
+        "supports_model_listing": true,
+        "supports_prompt_cache_key": false,
+        "supports_health_check": true,
+        "reasoning_payload": null,
+        "build_extra_body": {
+          "provider": {
+            "ignore": [
+              "x"
+            ]
+          },
+          "session_id": "cron_42"
+        },
+        "request_headers": {},
+        "request_headers_attributed": {}
+      }
+    },
+    {
+      "id": "header-shapes-and-attribution",
+      "profile": {
+        "name": "attributed",
+        "header_shapes": {
+          "Authorization": "bearer",
+          "X-Wire": "literal:1"
+        },
+        "attribution_shapes": {
+          "X-Attr": "literal:user"
+        }
+      },
+      "model": "m",
+      "config": null,
+      "session_id": null,
+      "expected": {
+        "api_mode": null,
+        "effective_api_mode": "chat_completions",
+        "normalize_model_id": null,
+        "generic_model_id": "m",
+        "normalized_model_id": "m",
+        "streaming": true,
+        "supports_vision": false,
+        "supports_model_listing": true,
+        "supports_prompt_cache_key": false,
+        "supports_health_check": true,
+        "reasoning_payload": null,
+        "build_extra_body": {},
+        "request_headers": {
+          "Authorization": "bearer",
+          "X-Wire": "literal:1"
+        },
+        "request_headers_attributed": {
+          "Authorization": "bearer",
+          "X-Wire": "literal:1",
+          "X-Attr": "literal:user"
+        }
+      }
+    },
+    {
+      "id": "empty-model-passthrough",
+      "profile": {
+        "name": "custom",
+        "generic_rules": {
+          "strip_provider_prefix": true
+        }
+      },
+      "model": "",
+      "config": null,
+      "session_id": null,
+      "expected": {
+        "api_mode": null,
+        "effective_api_mode": "chat_completions",
+        "normalize_model_id": null,
+        "generic_model_id": "",
+        "normalized_model_id": "",
+        "streaming": true,
+        "supports_vision": false,
+        "supports_model_listing": true,
+        "supports_prompt_cache_key": false,
+        "supports_health_check": true,
+        "reasoning_payload": null,
+        "build_extra_body": {},
+        "request_headers": {},
+        "request_headers_attributed": {}
+      }
+    }
+  ]
+}

@@ -22,6 +22,7 @@ pub mod credentials;
 pub mod gemini;
 pub mod media;
 pub mod policy;
+pub mod profile_helpers;
 pub mod relay;
 pub mod rotation;
 pub mod transport;
@@ -98,6 +99,13 @@ pub use policy::{
     bedrock_floor, bound_codex_stale_timeout, cap_to_run_budget, codex_stale_timeout_floor,
     reasoning_floor, record_interrupted_provider_wait, scale_stale_timeout_for_context,
     stale_giveup_message,
+};
+
+pub use profile_helpers::{
+    GenericRules, ProfileFacts, api_mode_for_model, build_extra_body, effective_api_mode,
+    generic_model_id, normalize_model_id, normalized_model_id, reasoning_payload, request_headers,
+    supports_health_check, supports_model_listing, supports_prompt_cache_key, supports_streaming,
+    supports_vision,
 };
 
 pub use sse::{

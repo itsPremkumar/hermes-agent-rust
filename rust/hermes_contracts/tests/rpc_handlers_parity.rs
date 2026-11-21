@@ -218,6 +218,22 @@ fn implemented_methods_are_all_in_the_262_catalog() {
         "approval.respond",
         "session.archive",
         "session.control",
+        // F6-RPC-N: read-only / no-op / fail-open methods backed by the Python golden batch-N fixture.
+        "tools.configure",
+        "mcp.servers.add",
+        "mcp.servers.test",
+        "mcp.servers.set_api_key",
+        "mcp.servers.remove",
+        "projects.create",
+        "display.install",
+        "display.start",
+        "display.observe",
+        "display.lease.acquire",
+        "process.kill",
+        "spawn_tree.save",
+        "spawn_tree.load",
+        "vault.unlock",
+        "vault.add",
     ];
     assert_eq!(HANDLERS.len(), expected.len(), "handler set drifted");
 
@@ -387,7 +403,9 @@ fn unimplemented_known_methods_still_return_not_implemented() {
 #[test]
 fn write_methods_remain_unimplemented() {
     // Mutating methods must never be served by the deterministic dispatcher.
-    for name in ["config.set", "command.dispatch", "tools.configure"] {
+    // tools.configure is now handled (batch N) as a deterministic fail-open
+    // snapshot, so it is intentionally no longer in this list.
+    for name in ["config.set", "command.dispatch"] {
         assert_eq!(
             dispatch(&request(name, None)),
             DispatchOutcome::NotImplemented(name.to_string()),

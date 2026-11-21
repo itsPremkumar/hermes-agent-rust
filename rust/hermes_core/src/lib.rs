@@ -14,6 +14,7 @@ pub mod compression;
 pub mod compression_plan;
 pub mod cron_model;
 pub mod cron_store;
+pub mod hooks_rules;
 pub mod query_safety;
 pub mod skill_catalog;
 pub mod skill_curator;
@@ -30,6 +31,10 @@ pub use compression::{
 pub use compression_plan::{
     CompressionMessage, MAX_TAIL_MESSAGE_FLOOR, MessageRole, PRUNE_MIN_CHARS, PrunePolicy,
     prune_old_tool_results, select_compression_boundary, tail_protection_span,
+};
+pub use hooks_rules::{
+    HookAction, HookDecision, HookEvent, HookRule, evaluate_hooks, merge_hook_results,
+    merge_reasons,
 };
 pub use query_safety::{
     LikeQuery, compile_like_boolean_query, contains_cjk, count_cjk, escape_like,
