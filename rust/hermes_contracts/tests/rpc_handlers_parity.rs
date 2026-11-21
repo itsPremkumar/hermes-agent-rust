@@ -179,6 +179,19 @@ fn implemented_methods_are_all_in_the_262_catalog() {
         "project.facts",
         "projects.for_cwd",
         "machine.facts",
+        // F6-RPC-K: read-only / no-op / fail-open methods backed by the Python golden batch-K fixture.
+        "voice.record",
+        "paste.collapse",
+        "insights.get",
+        "reload.env",
+        "groups.capabilities",
+        "model.options",
+        "profiles.get_asset",
+        "profiles.describe",
+        "profiles.list",
+        "diagnostics.share_nous",
+        "onboarding.set_run",
+        "profiles.set_asset",
     ];
     assert_eq!(HANDLERS.len(), expected.len(), "handler set drifted");
 

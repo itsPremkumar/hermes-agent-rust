@@ -82,6 +82,36 @@
 //! is intentionally out of scope). Outbound carries `msgtype`/`body` plus the
 //! injected room id to the transport. Delivery re-checks [`is_delivery_allowed`].
 //! No real Matrix/mautrix client is used — still PARTIAL.
+//!
+//! ## WhatsApp runtime slice (a FIFTH real adapter over a fake transport)
+//!
+//! [`WhatsAppAdapter`] mirrors the earlier slices for the `http` / `whatsapp`
+//! contract row, over an injected [`WhatsAppTransport`] seam: `send_message` /
+//! `get_updates`. Production uses [`NoWhatsAppTransport`]; [`SinkWhatsAppTransport`]
+//! records sends for replay tests. [`Router::with_whatsapp`] (and its combined
+//! constructors) place this adapter in the table-driven selection while keeping
+//! the 8-adapter contract mirror and the Telegram/Discord/Slack/Matrix paths
+//! byte-identical. Inbound normalization reads the literal `id` / `from` / `body`
+//! / `type` / `chatId`: `from` maps onto [`NormalizedInbound`] through the pinned
+//! pure helper `_normalize_whatsapp_id`; outbound builds a `chatId`/`message`/
+//! `message_ids` payload with the injected chat id. Delivery re-checks
+//! [`is_delivery_allowed`]. No socket, credential or live local Node.js WhatsApp
+//! bridge is used — still PARTIAL.
+//!
+//! ## WeCom runtime slice (a SIXTH real adapter over a fake transport)
+//!
+//! [`WeComAdapter`] mirrors the earlier slices for the `websocket` / `wecom`
+//! contract row, over an injected [`WeComTransport`] seam: `send_message` /
+//! `get_updates`. Production uses [`NoWeComTransport`]; [`SinkWeComTransport`]
+//! records sends for replay tests. [`Router::with_wecom`] (and its combined
+//! constructors) place this adapter in the table-driven selection while keeping
+//! the 8-adapter contract mirror and all earlier paths byte-identical. Inbound
+//! normalization reads the literal `msgid` / `from.id` / `chatid` / `msgtype` /
+//! `text.content`: `from.id` maps onto [`NormalizedInbound`] through the pinned
+//! pure helper `_normalize_entry`; outbound builds a `content`/`markdown`/
+//! `msgtype` payload and carries the injected chat id to the transport. Delivery
+//! re-checks [`is_delivery_allowed`]. No live WeCom WebSocket / callback client
+//! is used — still PARTIAL.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -1469,6 +1499,499 @@ impl Adapter for MatrixAdapter {
     }
 }
 
+// --------------------------------------------------------------------------- #
+// WhatsApp transport seam — the FIFTH real adapter in this runtime slice
+// --------------------------------------------------------------------------- #
+
+/// Dotted path of the pinned pure helper used for `from` id normalization.
+pub const WHATSAPP_ID_HELPER: &str =
+    "gateway.platforms.whatsapp_common:WhatsAppBehaviorMixin._normalize_whatsapp_id";
+
+/// Fake HTTP transport seam for the WhatsApp adapter. No implementation opens a
+/// socket or talks to a live local Node.js WhatsApp bridge.
+pub trait WhatsAppTransport {
+    /// Send one text message to a chat. The production implementation refuses.
+    fn send_message(&self, chat_id: &str, message: &str) -> Result<(), GatewayError>;
+    /// Poll bridge events. The production implementation refuses.
+    fn get_updates(&self) -> Result<Vec<Value>, GatewayError>;
+}
+
+/// Production transport: there is no WhatsApp bridge in this slice — never a fake success.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NoWhatsAppTransport;
+
+impl WhatsAppTransport for NoWhatsAppTransport {
+    fn send_message(&self, _chat_id: &str, _message: &str) -> Result<(), GatewayError> {
+        Err(GatewayError::NoDeliverySink)
+    }
+
+    fn get_updates(&self) -> Result<Vec<Value>, GatewayError> {
+        Err(GatewayError::NoDeliverySink)
+    }
+}
+
+/// Replay transport, used by parity tests to observe sends without network I/O.
+#[derive(Debug, Default)]
+pub struct SinkWhatsAppTransport {
+    sent: RefCell<Vec<(String, String)>>,
+    updates: RefCell<Vec<Value>>,
+}
+
+impl SinkWhatsAppTransport {
+    /// Build a replay transport that returns `updates` from `get_updates`.
+    pub fn with_updates(updates: Vec<Value>) -> Self {
+        Self {
+            sent: RefCell::new(Vec::new()),
+            updates: RefCell::new(updates),
+        }
+    }
+
+    /// Every `(chat_id, message)` pair handed to `send_message`, in order.
+    pub fn sent(&self) -> Vec<(String, String)> {
+        self.sent.borrow().clone()
+    }
+}
+
+impl WhatsAppTransport for SinkWhatsAppTransport {
+    fn send_message(&self, chat_id: &str, message: &str) -> Result<(), GatewayError> {
+        self.sent
+            .borrow_mut()
+            .push((chat_id.to_string(), message.to_string()));
+        Ok(())
+    }
+
+    fn get_updates(&self) -> Result<Vec<Value>, GatewayError> {
+        Ok(self.updates.borrow().clone())
+    }
+}
+
+/// Pure projection of
+/// `gateway.platforms.whatsapp_common:WhatsAppBehaviorMixin._normalize_whatsapp_id`:
+/// trim surrounding whitespace, then drop every `:<ascii digits>` run that is
+/// immediately followed by `@` (device-qualified ids equal their bare form).
+/// Never fails; never panics.
+pub fn normalize_whatsapp_id(raw: &Value) -> String {
+    let original = match raw {
+        Value::String(value) => value.clone(),
+        _ => raw.to_string(),
+    };
+    let trimmed = original.trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    let chars: Vec<char> = trimmed.chars().collect();
+    let mut out = String::with_capacity(trimmed.len());
+    let mut index = 0;
+    while index < chars.len() {
+        if chars[index] == ':' {
+            let mut end = index + 1;
+            while end < chars.len() && chars[end].is_ascii_digit() {
+                end += 1;
+            }
+            if end > index + 1 && end < chars.len() && chars[end] == '@' {
+                index = end;
+                continue;
+            }
+        }
+        out.push(chars[index]);
+        index += 1;
+    }
+    out
+}
+
+/// A real adapter implementation: WhatsApp over an injected transport seam.
+pub struct WhatsAppAdapter {
+    transport: Rc<dyn WhatsAppTransport>,
+    profile_scope: String,
+    /// Target of the last built outbound, re-checked before every `deliver`.
+    pending_target: RefCell<String>,
+}
+
+impl std::fmt::Debug for WhatsAppAdapter {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("WhatsAppAdapter")
+            .field("profile_scope", &self.profile_scope)
+            .finish_non_exhaustive()
+    }
+}
+
+impl WhatsAppAdapter {
+    pub fn new(transport: Rc<dyn WhatsAppTransport>, profile_scope: impl Into<String>) -> Self {
+        Self {
+            transport,
+            profile_scope: profile_scope.into(),
+            pending_target: RefCell::new(String::new()),
+        }
+    }
+
+    /// End-to-end guarded egress: check scope, build the payload, then deliver.
+    pub fn dispatch(&self, message: &NormalizedOutbound) -> Result<Value, GatewayError> {
+        let payload = self.build_outbound(message);
+        self.deliver(&payload)?;
+        Ok(payload)
+    }
+
+    /// Active profile scope bound at construction (never read from the environment).
+    pub fn profile_scope(&self) -> &str {
+        &self.profile_scope
+    }
+
+    fn payload_field(&self, payload: &Value, key: &str) -> Result<String, GatewayError> {
+        payload
+            .get(key)
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .ok_or_else(|| GatewayError::InvalidEvent(format!("whatsapp payload missing {key}")))
+    }
+}
+
+impl Adapter for WhatsAppAdapter {
+    fn name(&self) -> &str {
+        "whatsapp"
+    }
+
+    fn transport(&self) -> TransportKind {
+        TransportKind::Http
+    }
+
+    /// Normalize a literal WhatsApp bridge message. `id` → `message_id`,
+    /// `from` → `probe_output` through the pinned pure helper, while `body`,
+    /// `type` and `chatId` are validated here. Field names come from the mirrored
+    /// contract row (no values fabricated).
+    fn normalize_inbound(&self, event: &Value) -> Result<NormalizedInbound, GatewayError> {
+        let message_id = event
+            .get("id")
+            .and_then(Value::as_str)
+            .ok_or_else(|| GatewayError::InvalidEvent("whatsapp event missing id".into()))?
+            .to_string();
+        let sender = event
+            .get("from")
+            .and_then(Value::as_str)
+            .ok_or_else(|| GatewayError::InvalidEvent("whatsapp event missing from".into()))?;
+        if event.get("body").and_then(Value::as_str).is_none() {
+            return Err(GatewayError::InvalidEvent(
+                "whatsapp event missing body".into(),
+            ));
+        }
+        if event.get("type").and_then(Value::as_str).is_none() {
+            return Err(GatewayError::InvalidEvent(
+                "whatsapp event missing type".into(),
+            ));
+        }
+        if event.get("chatId").and_then(Value::as_str).is_none() {
+            return Err(GatewayError::InvalidEvent(
+                "whatsapp event missing chatId".into(),
+            ));
+        }
+        let field_names: Vec<String> = ADAPTER_TABLE
+            .iter()
+            .find(|entry| entry.name == "whatsapp")
+            .map(|entry| {
+                entry
+                    .message_fields
+                    .iter()
+                    .map(|field| (*field).to_string())
+                    .collect()
+            })
+            .unwrap_or_default();
+        Ok(NormalizedInbound {
+            adapter: self.name().to_string(),
+            transport: self.transport().as_str().to_string(),
+            field_names,
+            probe_helper: WHATSAPP_ID_HELPER.to_string(),
+            probe_output: normalize_whatsapp_id(&Value::String(sender.to_string())),
+            message_id,
+        })
+    }
+
+    /// Pure outbound builder: the contract's payload field names decide the shape;
+    /// the `chatId` key carries the injected chat id and the text fields carry the
+    /// content. The payload is handed to the transport at `deliver` time.
+    fn build_outbound(&self, message: &NormalizedOutbound) -> Value {
+        *self.pending_target.borrow_mut() = message.target_profile.clone();
+        let mut payload = Map::new();
+        for entry in ADAPTER_TABLE
+            .iter()
+            .filter(|entry| entry.name == "whatsapp")
+        {
+            for key in entry.payload_fields {
+                let value = if CHAT_ID_KEYS.contains(key) {
+                    &message.chat_id
+                } else {
+                    &message.content
+                };
+                payload.insert((*key).to_string(), Value::String(value.clone()));
+            }
+        }
+        Value::Object(payload)
+    }
+
+    /// Re-check the injected profile scope before reaching the transport, so no
+    /// delivery path can bypass [`is_delivery_allowed`].
+    fn deliver(&self, payload: &Value) -> Result<(), GatewayError> {
+        let target = self.pending_target.borrow().clone();
+        if !is_delivery_allowed(self.name(), &target, &self.profile_scope) {
+            return Err(GatewayError::CrossProfileDelivery {
+                adapter: self.name().to_string(),
+                target,
+                active: self.profile_scope.clone(),
+            });
+        }
+        let chat_id = self.payload_field(payload, "chatId")?;
+        let message = self.payload_field(payload, "message")?;
+        self.transport.send_message(&chat_id, &message)
+    }
+}
+
+// --------------------------------------------------------------------------- #
+// WeCom transport seam — the SIXTH real adapter in this runtime slice
+// --------------------------------------------------------------------------- #
+
+/// Dotted path of the pinned pure helper used for `from.id` normalization.
+pub const WECOM_ENTRY_HELPER: &str = "plugins.platforms.wecom.adapter:_normalize_entry";
+
+/// Case-insensitive ASCII prefix strip. The prefix is ASCII, so when it matches
+/// the first `prefix.len()` bytes are ASCII and the split index is a char boundary.
+fn strip_prefix_ignore_ascii_case<'a>(value: &'a str, prefix: &str) -> Option<&'a str> {
+    if value.len() >= prefix.len()
+        && value.as_bytes()[..prefix.len()].eq_ignore_ascii_case(prefix.as_bytes())
+    {
+        Some(&value[prefix.len()..])
+    } else {
+        None
+    }
+}
+
+/// Fake WebSocket / callback transport seam for the WeCom adapter. No implementation
+/// opens a socket or talks to a live WeCom bot.
+pub trait WeComTransport {
+    /// Send one text message to a chat. The production implementation refuses.
+    fn send_message(&self, chat_id: &str, content: &str) -> Result<(), GatewayError>;
+    /// Poll events. The production implementation refuses.
+    fn get_updates(&self) -> Result<Vec<Value>, GatewayError>;
+}
+
+/// Production transport: there is no WeCom client in this slice — never a fake success.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NoWeComTransport;
+
+impl WeComTransport for NoWeComTransport {
+    fn send_message(&self, _chat_id: &str, _content: &str) -> Result<(), GatewayError> {
+        Err(GatewayError::NoDeliverySink)
+    }
+
+    fn get_updates(&self) -> Result<Vec<Value>, GatewayError> {
+        Err(GatewayError::NoDeliverySink)
+    }
+}
+
+/// Replay transport, used by parity tests to observe sends without network I/O.
+#[derive(Debug, Default)]
+pub struct SinkWeComTransport {
+    sent: RefCell<Vec<(String, String)>>,
+    updates: RefCell<Vec<Value>>,
+}
+
+impl SinkWeComTransport {
+    /// Build a replay transport that returns `updates` from `get_updates`.
+    pub fn with_updates(updates: Vec<Value>) -> Self {
+        Self {
+            sent: RefCell::new(Vec::new()),
+            updates: RefCell::new(updates),
+        }
+    }
+
+    /// Every `(chat_id, content)` pair handed to `send_message`, in order.
+    pub fn sent(&self) -> Vec<(String, String)> {
+        self.sent.borrow().clone()
+    }
+}
+
+impl WeComTransport for SinkWeComTransport {
+    fn send_message(&self, chat_id: &str, content: &str) -> Result<(), GatewayError> {
+        self.sent
+            .borrow_mut()
+            .push((chat_id.to_string(), content.to_string()));
+        Ok(())
+    }
+
+    fn get_updates(&self) -> Result<Vec<Value>, GatewayError> {
+        Ok(self.updates.borrow().clone())
+    }
+}
+
+/// Pure projection of `plugins.platforms.wecom.adapter:_normalize_entry`:
+/// trim, strip a leading `wecom:` (case-insensitive), then strip a leading
+/// `user:` / `group:` (case-insensitive) from the result, then trim again. The
+/// second prefix is anchored on the untrimmed post-`wecom:` string, matching
+/// Python's two `re.sub` calls. Never fails; never panics.
+pub fn normalize_wecom_entry(raw: &Value) -> String {
+    let original = match raw {
+        Value::String(value) => value.clone(),
+        _ => raw.to_string(),
+    };
+    let trimmed = original.trim().to_string();
+    let after_wecom = match strip_prefix_ignore_ascii_case(&trimmed, "wecom:") {
+        Some(rest) => rest.to_string(),
+        None => trimmed.clone(),
+    };
+    // Python applies ONE `^(user|group):` substitution anchored on the untrimmed
+    // post-`wecom:` string, so only one of the two prefixes is removed here.
+    let after_user_or_group = match strip_prefix_ignore_ascii_case(&after_wecom, "user:") {
+        Some(rest) => rest.to_string(),
+        None => match strip_prefix_ignore_ascii_case(&after_wecom, "group:") {
+            Some(rest) => rest.to_string(),
+            None => after_wecom.clone(),
+        },
+    };
+    after_user_or_group.trim().to_string()
+}
+
+/// A real adapter implementation: WeCom over an injected transport seam.
+pub struct WeComAdapter {
+    transport: Rc<dyn WeComTransport>,
+    profile_scope: String,
+    /// Target of the last built outbound, re-checked before every `deliver`.
+    pending_target: RefCell<String>,
+    /// Chat id injected from the outbound, handed to the transport at egress.
+    pending_chat_id: RefCell<String>,
+}
+
+impl std::fmt::Debug for WeComAdapter {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("WeComAdapter")
+            .field("profile_scope", &self.profile_scope)
+            .finish_non_exhaustive()
+    }
+}
+
+impl WeComAdapter {
+    pub fn new(transport: Rc<dyn WeComTransport>, profile_scope: impl Into<String>) -> Self {
+        Self {
+            transport,
+            profile_scope: profile_scope.into(),
+            pending_target: RefCell::new(String::new()),
+            pending_chat_id: RefCell::new(String::new()),
+        }
+    }
+
+    /// End-to-end guarded egress: check scope, build the payload, then deliver.
+    pub fn dispatch(&self, message: &NormalizedOutbound) -> Result<Value, GatewayError> {
+        let payload = self.build_outbound(message);
+        self.deliver(&payload)?;
+        Ok(payload)
+    }
+
+    /// Active profile scope bound at construction (never read from the environment).
+    pub fn profile_scope(&self) -> &str {
+        &self.profile_scope
+    }
+}
+
+impl Adapter for WeComAdapter {
+    fn name(&self) -> &str {
+        "wecom"
+    }
+
+    fn transport(&self) -> TransportKind {
+        TransportKind::Websocket
+    }
+
+    /// Normalize a literal WeCom message. `msgid` → `message_id`, `from.id` →
+    /// `probe_output` through the pinned pure helper, while `chatid`, `msgtype`
+    /// and `text.content` are validated here. Field names come from the mirrored
+    /// contract row (no values fabricated).
+    fn normalize_inbound(&self, event: &Value) -> Result<NormalizedInbound, GatewayError> {
+        let message_id = event
+            .get("msgid")
+            .and_then(Value::as_str)
+            .ok_or_else(|| GatewayError::InvalidEvent("wecom event missing msgid".into()))?
+            .to_string();
+        let sender = event
+            .get("from")
+            .and_then(|from| from.get("id"))
+            .and_then(Value::as_str)
+            .ok_or_else(|| GatewayError::InvalidEvent("wecom event missing from.id".into()))?;
+        if event.get("chatid").and_then(Value::as_str).is_none() {
+            return Err(GatewayError::InvalidEvent(
+                "wecom event missing chatid".into(),
+            ));
+        }
+        if event.get("msgtype").and_then(Value::as_str).is_none() {
+            return Err(GatewayError::InvalidEvent(
+                "wecom event missing msgtype".into(),
+            ));
+        }
+        let text = event
+            .get("text")
+            .ok_or_else(|| GatewayError::InvalidEvent("wecom event missing text".into()))?;
+        if text.get("content").and_then(Value::as_str).is_none() {
+            return Err(GatewayError::InvalidEvent(
+                "wecom event missing text.content".into(),
+            ));
+        }
+        let field_names: Vec<String> = ADAPTER_TABLE
+            .iter()
+            .find(|entry| entry.name == "wecom")
+            .map(|entry| {
+                entry
+                    .message_fields
+                    .iter()
+                    .map(|field| (*field).to_string())
+                    .collect()
+            })
+            .unwrap_or_default();
+        Ok(NormalizedInbound {
+            adapter: self.name().to_string(),
+            transport: self.transport().as_str().to_string(),
+            field_names,
+            probe_helper: WECOM_ENTRY_HELPER.to_string(),
+            probe_output: normalize_wecom_entry(&Value::String(sender.to_string())),
+            message_id,
+        })
+    }
+
+    /// Pure outbound builder: the contract's payload field names decide the shape;
+    /// the injected chat id is carried to the transport at `deliver` time (the
+    /// WeCom contract payload has no chat-id key).
+    fn build_outbound(&self, message: &NormalizedOutbound) -> Value {
+        *self.pending_target.borrow_mut() = message.target_profile.clone();
+        *self.pending_chat_id.borrow_mut() = message.chat_id.clone();
+        let mut payload = Map::new();
+        for entry in ADAPTER_TABLE.iter().filter(|entry| entry.name == "wecom") {
+            for key in entry.payload_fields {
+                let value = if CHAT_ID_KEYS.contains(key) {
+                    &message.chat_id
+                } else {
+                    &message.content
+                };
+                payload.insert((*key).to_string(), Value::String(value.clone()));
+            }
+        }
+        Value::Object(payload)
+    }
+
+    /// Re-check the injected profile scope before reaching the transport, so no
+    /// delivery path can bypass [`is_delivery_allowed`].
+    fn deliver(&self, payload: &Value) -> Result<(), GatewayError> {
+        let target = self.pending_target.borrow().clone();
+        if !is_delivery_allowed(self.name(), &target, &self.profile_scope) {
+            return Err(GatewayError::CrossProfileDelivery {
+                adapter: self.name().to_string(),
+                target,
+                active: self.profile_scope.clone(),
+            });
+        }
+        let content = payload
+            .get("content")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .ok_or_else(|| GatewayError::InvalidEvent("wecom payload missing content".into()))?;
+        let chat_id = self.pending_chat_id.borrow().clone();
+        self.transport.send_message(&chat_id, &content)
+    }
+}
+
 /// Which concrete implementation a contract row maps to at runtime.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RuntimeSelection {
@@ -1482,12 +2005,16 @@ pub enum RuntimeSelection {
     Slack,
     /// The real Matrix adapter over its transport seam.
     Matrix,
+    /// The real WhatsApp adapter over its transport seam.
+    WhatsApp,
+    /// The real WeCom adapter over its transport seam.
+    WeCom,
 }
 
 /// One row of the table-driven runtime selection. Telegram is first (as in the
 /// original slice); Discord and Slack follow for their `websocket` rows, then
-/// Matrix for its `http` row. Order here also fixes the order in which real
-/// adapters are wired into the router.
+/// Matrix for its `http` row, then WhatsApp (`http`) and WeCom (`websocket`).
+/// Order here also fixes the order in which real adapters are wired into the router.
 pub struct SelectionEntry {
     pub transport: &'static str,
     pub name: &'static str,
@@ -1515,6 +2042,16 @@ pub static RUNTIME_SELECTION: &[SelectionEntry] = &[
         name: "matrix",
         selection: RuntimeSelection::Matrix,
     },
+    SelectionEntry {
+        transport: "http",
+        name: "whatsapp",
+        selection: RuntimeSelection::WhatsApp,
+    },
+    SelectionEntry {
+        transport: "websocket",
+        name: "wecom",
+        selection: RuntimeSelection::WeCom,
+    },
 ];
 
 fn select_runtime(entry: &AdapterEntry) -> RuntimeSelection {
@@ -1526,13 +2063,15 @@ fn select_runtime(entry: &AdapterEntry) -> RuntimeSelection {
     RuntimeSelection::Contract
 }
 
-/// The generic contract mirror or one of the four real transport adapters.
+/// The generic contract mirror or one of the six real transport adapters.
 pub enum RuntimeAdapter {
     Contract(ContractAdapter),
     Telegram(TelegramAdapter),
     Discord(DiscordAdapter),
     Slack(SlackAdapter),
     Matrix(MatrixAdapter),
+    WhatsApp(WhatsAppAdapter),
+    WeCom(WeComAdapter),
 }
 
 impl std::fmt::Debug for RuntimeAdapter {
@@ -1543,6 +2082,8 @@ impl std::fmt::Debug for RuntimeAdapter {
             Self::Discord(adapter) => f.debug_tuple("Discord").field(adapter).finish(),
             Self::Slack(adapter) => f.debug_tuple("Slack").field(adapter).finish(),
             Self::Matrix(adapter) => f.debug_tuple("Matrix").field(adapter).finish(),
+            Self::WhatsApp(adapter) => f.debug_tuple("WhatsApp").field(adapter).finish(),
+            Self::WeCom(adapter) => f.debug_tuple("WeCom").field(adapter).finish(),
         }
     }
 }
@@ -1555,6 +2096,8 @@ impl Adapter for RuntimeAdapter {
             Self::Discord(adapter) => adapter.name(),
             Self::Slack(adapter) => adapter.name(),
             Self::Matrix(adapter) => adapter.name(),
+            Self::WhatsApp(adapter) => adapter.name(),
+            Self::WeCom(adapter) => adapter.name(),
         }
     }
 
@@ -1565,6 +2108,8 @@ impl Adapter for RuntimeAdapter {
             Self::Discord(adapter) => adapter.transport(),
             Self::Slack(adapter) => adapter.transport(),
             Self::Matrix(adapter) => adapter.transport(),
+            Self::WhatsApp(adapter) => adapter.transport(),
+            Self::WeCom(adapter) => adapter.transport(),
         }
     }
 
@@ -1575,6 +2120,8 @@ impl Adapter for RuntimeAdapter {
             Self::Discord(adapter) => adapter.normalize_inbound(event),
             Self::Slack(adapter) => adapter.normalize_inbound(event),
             Self::Matrix(adapter) => adapter.normalize_inbound(event),
+            Self::WhatsApp(adapter) => adapter.normalize_inbound(event),
+            Self::WeCom(adapter) => adapter.normalize_inbound(event),
         }
     }
 
@@ -1585,6 +2132,8 @@ impl Adapter for RuntimeAdapter {
             Self::Discord(adapter) => adapter.build_outbound(message),
             Self::Slack(adapter) => adapter.build_outbound(message),
             Self::Matrix(adapter) => adapter.build_outbound(message),
+            Self::WhatsApp(adapter) => adapter.build_outbound(message),
+            Self::WeCom(adapter) => adapter.build_outbound(message),
         }
     }
 
@@ -1595,6 +2144,8 @@ impl Adapter for RuntimeAdapter {
             Self::Discord(adapter) => adapter.deliver(payload),
             Self::Slack(adapter) => adapter.deliver(payload),
             Self::Matrix(adapter) => adapter.deliver(payload),
+            Self::WhatsApp(adapter) => adapter.deliver(payload),
+            Self::WeCom(adapter) => adapter.deliver(payload),
         }
     }
 }
@@ -1776,11 +2327,8 @@ impl Router {
         }
     }
 
-    /// Build a router wiring whichever real transports are supplied. The 8-adapter
-    /// contract mirror and its field-name table stay intact: a selected row whose
-    /// transport is absent falls back to the generic contract adapter. Selection and
-    /// wiring order are table-driven via [`RUNTIME_SELECTION`] (Telegram, Discord,
-    /// Slack, then Matrix).
+    /// Backward-compatible wiring helper: the original four real transports.
+    /// Delegates to [`Router::with_all_transports`] with no WhatsApp/WeCom seam.
     fn with_transports(
         profile_scope: impl Into<String>,
         sink: Rc<dyn DeliverySink>,
@@ -1788,6 +2336,34 @@ impl Router {
         discord: Option<Rc<dyn DiscordTransport>>,
         slack: Option<Rc<dyn SlackTransport>>,
         matrix: Option<Rc<dyn MatrixTransport>>,
+    ) -> Self {
+        Self::with_all_transports(
+            profile_scope,
+            sink,
+            telegram,
+            discord,
+            slack,
+            matrix,
+            None,
+            None,
+        )
+    }
+
+    /// Build a router wiring whichever real transports are supplied. The 8-adapter
+    /// contract mirror and its field-name table stay intact: a selected row whose
+    /// transport is absent falls back to the generic contract adapter. Selection and
+    /// wiring order are table-driven via [`RUNTIME_SELECTION`] (Telegram, Discord,
+    /// Slack, Matrix, WhatsApp, then WeCom).
+    #[allow(clippy::too_many_arguments)] // six optional transport seams + scope + sink
+    fn with_all_transports(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        telegram: Option<Rc<dyn TelegramTransport>>,
+        discord: Option<Rc<dyn DiscordTransport>>,
+        slack: Option<Rc<dyn SlackTransport>>,
+        matrix: Option<Rc<dyn MatrixTransport>>,
+        whatsapp: Option<Rc<dyn WhatsAppTransport>>,
+        wecom: Option<Rc<dyn WeComTransport>>,
     ) -> Self {
         let profile_scope = profile_scope.into();
         let adapters = ADAPTER_TABLE
@@ -1808,11 +2384,21 @@ impl Router {
                     .iter()
                     .filter(|entry| select_runtime(entry) == RuntimeSelection::Matrix),
             )
-            .chain(
-                ADAPTER_TABLE
-                    .iter()
-                    .filter(|entry| select_runtime(entry) == RuntimeSelection::Contract),
-            )
+            // New slices are placed here only when a seam is actually wired. With
+            // neither seam supplied their rows stay in the trailing Contract chain,
+            // preserving the exact legacy ordering asserted by the earlier tests.
+            .chain(ADAPTER_TABLE.iter().filter(|entry| {
+                whatsapp.is_some() && select_runtime(entry) == RuntimeSelection::WhatsApp
+            }))
+            .chain(ADAPTER_TABLE.iter().filter(|entry| {
+                wecom.is_some() && select_runtime(entry) == RuntimeSelection::WeCom
+            }))
+            .chain(ADAPTER_TABLE.iter().filter(|entry| {
+                let selection = select_runtime(entry);
+                selection == RuntimeSelection::Contract
+                    || (selection == RuntimeSelection::WhatsApp && whatsapp.is_none())
+                    || (selection == RuntimeSelection::WeCom && wecom.is_none())
+            }))
             .map(|entry| match select_runtime(entry) {
                 RuntimeSelection::Telegram => match &telegram {
                     Some(transport) => RuntimeAdapter::Telegram(TelegramAdapter::new(
@@ -1846,6 +2432,26 @@ impl Router {
                 },
                 RuntimeSelection::Matrix => match &matrix {
                     Some(transport) => RuntimeAdapter::Matrix(MatrixAdapter::new(
+                        Rc::clone(transport),
+                        profile_scope.clone(),
+                    )),
+                    None => RuntimeAdapter::Contract(ContractAdapter {
+                        entry,
+                        sink: Rc::clone(&sink),
+                    }),
+                },
+                RuntimeSelection::WhatsApp => match &whatsapp {
+                    Some(transport) => RuntimeAdapter::WhatsApp(WhatsAppAdapter::new(
+                        Rc::clone(transport),
+                        profile_scope.clone(),
+                    )),
+                    None => RuntimeAdapter::Contract(ContractAdapter {
+                        entry,
+                        sink: Rc::clone(&sink),
+                    }),
+                },
+                RuntimeSelection::WeCom => match &wecom {
+                    Some(transport) => RuntimeAdapter::WeCom(WeComAdapter::new(
                         Rc::clone(transport),
                         profile_scope.clone(),
                     )),
@@ -2053,6 +2659,241 @@ impl Router {
         )
     }
 
+    /// Build a router wiring the real WhatsApp adapter over `transport` for the
+    /// `http` / `whatsapp` row. The 8-adapter contract mirror stays intact and all
+    /// earlier paths are unchanged (their rows remain generic contract adapters here).
+    pub fn with_whatsapp(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        transport: Rc<dyn WhatsAppTransport>,
+    ) -> Self {
+        Self::with_all_transports(
+            profile_scope,
+            sink,
+            None,
+            None,
+            None,
+            None,
+            Some(transport),
+            None,
+        )
+    }
+
+    /// Build a router wiring the real WeCom adapter over `transport` for the
+    /// `websocket` / `wecom` row. Earlier paths are unchanged here.
+    pub fn with_wecom(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        transport: Rc<dyn WeComTransport>,
+    ) -> Self {
+        Self::with_all_transports(
+            profile_scope,
+            sink,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some(transport),
+        )
+    }
+
+    /// Wire WhatsApp and WeCom together, in that order.
+    pub fn with_whatsapp_and_wecom(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        whatsapp_transport: Rc<dyn WhatsAppTransport>,
+        wecom_transport: Rc<dyn WeComTransport>,
+    ) -> Self {
+        Self::with_all_transports(
+            profile_scope,
+            sink,
+            None,
+            None,
+            None,
+            None,
+            Some(whatsapp_transport),
+            Some(wecom_transport),
+        )
+    }
+
+    /// Wire Telegram and WhatsApp together.
+    pub fn with_telegram_and_whatsapp(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        telegram_transport: Rc<dyn TelegramTransport>,
+        whatsapp_transport: Rc<dyn WhatsAppTransport>,
+    ) -> Self {
+        Self::with_all_transports(
+            profile_scope,
+            sink,
+            Some(telegram_transport),
+            None,
+            None,
+            None,
+            Some(whatsapp_transport),
+            None,
+        )
+    }
+
+    /// Wire Discord and WhatsApp together.
+    pub fn with_discord_and_whatsapp(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        discord_transport: Rc<dyn DiscordTransport>,
+        whatsapp_transport: Rc<dyn WhatsAppTransport>,
+    ) -> Self {
+        Self::with_all_transports(
+            profile_scope,
+            sink,
+            None,
+            Some(discord_transport),
+            None,
+            None,
+            Some(whatsapp_transport),
+            None,
+        )
+    }
+
+    /// Wire Slack and WhatsApp together.
+    pub fn with_slack_and_whatsapp(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        slack_transport: Rc<dyn SlackTransport>,
+        whatsapp_transport: Rc<dyn WhatsAppTransport>,
+    ) -> Self {
+        Self::with_all_transports(
+            profile_scope,
+            sink,
+            None,
+            None,
+            Some(slack_transport),
+            None,
+            Some(whatsapp_transport),
+            None,
+        )
+    }
+
+    /// Wire Matrix and WhatsApp together.
+    pub fn with_matrix_and_whatsapp(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        matrix_transport: Rc<dyn MatrixTransport>,
+        whatsapp_transport: Rc<dyn WhatsAppTransport>,
+    ) -> Self {
+        Self::with_all_transports(
+            profile_scope,
+            sink,
+            None,
+            None,
+            None,
+            Some(matrix_transport),
+            Some(whatsapp_transport),
+            None,
+        )
+    }
+
+    /// Wire Telegram and WeCom together.
+    pub fn with_telegram_and_wecom(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        telegram_transport: Rc<dyn TelegramTransport>,
+        wecom_transport: Rc<dyn WeComTransport>,
+    ) -> Self {
+        Self::with_all_transports(
+            profile_scope,
+            sink,
+            Some(telegram_transport),
+            None,
+            None,
+            None,
+            None,
+            Some(wecom_transport),
+        )
+    }
+
+    /// Wire Discord and WeCom together.
+    pub fn with_discord_and_wecom(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        discord_transport: Rc<dyn DiscordTransport>,
+        wecom_transport: Rc<dyn WeComTransport>,
+    ) -> Self {
+        Self::with_all_transports(
+            profile_scope,
+            sink,
+            None,
+            Some(discord_transport),
+            None,
+            None,
+            None,
+            Some(wecom_transport),
+        )
+    }
+
+    /// Wire Slack and WeCom together.
+    pub fn with_slack_and_wecom(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        slack_transport: Rc<dyn SlackTransport>,
+        wecom_transport: Rc<dyn WeComTransport>,
+    ) -> Self {
+        Self::with_all_transports(
+            profile_scope,
+            sink,
+            None,
+            None,
+            Some(slack_transport),
+            None,
+            None,
+            Some(wecom_transport),
+        )
+    }
+
+    /// Wire Matrix and WeCom together.
+    pub fn with_matrix_and_wecom(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        matrix_transport: Rc<dyn MatrixTransport>,
+        wecom_transport: Rc<dyn WeComTransport>,
+    ) -> Self {
+        Self::with_all_transports(
+            profile_scope,
+            sink,
+            None,
+            None,
+            None,
+            Some(matrix_transport),
+            None,
+            Some(wecom_transport),
+        )
+    }
+
+    /// Wire all six real adapters at once (Telegram, Discord, Slack, Matrix,
+    /// WhatsApp, then WeCom), in [`RUNTIME_SELECTION`] order.
+    #[allow(clippy::too_many_arguments)] // six transport seams + scope + sink
+    pub fn with_all_real_adapters(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        telegram_transport: Rc<dyn TelegramTransport>,
+        discord_transport: Rc<dyn DiscordTransport>,
+        slack_transport: Rc<dyn SlackTransport>,
+        matrix_transport: Rc<dyn MatrixTransport>,
+        whatsapp_transport: Rc<dyn WhatsAppTransport>,
+        wecom_transport: Rc<dyn WeComTransport>,
+    ) -> Self {
+        Self::with_all_transports(
+            profile_scope,
+            sink,
+            Some(telegram_transport),
+            Some(discord_transport),
+            Some(slack_transport),
+            Some(matrix_transport),
+            Some(whatsapp_transport),
+            Some(wecom_transport),
+        )
+    }
+
     /// Production router: no transport wired, so every delivery fails closed.
     pub fn production(profile_scope: impl Into<String>) -> Self {
         Self::new(profile_scope, Rc::new(FailClosedSink))
@@ -2107,9 +2948,8 @@ impl Router {
     }
 
     /// Guarded end-to-end egress through the router: scope check + payload build +
-    /// delivery in one call. With [`Router::with_telegram`] / [`Router::with_discord`]
-    /// / [`Router::with_slack`] / [`Router::with_matrix`] this reaches the wired
-    /// transport seam; no network I/O is performed.
+    /// delivery in one call. With any `Router::with_*` real-transport constructor
+    /// this reaches the wired transport seam; no network I/O is performed.
     pub fn dispatch_outbound(
         &self,
         adapter: &str,

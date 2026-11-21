@@ -1,0 +1,583 @@
+{
+  "generated_by": "migration/gen_whatsapp_wecom_runtime_fixtures.py",
+  "note": "F7 WhatsApp + WeCom runtime slices: TWO real adapters over fake transport seams. Literal ids are normalized by the pinned pure helpers gateway.platforms.whatsapp_common:WhatsAppBehaviorMixin._normalize_whatsapp_id and plugins.platforms.wecom.adapter:_normalize_entry; payload values are deterministic stand-ins from the contract's payload field names. No network, credential or live API (PARTIAL).",
+  "default_scope": "default",
+  "whatsapp_id_helper": "gateway.platforms.whatsapp_common:WhatsAppBehaviorMixin._normalize_whatsapp_id",
+  "wecom_entry_helper": "plugins.platforms.wecom.adapter:_normalize_entry",
+  "counts": {
+    "inbound": 10,
+    "outbound": 10
+  },
+  "cases": [
+    {
+      "kind": "inbound",
+      "name": "wa-w1",
+      "adapter": "whatsapp",
+      "event": {
+        "id": "w1",
+        "from": "12345:2@s.whatsapp.net",
+        "body": "hello",
+        "type": "chat",
+        "chatId": "12345@s.whatsapp.net",
+        "timestamp": 1
+      },
+      "normalized": {
+        "adapter": "whatsapp",
+        "transport": "http",
+        "field_names": [
+          "media_text_inlined",
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "metadata",
+          "raw_message",
+          "reply_expected",
+          "reply_to_author_id",
+          "reply_to_is_own_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text"
+        ],
+        "probe_helper": "gateway.platforms.whatsapp_common:WhatsAppBehaviorMixin._normalize_whatsapp_id",
+        "probe_output": "12345@s.whatsapp.net",
+        "message_id": "w1"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "wa-send-w1",
+      "adapter": "whatsapp",
+      "message": {
+        "adapter": "whatsapp",
+        "chat_id": "12345@s.whatsapp.net",
+        "content": "hello",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "chatId",
+        "message",
+        "message_ids"
+      ],
+      "payload": {
+        "chatId": "12345@s.whatsapp.net",
+        "message": "hello",
+        "message_ids": "hello"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "wa-w2",
+      "adapter": "whatsapp",
+      "event": {
+        "id": "w2",
+        "from": "12345@s.whatsapp.net",
+        "body": "ping",
+        "type": "chat",
+        "chatId": "12345@s.whatsapp.net",
+        "timestamp": 2
+      },
+      "normalized": {
+        "adapter": "whatsapp",
+        "transport": "http",
+        "field_names": [
+          "media_text_inlined",
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "metadata",
+          "raw_message",
+          "reply_expected",
+          "reply_to_author_id",
+          "reply_to_is_own_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text"
+        ],
+        "probe_helper": "gateway.platforms.whatsapp_common:WhatsAppBehaviorMixin._normalize_whatsapp_id",
+        "probe_output": "12345@s.whatsapp.net",
+        "message_id": "w2"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "wa-send-w2",
+      "adapter": "whatsapp",
+      "message": {
+        "adapter": "whatsapp",
+        "chat_id": "12345@s.whatsapp.net",
+        "content": "ping",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "chatId",
+        "message",
+        "message_ids"
+      ],
+      "payload": {
+        "chatId": "12345@s.whatsapp.net",
+        "message": "ping",
+        "message_ids": "ping"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "wa-w3",
+      "adapter": "whatsapp",
+      "event": {
+        "id": "w3",
+        "from": "67890:5@lid",
+        "body": "broadcast",
+        "type": "group",
+        "chatId": "67890@lid",
+        "timestamp": 3
+      },
+      "normalized": {
+        "adapter": "whatsapp",
+        "transport": "http",
+        "field_names": [
+          "media_text_inlined",
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "metadata",
+          "raw_message",
+          "reply_expected",
+          "reply_to_author_id",
+          "reply_to_is_own_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text"
+        ],
+        "probe_helper": "gateway.platforms.whatsapp_common:WhatsAppBehaviorMixin._normalize_whatsapp_id",
+        "probe_output": "67890@lid",
+        "message_id": "w3"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "wa-send-w3",
+      "adapter": "whatsapp",
+      "message": {
+        "adapter": "whatsapp",
+        "chat_id": "67890@lid",
+        "content": "broadcast",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "chatId",
+        "message",
+        "message_ids"
+      ],
+      "payload": {
+        "chatId": "67890@lid",
+        "message": "broadcast",
+        "message_ids": "broadcast"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "wa-w4",
+      "adapter": "whatsapp",
+      "event": {
+        "id": "w4",
+        "from": " :7@lid ",
+        "body": "spaced",
+        "type": "chat",
+        "chatId": "@lid",
+        "timestamp": 4
+      },
+      "normalized": {
+        "adapter": "whatsapp",
+        "transport": "http",
+        "field_names": [
+          "media_text_inlined",
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "metadata",
+          "raw_message",
+          "reply_expected",
+          "reply_to_author_id",
+          "reply_to_is_own_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text"
+        ],
+        "probe_helper": "gateway.platforms.whatsapp_common:WhatsAppBehaviorMixin._normalize_whatsapp_id",
+        "probe_output": "@lid",
+        "message_id": "w4"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "wa-send-w4",
+      "adapter": "whatsapp",
+      "message": {
+        "adapter": "whatsapp",
+        "chat_id": "@lid",
+        "content": "spaced",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "chatId",
+        "message",
+        "message_ids"
+      ],
+      "payload": {
+        "chatId": "@lid",
+        "message": "spaced",
+        "message_ids": "spaced"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "wa-w5",
+      "adapter": "whatsapp",
+      "event": {
+        "id": "w5",
+        "from": "status@broadcast",
+        "body": "status",
+        "type": "status",
+        "chatId": "status@broadcast",
+        "timestamp": 5
+      },
+      "normalized": {
+        "adapter": "whatsapp",
+        "transport": "http",
+        "field_names": [
+          "media_text_inlined",
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "metadata",
+          "raw_message",
+          "reply_expected",
+          "reply_to_author_id",
+          "reply_to_is_own_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text"
+        ],
+        "probe_helper": "gateway.platforms.whatsapp_common:WhatsAppBehaviorMixin._normalize_whatsapp_id",
+        "probe_output": "status@broadcast",
+        "message_id": "w5"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "wa-send-w5",
+      "adapter": "whatsapp",
+      "message": {
+        "adapter": "whatsapp",
+        "chat_id": "status@broadcast",
+        "content": "status",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "chatId",
+        "message",
+        "message_ids"
+      ],
+      "payload": {
+        "chatId": "status@broadcast",
+        "message": "status",
+        "message_ids": "status"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "wc-wc1",
+      "adapter": "wecom",
+      "event": {
+        "msgid": "wc1",
+        "from": {
+          "id": "wecom:user:foo",
+          "name": "Foo"
+        },
+        "chatid": "c1",
+        "msgtype": "text",
+        "text": {
+          "content": "hello"
+        }
+      },
+      "normalized": {
+        "adapter": "wecom",
+        "transport": "websocket",
+        "field_names": [
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "raw_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp"
+        ],
+        "probe_helper": "plugins.platforms.wecom.adapter:_normalize_entry",
+        "probe_output": "foo",
+        "message_id": "wc1"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "wc-send-wc1",
+      "adapter": "wecom",
+      "message": {
+        "adapter": "wecom",
+        "chat_id": "c1",
+        "content": "hello",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "content",
+        "markdown",
+        "msgtype"
+      ],
+      "payload": {
+        "content": "hello",
+        "markdown": "hello",
+        "msgtype": "hello"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "wc-wc2",
+      "adapter": "wecom",
+      "event": {
+        "msgid": "wc2",
+        "from": {
+          "id": "user:alice",
+          "name": "Alice"
+        },
+        "chatid": "c2",
+        "msgtype": "text",
+        "text": {
+          "content": "ping"
+        }
+      },
+      "normalized": {
+        "adapter": "wecom",
+        "transport": "websocket",
+        "field_names": [
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "raw_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp"
+        ],
+        "probe_helper": "plugins.platforms.wecom.adapter:_normalize_entry",
+        "probe_output": "alice",
+        "message_id": "wc2"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "wc-send-wc2",
+      "adapter": "wecom",
+      "message": {
+        "adapter": "wecom",
+        "chat_id": "c2",
+        "content": "ping",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "content",
+        "markdown",
+        "msgtype"
+      ],
+      "payload": {
+        "content": "ping",
+        "markdown": "ping",
+        "msgtype": "ping"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "wc-wc3",
+      "adapter": "wecom",
+      "event": {
+        "msgid": "wc3",
+        "from": {
+          "id": "GROUP:bar",
+          "name": "Bar"
+        },
+        "chatid": "g1",
+        "msgtype": "text",
+        "text": {
+          "content": "group ping"
+        }
+      },
+      "normalized": {
+        "adapter": "wecom",
+        "transport": "websocket",
+        "field_names": [
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "raw_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp"
+        ],
+        "probe_helper": "plugins.platforms.wecom.adapter:_normalize_entry",
+        "probe_output": "bar",
+        "message_id": "wc3"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "wc-send-wc3",
+      "adapter": "wecom",
+      "message": {
+        "adapter": "wecom",
+        "chat_id": "g1",
+        "content": "group ping",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "content",
+        "markdown",
+        "msgtype"
+      ],
+      "payload": {
+        "content": "group ping",
+        "markdown": "group ping",
+        "msgtype": "group ping"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "wc-wc4",
+      "adapter": "wecom",
+      "event": {
+        "msgid": "wc4",
+        "from": {
+          "id": "  wecom:  user:bob  ",
+          "name": "Bob"
+        },
+        "chatid": "c4",
+        "msgtype": "text",
+        "text": {
+          "content": "spaced"
+        }
+      },
+      "normalized": {
+        "adapter": "wecom",
+        "transport": "websocket",
+        "field_names": [
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "raw_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp"
+        ],
+        "probe_helper": "plugins.platforms.wecom.adapter:_normalize_entry",
+        "probe_output": "user:bob",
+        "message_id": "wc4"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "wc-send-wc4",
+      "adapter": "wecom",
+      "message": {
+        "adapter": "wecom",
+        "chat_id": "c4",
+        "content": "spaced",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "content",
+        "markdown",
+        "msgtype"
+      ],
+      "payload": {
+        "content": "spaced",
+        "markdown": "spaced",
+        "msgtype": "spaced"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "wc-wc5",
+      "adapter": "wecom",
+      "event": {
+        "msgid": "wc5",
+        "from": {
+          "id": "WECOM:GROUP:XyZ",
+          "name": "XyZ"
+        },
+        "chatid": "g3",
+        "msgtype": "text",
+        "text": {
+          "content": "mixed case"
+        }
+      },
+      "normalized": {
+        "adapter": "wecom",
+        "transport": "websocket",
+        "field_names": [
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "raw_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp"
+        ],
+        "probe_helper": "plugins.platforms.wecom.adapter:_normalize_entry",
+        "probe_output": "XyZ",
+        "message_id": "wc5"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "wc-send-wc5",
+      "adapter": "wecom",
+      "message": {
+        "adapter": "wecom",
+        "chat_id": "g3",
+        "content": "mixed case",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "content",
+        "markdown",
+        "msgtype"
+      ],
+      "payload": {
+        "content": "mixed case",
+        "markdown": "mixed case",
+        "msgtype": "mixed case"
+      }
+    }
+  ]
+}

@@ -59,6 +59,14 @@
 //!   hermes_backend pets list
 //!   hermes_backend portal info
 //!   hermes_backend slack manifest
+//!   hermes_backend serve --status
+//!   hermes_backend send --list
+//!   hermes_backend secrets bitwarden|onepassword status
+//!   hermes_backend verify --detect-only
+//!   hermes_backend checkpoints status
+//!   hermes_backend acp --version
+//!   hermes_backend profile show
+//!   hermes_backend sessions list
 //!   hermes_backend slash <command> [args...]
 //!   hermes_backend help
 //!   hermes_backend run --prompt "hello"
@@ -109,7 +117,10 @@ enum Command {
     /// List registered native tools with their descriptions.
     Tools,
     /// List persisted sessions.
-    Sessions,
+    Sessions {
+        #[command(subcommand)]
+        action: Option<SessionsAction>,
+    },
     /// Show the configured model (no mirrored model catalog yet).
     Model,
     /// Report checks the native backend actually performs.
@@ -141,16 +152,20 @@ enum Command {
         shell: String,
     },
     /// Render caller-supplied verification facts (no data is invented).
-    Verify,
+    Verify {
+        /// Only detect and print the project's run recipe; run nothing.
+        #[arg(long)]
+        detect_only: bool,
+    },
     /// List persisted checkpoints under the injected home.
     Checkpoints {
         #[command(subcommand)]
-        action: ListAction,
+        action: CheckpointAction,
     },
-    /// List live profiles under the injected home.
+    /// List live profiles under the injected home, or show one from injected facts.
     Profile {
         #[command(subcommand)]
-        action: ListAction,
+        action: ProfileAction,
     },
     /// Render caller-supplied monitoring status facts (no data is invented).
     Monitoring {
@@ -259,6 +274,9 @@ enum Command {
         /// Verify ACP dependencies and adapter imports, then exit.
         #[arg(long)]
         check: bool,
+        /// Print the ACP protocol version and exit (read-only).
+        #[arg(long)]
+        version: bool,
     },
     /// Render caller-supplied approval-suggestion facts (read-only; no writes).
     Approvals {
@@ -359,6 +377,23 @@ enum Command {
     Slack {
         #[command(subcommand)]
         action: ManifestAction,
+    },
+    /// Render caller-supplied web-server process status facts (read-only).
+    Serve {
+        /// List running Hermes web server processes and exit.
+        #[arg(long)]
+        status: bool,
+    },
+    /// Render caller-supplied messaging target listing facts (read-only).
+    Send {
+        /// List available send targets instead of sending a message.
+        #[arg(short, long)]
+        list: bool,
+    },
+    /// Render caller-supplied secret-source status facts (read-only).
+    Secrets {
+        #[command(subcommand)]
+        action: SecretsAction,
     },
     /// Describe a mirrored slash command (contract only; never executed —
     /// the Rust backend has no REPL).
@@ -474,6 +509,58 @@ enum ManifestAction {
     Manifest,
 }
 
+/// The only read-only `sessions` variant; the bare invocation lists by default.
+#[derive(Debug, Subcommand)]
+enum SessionsAction {
+    /// List recent sessions.
+    List,
+}
+
+/// The read-only `checkpoints` variants. Restore/prune stay unimplemented.
+#[derive(Debug, Subcommand)]
+enum CheckpointAction {
+    /// List checkpoints under the injected home.
+    List,
+    /// Alias for `list`.
+    Status,
+}
+
+/// The read-only `profile` variants. Mutating variants stay unimplemented.
+#[derive(Debug, Subcommand)]
+enum ProfileAction {
+    /// List live profiles under the injected home.
+    List,
+    /// Show one profile's details from injected facts.
+    Show,
+    /// Alias for `show`.
+    Info,
+}
+
+/// The two external secret sources whose read-only `status` is served.
+#[derive(Debug, Subcommand)]
+enum SecretsAction {
+    /// Bitwarden Secrets Manager integration.
+    #[command(alias = "bw")]
+    Bitwarden {
+        #[command(subcommand)]
+        action: SecretStatusAction,
+    },
+    /// 1Password (op:// references) integration.
+    #[command(aliases = ["op", "1password"])]
+    Onepassword {
+        #[command(subcommand)]
+        action: SecretStatusAction,
+    },
+}
+
+/// The only read-only subcommand of each secret source. Setup/enable variants
+/// stay unimplemented.
+#[derive(Debug, Subcommand)]
+enum SecretStatusAction {
+    /// Show the source's config and validation status.
+    Status,
+}
+
 #[tokio::main]
 async fn main() -> ExitCode {
     tracing_subscriber::fmt()
@@ -521,7 +608,13 @@ async fn run() -> Result<()> {
     match parsed_cli.command {
         Command::Version => emit(cli::dispatch("version", &[], &cli_ctx)?),
         Command::Tools => emit(cli::dispatch("tools", &[], &cli_ctx)?),
-        Command::Sessions => emit(cli::dispatch("sessions", &[], &cli_ctx)?),
+        Command::Sessions { action } => {
+            let args: Vec<String> = match action {
+                Some(SessionsAction::List) => vec!["list".into()],
+                None => Vec::new(),
+            };
+            emit(cli::dispatch("sessions", &args, &cli_ctx)?)
+        }
         Command::Model => emit(cli::dispatch("model", &[], &cli_ctx)?),
         Command::Doctor => emit(cli::dispatch("doctor", &[], &cli_ctx)?),
         Command::Config { action } => match action {
@@ -559,13 +652,29 @@ async fn run() -> Result<()> {
         Command::Insights => emit(cli::dispatch("insights", &[], &cli_ctx)?),
         Command::PromptSize => emit(cli::dispatch("prompt-size", &[], &cli_ctx)?),
         Command::Completion { shell } => emit(cli::dispatch("completion", &[shell], &cli_ctx)?),
-        Command::Verify => emit(cli::dispatch("verify", &[], &cli_ctx)?),
-        Command::Checkpoints { action } => match action {
-            ListAction::List => emit(cli::dispatch("checkpoints", &["list".into()], &cli_ctx)?),
-        },
-        Command::Profile { action } => match action {
-            ListAction::List => emit(cli::dispatch("profile", &["list".into()], &cli_ctx)?),
-        },
+        Command::Verify { detect_only } => {
+            let args: Vec<String> = if detect_only {
+                vec!["--detect-only".into()]
+            } else {
+                Vec::new()
+            };
+            emit(cli::dispatch("verify", &args, &cli_ctx)?)
+        }
+        Command::Checkpoints { action } => {
+            let sub = match action {
+                CheckpointAction::List => "list",
+                CheckpointAction::Status => "status",
+            };
+            emit(cli::dispatch("checkpoints", &[sub.into()], &cli_ctx)?)
+        }
+        Command::Profile { action } => {
+            let sub = match action {
+                ProfileAction::List => "list",
+                ProfileAction::Show => "show",
+                ProfileAction::Info => "info",
+            };
+            emit(cli::dispatch("profile", &[sub.into()], &cli_ctx)?)
+        }
         Command::Monitoring { action } => match action {
             StatusAction::Status => {
                 emit(cli::dispatch("monitoring", &["status".into()], &cli_ctx)?)
@@ -629,9 +738,11 @@ async fn run() -> Result<()> {
             ListAction::List => emit(cli::dispatch("journey", &["list".into()], &cli_ctx)?),
         },
         Command::Debug => emit(cli::dispatch("debug", &[], &cli_ctx)?),
-        Command::Acp { check } => {
+        Command::Acp { check, version } => {
             let args: Vec<String> = if check {
                 vec!["--check".into()]
+            } else if version {
+                vec!["--version".into()]
             } else {
                 Vec::new()
             };
@@ -722,6 +833,38 @@ async fn run() -> Result<()> {
             ManifestAction::Manifest => {
                 emit(cli::dispatch("slack", &["manifest".into()], &cli_ctx)?)
             }
+        },
+        Command::Serve { status } => {
+            let args: Vec<String> = if status {
+                vec!["--status".into()]
+            } else {
+                Vec::new()
+            };
+            emit(cli::dispatch("serve", &args, &cli_ctx)?)
+        }
+        Command::Send { list } => {
+            let args: Vec<String> = if list {
+                vec!["--list".into()]
+            } else {
+                Vec::new()
+            };
+            emit(cli::dispatch("send", &args, &cli_ctx)?)
+        }
+        Command::Secrets { action } => match action {
+            SecretsAction::Bitwarden { action } => match action {
+                SecretStatusAction::Status => emit(cli::dispatch(
+                    "secrets",
+                    &["bitwarden".into(), "status".into()],
+                    &cli_ctx,
+                )?),
+            },
+            SecretsAction::Onepassword { action } => match action {
+                SecretStatusAction::Status => emit(cli::dispatch(
+                    "secrets",
+                    &["onepassword".into(), "status".into()],
+                    &cli_ctx,
+                )?),
+            },
         },
         Command::Slash { command, args } => {
             let mut forwarded = Vec::with_capacity(args.len() + 1);

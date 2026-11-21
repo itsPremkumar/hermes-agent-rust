@@ -13,8 +13,10 @@
 //! `project list`, `skills list`, `gateway status`, `proxy status`,
 //! `computer-use status`, `moa list`, `dashboard --status`, `update --check`,
 //! `uninstall --gui-summary`, `migrate xai`, `codex-runtime migrate --dry-run`,
-//! `kanban list`, `learning list`, `peer list`, `pets list`, `portal info` and
-//! `slack manifest`.
+//! `kanban list`, `learning list`, `peer list`, `pets list`, `portal info`,
+//! `slack manifest`, `serve --status`, `send --list`,
+//! `secrets bitwarden/onepassword status`, `verify --detect-only`,
+//! `checkpoints status`, `acp --version`, `profile show` and `sessions list`.
 //! Every other command is either reported as `NotImplemented` (when it appears
 //! in the mirrored CLI catalog) or rejected with a typed error (when unknown).
 //! We never fabricate output for a command we cannot actually run.
@@ -24,10 +26,11 @@
 //! vault, webhook, pairing, connectors, cron, mcp, worktree, curator, memory,
 //! journey, debug, acp, approvals, dump, fallback, project, skills, gateway,
 //! proxy, computer-use, moa, dashboard, update, uninstall, migrate,
-//! codex-runtime, kanban, learning, peer, pets, portal, slack) render only
-//! caller-supplied facts; absent facts are a typed error, never invented data.
-//! `checkpoints list` and `profile list` read real directory entries from the
-//! injected home only.
+//! codex-runtime, kanban, learning, peer, pets, portal, slack, serve, send,
+//! secrets, checkpoints status, acp --version, profile show, sessions list)
+//! render only caller-supplied facts; absent facts are a typed error, never
+//! invented data. `checkpoints list`, `profile list` and `sessions list` read
+//! real directory entries from the injected home only.
 //!
 //! Catalog data comes from the generated fixtures under `migration/fixtures`,
 //! embedded at compile time so the library and binary targets need no extra
@@ -357,7 +360,9 @@ pub struct CliContext {
     /// `computer-use status`, `moa list`, `dashboard --status`,
     /// `update --check`, `uninstall --gui-summary`, `migrate xai`,
     /// `codex-runtime migrate --dry-run`, `kanban list`, `learning list`,
-    /// `peer list`, `pets list`, `portal info`, `slack manifest`), keyed by
+    /// `peer list`, `pets list`, `portal info`, `slack manifest`,
+    /// `serve --status`, `send --list`, `secrets bitwarden/onepassword status`,
+    /// `verify --detect-only`, `acp --version`, `profile show`), keyed by
     /// canonical command name. A missing key refuses — the dispatcher never
     /// invents process, monitoring, credential or listing state.
     pub injected_facts: Option<BTreeMap<String, Vec<String>>>,
@@ -369,7 +374,7 @@ pub fn dispatch(command: &str, args: &[String], ctx: &CliContext) -> Result<Comm
         "version" => Ok(cmd_version(ctx)),
         "status" => Ok(cmd_status(ctx)),
         "tools" => Ok(cmd_tools(ctx)),
-        "sessions" => cmd_sessions(ctx),
+        "sessions" => cmd_sessions(args, ctx),
         "model" => Ok(cmd_model(args, ctx)),
         "doctor" => Ok(cmd_doctor(ctx)),
         "help" => Ok(cmd_help()),
@@ -405,7 +410,7 @@ pub fn dispatch(command: &str, args: &[String], ctx: &CliContext) -> Result<Comm
         "memory" => cmd_sub_fact("memory", "pending", args, ctx),
         "journey" => cmd_sub_fact("journey", "list", args, ctx),
         "debug" => cmd_bare_fact("debug", args, ctx),
-        "acp" => cmd_sub_fact("acp", "--check", args, ctx),
+        "acp" => cmd_acp(args, ctx),
         "approvals" => cmd_sub_fact("approvals", "suggest", args, ctx),
         "dump" => cmd_bare_fact("dump", args, ctx),
         "fallback" => cmd_sub_fact("fallback", "list", args, ctx),
@@ -426,6 +431,9 @@ pub fn dispatch(command: &str, args: &[String], ctx: &CliContext) -> Result<Comm
         "pets" => cmd_sub_fact("pets", "list", args, ctx),
         "portal" => cmd_sub_fact("portal", "info", args, ctx),
         "slack" => cmd_sub_fact("slack", "manifest", args, ctx),
+        "serve" => cmd_sub_fact("serve", "--status", args, ctx),
+        "send" => cmd_sub_fact("send", "--list", args, ctx),
+        "secrets" => cmd_secrets(args, ctx),
         other if is_catalogued(other) => Ok(CommandOutcome::not_implemented(other)),
         other => Err(CliError::UnknownCommand(other.to_string())),
     }
@@ -497,7 +505,14 @@ fn cmd_tools(ctx: &CliContext) -> CommandOutcome {
     CommandOutcome::served("tools", lines)
 }
 
-fn cmd_sessions(ctx: &CliContext) -> Result<CommandOutcome> {
+fn cmd_sessions(args: &[String], ctx: &CliContext) -> Result<CommandOutcome> {
+    // Bare `sessions` lists by default; `sessions list` is the explicit
+    // read-only form. Every other variant stays unimplemented.
+    if !(args.is_empty() || (args.len() == 1 && args[0] == "list")) {
+        return Ok(CommandOutcome::not_implemented(&subcommand_label(
+            "sessions", args,
+        )));
+    }
     let dir = sessions_dir(ctx);
     let mut ids = Vec::new();
     match fs::read_dir(&dir) {
@@ -584,7 +599,10 @@ fn cmd_help() -> CommandOutcome {
           fallback list, project list, skills list, gateway status, proxy status, \
           computer-use status, moa list, dashboard --status, update --check, \
           uninstall --gui-summary, migrate xai, codex-runtime migrate --dry-run, \
-          kanban list, learning list, peer list, pets list, portal info, slack manifest"
+          kanban list, learning list, peer list, pets list, portal info, slack manifest, \
+          verify --detect-only, checkpoints status, acp --version, profile show, \
+          sessions list, serve --status, send --list, \
+          secrets bitwarden/onepassword status"
             .to_string(),
     );
     CommandOutcome::served("help", lines)
@@ -905,8 +923,59 @@ fn cmd_sub_fact(
     )))
 }
 
+/// Bare `verify` and the read-only `verify --detect-only` render injected
+/// facts. The phase-running variants (which build and start the project) stay
+/// unimplemented.
 fn cmd_verify(args: &[String], ctx: &CliContext) -> Result<CommandOutcome> {
-    cmd_bare_fact("verify", args, ctx)
+    if args.is_empty() || (args.len() == 1 && args[0] == "--detect-only") {
+        return cmd_fact("verify", ctx);
+    }
+    Ok(CommandOutcome::not_implemented(&subcommand_label(
+        "verify", args,
+    )))
+}
+
+/// Both `acp --check` and `acp --version` are read-only probes. Any setup flag
+/// or subcommand stays unimplemented.
+fn cmd_acp(args: &[String], ctx: &CliContext) -> Result<CommandOutcome> {
+    cmd_any_sub_fact("acp", &["--check", "--version"], args, ctx)
+}
+
+/// A command that serves several distinct read-only invocations, all backed by
+/// the same injected-facts key. Any other invocation is `NotImplemented`.
+fn cmd_any_sub_fact(
+    command: &str,
+    served_subs: &[&str],
+    args: &[String],
+    ctx: &CliContext,
+) -> Result<CommandOutcome> {
+    if args.len() == 1 && served_subs.iter().any(|sub| args[0] == *sub) {
+        return cmd_fact(command, ctx);
+    }
+    Ok(CommandOutcome::not_implemented(&subcommand_label(
+        command, args,
+    )))
+}
+
+/// Only the read-only `status` of the two external secret sources is served.
+/// Every setup / enable / write variant stays `NotImplemented`, so no secret
+/// source is ever configured from the dispatcher.
+fn cmd_secrets(args: &[String], ctx: &CliContext) -> Result<CommandOutcome> {
+    let served = matches!(
+        args,
+        [backend, status]
+            if status.as_str() == "status"
+                && matches!(
+                    backend.as_str(),
+                    "bitwarden" | "bw" | "onepassword" | "op" | "1password"
+                )
+    );
+    if served {
+        return cmd_fact("secrets", ctx);
+    }
+    Ok(CommandOutcome::not_implemented(&subcommand_label(
+        "secrets", args,
+    )))
 }
 
 /// Only the read-only `codex-runtime migrate --dry-run` is served: it reports
@@ -969,8 +1038,9 @@ fn checkpoints_dir(ctx: &CliContext) -> PathBuf {
 }
 
 fn cmd_checkpoints(args: &[String], ctx: &CliContext) -> Result<CommandOutcome> {
-    // Bare `checkpoints` lists by default; `checkpoints list` is explicit.
-    if !(args.is_empty() || (args.len() == 1 && args[0] == "list")) {
+    // Bare `checkpoints` lists by default; `checkpoints list` and the
+    // `checkpoints status` alias are the explicit read-only forms.
+    if !(args.is_empty() || (args.len() == 1 && (args[0] == "list" || args[0] == "status"))) {
         return Ok(CommandOutcome::not_implemented(&subcommand_label(
             "checkpoints",
             args,
@@ -999,6 +1069,11 @@ fn is_live_profile(dir: &Path) -> bool {
 }
 
 fn cmd_profile(args: &[String], ctx: &CliContext) -> Result<CommandOutcome> {
+    // `profile show`/`profile info` need details that are not derivable from
+    // the injected home, so they render only caller-supplied facts.
+    if args.len() == 1 && (args[0] == "show" || args[0] == "info") {
+        return cmd_fact("profile", ctx);
+    }
     if !(args.len() == 1 && args[0] == "list") {
         return Ok(CommandOutcome::not_implemented(&subcommand_label(
             "profile", args,

@@ -142,7 +142,10 @@ fn help_lists_all_mirrored_subcommands_and_native_commands() {
          approvals suggest, dump, fallback list, project list, skills list, gateway status, \
          proxy status, computer-use status, moa list, dashboard --status, update --check, \
          uninstall --gui-summary, migrate xai, codex-runtime migrate --dry-run, \
-         kanban list, learning list, peer list, pets list, portal info, slack manifest"
+         kanban list, learning list, peer list, pets list, portal info, slack manifest, \
+         verify --detect-only, checkpoints status, acp --version, profile show, \
+         sessions list, serve --status, send --list, \
+         secrets bitwarden/onepassword status"
             .to_string(),
     );
     assert_eq!(out.lines, expected);
@@ -1392,4 +1395,212 @@ fn codex_runtime_serves_only_the_read_only_dry_run() {
         assert_eq!(out.command, label);
         assert!(out.lines.is_empty(), "{label} must not fabricate output");
     }
+}
+
+// ── Final batch of read-only CLI command variants ───────────────────────────
+
+/// (top-level command, read-only served flag, one mutating unserved variant).
+/// Each served invocation is a read-only probe whose state cannot be observed
+/// from the injected home, so it renders only caller-supplied facts.
+const FINAL_FACT_VARIANTS: &[(&str, &str, &str)] = &[
+    ("serve", "--status", "--stop"),
+    ("send", "--list", "--to"),
+    ("verify", "--detect-only", "--save"),
+    ("acp", "--version", "--setup"),
+];
+
+#[test]
+fn final_batch_commands_are_catalogued() {
+    for name in [
+        "serve",
+        "send",
+        "secrets",
+        "verify",
+        "checkpoints",
+        "acp",
+        "profile",
+        "sessions",
+    ] {
+        assert!(
+            SUBCOMMANDS.contains(&name),
+            "{name} must be in the mirrored 75"
+        );
+    }
+}
+
+#[test]
+fn final_fact_variants_render_only_injected_lines() {
+    for (command, sub, _) in FINAL_FACT_VARIANTS {
+        let args = vec![sub.to_string()];
+        let context = ctx_with_fact(command, &["alpha", "beta"]);
+        let out = cli::dispatch(command, &args, &context)
+            .unwrap_or_else(|err| panic!("{command} {sub} is served: {err:?}"));
+        assert_eq!(out.kind, OutcomeKind::Served, "{command} {sub}");
+        assert_eq!(&out.command, command);
+        assert_eq!(out.render(), "alpha\nbeta\n", "{command} {sub}");
+    }
+}
+
+#[test]
+fn final_fact_variants_without_facts_are_typed_errors() {
+    for (command, sub, _) in FINAL_FACT_VARIANTS {
+        let args = vec![sub.to_string()];
+        let err = cli::dispatch(command, &args, &ctx()).expect_err("no facts is a typed error");
+        assert!(
+            matches!(&err, CliError::NoFacts(missing) if missing.as_str() == *command),
+            "got {err:?}"
+        );
+    }
+    // A facts map that exists but lacks the requested key still fails closed.
+    let context = ctx_with_fact("serve", &["x"]);
+    let err = cli::dispatch("send", &["--list".into()], &context)
+        .expect_err("a missing key is a typed error");
+    assert!(
+        matches!(&err, CliError::NoFacts(key) if key == "send"),
+        "got {err:?}"
+    );
+}
+
+#[test]
+fn final_fact_variants_reject_unserved_variants() {
+    for (command, _, unserved) in FINAL_FACT_VARIANTS {
+        let label = format!("{command} {unserved}");
+        let args = vec![unserved.to_string()];
+        // No facts injected: a mutating variant must be NotImplemented — never
+        // a NoFacts error and never fabricated output. This keeps a bare
+        // `serve`/`send` from starting a server or sending a message.
+        let out = cli::dispatch(command, &args, &ctx())
+            .unwrap_or_else(|err| panic!("{label} is catalogued: {err:?}"));
+        assert_eq!(out.kind, OutcomeKind::NotImplemented, "{label}");
+        assert_eq!(out.command, label);
+        assert!(out.lines.is_empty(), "{label} must not fabricate output");
+
+        // Even with facts injected, a mutating variant stays unimplemented.
+        let context = ctx_with_fact(command, &["x"]);
+        let out = cli::dispatch(command, &args, &context)
+            .unwrap_or_else(|err| panic!("{label} is catalogued: {err:?}"));
+        assert_eq!(out.kind, OutcomeKind::NotImplemented, "{label}");
+        assert_eq!(out.command, label);
+        assert!(out.lines.is_empty(), "{label} must not fabricate output");
+    }
+}
+
+#[test]
+fn bare_serve_and_send_are_not_implemented() {
+    // Bare `serve` starts a server and bare `send` delivers a message; neither
+    // is read-only, so both stay unimplemented even with facts injected.
+    for command in ["serve", "send"] {
+        let context = ctx_with_fact(command, &["x"]);
+        let out = cli::dispatch(command, &[], &context)
+            .unwrap_or_else(|err| panic!("{command} is catalogued: {err:?}"));
+        assert_eq!(out.kind, OutcomeKind::NotImplemented, "{command}");
+        assert_eq!(out.command, command);
+        assert!(out.lines.is_empty(), "{command} must not fabricate output");
+    }
+}
+
+#[test]
+fn secrets_status_renders_only_injected_facts() {
+    assert!(SUBCOMMANDS.contains(&"secrets"));
+    // All canonical backend names and the aliases the real CLI accepts.
+    for backend in ["bitwarden", "bw", "onepassword", "op", "1password"] {
+        let args = vec![backend.to_string(), "status".to_string()];
+        let context = ctx_with_fact("secrets", &["source: bitwarden", "token: valid"]);
+        let out = cli::dispatch("secrets", &args, &context).expect("status is served");
+        assert_eq!(out.kind, OutcomeKind::Served, "{backend}");
+        assert_eq!(out.command, "secrets");
+        assert_eq!(out.render(), "source: bitwarden\ntoken: valid\n");
+    }
+
+    let err = cli::dispatch("secrets", &["bitwarden".into(), "status".into()], &ctx())
+        .expect_err("no facts is a typed error");
+    assert!(
+        matches!(&err, CliError::NoFacts(key) if key == "secrets"),
+        "got {err:?}"
+    );
+
+    // Setup/enable/bare variants stay unimplemented even with facts injected.
+    for (argv, label) in [
+        (vec![], "secrets"),
+        (vec!["bitwarden".into()], "secrets bitwarden"),
+        (
+            vec!["bitwarden".into(), "setup".into()],
+            "secrets bitwarden",
+        ),
+        (
+            vec!["onepassword".into(), "enable".into()],
+            "secrets onepassword",
+        ),
+    ] {
+        let context = ctx_with_fact("secrets", &["x"]);
+        let out = cli::dispatch("secrets", &argv, &context)
+            .unwrap_or_else(|err| panic!("{label} is catalogued: {err:?}"));
+        assert_eq!(out.kind, OutcomeKind::NotImplemented, "{label}");
+        assert_eq!(out.command, label);
+        assert!(out.lines.is_empty(), "{label} must not fabricate output");
+    }
+}
+
+#[test]
+fn profile_show_and_info_render_only_injected_facts() {
+    let context = ctx_with_fact("profile", &["name: work", "home: /tmp/hermes-cli-test"]);
+    for sub in ["show", "info"] {
+        let out = cli::dispatch("profile", &[sub.into()], &context).expect("served");
+        assert_eq!(out.kind, OutcomeKind::Served, "{sub}");
+        assert_eq!(out.command, "profile");
+        assert_eq!(out.render(), "name: work\nhome: /tmp/hermes-cli-test\n");
+    }
+
+    let err =
+        cli::dispatch("profile", &["show".into()], &ctx()).expect_err("no facts is a typed error");
+    assert!(
+        matches!(&err, CliError::NoFacts(key) if key == "profile"),
+        "got {err:?}"
+    );
+}
+
+#[test]
+fn sessions_list_reads_only_the_injected_home() {
+    let dir = temp_dir("sess-list");
+    let home = dir.join("home");
+    let sessions = home.join("profiles").join("work").join("sessions");
+    fs::create_dir_all(&sessions).expect("create sessions dir");
+    fs::write(sessions.join("b.json"), "{}").expect("seed session");
+    fs::write(sessions.join("a.json"), "{}").expect("seed session");
+
+    let mut context = ctx();
+    context.home = home;
+    for args in [vec![], vec!["list".to_string()]] {
+        let out = cli::dispatch("sessions", &args, &context).expect("sessions is served");
+        assert_eq!(out.kind, OutcomeKind::Served);
+        assert_eq!(out.command, "sessions");
+        assert_eq!(out.render(), "a\nb\n");
+    }
+
+    let unserved = cli::dispatch("sessions", &["delete".into()], &ctx())
+        .expect("catalogued sessions variant is not an error");
+    assert_eq!(unserved.kind, OutcomeKind::NotImplemented);
+    assert_eq!(unserved.command, "sessions delete");
+    assert!(unserved.lines.is_empty());
+
+    fs::remove_dir_all(&dir).expect("cleanup");
+}
+
+#[test]
+fn checkpoints_status_is_the_read_only_list_alias() {
+    let dir = temp_dir("ckpt-status");
+    let home = dir.join("home");
+    let checkpoints = home.join("profiles").join("work").join("checkpoints");
+    fs::create_dir_all(&checkpoints).expect("create checkpoints dir");
+    fs::write(checkpoints.join("snap-b.json"), "{}").expect("seed checkpoint");
+    fs::write(checkpoints.join("snap-a.json"), "{}").expect("seed checkpoint");
+
+    let mut context = ctx();
+    context.home = home;
+    let out = cli::dispatch("checkpoints", &["status".into()], &context).expect("served");
+    assert_eq!(out.kind, OutcomeKind::Served);
+    assert_eq!(out.command, "checkpoints");
+    assert_eq!(out.render(), "snap-a.json\nsnap-b.json\n");
+
+    fs::remove_dir_all(&dir).expect("cleanup");
 }

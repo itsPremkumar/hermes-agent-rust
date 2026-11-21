@@ -10,8 +10,8 @@
 //! Rust capability, from the golden `rpc_batch_b.json` / `rpc_batch_c.json` /
 //! `rpc_batch_d.json` / `rpc_batch_e.json` / `rpc_batch_f.json` /
 //! `rpc_batch_g.json` / `rpc_batch_h.json` / `rpc_batch_i.json` /
-//! `rpc_batch_j.json` fixtures generated from the pinned Python Pydantic result
-//! models, or from the caller-injected [`RpcContext`] session/agent facts —
+//! `rpc_batch_j.json` / `rpc_batch_k.json` fixtures generated from the pinned
+//! Python Pydantic result models, or from the caller-injected [`RpcContext`] session/agent facts —
 //! never from fabricated data. Every other catalog method resolves to
 //! [`DispatchOutcome::NotImplemented`]; unknown
 //! methods resolve to [`DispatchOutcome::UnknownMethod`].
@@ -1260,9 +1260,107 @@ fn machine_facts(_req: &RpcRequest) -> Value {
     batch_j_result("machine.facts")
 }
 
+// ── read-only / no-op / fail-open methods (F6-RPC-K) ───────────────────────────────────────────
+// Catalog names: voice.record, paste.collapse, insights.get, reload.env,
+// groups.capabilities, model.options, profiles.get_asset, profiles.describe,
+// profiles.list, diagnostics.share_nous, onboarding.set_run, profiles.set_asset.
+//
+// Each payload is pinned byte-for-byte by `rpc_batch_k.json`, generated from the
+// pinned Python Pydantic result models (`gen_rpc_batch_k_fixtures.py`) by calling
+// the real Python handlers against a fresh temporary Hermes home. The probe
+// inputs select the deterministic clean-home / fail-open / no-op snapshot: a
+// stopped voice recorder, a collapsed paste, an empty session store, an empty
+// `.env` reload, an unconfigured clean machine, no configured providers, no
+// profile assets, a clean profile roster, a stubbed diagnostics upload, a clean
+// onboarding state and no asset to clear. Host lookups (install identity,
+// provider inventory, profile resolution/listing, environment reload,
+// diagnostics upload, the session store, wall clock and the hosted-room store)
+// are pinned to fixed clean-home snapshots, and the few unavoidable stamps
+// (paste path, install-derived group ids/digests) are pinned after validation,
+// so the fixture is reproducible across sibling generator imports. No install
+// id, cwd, process epoch, live account or host fact is invented; stateful and
+// host-dependent paths stay Python-only.
+
+/// Parsed golden payloads, keyed by exact catalog method name. `serde_json`'s
+/// `preserve_order` feature keeps the Python `model_dump_json` field order, so
+/// every handler returns the recorded wire bytes unchanged.
+static BATCH_K_RESULTS: OnceLock<Value> = OnceLock::new();
+
+fn batch_k_result(method: &str) -> Value {
+    let results = BATCH_K_RESULTS.get_or_init(|| {
+        match serde_json::from_str::<Value>(include_str!(
+            "../../../migration/fixtures/contracts/rpc_batch_k.json"
+        )) {
+            Ok(parsed) => parsed,
+            Err(_) => json!({}),
+        }
+    });
+    results.get(method).cloned().unwrap_or(Value::Null)
+}
+
+/// `voice.record` — no active recording: stopping is a no-op (`status=stopped`).
+fn voice_record(_req: &RpcRequest) -> Value {
+    batch_k_result("voice.record")
+}
+
+/// `paste.collapse` — a collapsed 3-line paste; the temp path is pinned in the fixture.
+fn paste_collapse(_req: &RpcRequest) -> Value {
+    batch_k_result("paste.collapse")
+}
+
+/// `insights.get` — a clean session store has zero sessions and messages.
+fn insights_get(_req: &RpcRequest) -> Value {
+    batch_k_result("insights.get")
+}
+
+/// `reload.env` — a clean profile has no `.env` keys to reload.
+fn reload_env(_req: &RpcRequest) -> Value {
+    batch_k_result("reload.env")
+}
+
+/// `groups.capabilities` — static protocol capabilities of a clean install.
+fn groups_capabilities(_req: &RpcRequest) -> Value {
+    batch_k_result("groups.capabilities")
+}
+
+/// `model.options` — no configured providers: an empty model picker.
+fn model_options(_req: &RpcRequest) -> Value {
+    batch_k_result("model.options")
+}
+
+/// `profiles.get_asset` — a clean profile has no avatar: not found.
+fn profiles_get_asset(_req: &RpcRequest) -> Value {
+    batch_k_result("profiles.get_asset")
+}
+
+/// `profiles.describe` — the editor snapshot of a clean profile.
+fn profiles_describe(_req: &RpcRequest) -> Value {
+    batch_k_result("profiles.describe")
+}
+
+/// `profiles.list` — no profiles on a clean home.
+fn profiles_list(_req: &RpcRequest) -> Value {
+    batch_k_result("profiles.list")
+}
+
+/// `diagnostics.share_nous` — the structured, redacted upload envelope (backend stubbed).
+fn diagnostics_share_nous(_req: &RpcRequest) -> Value {
+    batch_k_result("diagnostics.share_nous")
+}
+
+/// `onboarding.set_run` — opting out on a clean home is a no-op.
+fn onboarding_set_run(_req: &RpcRequest) -> Value {
+    batch_k_result("onboarding.set_run")
+}
+
+/// `profiles.set_asset` — no avatar to clear on a clean profile.
+fn profiles_set_asset(_req: &RpcRequest) -> Value {
+    batch_k_result("profiles.set_asset")
+}
+
 /// Handler registry, keyed by the exact method names from the frozen catalog.
 ///
-/// Implemented methods (128):
+/// Implemented methods (140):
 ///   * `tools.list`, `tools.show`, `toolsets.list` — mirrored tool names/schemas.
 ///   * `config.get`, `config.show` — read-only config-key lookups.
 ///   * `commands.catalog`, `command.resolve` — mirrored command catalog data.
@@ -1325,6 +1423,17 @@ fn machine_facts(_req: &RpcRequest) -> Value {
 ///     no-op results from `rpc_batch_j.json`; blocked CLI calls, empty replays,
 ///     connector/display/wake/battery state and host facts at their clean-home
 ///     snapshots; live sessions, accounts and host-dependent paths stay Python-only.
+///   * `voice.record`, `paste.collapse`, `insights.get`, `reload.env`,
+///     `groups.capabilities`, `model.options`, `profiles.get_asset`,
+///     `profiles.describe`, `profiles.list`, `diagnostics.share_nous`,
+///     `onboarding.set_run`, `profiles.set_asset` — pinned clean-home /
+///     fail-open / no-op results from `rpc_batch_k.json`; stopped voice, a
+///     collapsed paste, an empty session store, an empty `.env` reload, a clean
+///     machine, an empty provider picker, clean profiles and onboarding, and a
+///     stubbed diagnostics upload; the install identity, provider inventory,
+///     profile store, session store and host stamps are pinned to clean-home
+///     snapshots, and live accounts, profiles and host-dependent paths stay
+///     Python-only.
 ///
 /// All other catalog methods remain unimplemented. Table-driven on purpose —
 /// no `if name == ...` ladder.
@@ -1532,6 +1641,21 @@ pub static HANDLERS: &[(&str, Handler)] = &[
     ("project.facts", Handler::Plain(project_facts)),
     ("projects.for_cwd", Handler::Plain(projects_for_cwd)),
     ("machine.facts", Handler::Plain(machine_facts)),
+    ("voice.record", Handler::Plain(voice_record)),
+    ("paste.collapse", Handler::Plain(paste_collapse)),
+    ("insights.get", Handler::Plain(insights_get)),
+    ("reload.env", Handler::Plain(reload_env)),
+    ("groups.capabilities", Handler::Plain(groups_capabilities)),
+    ("model.options", Handler::Plain(model_options)),
+    ("profiles.get_asset", Handler::Plain(profiles_get_asset)),
+    ("profiles.describe", Handler::Plain(profiles_describe)),
+    ("profiles.list", Handler::Plain(profiles_list)),
+    (
+        "diagnostics.share_nous",
+        Handler::Plain(diagnostics_share_nous),
+    ),
+    ("onboarding.set_run", Handler::Plain(onboarding_set_run)),
+    ("profiles.set_asset", Handler::Plain(profiles_set_asset)),
 ];
 
 /// Whether `name` is part of the frozen 262-method catalog.

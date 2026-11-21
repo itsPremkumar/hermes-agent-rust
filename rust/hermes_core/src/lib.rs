@@ -15,6 +15,7 @@ pub mod cron_model;
 pub mod cron_store;
 pub mod query_safety;
 pub mod skill_catalog;
+pub mod skill_curator;
 pub mod skill_frontmatter;
 pub mod tokens;
 pub mod tool_search;
@@ -34,6 +35,11 @@ pub use query_safety::{
 pub use skill_catalog::{
     SkillIndexEntry, build_index, filter_by_category, find_skill, is_valid_namespace,
     list_categories,
+};
+pub use skill_curator::{
+    CuratorAction, CuratorActionKind, CuratorConfig, DeduplicationPlan, MIN_SIMILARITY_MILLI,
+    MergeSuggestion, SimilarityFact, SkillUsage, Staleness, UsageSource, classify_staleness,
+    curator_config, plan_curation, plan_merge, plan_merge_with_threshold,
 };
 pub use tokens::{
     CHARS_PER_TOKEN, estimate_tokens_from_json, listing_token_budget, should_activate,

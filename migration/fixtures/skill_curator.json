@@ -1,0 +1,783 @@
+[
+  {
+    "name": "defaults_all_fresh",
+    "case_type": "curation",
+    "now_ms": 1800000000000,
+    "config": {},
+    "usages": [
+      {
+        "name": "alpha",
+        "last_used_ms": 1799913600000,
+        "use_count": 3,
+        "source": "agent"
+      },
+      {
+        "name": "beta",
+        "last_used_ms": 1799568000000,
+        "use_count": 1,
+        "source": "agent"
+      },
+      {
+        "name": "gamma",
+        "last_used_ms": 1798876800000,
+        "use_count": 2,
+        "source": "agent"
+      }
+    ],
+    "expected": {
+      "config": {
+        "stale_after_days": 14.0,
+        "archive_after_days": 30.0,
+        "min_idle_hours": 2.0,
+        "interval_hours": 168.0
+      },
+      "staleness": [
+        {
+          "name": "alpha",
+          "staleness": "active"
+        },
+        {
+          "name": "beta",
+          "staleness": "active"
+        },
+        {
+          "name": "gamma",
+          "staleness": "active"
+        }
+      ],
+      "actions": [
+        {
+          "name": "alpha",
+          "kind": "keep",
+          "staleness": "active"
+        },
+        {
+          "name": "beta",
+          "kind": "keep",
+          "staleness": "active"
+        },
+        {
+          "name": "gamma",
+          "kind": "keep",
+          "staleness": "active"
+        }
+      ]
+    }
+  },
+  {
+    "name": "stale_used_suggests_merge",
+    "case_type": "curation",
+    "now_ms": 1800000000000,
+    "config": {},
+    "usages": [
+      {
+        "name": "just-stale",
+        "last_used_ms": 1798790400000,
+        "use_count": 1,
+        "source": "agent"
+      },
+      {
+        "name": "stale-used",
+        "last_used_ms": 1798272000000,
+        "use_count": 4,
+        "source": "agent"
+      }
+    ],
+    "expected": {
+      "config": {
+        "stale_after_days": 14.0,
+        "archive_after_days": 30.0,
+        "min_idle_hours": 2.0,
+        "interval_hours": 168.0
+      },
+      "staleness": [
+        {
+          "name": "just-stale",
+          "staleness": "stale"
+        },
+        {
+          "name": "stale-used",
+          "staleness": "stale"
+        }
+      ],
+      "actions": [
+        {
+          "name": "just-stale",
+          "kind": "merge_suggest",
+          "staleness": "stale"
+        },
+        {
+          "name": "stale-used",
+          "kind": "merge_suggest",
+          "staleness": "stale"
+        }
+      ]
+    }
+  },
+  {
+    "name": "stale_never_used_prunes",
+    "case_type": "curation",
+    "now_ms": 1800000000000,
+    "config": {},
+    "usages": [
+      {
+        "name": "zero-use",
+        "last_used_ms": 1798272000000,
+        "use_count": 0,
+        "source": "agent"
+      },
+      {
+        "name": "zero-use-14",
+        "last_used_ms": 1798704000000,
+        "use_count": 0,
+        "source": "agent"
+      }
+    ],
+    "expected": {
+      "config": {
+        "stale_after_days": 14.0,
+        "archive_after_days": 30.0,
+        "min_idle_hours": 2.0,
+        "interval_hours": 168.0
+      },
+      "staleness": [
+        {
+          "name": "zero-use",
+          "staleness": "stale"
+        },
+        {
+          "name": "zero-use-14",
+          "staleness": "stale"
+        }
+      ],
+      "actions": [
+        {
+          "name": "zero-use",
+          "kind": "prune",
+          "staleness": "stale"
+        },
+        {
+          "name": "zero-use-14",
+          "kind": "prune",
+          "staleness": "stale"
+        }
+      ]
+    }
+  },
+  {
+    "name": "archived_after_threshold",
+    "case_type": "curation",
+    "now_ms": 1800000000000,
+    "config": {},
+    "usages": [
+      {
+        "name": "ancient",
+        "last_used_ms": 1796112000000,
+        "use_count": 9,
+        "source": "agent"
+      },
+      {
+        "name": "exactly-30",
+        "last_used_ms": 1797408000000,
+        "use_count": 1,
+        "source": "agent"
+      }
+    ],
+    "expected": {
+      "config": {
+        "stale_after_days": 14.0,
+        "archive_after_days": 30.0,
+        "min_idle_hours": 2.0,
+        "interval_hours": 168.0
+      },
+      "staleness": [
+        {
+          "name": "ancient",
+          "staleness": "archived"
+        },
+        {
+          "name": "exactly-30",
+          "staleness": "archived"
+        }
+      ],
+      "actions": [
+        {
+          "name": "ancient",
+          "kind": "archive",
+          "staleness": "archived"
+        },
+        {
+          "name": "exactly-30",
+          "kind": "archive",
+          "staleness": "archived"
+        }
+      ]
+    }
+  },
+  {
+    "name": "never_used_young_and_boundary",
+    "case_type": "curation",
+    "now_ms": 1800000000000,
+    "config": {},
+    "usages": [
+      {
+        "name": "young-unused",
+        "last_used_ms": 1799568000000,
+        "use_count": 0,
+        "source": "agent"
+      },
+      {
+        "name": "at-stale-boundary",
+        "last_used_ms": 1798790400000,
+        "use_count": 0,
+        "source": "agent"
+      }
+    ],
+    "expected": {
+      "config": {
+        "stale_after_days": 14.0,
+        "archive_after_days": 30.0,
+        "min_idle_hours": 2.0,
+        "interval_hours": 168.0
+      },
+      "staleness": [
+        {
+          "name": "young-unused",
+          "staleness": "active"
+        },
+        {
+          "name": "at-stale-boundary",
+          "staleness": "stale"
+        }
+      ],
+      "actions": [
+        {
+          "name": "at-stale-boundary",
+          "kind": "prune",
+          "staleness": "stale"
+        },
+        {
+          "name": "young-unused",
+          "kind": "keep",
+          "staleness": "active"
+        }
+      ]
+    }
+  },
+  {
+    "name": "min_idle_floor_defers",
+    "case_type": "curation",
+    "now_ms": 1800000000000,
+    "config": {
+      "min_idle_hours": 48,
+      "stale_after_days": 1,
+      "archive_after_days": 3
+    },
+    "usages": [
+      {
+        "name": "floor-blocks",
+        "last_used_ms": 1799870400000,
+        "use_count": 2,
+        "source": "agent"
+      },
+      {
+        "name": "past-floor",
+        "last_used_ms": 1799784000000,
+        "use_count": 2,
+        "source": "agent"
+      }
+    ],
+    "expected": {
+      "config": {
+        "stale_after_days": 1.0,
+        "archive_after_days": 3.0,
+        "min_idle_hours": 48.0,
+        "interval_hours": 168.0
+      },
+      "staleness": [
+        {
+          "name": "floor-blocks",
+          "staleness": "active"
+        },
+        {
+          "name": "past-floor",
+          "staleness": "stale"
+        }
+      ],
+      "actions": [
+        {
+          "name": "floor-blocks",
+          "kind": "keep",
+          "staleness": "active"
+        },
+        {
+          "name": "past-floor",
+          "kind": "merge_suggest",
+          "staleness": "stale"
+        }
+      ]
+    }
+  },
+  {
+    "name": "unanchored_defers",
+    "case_type": "curation",
+    "now_ms": 1800000000000,
+    "config": {},
+    "usages": [
+      {
+        "name": "no-anchor",
+        "last_used_ms": 0,
+        "use_count": 0,
+        "source": "agent"
+      },
+      {
+        "name": "negative-anchor",
+        "last_used_ms": -5,
+        "use_count": 3,
+        "source": "agent"
+      }
+    ],
+    "expected": {
+      "config": {
+        "stale_after_days": 14.0,
+        "archive_after_days": 30.0,
+        "min_idle_hours": 2.0,
+        "interval_hours": 168.0
+      },
+      "staleness": [
+        {
+          "name": "no-anchor",
+          "staleness": "active"
+        },
+        {
+          "name": "negative-anchor",
+          "staleness": "active"
+        }
+      ],
+      "actions": [
+        {
+          "name": "negative-anchor",
+          "kind": "keep",
+          "staleness": "active"
+        },
+        {
+          "name": "no-anchor",
+          "kind": "keep",
+          "staleness": "active"
+        }
+      ]
+    }
+  },
+  {
+    "name": "protected_sources",
+    "case_type": "curation",
+    "now_ms": 1800000000000,
+    "config": {},
+    "usages": [
+      {
+        "name": "agent-control",
+        "last_used_ms": 1794816000000,
+        "use_count": 5,
+        "source": "agent"
+      },
+      {
+        "name": "bundled-old",
+        "last_used_ms": 1794816000000,
+        "use_count": 5,
+        "source": "bundled"
+      },
+      {
+        "name": "installed-old",
+        "last_used_ms": 1794816000000,
+        "use_count": 5,
+        "source": "installed"
+      },
+      {
+        "name": "learn-old",
+        "last_used_ms": 1794816000000,
+        "use_count": 5,
+        "source": "learn"
+      },
+      {
+        "name": "unknown-old",
+        "last_used_ms": 1794816000000,
+        "use_count": 5,
+        "source": "unknown"
+      }
+    ],
+    "expected": {
+      "config": {
+        "stale_after_days": 14.0,
+        "archive_after_days": 30.0,
+        "min_idle_hours": 2.0,
+        "interval_hours": 168.0
+      },
+      "staleness": [
+        {
+          "name": "agent-control",
+          "staleness": "archived"
+        },
+        {
+          "name": "bundled-old",
+          "staleness": "archived"
+        },
+        {
+          "name": "installed-old",
+          "staleness": "archived"
+        },
+        {
+          "name": "learn-old",
+          "staleness": "archived"
+        },
+        {
+          "name": "unknown-old",
+          "staleness": "archived"
+        }
+      ],
+      "actions": [
+        {
+          "name": "agent-control",
+          "kind": "archive",
+          "staleness": "archived"
+        },
+        {
+          "name": "bundled-old",
+          "kind": "keep",
+          "staleness": "archived"
+        },
+        {
+          "name": "installed-old",
+          "kind": "keep",
+          "staleness": "archived"
+        },
+        {
+          "name": "learn-old",
+          "kind": "keep",
+          "staleness": "archived"
+        },
+        {
+          "name": "unknown-old",
+          "kind": "keep",
+          "staleness": "archived"
+        }
+      ]
+    }
+  },
+  {
+    "name": "custom_thresholds",
+    "case_type": "curation",
+    "now_ms": 1800000000000,
+    "config": {
+      "stale_after_days": 7,
+      "archive_after_days": 10,
+      "min_idle_hours": 1
+    },
+    "usages": [
+      {
+        "name": "a-old",
+        "last_used_ms": 1798963200000,
+        "use_count": 2,
+        "source": "agent"
+      },
+      {
+        "name": "fresh",
+        "last_used_ms": 1799481600000,
+        "use_count": 2,
+        "source": "agent"
+      },
+      {
+        "name": "s-used",
+        "last_used_ms": 1799308800000,
+        "use_count": 3,
+        "source": "agent"
+      },
+      {
+        "name": "s-zero",
+        "last_used_ms": 1799308800000,
+        "use_count": 0,
+        "source": "agent"
+      }
+    ],
+    "expected": {
+      "config": {
+        "stale_after_days": 7.0,
+        "archive_after_days": 10.0,
+        "min_idle_hours": 1.0,
+        "interval_hours": 168.0
+      },
+      "staleness": [
+        {
+          "name": "a-old",
+          "staleness": "archived"
+        },
+        {
+          "name": "fresh",
+          "staleness": "active"
+        },
+        {
+          "name": "s-used",
+          "staleness": "stale"
+        },
+        {
+          "name": "s-zero",
+          "staleness": "stale"
+        }
+      ],
+      "actions": [
+        {
+          "name": "a-old",
+          "kind": "archive",
+          "staleness": "archived"
+        },
+        {
+          "name": "fresh",
+          "kind": "keep",
+          "staleness": "active"
+        },
+        {
+          "name": "s-used",
+          "kind": "merge_suggest",
+          "staleness": "stale"
+        },
+        {
+          "name": "s-zero",
+          "kind": "prune",
+          "staleness": "stale"
+        }
+      ]
+    }
+  },
+  {
+    "name": "invalid_config_falls_back",
+    "case_type": "curation",
+    "now_ms": 1800000000000,
+    "config": {
+      "stale_after_days": 0,
+      "archive_after_days": -5,
+      "interval_hours": "bad",
+      "min_idle_hours": "oops"
+    },
+    "usages": [
+      {
+        "name": "stale-used",
+        "last_used_ms": 1798272000000,
+        "use_count": 3,
+        "source": "agent"
+      }
+    ],
+    "expected": {
+      "config": {
+        "stale_after_days": 14.0,
+        "archive_after_days": 30.0,
+        "min_idle_hours": 2.0,
+        "interval_hours": 168.0
+      },
+      "staleness": [
+        {
+          "name": "stale-used",
+          "staleness": "stale"
+        }
+      ],
+      "actions": [
+        {
+          "name": "stale-used",
+          "kind": "merge_suggest",
+          "staleness": "stale"
+        }
+      ]
+    }
+  },
+  {
+    "name": "inverted_thresholds_clamped",
+    "case_type": "curation",
+    "now_ms": 1800000000000,
+    "config": {
+      "stale_after_days": 30,
+      "archive_after_days": 10
+    },
+    "usages": [
+      {
+        "name": "mid",
+        "last_used_ms": 1797840000000,
+        "use_count": 1,
+        "source": "agent"
+      },
+      {
+        "name": "old",
+        "last_used_ms": 1796976000000,
+        "use_count": 1,
+        "source": "agent"
+      }
+    ],
+    "expected": {
+      "config": {
+        "stale_after_days": 30.0,
+        "archive_after_days": 30.0,
+        "min_idle_hours": 2.0,
+        "interval_hours": 168.0
+      },
+      "staleness": [
+        {
+          "name": "mid",
+          "staleness": "active"
+        },
+        {
+          "name": "old",
+          "staleness": "archived"
+        }
+      ],
+      "actions": [
+        {
+          "name": "mid",
+          "kind": "keep",
+          "staleness": "active"
+        },
+        {
+          "name": "old",
+          "kind": "archive",
+          "staleness": "archived"
+        }
+      ]
+    }
+  },
+  {
+    "name": "merge_basic",
+    "case_type": "merge",
+    "candidates": [
+      {
+        "source": "a",
+        "target": "umbrella",
+        "score_milli": 900
+      },
+      {
+        "source": "b",
+        "target": "umbrella",
+        "score_milli": 800
+      },
+      {
+        "source": "c",
+        "target": "umbrella",
+        "score_milli": 400
+      },
+      {
+        "source": "umbrella",
+        "target": "umbrella",
+        "score_milli": 950
+      }
+    ],
+    "expected": {
+      "merges": [
+        {
+          "source": "a",
+          "target": "umbrella",
+          "score_milli": 900
+        },
+        {
+          "source": "b",
+          "target": "umbrella",
+          "score_milli": 800
+        }
+      ],
+      "umbrellas": [
+        "umbrella"
+      ],
+      "rejected": [
+        "c",
+        "umbrella"
+      ]
+    }
+  },
+  {
+    "name": "merge_dedup_max_score",
+    "case_type": "merge",
+    "candidates": [
+      {
+        "source": "x",
+        "target": "u",
+        "score_milli": 700
+      },
+      {
+        "source": "x",
+        "target": "u",
+        "score_milli": 850
+      },
+      {
+        "source": "y",
+        "target": "u",
+        "score_milli": 500
+      }
+    ],
+    "expected": {
+      "merges": [
+        {
+          "source": "x",
+          "target": "u",
+          "score_milli": 850
+        },
+        {
+          "source": "y",
+          "target": "u",
+          "score_milli": 500
+        }
+      ],
+      "umbrellas": [
+        "u"
+      ],
+      "rejected": []
+    }
+  },
+  {
+    "name": "merge_invalid_and_multi_target",
+    "case_type": "merge",
+    "candidates": [
+      {
+        "source": "z",
+        "target": "alpha",
+        "score_milli": 600
+      },
+      {
+        "source": "a",
+        "target": "beta",
+        "score_milli": 700
+      },
+      {
+        "source": "bad-high",
+        "target": "alpha",
+        "score_milli": 1001
+      },
+      {
+        "source": "",
+        "target": "alpha",
+        "score_milli": 800
+      },
+      {
+        "source": "empty-target",
+        "target": "",
+        "score_milli": 900
+      }
+    ],
+    "expected": {
+      "merges": [
+        {
+          "source": "z",
+          "target": "alpha",
+          "score_milli": 600
+        },
+        {
+          "source": "a",
+          "target": "beta",
+          "score_milli": 700
+        }
+      ],
+      "umbrellas": [
+        "alpha",
+        "beta"
+      ],
+      "rejected": [
+        "",
+        "bad-high",
+        "empty-target"
+      ]
+    }
+  }
+]
