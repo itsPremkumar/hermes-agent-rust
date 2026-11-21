@@ -9,10 +9,10 @@
 //! Their results come only from the mirrored catalogs, from a documented real
 //! Rust capability, from the golden `rpc_batch_b.json` / `rpc_batch_c.json` /
 //! `rpc_batch_d.json` / `rpc_batch_e.json` / `rpc_batch_f.json` /
-//! `rpc_batch_g.json` / `rpc_batch_h.json` / `rpc_batch_i.json` fixtures generated
-//! from the pinned Python Pydantic result models, or from
-//! the caller-injected [`RpcContext`] session/agent facts — never from
-//! fabricated data. Every other catalog method resolves to
+//! `rpc_batch_g.json` / `rpc_batch_h.json` / `rpc_batch_i.json` /
+//! `rpc_batch_j.json` fixtures generated from the pinned Python Pydantic result
+//! models, or from the caller-injected [`RpcContext`] session/agent facts —
+//! never from fabricated data. Every other catalog method resolves to
 //! [`DispatchOutcome::NotImplemented`]; unknown
 //! methods resolve to [`DispatchOutcome::UnknownMethod`].
 //!
@@ -1160,9 +1160,109 @@ fn session_foreign_list(_req: &RpcRequest) -> Value {
     batch_i_result("session.foreign.list")
 }
 
+// ── read-only / no-op / fail-open methods (F6-RPC-J) ───────────────────────────────────────────
+// Catalog names: cli.exec, session.events.since, connectors.accounts,
+// connectors.catalog, connectors.list, system.battery, display.status,
+// display.stop, wake.status, project.facts, projects.for_cwd, machine.facts.
+//
+// Each payload is pinned byte-for-byte by `rpc_batch_j.json`, generated from the
+// pinned Python Pydantic result models (`gen_rpc_batch_j_fixtures.py`) by calling
+// the real Python handlers against a fresh temporary Hermes home. The probe
+// inputs select the deterministic clean-home / fail-open / no-op snapshot: a
+// blocked bare CLI call, an empty event replay, no connector accounts or
+// connections, an unreadable battery (the documented always-resolves fail-open),
+// no running display, no wake listener and no project for a clean cwd. Host
+// lookups (the connector availability gate, the battery/voice/machine probes,
+// room store, thumbnail framebuffer, inline-image mode, wall clock and the
+// test-isolation guard) are pinned to fixed clean-home snapshots, and the few
+// unavoidable stamps (replay epoch, host-derived display/for_cwd paths and the
+// wake input device) are pinned after validation, so the fixture is reproducible
+// across sibling generator imports. No install id, cwd, process epoch, live
+// account, session or host fact is invented. Stateful and host-dependent paths
+// stay Python-only.
+
+/// Parsed golden payloads, keyed by exact catalog method name. `serde_json`'s
+/// `preserve_order` feature keeps the Python `model_dump_json` field order, so
+/// every handler returns the recorded wire bytes unchanged.
+static BATCH_J_RESULTS: OnceLock<Value> = OnceLock::new();
+
+fn batch_j_result(method: &str) -> Value {
+    let results = BATCH_J_RESULTS.get_or_init(|| {
+        match serde_json::from_str::<Value>(include_str!(
+            "../../../migration/fixtures/contracts/rpc_batch_j.json"
+        )) {
+            Ok(parsed) => parsed,
+            Err(_) => json!({}),
+        }
+    });
+    results.get(method).cloned().unwrap_or(Value::Null)
+}
+
+/// `cli.exec` — an empty argv yields the deterministic "bare hermes is
+/// interactive" blocked hint; no subprocess is spawned.
+fn cli_exec(_req: &RpcRequest) -> Value {
+    batch_j_result("cli.exec")
+}
+
+/// `session.events.since` — no events on a clean home: an empty replay with the
+/// documented zero counters (the per-process epoch is pinned in the fixture).
+fn session_events_since(_req: &RpcRequest) -> Value {
+    batch_j_result("session.events.since")
+}
+
+/// `connectors.accounts` — no hosted connector accounts on a clean profile.
+fn connectors_accounts(_req: &RpcRequest) -> Value {
+    batch_j_result("connectors.accounts")
+}
+
+/// `connectors.catalog` — the static public connector catalog.
+fn connectors_catalog(_req: &RpcRequest) -> Value {
+    batch_j_result("connectors.catalog")
+}
+
+/// `connectors.list` — no connected apps for an account owner on a clean home.
+fn connectors_list(_req: &RpcRequest) -> Value {
+    batch_j_result("connectors.list")
+}
+
+/// `system.battery` — the documented fail-open snapshot (no readable battery).
+fn system_battery(_req: &RpcRequest) -> Value {
+    batch_j_result("system.battery")
+}
+
+/// `display.status` — no display running on a clean home.
+fn display_status(_req: &RpcRequest) -> Value {
+    batch_j_result("display.status")
+}
+
+/// `display.stop` — nothing to stop: the no-op status snapshot.
+fn display_stop(_req: &RpcRequest) -> Value {
+    batch_j_result("display.stop")
+}
+
+/// `wake.status` — no wake listener owned by this caller.
+fn wake_status(_req: &RpcRequest) -> Value {
+    batch_j_result("wake.status")
+}
+
+/// `project.facts` — an empty cwd has no code-context facts.
+fn project_facts(_req: &RpcRequest) -> Value {
+    batch_j_result("project.facts")
+}
+
+/// `projects.for_cwd` — no stored project owns a clean cwd.
+fn projects_for_cwd(_req: &RpcRequest) -> Value {
+    batch_j_result("projects.for_cwd")
+}
+
+/// `machine.facts` — the pinned clean-machine host snapshot.
+fn machine_facts(_req: &RpcRequest) -> Value {
+    batch_j_result("machine.facts")
+}
+
 /// Handler registry, keyed by the exact method names from the frozen catalog.
 ///
-/// Implemented methods (116):
+/// Implemented methods (128):
 ///   * `tools.list`, `tools.show`, `toolsets.list` — mirrored tool names/schemas.
 ///   * `config.get`, `config.show` — read-only config-key lookups.
 ///   * `commands.catalog`, `command.resolve` — mirrored command catalog data.
@@ -1218,6 +1318,13 @@ fn session_foreign_list(_req: &RpcRequest) -> Value {
 ///     `voice.toggle`, `session.foreign.list` — pinned clean-home / fail-open /
 ///     no-op results from `rpc_batch_i.json`; live sessions, configured projects,
 ///     installed pets, accounts and host facts stay Python-only.
+///   * `cli.exec`, `session.events.since`, `connectors.accounts`,
+///     `connectors.catalog`, `connectors.list`, `system.battery`,
+///     `display.status`, `display.stop`, `wake.status`, `project.facts`,
+///     `projects.for_cwd`, `machine.facts` — pinned clean-home / fail-open /
+///     no-op results from `rpc_batch_j.json`; blocked CLI calls, empty replays,
+///     connector/display/wake/battery state and host facts at their clean-home
+///     snapshots; live sessions, accounts and host-dependent paths stay Python-only.
 ///
 /// All other catalog methods remain unimplemented. Table-driven on purpose —
 /// no `if name == ...` ladder.
@@ -1413,6 +1520,18 @@ pub static HANDLERS: &[(&str, Handler)] = &[
     ),
     ("voice.toggle", Handler::Plain(voice_toggle)),
     ("session.foreign.list", Handler::Plain(session_foreign_list)),
+    ("cli.exec", Handler::Plain(cli_exec)),
+    ("session.events.since", Handler::Plain(session_events_since)),
+    ("connectors.accounts", Handler::Plain(connectors_accounts)),
+    ("connectors.catalog", Handler::Plain(connectors_catalog)),
+    ("connectors.list", Handler::Plain(connectors_list)),
+    ("system.battery", Handler::Plain(system_battery)),
+    ("display.status", Handler::Plain(display_status)),
+    ("display.stop", Handler::Plain(display_stop)),
+    ("wake.status", Handler::Plain(wake_status)),
+    ("project.facts", Handler::Plain(project_facts)),
+    ("projects.for_cwd", Handler::Plain(projects_for_cwd)),
+    ("machine.facts", Handler::Plain(machine_facts)),
 ];
 
 /// Whether `name` is part of the frozen 262-method catalog.

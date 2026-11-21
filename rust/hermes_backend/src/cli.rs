@@ -12,7 +12,9 @@
 //! `acp --check`, `approvals suggest`, `dump`, `fallback list`,
 //! `project list`, `skills list`, `gateway status`, `proxy status`,
 //! `computer-use status`, `moa list`, `dashboard --status`, `update --check`,
-//! `uninstall --gui-summary` and `migrate xai`.
+//! `uninstall --gui-summary`, `migrate xai`, `codex-runtime migrate --dry-run`,
+//! `kanban list`, `learning list`, `peer list`, `pets list`, `portal info` and
+//! `slack manifest`.
 //! Every other command is either reported as `NotImplemented` (when it appears
 //! in the mirrored CLI catalog) or rejected with a typed error (when unknown).
 //! We never fabricate output for a command we cannot actually run.
@@ -21,7 +23,8 @@
 //! LSP, egress, memory-graph, verify, auth, backup, bundles, hooks, skin,
 //! vault, webhook, pairing, connectors, cron, mcp, worktree, curator, memory,
 //! journey, debug, acp, approvals, dump, fallback, project, skills, gateway,
-//! proxy, computer-use, moa, dashboard, update, uninstall, migrate) render only
+//! proxy, computer-use, moa, dashboard, update, uninstall, migrate,
+//! codex-runtime, kanban, learning, peer, pets, portal, slack) render only
 //! caller-supplied facts; absent facts are a typed error, never invented data.
 //! `checkpoints list` and `profile list` read real directory entries from the
 //! injected home only.
@@ -352,7 +355,9 @@ pub struct CliContext {
     /// `approvals suggest`, `dump`, `fallback list`, `project list`,
     /// `skills list`, `gateway status`, `proxy status`,
     /// `computer-use status`, `moa list`, `dashboard --status`,
-    /// `update --check`, `uninstall --gui-summary`, `migrate xai`), keyed by
+    /// `update --check`, `uninstall --gui-summary`, `migrate xai`,
+    /// `codex-runtime migrate --dry-run`, `kanban list`, `learning list`,
+    /// `peer list`, `pets list`, `portal info`, `slack manifest`), keyed by
     /// canonical command name. A missing key refuses — the dispatcher never
     /// invents process, monitoring, credential or listing state.
     pub injected_facts: Option<BTreeMap<String, Vec<String>>>,
@@ -414,6 +419,13 @@ pub fn dispatch(command: &str, args: &[String], ctx: &CliContext) -> Result<Comm
         "update" => cmd_sub_fact("update", "--check", args, ctx),
         "uninstall" => cmd_sub_fact("uninstall", "--gui-summary", args, ctx),
         "migrate" => cmd_sub_fact("migrate", "xai", args, ctx),
+        "codex-runtime" => cmd_codex_runtime(args, ctx),
+        "kanban" => cmd_sub_fact("kanban", "list", args, ctx),
+        "learning" => cmd_sub_fact("learning", "list", args, ctx),
+        "peer" => cmd_sub_fact("peer", "list", args, ctx),
+        "pets" => cmd_sub_fact("pets", "list", args, ctx),
+        "portal" => cmd_sub_fact("portal", "info", args, ctx),
+        "slack" => cmd_sub_fact("slack", "manifest", args, ctx),
         other if is_catalogued(other) => Ok(CommandOutcome::not_implemented(other)),
         other => Err(CliError::UnknownCommand(other.to_string())),
     }
@@ -571,7 +583,8 @@ fn cmd_help() -> CommandOutcome {
          curator status, memory pending, journey list, debug, acp --check, approvals suggest, dump, \
           fallback list, project list, skills list, gateway status, proxy status, \
           computer-use status, moa list, dashboard --status, update --check, \
-          uninstall --gui-summary, migrate xai"
+          uninstall --gui-summary, migrate xai, codex-runtime migrate --dry-run, \
+          kanban list, learning list, peer list, pets list, portal info, slack manifest"
             .to_string(),
     );
     CommandOutcome::served("help", lines)
@@ -894,6 +907,19 @@ fn cmd_sub_fact(
 
 fn cmd_verify(args: &[String], ctx: &CliContext) -> Result<CommandOutcome> {
     cmd_bare_fact("verify", args, ctx)
+}
+
+/// Only the read-only `codex-runtime migrate --dry-run` is served: it reports
+/// the projected config without touching `config.toml`. The write-bearing
+/// `migrate` variant stays `NotImplemented`, so no config is ever modified.
+fn cmd_codex_runtime(args: &[String], ctx: &CliContext) -> Result<CommandOutcome> {
+    if args.len() == 2 && args[0] == "migrate" && args[1] == "--dry-run" {
+        return cmd_fact("codex-runtime", ctx);
+    }
+    Ok(CommandOutcome::not_implemented(&subcommand_label(
+        "codex-runtime",
+        args,
+    )))
 }
 
 /// A bare command with no subcommand whose data must be injected. Any argument

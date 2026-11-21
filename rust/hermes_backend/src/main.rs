@@ -52,6 +52,13 @@
 //!   hermes_backend update --check
 //!   hermes_backend uninstall --gui-summary
 //!   hermes_backend migrate xai
+//!   hermes_backend codex-runtime migrate --dry-run
+//!   hermes_backend kanban list
+//!   hermes_backend learning list
+//!   hermes_backend peer list
+//!   hermes_backend pets list
+//!   hermes_backend portal info
+//!   hermes_backend slack manifest
 //!   hermes_backend slash <command> [args...]
 //!   hermes_backend help
 //!   hermes_backend run --prompt "hello"
@@ -318,6 +325,41 @@ enum Command {
         #[command(subcommand)]
         action: MigrateAction,
     },
+    /// Render caller-supplied codex-runtime dry-run migration facts (read-only).
+    CodexRuntime {
+        #[command(subcommand)]
+        action: CodexRuntimeAction,
+    },
+    /// Render caller-supplied kanban task listing facts (read-only).
+    Kanban {
+        #[command(subcommand)]
+        action: ListAction,
+    },
+    /// Render caller-supplied learning-journey listing facts (read-only).
+    Learning {
+        #[command(subcommand)]
+        action: ListAction,
+    },
+    /// Render caller-supplied peer listing facts (read-only).
+    Peer {
+        #[command(subcommand)]
+        action: ListAction,
+    },
+    /// Render caller-supplied pets gallery listing facts (read-only).
+    Pets {
+        #[command(subcommand)]
+        action: ListAction,
+    },
+    /// Render caller-supplied Portal info facts (read-only).
+    Portal {
+        #[command(subcommand)]
+        action: InfoAction,
+    },
+    /// Render caller-supplied Slack manifest facts (read-only; no --write).
+    Slack {
+        #[command(subcommand)]
+        action: ManifestAction,
+    },
     /// Describe a mirrored slash command (contract only; never executed —
     /// the Rust backend has no REPL).
     Slash {
@@ -401,6 +443,35 @@ enum SuggestAction {
 enum MigrateAction {
     /// Report caller-supplied xAI model migration facts (no config writes).
     Xai,
+}
+
+/// Only the read-only dry-run migration report is served. Without `--dry-run`
+/// the real CLI writes `config.toml`, so that variant is forwarded to the
+/// dispatcher as `NotImplemented` and never touches a config file.
+#[derive(Debug, Subcommand)]
+enum CodexRuntimeAction {
+    /// Regenerate the hermes-managed block; only `--dry-run` is served.
+    Migrate {
+        /// Report what would be written without touching config.toml.
+        #[arg(long)]
+        dry_run: bool,
+    },
+}
+
+/// The only subcommand served for `portal`. `login`, `open` and the default
+/// setup flow are not read-only, so they stay unimplemented.
+#[derive(Debug, Subcommand)]
+enum InfoAction {
+    /// Show caller-supplied Portal auth and Tool Gateway routing facts.
+    Info,
+}
+
+/// The only subcommand served for `slack`. The `--write` flag of the real CLI
+/// writes a manifest file; only the plain stdout variant renders injected facts.
+#[derive(Debug, Subcommand)]
+enum ManifestAction {
+    /// Show caller-supplied Slack app manifest facts (no file is written).
+    Manifest,
 }
 
 #[tokio::main]
@@ -621,6 +692,36 @@ async fn run() -> Result<()> {
         }
         Command::Migrate { action } => match action {
             MigrateAction::Xai => emit(cli::dispatch("migrate", &["xai".into()], &cli_ctx)?),
+        },
+        Command::CodexRuntime { action } => match action {
+            CodexRuntimeAction::Migrate { dry_run } => {
+                let args: Vec<String> = if dry_run {
+                    vec!["migrate".into(), "--dry-run".into()]
+                } else {
+                    vec!["migrate".into()]
+                };
+                emit(cli::dispatch("codex-runtime", &args, &cli_ctx)?)
+            }
+        },
+        Command::Kanban { action } => match action {
+            ListAction::List => emit(cli::dispatch("kanban", &["list".into()], &cli_ctx)?),
+        },
+        Command::Learning { action } => match action {
+            ListAction::List => emit(cli::dispatch("learning", &["list".into()], &cli_ctx)?),
+        },
+        Command::Peer { action } => match action {
+            ListAction::List => emit(cli::dispatch("peer", &["list".into()], &cli_ctx)?),
+        },
+        Command::Pets { action } => match action {
+            ListAction::List => emit(cli::dispatch("pets", &["list".into()], &cli_ctx)?),
+        },
+        Command::Portal { action } => match action {
+            InfoAction::Info => emit(cli::dispatch("portal", &["info".into()], &cli_ctx)?),
+        },
+        Command::Slack { action } => match action {
+            ManifestAction::Manifest => {
+                emit(cli::dispatch("slack", &["manifest".into()], &cli_ctx)?)
+            }
         },
         Command::Slash { command, args } => {
             let mut forwarded = Vec::with_capacity(args.len() + 1);

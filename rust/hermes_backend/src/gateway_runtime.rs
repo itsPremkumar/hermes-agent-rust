@@ -66,6 +66,22 @@
 //! `_extract_text_from_slack_blocks`; outbound carries the text plus the injected
 //! channel id to the transport. Delivery re-checks [`is_delivery_allowed`]. No
 //! real Slack WebClient / Socket Mode connection is used — still PARTIAL.
+//!
+//! ## Matrix runtime slice (a FOURTH real adapter over a fake transport)
+//!
+//! [`MatrixAdapter`] mirrors the Telegram/Discord/Slack slices for the `http` / `matrix`
+//! contract row, over an injected [`MatrixTransport`] seam: `send_message` /
+//! `get_updates`. Production uses [`NoMatrixTransport`]; [`SinkMatrixTransport`]
+//! records sends for replay tests. [`Router::with_matrix`] (and its combined
+//! constructors) place this adapter in the table-driven selection while keeping
+//! the 8-adapter contract mirror and the Telegram/Discord/Slack paths byte-identical.
+//! Inbound normalization reads the literal `event_id` / `room_id` / `sender` /
+//! `content.msgtype` / `content.body` and maps `content.body` onto
+//! [`NormalizedInbound`] through the pinned pure helper
+//! `_strip_reply_fallback` (known `!cmd` translation needs a live skill registry and
+//! is intentionally out of scope). Outbound carries `msgtype`/`body` plus the
+//! injected room id to the transport. Delivery re-checks [`is_delivery_allowed`].
+//! No real Matrix/mautrix client is used — still PARTIAL.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -1207,6 +1223,252 @@ impl Adapter for SlackAdapter {
     }
 }
 
+// --------------------------------------------------------------------------- #
+// Matrix transport seam — the FOURTH real adapter in this runtime slice
+// --------------------------------------------------------------------------- #
+
+/// Dotted path of the pinned pure helper used for `content.body` normalization.
+pub const MATRIX_FALLBACK_HELPER: &str = "plugins.platforms.matrix.adapter:_strip_reply_fallback";
+
+/// Fake homeserver / Client-Server API transport seam for the Matrix adapter.
+/// No implementation opens a socket or talks to a live mautrix client.
+pub trait MatrixTransport {
+    /// Send one plain-text message to a room. The production implementation refuses.
+    fn send_message(&self, room_id: &str, body: &str) -> Result<(), GatewayError>;
+    /// Poll room events. The production implementation refuses.
+    fn get_updates(&self) -> Result<Vec<Value>, GatewayError>;
+}
+
+/// Production transport: there is no Matrix client in this slice — never a fake success.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NoMatrixTransport;
+
+impl MatrixTransport for NoMatrixTransport {
+    fn send_message(&self, _room_id: &str, _body: &str) -> Result<(), GatewayError> {
+        Err(GatewayError::NoDeliverySink)
+    }
+
+    fn get_updates(&self) -> Result<Vec<Value>, GatewayError> {
+        Err(GatewayError::NoDeliverySink)
+    }
+}
+
+/// Replay transport, used by parity tests to observe sends without network I/O.
+#[derive(Debug, Default)]
+pub struct SinkMatrixTransport {
+    sent: RefCell<Vec<(String, String)>>,
+    updates: RefCell<Vec<Value>>,
+}
+
+impl SinkMatrixTransport {
+    /// Build a replay transport that returns `updates` from `get_updates`.
+    pub fn with_updates(updates: Vec<Value>) -> Self {
+        Self {
+            sent: RefCell::new(Vec::new()),
+            updates: RefCell::new(updates),
+        }
+    }
+
+    /// Every `(room_id, body)` pair handed to `send_message`, in order.
+    pub fn sent(&self) -> Vec<(String, String)> {
+        self.sent.borrow().clone()
+    }
+}
+
+impl MatrixTransport for SinkMatrixTransport {
+    fn send_message(&self, room_id: &str, body: &str) -> Result<(), GatewayError> {
+        self.sent
+            .borrow_mut()
+            .push((room_id.to_string(), body.to_string()));
+        Ok(())
+    }
+
+    fn get_updates(&self) -> Result<Vec<Value>, GatewayError> {
+        Ok(self.updates.borrow().clone())
+    }
+}
+
+/// Pure projection of `plugins.platforms.matrix.adapter:_strip_reply_fallback`:
+/// an inline `> ...` quote fallback block at the start of the body is removed;
+/// a body with no fallback (or made only of quote lines) is returned unchanged.
+/// Never fails; never panics. Known `!cmd` translation needs a live registry and
+/// is deliberately not attempted here.
+pub fn strip_matrix_reply_fallback(body: &str) -> String {
+    if body.is_empty() || !body.starts_with("> ") {
+        return body.to_string();
+    }
+    let mut kept: Vec<&str> = Vec::new();
+    let mut past_fallback = false;
+    for line in body.split('\n') {
+        if !past_fallback {
+            if line.starts_with("> ") || line == ">" {
+                continue;
+            }
+            past_fallback = true;
+            if line.is_empty() {
+                continue;
+            }
+        }
+        kept.push(line);
+    }
+    if kept.is_empty() {
+        body.to_string()
+    } else {
+        kept.join("\n")
+    }
+}
+
+/// A real adapter implementation: Matrix over an injected transport seam.
+pub struct MatrixAdapter {
+    transport: Rc<dyn MatrixTransport>,
+    profile_scope: String,
+    /// Target of the last built outbound, re-checked before every `deliver`.
+    pending_target: RefCell<String>,
+    /// Room id injected from the outbound, handed to the transport at egress.
+    pending_room_id: RefCell<String>,
+}
+
+impl std::fmt::Debug for MatrixAdapter {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("MatrixAdapter")
+            .field("profile_scope", &self.profile_scope)
+            .finish_non_exhaustive()
+    }
+}
+
+impl MatrixAdapter {
+    pub fn new(transport: Rc<dyn MatrixTransport>, profile_scope: impl Into<String>) -> Self {
+        Self {
+            transport,
+            profile_scope: profile_scope.into(),
+            pending_target: RefCell::new(String::new()),
+            pending_room_id: RefCell::new(String::new()),
+        }
+    }
+
+    /// End-to-end guarded egress: check scope, build the payload, then deliver.
+    pub fn dispatch(&self, message: &NormalizedOutbound) -> Result<Value, GatewayError> {
+        let payload = self.build_outbound(message);
+        self.deliver(&payload)?;
+        Ok(payload)
+    }
+
+    /// Active profile scope bound at construction (never read from the environment).
+    pub fn profile_scope(&self) -> &str {
+        &self.profile_scope
+    }
+}
+
+impl Adapter for MatrixAdapter {
+    fn name(&self) -> &str {
+        "matrix"
+    }
+
+    fn transport(&self) -> TransportKind {
+        TransportKind::Http
+    }
+
+    /// Normalize a literal Matrix room message. `event_id` → `message_id`,
+    /// `content.body` → `probe_output` through the pinned pure helper, while
+    /// `type`, `room_id`, `sender` and `content.msgtype` are validated here.
+    /// Field names come from the mirrored contract row (no values fabricated).
+    fn normalize_inbound(&self, event: &Value) -> Result<NormalizedInbound, GatewayError> {
+        let event_type = event
+            .get("type")
+            .and_then(Value::as_str)
+            .ok_or_else(|| GatewayError::InvalidEvent("matrix event missing type".into()))?;
+        if event_type.is_empty() {
+            return Err(GatewayError::InvalidEvent(
+                "matrix event type is empty".into(),
+            ));
+        }
+        let event_id = event
+            .get("event_id")
+            .and_then(Value::as_str)
+            .ok_or_else(|| GatewayError::InvalidEvent("matrix event missing event_id".into()))?;
+        let room_id = event
+            .get("room_id")
+            .and_then(Value::as_str)
+            .ok_or_else(|| GatewayError::InvalidEvent("matrix event missing room_id".into()))?;
+        if room_id.is_empty() {
+            return Err(GatewayError::InvalidEvent("matrix room_id is empty".into()));
+        }
+        let sender = event
+            .get("sender")
+            .and_then(Value::as_str)
+            .ok_or_else(|| GatewayError::InvalidEvent("matrix event missing sender".into()))?;
+        if sender.is_empty() {
+            return Err(GatewayError::InvalidEvent("matrix sender is empty".into()));
+        }
+        let content = event
+            .get("content")
+            .ok_or_else(|| GatewayError::InvalidEvent("matrix event missing content".into()))?;
+        let msgtype = content
+            .get("msgtype")
+            .and_then(Value::as_str)
+            .ok_or_else(|| GatewayError::InvalidEvent("matrix content missing msgtype".into()))?;
+        if msgtype.is_empty() {
+            return Err(GatewayError::InvalidEvent("matrix msgtype is empty".into()));
+        }
+        let body = content
+            .get("body")
+            .and_then(Value::as_str)
+            .ok_or_else(|| GatewayError::InvalidEvent("matrix content missing body".into()))?;
+        let field_names: Vec<String> = ADAPTER_TABLE
+            .iter()
+            .find(|entry| entry.name == "matrix")
+            .map(|entry| {
+                entry
+                    .message_fields
+                    .iter()
+                    .map(|field| (*field).to_string())
+                    .collect()
+            })
+            .unwrap_or_default();
+        Ok(NormalizedInbound {
+            adapter: self.name().to_string(),
+            transport: self.transport().as_str().to_string(),
+            field_names,
+            probe_helper: MATRIX_FALLBACK_HELPER.to_string(),
+            probe_output: strip_matrix_reply_fallback(body),
+            message_id: event_id.to_string(),
+        })
+    }
+
+    /// Pure outbound builder for the recorded plain-text path: the pinned helper
+    /// yields `{"msgtype": "m.text", "body": <content>}`. The room id is injected
+    /// from the outbound and handed to the transport at `deliver` time; mention /
+    /// HTML metadata needs live adapter objects and is out of scope here.
+    fn build_outbound(&self, message: &NormalizedOutbound) -> Value {
+        *self.pending_target.borrow_mut() = message.target_profile.clone();
+        *self.pending_room_id.borrow_mut() = message.chat_id.clone();
+        let mut payload = Map::new();
+        payload.insert("msgtype".to_string(), Value::String("m.text".to_string()));
+        payload.insert("body".to_string(), Value::String(message.content.clone()));
+        Value::Object(payload)
+    }
+
+    /// Re-check the injected profile scope before reaching the transport, so no
+    /// delivery path can bypass [`is_delivery_allowed`].
+    fn deliver(&self, payload: &Value) -> Result<(), GatewayError> {
+        let target = self.pending_target.borrow().clone();
+        if !is_delivery_allowed(self.name(), &target, &self.profile_scope) {
+            return Err(GatewayError::CrossProfileDelivery {
+                adapter: self.name().to_string(),
+                target,
+                active: self.profile_scope.clone(),
+            });
+        }
+        let body = payload
+            .get("body")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .ok_or_else(|| GatewayError::InvalidEvent("matrix payload missing body".into()))?;
+        let room_id = self.pending_room_id.borrow().clone();
+        self.transport.send_message(&room_id, &body)
+    }
+}
+
 /// Which concrete implementation a contract row maps to at runtime.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RuntimeSelection {
@@ -1218,11 +1480,14 @@ pub enum RuntimeSelection {
     Discord,
     /// The real Slack adapter over its transport seam.
     Slack,
+    /// The real Matrix adapter over its transport seam.
+    Matrix,
 }
 
 /// One row of the table-driven runtime selection. Telegram is first (as in the
-/// original slice); Discord and Slack follow for their `websocket` rows. Order
-/// here also fixes the order in which real adapters are wired into the router.
+/// original slice); Discord and Slack follow for their `websocket` rows, then
+/// Matrix for its `http` row. Order here also fixes the order in which real
+/// adapters are wired into the router.
 pub struct SelectionEntry {
     pub transport: &'static str,
     pub name: &'static str,
@@ -1245,6 +1510,11 @@ pub static RUNTIME_SELECTION: &[SelectionEntry] = &[
         name: "slack",
         selection: RuntimeSelection::Slack,
     },
+    SelectionEntry {
+        transport: "http",
+        name: "matrix",
+        selection: RuntimeSelection::Matrix,
+    },
 ];
 
 fn select_runtime(entry: &AdapterEntry) -> RuntimeSelection {
@@ -1256,12 +1526,13 @@ fn select_runtime(entry: &AdapterEntry) -> RuntimeSelection {
     RuntimeSelection::Contract
 }
 
-/// The generic contract mirror or one of the three real transport adapters.
+/// The generic contract mirror or one of the four real transport adapters.
 pub enum RuntimeAdapter {
     Contract(ContractAdapter),
     Telegram(TelegramAdapter),
     Discord(DiscordAdapter),
     Slack(SlackAdapter),
+    Matrix(MatrixAdapter),
 }
 
 impl std::fmt::Debug for RuntimeAdapter {
@@ -1271,6 +1542,7 @@ impl std::fmt::Debug for RuntimeAdapter {
             Self::Telegram(adapter) => f.debug_tuple("Telegram").field(adapter).finish(),
             Self::Discord(adapter) => f.debug_tuple("Discord").field(adapter).finish(),
             Self::Slack(adapter) => f.debug_tuple("Slack").field(adapter).finish(),
+            Self::Matrix(adapter) => f.debug_tuple("Matrix").field(adapter).finish(),
         }
     }
 }
@@ -1282,6 +1554,7 @@ impl Adapter for RuntimeAdapter {
             Self::Telegram(adapter) => adapter.name(),
             Self::Discord(adapter) => adapter.name(),
             Self::Slack(adapter) => adapter.name(),
+            Self::Matrix(adapter) => adapter.name(),
         }
     }
 
@@ -1291,6 +1564,7 @@ impl Adapter for RuntimeAdapter {
             Self::Telegram(adapter) => adapter.transport(),
             Self::Discord(adapter) => adapter.transport(),
             Self::Slack(adapter) => adapter.transport(),
+            Self::Matrix(adapter) => adapter.transport(),
         }
     }
 
@@ -1300,6 +1574,7 @@ impl Adapter for RuntimeAdapter {
             Self::Telegram(adapter) => adapter.normalize_inbound(event),
             Self::Discord(adapter) => adapter.normalize_inbound(event),
             Self::Slack(adapter) => adapter.normalize_inbound(event),
+            Self::Matrix(adapter) => adapter.normalize_inbound(event),
         }
     }
 
@@ -1309,6 +1584,7 @@ impl Adapter for RuntimeAdapter {
             Self::Telegram(adapter) => adapter.build_outbound(message),
             Self::Discord(adapter) => adapter.build_outbound(message),
             Self::Slack(adapter) => adapter.build_outbound(message),
+            Self::Matrix(adapter) => adapter.build_outbound(message),
         }
     }
 
@@ -1318,6 +1594,7 @@ impl Adapter for RuntimeAdapter {
             Self::Telegram(adapter) => adapter.deliver(payload),
             Self::Discord(adapter) => adapter.deliver(payload),
             Self::Slack(adapter) => adapter.deliver(payload),
+            Self::Matrix(adapter) => adapter.deliver(payload),
         }
     }
 }
@@ -1503,13 +1780,14 @@ impl Router {
     /// contract mirror and its field-name table stay intact: a selected row whose
     /// transport is absent falls back to the generic contract adapter. Selection and
     /// wiring order are table-driven via [`RUNTIME_SELECTION`] (Telegram, Discord,
-    /// then Slack).
+    /// Slack, then Matrix).
     fn with_transports(
         profile_scope: impl Into<String>,
         sink: Rc<dyn DeliverySink>,
         telegram: Option<Rc<dyn TelegramTransport>>,
         discord: Option<Rc<dyn DiscordTransport>>,
         slack: Option<Rc<dyn SlackTransport>>,
+        matrix: Option<Rc<dyn MatrixTransport>>,
     ) -> Self {
         let profile_scope = profile_scope.into();
         let adapters = ADAPTER_TABLE
@@ -1524,6 +1802,11 @@ impl Router {
                 ADAPTER_TABLE
                     .iter()
                     .filter(|entry| select_runtime(entry) == RuntimeSelection::Slack),
+            )
+            .chain(
+                ADAPTER_TABLE
+                    .iter()
+                    .filter(|entry| select_runtime(entry) == RuntimeSelection::Matrix),
             )
             .chain(
                 ADAPTER_TABLE
@@ -1561,6 +1844,16 @@ impl Router {
                         sink: Rc::clone(&sink),
                     }),
                 },
+                RuntimeSelection::Matrix => match &matrix {
+                    Some(transport) => RuntimeAdapter::Matrix(MatrixAdapter::new(
+                        Rc::clone(transport),
+                        profile_scope.clone(),
+                    )),
+                    None => RuntimeAdapter::Contract(ContractAdapter {
+                        entry,
+                        sink: Rc::clone(&sink),
+                    }),
+                },
                 RuntimeSelection::Contract => RuntimeAdapter::Contract(ContractAdapter {
                     entry,
                     sink: Rc::clone(&sink),
@@ -1581,7 +1874,7 @@ impl Router {
         sink: Rc<dyn DeliverySink>,
         transport: Rc<dyn TelegramTransport>,
     ) -> Self {
-        Self::with_transports(profile_scope, sink, Some(transport), None, None)
+        Self::with_transports(profile_scope, sink, Some(transport), None, None, None)
     }
 
     /// Build a router wiring the real Discord adapter over `transport` for the
@@ -1592,11 +1885,11 @@ impl Router {
         sink: Rc<dyn DeliverySink>,
         transport: Rc<dyn DiscordTransport>,
     ) -> Self {
-        Self::with_transports(profile_scope, sink, None, Some(transport), None)
+        Self::with_transports(profile_scope, sink, None, Some(transport), None, None)
     }
 
-    /// Wire both real adapters at once (Telegram first, then Discord). Slack stays
-    /// a generic contract adapter here, so this constructor's behaviour is unchanged.
+    /// Wire both real adapters at once (Telegram first, then Discord). Slack and
+    /// Matrix stay generic contract adapters here, so behaviour is unchanged.
     pub fn with_telegram_and_discord(
         profile_scope: impl Into<String>,
         sink: Rc<dyn DeliverySink>,
@@ -1608,6 +1901,7 @@ impl Router {
             sink,
             Some(telegram_transport),
             Some(discord_transport),
+            None,
             None,
         )
     }
@@ -1621,7 +1915,7 @@ impl Router {
         sink: Rc<dyn DeliverySink>,
         transport: Rc<dyn SlackTransport>,
     ) -> Self {
-        Self::with_transports(profile_scope, sink, None, None, Some(transport))
+        Self::with_transports(profile_scope, sink, None, None, Some(transport), None)
     }
 
     /// Wire Telegram and Slack together (Telegram first, then Slack).
@@ -1637,6 +1931,7 @@ impl Router {
             Some(telegram_transport),
             None,
             Some(slack_transport),
+            None,
         )
     }
 
@@ -1653,10 +1948,12 @@ impl Router {
             None,
             Some(discord_transport),
             Some(slack_transport),
+            None,
         )
     }
 
-    /// Wire all three real adapters at once (Telegram, Discord, then Slack).
+    /// Wire all three original real adapters at once (Telegram, Discord, then Slack).
+    /// Matrix stays a generic contract adapter here, so behaviour is unchanged.
     pub fn with_telegram_discord_and_slack(
         profile_scope: impl Into<String>,
         sink: Rc<dyn DeliverySink>,
@@ -1670,6 +1967,89 @@ impl Router {
             Some(telegram_transport),
             Some(discord_transport),
             Some(slack_transport),
+            None,
+        )
+    }
+
+    /// Build a router wiring the real Matrix adapter over `transport` for the
+    /// `http` / `matrix` row. The 8-adapter contract mirror stays intact and the
+    /// Telegram/Discord/Slack paths are unchanged (their rows remain generic
+    /// contract adapters here).
+    pub fn with_matrix(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        transport: Rc<dyn MatrixTransport>,
+    ) -> Self {
+        Self::with_transports(profile_scope, sink, None, None, None, Some(transport))
+    }
+
+    /// Wire Telegram and Matrix together (Telegram first, then Matrix).
+    pub fn with_telegram_and_matrix(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        telegram_transport: Rc<dyn TelegramTransport>,
+        matrix_transport: Rc<dyn MatrixTransport>,
+    ) -> Self {
+        Self::with_transports(
+            profile_scope,
+            sink,
+            Some(telegram_transport),
+            None,
+            None,
+            Some(matrix_transport),
+        )
+    }
+
+    /// Wire Discord and Matrix together (Discord first, then Matrix).
+    pub fn with_discord_and_matrix(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        discord_transport: Rc<dyn DiscordTransport>,
+        matrix_transport: Rc<dyn MatrixTransport>,
+    ) -> Self {
+        Self::with_transports(
+            profile_scope,
+            sink,
+            None,
+            Some(discord_transport),
+            None,
+            Some(matrix_transport),
+        )
+    }
+
+    /// Wire Slack and Matrix together (Slack first, then Matrix).
+    pub fn with_slack_and_matrix(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        slack_transport: Rc<dyn SlackTransport>,
+        matrix_transport: Rc<dyn MatrixTransport>,
+    ) -> Self {
+        Self::with_transports(
+            profile_scope,
+            sink,
+            None,
+            None,
+            Some(slack_transport),
+            Some(matrix_transport),
+        )
+    }
+
+    /// Wire all four real adapters at once (Telegram, Discord, Slack, then Matrix).
+    pub fn with_telegram_discord_slack_and_matrix(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        telegram_transport: Rc<dyn TelegramTransport>,
+        discord_transport: Rc<dyn DiscordTransport>,
+        slack_transport: Rc<dyn SlackTransport>,
+        matrix_transport: Rc<dyn MatrixTransport>,
+    ) -> Self {
+        Self::with_transports(
+            profile_scope,
+            sink,
+            Some(telegram_transport),
+            Some(discord_transport),
+            Some(slack_transport),
+            Some(matrix_transport),
         )
     }
 
@@ -1728,8 +2108,8 @@ impl Router {
 
     /// Guarded end-to-end egress through the router: scope check + payload build +
     /// delivery in one call. With [`Router::with_telegram`] / [`Router::with_discord`]
-    /// / [`Router::with_slack`] this reaches the wired transport seam; no network
-    /// I/O is performed.
+    /// / [`Router::with_slack`] / [`Router::with_matrix`] this reaches the wired
+    /// transport seam; no network I/O is performed.
     pub fn dispatch_outbound(
         &self,
         adapter: &str,

@@ -166,6 +166,19 @@ fn implemented_methods_are_all_in_the_262_catalog() {
         "projects.project_sessions",
         "voice.toggle",
         "session.foreign.list",
+        // F6-RPC-J: read-only / no-op / fail-open methods backed by the Python golden batch-J fixture.
+        "cli.exec",
+        "session.events.since",
+        "connectors.accounts",
+        "connectors.catalog",
+        "connectors.list",
+        "system.battery",
+        "display.status",
+        "display.stop",
+        "wake.status",
+        "project.facts",
+        "projects.for_cwd",
+        "machine.facts",
     ];
     assert_eq!(HANDLERS.len(), expected.len(), "handler set drifted");
 

@@ -1,0 +1,265 @@
+{
+  "generated_by": "migration/gen_matrix_runtime_fixtures.py",
+  "note": "F7 fourth real adapter (Matrix): deterministic inbound reply-fallback normalization and plain-text outbound content from pinned pure helpers, plus a fail-closed fake transport seam. No live Matrix/mautrix client.",
+  "default_scope": "default",
+  "no_delivery_sink_message": "no adapter delivery sink configured",
+  "probe_helper": "plugins.platforms.matrix.adapter:_strip_reply_fallback",
+  "counts": {
+    "inbound": 6,
+    "outbound": 3
+  },
+  "cases": [
+    {
+      "kind": "inbound",
+      "name": "plain-text",
+      "adapter": "matrix",
+      "event": {
+        "type": "m.room.message",
+        "event_id": "$e1",
+        "room_id": "!r:example.org",
+        "sender": "@alice:example.org",
+        "content": {
+          "msgtype": "m.text",
+          "body": "hello"
+        }
+      },
+      "normalized": {
+        "adapter": "matrix",
+        "transport": "http",
+        "field_names": [
+          "message_id",
+          "raw_message",
+          "reply_to_author_id",
+          "reply_to_author_name",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "user_id",
+          "user_name"
+        ],
+        "probe_helper": "plugins.platforms.matrix.adapter:_strip_reply_fallback",
+        "probe_output": "hello",
+        "message_id": "$e1"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "reply-fallback",
+      "adapter": "matrix",
+      "event": {
+        "type": "m.room.message",
+        "event_id": "$e2",
+        "room_id": "!r:example.org",
+        "sender": "@bob:example.org",
+        "content": {
+          "msgtype": "m.text",
+          "body": "> <@alice:example.org> quoted\n> more\n\nactual reply"
+        }
+      },
+      "normalized": {
+        "adapter": "matrix",
+        "transport": "http",
+        "field_names": [
+          "message_id",
+          "raw_message",
+          "reply_to_author_id",
+          "reply_to_author_name",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "user_id",
+          "user_name"
+        ],
+        "probe_helper": "plugins.platforms.matrix.adapter:_strip_reply_fallback",
+        "probe_output": "actual reply",
+        "message_id": "$e2"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "reply-multiline",
+      "adapter": "matrix",
+      "event": {
+        "type": "m.room.message",
+        "event_id": "$e3",
+        "room_id": "!rooms:example.org",
+        "sender": "@carol:example.org",
+        "content": {
+          "msgtype": "m.text",
+          "body": "> quote\n>\n\nline one\nline two"
+        }
+      },
+      "normalized": {
+        "adapter": "matrix",
+        "transport": "http",
+        "field_names": [
+          "message_id",
+          "raw_message",
+          "reply_to_author_id",
+          "reply_to_author_name",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "user_id",
+          "user_name"
+        ],
+        "probe_helper": "plugins.platforms.matrix.adapter:_strip_reply_fallback",
+        "probe_output": "line one\nline two",
+        "message_id": "$e3"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "angle-without-space",
+      "adapter": "matrix",
+      "event": {
+        "type": "m.room.message",
+        "event_id": "$e4",
+        "room_id": "!rooms:example.org",
+        "sender": "@dave:example.org",
+        "content": {
+          "msgtype": "m.notice",
+          "body": ">not a quote"
+        }
+      },
+      "normalized": {
+        "adapter": "matrix",
+        "transport": "http",
+        "field_names": [
+          "message_id",
+          "raw_message",
+          "reply_to_author_id",
+          "reply_to_author_name",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "user_id",
+          "user_name"
+        ],
+        "probe_helper": "plugins.platforms.matrix.adapter:_strip_reply_fallback",
+        "probe_output": ">not a quote",
+        "message_id": "$e4"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "unknown-bang",
+      "adapter": "matrix",
+      "event": {
+        "type": "m.room.message",
+        "event_id": "$e5",
+        "room_id": "!r:example.org",
+        "sender": "@erin:example.org",
+        "content": {
+          "msgtype": "m.text",
+          "body": "!notarealcommand_xyz"
+        }
+      },
+      "normalized": {
+        "adapter": "matrix",
+        "transport": "http",
+        "field_names": [
+          "message_id",
+          "raw_message",
+          "reply_to_author_id",
+          "reply_to_author_name",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "user_id",
+          "user_name"
+        ],
+        "probe_helper": "plugins.platforms.matrix.adapter:_strip_reply_fallback",
+        "probe_output": "!notarealcommand_xyz",
+        "message_id": "$e5"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "quote-only",
+      "adapter": "matrix",
+      "event": {
+        "type": "m.room.message",
+        "event_id": "$e6",
+        "room_id": "!r:example.org",
+        "sender": "@frank:example.org",
+        "content": {
+          "msgtype": "m.text",
+          "body": "> quote\n> more"
+        }
+      },
+      "normalized": {
+        "adapter": "matrix",
+        "transport": "http",
+        "field_names": [
+          "message_id",
+          "raw_message",
+          "reply_to_author_id",
+          "reply_to_author_name",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "user_id",
+          "user_name"
+        ],
+        "probe_helper": "plugins.platforms.matrix.adapter:_strip_reply_fallback",
+        "probe_output": "> quote\n> more",
+        "message_id": "$e6"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "plain",
+      "adapter": "matrix",
+      "message": {
+        "adapter": "matrix",
+        "chat_id": "!r:example.org",
+        "content": "hello",
+        "target_profile": "default"
+      },
+      "room_id": "!r:example.org",
+      "payload": {
+        "msgtype": "m.text",
+        "body": "hello"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "punctuation",
+      "adapter": "matrix",
+      "message": {
+        "adapter": "matrix",
+        "chat_id": "!r:example.org",
+        "content": "hi there! 123",
+        "target_profile": "default"
+      },
+      "room_id": "!r:example.org",
+      "payload": {
+        "msgtype": "m.text",
+        "body": "hi there! 123"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "unicode",
+      "adapter": "matrix",
+      "message": {
+        "adapter": "matrix",
+        "chat_id": "!rooms:example.org",
+        "content": "héllo 🌍",
+        "target_profile": "default"
+      },
+      "room_id": "!rooms:example.org",
+      "payload": {
+        "msgtype": "m.text",
+        "body": "héllo 🌍"
+      }
+    }
+  ]
+}

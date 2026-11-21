@@ -621,3 +621,363 @@ pub static PUBLISHED_API_ENTRIES: &[&str] = &[
     "hermes_cli.session_worktree:restore",
     "hermes_cli.session_worktree:finish",
 ];
+
+// ── F8-Plugin runner / install-plan slice ────────────────────────────────────
+//
+// Additive to the discovery/catalog slices above. This is still **PARTIAL by
+// design**: nothing here loads a module, executes Python, spawns a host process,
+// or writes to the filesystem/network. `PluginRunner` is a narrow host-side seam
+// whose only implementations are a fail-closed default and a deterministic echo
+// sink. `dispatch_to_plugin` is a pure validation gate over injected facts.
+// `plan_install` is a pure additive/removal planner over injected install facts.
+// Every input is a `Value` recorded by `migration/gen_plugin_runner_fixtures.py`.
+
+/// Typed failures for the *runtime* plugin gate. Distinct from
+/// `PluginHostError` (manifest parsing): these describe dispatch/runner state.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+pub enum PluginError {
+    #[error("unknown plugin: {0}")]
+    UnknownPlugin(String),
+    #[error("plugin is disabled: {0}")]
+    Disabled(String),
+    #[error("unsupported plugin kind: {0}")]
+    UnsupportedKind(String),
+    #[error("plugin missing required capability: {0}")]
+    MissingCapability(String),
+    #[error("malformed loaded-plugin record: {0}")]
+    MalformedLoadedPlugin(&'static str),
+    #[error("invalid dispatch request: {0}")]
+    InvalidRequest(&'static str),
+    #[error("no plugin runner available")]
+    NoRunner,
+}
+
+/// Result alias for the runner slice (the module's bare `Result` is bound to
+/// `PluginHostError`, so the runner's error type needs its own alias).
+pub type RunnerResult<T> = std::result::Result<T, PluginError>;
+
+/// The request field carrying required capability names (Python's
+/// `required_capabilities`). Absent / null means "no capability requirement".
+const REQUEST_CAPABILITIES_FIELD: &str = "capabilities";
+
+/// The five first-party `kind:` strings Python accepts as literal manifest
+/// values (the rest of `PluginKind` are reserved first-party categories).
+impl PluginKind {
+    pub const CANONICAL: &'static [PluginKind] = &[
+        PluginKind::Standalone,
+        PluginKind::Backend,
+        PluginKind::Exclusive,
+        PluginKind::Platform,
+        PluginKind::ModelProvider,
+    ];
+
+    /// Default runnable-kind set for an injected plugin that does not pin one.
+    pub fn all_canonical() -> Vec<Self> {
+        Self::CANONICAL.to_vec()
+    }
+}
+
+/// Narrow host-side runner seam. A runner never loads user code; it either
+/// records/echoes the request or fails closed.
+pub trait PluginRunner {
+    fn name(&self) -> &str;
+    fn kind(&self) -> PluginKind;
+    fn invoke(&self, request: &Value) -> RunnerResult<Value>;
+}
+
+/// Fail-closed default runner: no code is loaded or executed, every invocation
+/// returns `PluginError::NoRunner`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct NoPluginRunner;
+
+impl PluginRunner for NoPluginRunner {
+    fn name(&self) -> &str {
+        "none"
+    }
+    fn kind(&self) -> PluginKind {
+        PluginKind::Standalone
+    }
+    fn invoke(&self, _request: &Value) -> RunnerResult<Value> {
+        Err(PluginError::NoRunner)
+    }
+}
+
+/// Deterministic replay runner: records the request in a fixed envelope so the
+/// dispatch plumbing can be byte-exactly asserted without executing a plugin.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SinkPluginRunner {
+    pub runner_name: &'static str,
+    pub kind: PluginKind,
+}
+
+impl SinkPluginRunner {
+    pub const fn new(runner_name: &'static str, kind: PluginKind) -> Self {
+        Self { runner_name, kind }
+    }
+}
+
+impl PluginRunner for SinkPluginRunner {
+    fn name(&self) -> &str {
+        self.runner_name
+    }
+    fn kind(&self) -> PluginKind {
+        self.kind
+    }
+    fn invoke(&self, request: &Value) -> RunnerResult<Value> {
+        Ok(json!({
+            "runner": self.runner_name,
+            "kind": self.kind.as_str(),
+            "request": request,
+        }))
+    }
+}
+
+/// A validated, injected-facts view of a plugin the host *would* run. No module
+/// is loaded: `capabilities` and `runnable_kinds` are supplied by the caller.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoadedPlugin {
+    pub manifest: PluginManifest,
+    pub enabled: bool,
+    pub capabilities: Vec<String>,
+    pub runnable_kinds: Vec<PluginKind>,
+}
+
+fn loaded_string_list(value: &Value, field: &'static str) -> RunnerResult<Vec<String>> {
+    match value.get(field) {
+        None | Some(Value::Null) => Ok(Vec::new()),
+        Some(Value::Array(items)) => items
+            .iter()
+            .map(|item| {
+                item.as_str()
+                    .map(str::to_string)
+                    .ok_or(PluginError::MalformedLoadedPlugin(field))
+            })
+            .collect(),
+        Some(_) => Err(PluginError::MalformedLoadedPlugin(field)),
+    }
+}
+
+/// Parse one injected loaded-plugin record. Malformed rows produce a typed error
+/// rather than a panic; nothing is loaded or executed.
+pub fn parse_loaded_plugin(value: &Value) -> RunnerResult<LoadedPlugin> {
+    let manifest_value = value
+        .get("manifest")
+        .ok_or(PluginError::MalformedLoadedPlugin("manifest"))?;
+    let manifest = parse_manifest(manifest_value)
+        .map_err(|_| PluginError::MalformedLoadedPlugin("manifest"))?;
+    let runnable_kinds = match value.get("runnable_kinds") {
+        None | Some(Value::Null) => PluginKind::all_canonical(),
+        Some(Value::Array(items)) => items
+            .iter()
+            .map(|item| {
+                let raw = item
+                    .as_str()
+                    .ok_or(PluginError::MalformedLoadedPlugin("runnable_kinds"))?;
+                PluginKind::from_str(raw)
+                    .map_err(|_| PluginError::MalformedLoadedPlugin("runnable_kinds"))
+            })
+            .collect::<RunnerResult<Vec<PluginKind>>>()?,
+        Some(_) => return Err(PluginError::MalformedLoadedPlugin("runnable_kinds")),
+    };
+    Ok(LoadedPlugin {
+        manifest,
+        enabled: fact_bool(value, "enabled"),
+        capabilities: loaded_string_list(value, "capabilities")?,
+        runnable_kinds,
+    })
+}
+
+fn request_capabilities(value: &Value) -> RunnerResult<Vec<String>> {
+    let Value::Array(items) = value else {
+        return match value {
+            Value::Null => Ok(Vec::new()),
+            _ => Err(PluginError::InvalidRequest(REQUEST_CAPABILITIES_FIELD)),
+        };
+    };
+    items
+        .iter()
+        .map(|item| {
+            item.as_str()
+                .map(str::to_string)
+                .ok_or(PluginError::InvalidRequest(REQUEST_CAPABILITIES_FIELD))
+        })
+        .collect()
+}
+
+/// Table-driven dispatch gate over injected loaded plugins. Returns the
+/// validated plugin on success so the caller can pick a `PluginRunner`.
+/// Checks, in order: known name, enabled, runnable kind, required capabilities.
+/// No code is loaded or executed here.
+pub fn dispatch_to_plugin<'a>(
+    registry: &'a [LoadedPlugin],
+    name: &str,
+    request: &Value,
+) -> RunnerResult<&'a LoadedPlugin> {
+    let query = name.trim();
+    let plugin = registry
+        .iter()
+        .find(|entry| entry.manifest.name == query)
+        .ok_or_else(|| PluginError::UnknownPlugin(query.to_string()))?;
+    if !plugin.enabled {
+        return Err(PluginError::Disabled(query.to_string()));
+    }
+    if !plugin.runnable_kinds.contains(&plugin.manifest.kind) {
+        return Err(PluginError::UnsupportedKind(
+            plugin.manifest.kind.as_str().to_string(),
+        ));
+    }
+    if let Some(required) = request.get(REQUEST_CAPABILITIES_FIELD) {
+        for capability in request_capabilities(required)? {
+            if !plugin.capabilities.iter().any(|have| have == &capability) {
+                return Err(PluginError::MissingCapability(capability));
+            }
+        }
+    }
+    Ok(plugin)
+}
+
+/// Dispatch then invoke on the supplied runner. Combines the validation gate
+/// with a (possibly fail-closed) runner invocation; still no module loading.
+pub fn dispatch_and_invoke(
+    registry: &[LoadedPlugin],
+    name: &str,
+    request: &Value,
+    runner: &dyn PluginRunner,
+) -> RunnerResult<Value> {
+    let _plugin = dispatch_to_plugin(registry, name, request)?;
+    runner.invoke(request)
+}
+
+/// The primary install decision for one plugin in a plan.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InstallOperation {
+    Add,
+    Remove,
+    Keep,
+}
+
+/// The enable/disable decision for one plugin in a plan.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EnableDecision {
+    NoChange,
+    Enable,
+    Disable,
+}
+
+/// One deterministic install-plan step. A version decision is encoded by
+/// `version_from` / `version_to` differing; `None` means "no version recorded".
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InstallStep {
+    pub name: String,
+    pub operation: InstallOperation,
+    pub version_from: Option<String>,
+    pub version_to: Option<String>,
+    pub enable: EnableDecision,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InstallPlan {
+    pub steps: Vec<InstallStep>,
+}
+
+struct DesiredPlugin {
+    name: String,
+    version: String,
+    enabled: bool,
+    disabled: bool,
+}
+
+fn desired_plugin(value: &Value) -> Option<DesiredPlugin> {
+    let name = value.get("name")?.as_str()?.trim();
+    if name.is_empty() {
+        return None;
+    }
+    Some(DesiredPlugin {
+        name: name.to_string(),
+        version: value
+            .get("version")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string(),
+        enabled: fact_bool(value, "enabled"),
+        disabled: fact_bool(value, "disabled"),
+    })
+}
+
+fn non_empty(text: String) -> Option<String> {
+    if text.is_empty() { None } else { Some(text) }
+}
+
+/// Pure additive/removal planner over injected install facts. No filesystem,
+/// network, catalog lookup or install writes: it only compares recorded state
+/// to requested state. Removals (installed but not requested) come first, then
+/// requested plugins in name order; each plugin yields exactly one step.
+pub fn plan_install(installed: &[Value], requested: &[Value]) -> InstallPlan {
+    let mut wants: Vec<DesiredPlugin> = requested.iter().filter_map(desired_plugin).collect();
+    wants.sort_by(|a, b| a.name.cmp(&b.name));
+    let desired_names: std::collections::BTreeSet<String> =
+        wants.iter().map(|want| want.name.clone()).collect();
+
+    let installed_names: std::collections::BTreeSet<String> = installed
+        .iter()
+        .filter_map(|record| {
+            record
+                .get("name")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|name| !name.is_empty())
+                .map(str::to_string)
+        })
+        .collect();
+
+    let mut steps = Vec::new();
+
+    for name in installed_names {
+        if desired_names.contains(&name) {
+            continue;
+        }
+        let state = resolve_install_state(installed, &name);
+        steps.push(InstallStep {
+            name,
+            operation: InstallOperation::Remove,
+            version_from: non_empty(state.version),
+            version_to: None,
+            enable: EnableDecision::NoChange,
+        });
+    }
+
+    for want in wants {
+        let state = resolve_install_state(installed, &want.name);
+        let want_enabled = want.enabled && !want.disabled;
+        if !state.installed {
+            steps.push(InstallStep {
+                name: want.name,
+                operation: InstallOperation::Add,
+                version_from: None,
+                version_to: non_empty(want.version),
+                enable: if want_enabled {
+                    EnableDecision::Enable
+                } else {
+                    EnableDecision::NoChange
+                },
+            });
+        } else {
+            let enable = if want_enabled && !state.enabled {
+                EnableDecision::Enable
+            } else if !want_enabled && state.enabled {
+                EnableDecision::Disable
+            } else {
+                EnableDecision::NoChange
+            };
+            steps.push(InstallStep {
+                name: want.name,
+                operation: InstallOperation::Keep,
+                version_from: non_empty(state.version),
+                version_to: non_empty(want.version),
+                enable,
+            });
+        }
+    }
+
+    InstallPlan { steps }
+}

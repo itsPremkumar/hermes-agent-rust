@@ -141,7 +141,8 @@ fn help_lists_all_mirrored_subcommands_and_native_commands() {
          curator status, memory pending, journey list, debug, acp --check, \
          approvals suggest, dump, fallback list, project list, skills list, gateway status, \
          proxy status, computer-use status, moa list, dashboard --status, update --check, \
-         uninstall --gui-summary, migrate xai"
+         uninstall --gui-summary, migrate xai, codex-runtime migrate --dry-run, \
+         kanban list, learning list, peer list, pets list, portal info, slack manifest"
             .to_string(),
     );
     assert_eq!(out.lines, expected);
@@ -1256,4 +1257,139 @@ fn slash_dispatch_typed_errors_for_missing_and_unknown() {
         matches!(&unknown, CliError::UnknownCommand(name) if name == "definitely-not-a-command"),
         "got {unknown:?}"
     );
+}
+
+// ── Next batch of read-only CLI commands (injected facts only) ─────────────
+
+/// (top-level command, served read-only subcommand, one unserved subcommand).
+/// All six are catalogued subcommands whose read-only listing/status variant
+/// cannot be observed from the injected home, so they render caller-supplied
+/// facts only. Write-bearing / interactive variants stay `NotImplemented`.
+const MORE_READ_ONLY_SUB_COMMANDS: &[(&str, &str, &str)] = &[
+    ("kanban", "list", "create"),
+    ("learning", "list", "delete"),
+    ("peer", "list", "add"),
+    ("pets", "list", "install"),
+    ("portal", "info", "login"),
+    ("slack", "manifest", "manifest --write"),
+];
+
+#[test]
+fn more_read_only_sub_commands_are_catalogued() {
+    for (command, _, _) in MORE_READ_ONLY_SUB_COMMANDS {
+        assert!(
+            SUBCOMMANDS.contains(command),
+            "{command} must be in the mirrored 75"
+        );
+    }
+}
+
+#[test]
+fn more_read_only_sub_commands_render_only_injected_lines() {
+    for (command, sub, _) in MORE_READ_ONLY_SUB_COMMANDS {
+        let args = vec![sub.to_string()];
+        let context = ctx_with_fact(command, &["alpha", "beta"]);
+        let out = cli::dispatch(command, &args, &context)
+            .unwrap_or_else(|err| panic!("{command} is served: {err:?}"));
+        assert_eq!(out.kind, OutcomeKind::Served, "{command}");
+        assert_eq!(out.command.as_str(), *command);
+        assert_eq!(out.render(), "alpha\nbeta\n", "{command}");
+    }
+}
+
+#[test]
+fn more_read_only_sub_commands_without_facts_are_typed_errors() {
+    for (command, sub, _) in MORE_READ_ONLY_SUB_COMMANDS {
+        let args = vec![sub.to_string()];
+        let err = cli::dispatch(command, &args, &ctx()).expect_err("no facts is a typed error");
+        assert!(
+            matches!(&err, CliError::NoFacts(missing) if missing.as_str() == *command),
+            "got {err:?}"
+        );
+    }
+    // A facts map that exists but lacks the requested key also fails closed.
+    let context = ctx_with_fact("kanban", &["x"]);
+    let err = cli::dispatch("pets", &["list".into()], &context)
+        .expect_err("a missing key is a typed error");
+    assert!(
+        matches!(&err, CliError::NoFacts(key) if key.as_str() == "pets"),
+        "got {err:?}"
+    );
+}
+
+#[test]
+fn more_read_only_sub_commands_reject_unserved_variants() {
+    for (command, _, unserved) in MORE_READ_ONLY_SUB_COMMANDS {
+        let args: Vec<String> = unserved.split_whitespace().map(str::to_string).collect();
+        // Labels use only the first argument, mirroring `subcommand_label`.
+        let label = format!(
+            "{command} {}",
+            args.first().map(String::as_str).unwrap_or(*command)
+        );
+        // No facts injected: an unserved variant must be NotImplemented —
+        // never a NoFacts error and never fabricated output.
+        let out = cli::dispatch(command, &args, &ctx())
+            .unwrap_or_else(|err| panic!("{label} is catalogued: {err:?}"));
+        assert_eq!(out.kind, OutcomeKind::NotImplemented, "{label}");
+        assert_eq!(out.command, label);
+        assert!(out.lines.is_empty(), "{label} must not fabricate output");
+
+        // Even with facts injected, an unserved variant stays unimplemented.
+        let context = ctx_with_fact(command, &["x"]);
+        let out = cli::dispatch(command, &args, &context)
+            .unwrap_or_else(|err| panic!("{label} is catalogued: {err:?}"));
+        assert_eq!(out.kind, OutcomeKind::NotImplemented, "{label}");
+        assert_eq!(out.command, label);
+        assert!(out.lines.is_empty(), "{label} must not fabricate output");
+    }
+}
+
+#[test]
+fn more_read_only_sub_commands_reject_bare_invocation() {
+    for (command, _, _) in MORE_READ_ONLY_SUB_COMMANDS {
+        let out = cli::dispatch(command, &[], &ctx())
+            .unwrap_or_else(|err| panic!("{command} is catalogued: {err:?}"));
+        assert_eq!(out.kind, OutcomeKind::NotImplemented, "{command}");
+        assert_eq!(out.command.as_str(), *command);
+        assert!(out.lines.is_empty(), "{command} must not fabricate output");
+    }
+}
+
+#[test]
+fn codex_runtime_serves_only_the_read_only_dry_run() {
+    assert!(SUBCOMMANDS.contains(&"codex-runtime"));
+
+    // The read-only dry-run renders only injected facts.
+    let context = ctx_with_fact("codex-runtime", &["would write: mcp_servers", "errors: 0"]);
+    let args = vec!["migrate".to_string(), "--dry-run".to_string()];
+    let out = cli::dispatch("codex-runtime", &args, &context)
+        .expect("codex-runtime migrate --dry-run is served");
+    assert_eq!(out.kind, OutcomeKind::Served);
+    assert_eq!(out.command, "codex-runtime");
+    assert_eq!(out.render(), "would write: mcp_servers\nerrors: 0\n");
+
+    // Without facts it fails closed.
+    let err = cli::dispatch("codex-runtime", &args, &ctx()).expect_err("no facts is a typed error");
+    assert!(
+        matches!(&err, CliError::NoFacts(key) if key == "codex-runtime"),
+        "got {err:?}"
+    );
+
+    // Every unserved variant — including the write-bearing `migrate` — is
+    // NotImplemented even with facts injected, so no config is ever touched.
+    for (argv, label) in [
+        (vec![], "codex-runtime"),
+        (vec!["migrate".to_string()], "codex-runtime migrate"),
+        (
+            vec!["migrate".to_string(), "--json".to_string()],
+            "codex-runtime migrate",
+        ),
+        (vec!["--setup".to_string()], "codex-runtime --setup"),
+    ] {
+        let out = cli::dispatch("codex-runtime", &argv, &context)
+            .unwrap_or_else(|err| panic!("{label} is catalogued: {err:?}"));
+        assert_eq!(out.kind, OutcomeKind::NotImplemented, "{label}");
+        assert_eq!(out.command, label);
+        assert!(out.lines.is_empty(), "{label} must not fabricate output");
+    }
 }
