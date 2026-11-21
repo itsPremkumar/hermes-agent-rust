@@ -51,6 +51,21 @@
 //! `_clean_discord_id`; outbound carries the content plus the injected channel id
 //! to the transport. Delivery re-checks [`is_delivery_allowed`]. No real Discord
 //! API — still PARTIAL.
+//!
+//! ## Slack runtime slice (a THIRD real adapter over a fake transport)
+//!
+//! [`SlackAdapter`] mirrors the Telegram/Discord slices for the `websocket` / `slack`
+//! contract row, over an injected [`SlackTransport`] seam: `send_message` /
+//! `get_updates`. Production uses [`NoSlackTransport`]; [`SinkSlackTransport`]
+//! records sends for replay tests. [`Router::with_slack`] (and its combined
+//! constructors) place this adapter in the table-driven selection while keeping
+//! the 8-adapter contract mirror and the Telegram/Discord paths byte-identical.
+//! Inbound normalization reads the literal envelope's inner `event.type` /
+//! `event.channel` / `event.user` / `event.text` / `event.ts`, maps `event.blocks`
+//! onto [`NormalizedInbound`] through the pinned pure helper
+//! `_extract_text_from_slack_blocks`; outbound carries the text plus the injected
+//! channel id to the transport. Delivery re-checks [`is_delivery_allowed`]. No
+//! real Slack WebClient / Socket Mode connection is used — still PARTIAL.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -915,6 +930,283 @@ impl Adapter for DiscordAdapter {
     }
 }
 
+// --------------------------------------------------------------------------- #
+// Slack transport seam — the THIRD real adapter in this runtime slice
+// --------------------------------------------------------------------------- #
+
+/// Dotted path of the pinned pure helper used for `event.blocks` normalization.
+pub const SLACK_TEXT_HELPER: &str =
+    "plugins.platforms.slack.adapter:_extract_text_from_slack_blocks";
+
+/// Fake Socket Mode / Web API transport seam for the Slack adapter. No implementation
+/// opens a socket or talks to a live Slack workspace.
+pub trait SlackTransport {
+    /// Send one text message to a channel. The production implementation refuses.
+    fn send_message(&self, channel_id: &str, text: &str) -> Result<(), GatewayError>;
+    /// Poll events. The production implementation refuses.
+    fn get_updates(&self) -> Result<Vec<Value>, GatewayError>;
+}
+
+/// Production transport: there is no Slack client in this slice — never a fake success.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NoSlackTransport;
+
+impl SlackTransport for NoSlackTransport {
+    fn send_message(&self, _channel_id: &str, _text: &str) -> Result<(), GatewayError> {
+        Err(GatewayError::NoDeliverySink)
+    }
+
+    fn get_updates(&self) -> Result<Vec<Value>, GatewayError> {
+        Err(GatewayError::NoDeliverySink)
+    }
+}
+
+/// Replay transport, used by parity tests to observe sends without network I/O.
+#[derive(Debug, Default)]
+pub struct SinkSlackTransport {
+    sent: RefCell<Vec<(String, String)>>,
+    updates: RefCell<Vec<Value>>,
+}
+
+impl SinkSlackTransport {
+    /// Build a replay transport that returns `updates` from `get_updates`.
+    pub fn with_updates(updates: Vec<Value>) -> Self {
+        Self {
+            sent: RefCell::new(Vec::new()),
+            updates: RefCell::new(updates),
+        }
+    }
+
+    /// Every `(channel_id, text)` pair handed to `send_message`, in order.
+    pub fn sent(&self) -> Vec<(String, String)> {
+        self.sent.borrow().clone()
+    }
+}
+
+impl SlackTransport for SinkSlackTransport {
+    fn send_message(&self, channel_id: &str, text: &str) -> Result<(), GatewayError> {
+        self.sent
+            .borrow_mut()
+            .push((channel_id.to_string(), text.to_string()));
+        Ok(())
+    }
+
+    fn get_updates(&self) -> Result<Vec<Value>, GatewayError> {
+        Ok(self.updates.borrow().clone())
+    }
+}
+
+/// Pure projection of `plugins.platforms.slack.adapter:_extract_text_from_slack_blocks`
+/// for the recorded literal `rich_text` → `rich_text_section` → `text` blocks. Tables,
+/// quotes, lists and code blocks need the live renderer and are intentionally out of
+/// scope. Several inline `text` nodes in one section are concatenated; sections become
+/// newline-separated lines. Never fails; never panics.
+pub fn normalize_slack_text(raw: &Value) -> String {
+    let blocks = match raw.as_array() {
+        Some(blocks) => blocks,
+        None => return String::new(),
+    };
+    let mut parts: Vec<String> = Vec::new();
+    for block in blocks {
+        if block.get("type").and_then(Value::as_str) != Some("rich_text") {
+            continue;
+        }
+        let mut lines: Vec<String> = Vec::new();
+        if let Some(elements) = block.get("elements").and_then(Value::as_array) {
+            for element in elements {
+                if element.get("type").and_then(Value::as_str) != Some("rich_text_section") {
+                    continue;
+                }
+                let mut text = String::new();
+                if let Some(inline) = element.get("elements").and_then(Value::as_array) {
+                    for node in inline {
+                        if node.get("type").and_then(Value::as_str) == Some("text") {
+                            if let Some(leaf) = node.get("text").and_then(Value::as_str) {
+                                text.push_str(leaf);
+                            }
+                        }
+                    }
+                }
+                if !text.trim().is_empty() {
+                    lines.push(text.trim().to_string());
+                }
+            }
+        }
+        if !lines.is_empty() {
+            parts.push(lines.join("\n"));
+        }
+    }
+    parts.join("\n")
+}
+
+/// A real adapter implementation: Slack over an injected transport seam.
+pub struct SlackAdapter {
+    transport: Rc<dyn SlackTransport>,
+    profile_scope: String,
+    /// Target of the last built outbound, re-checked before every `deliver`.
+    pending_target: RefCell<String>,
+    /// Channel id injected from the outbound, handed to the transport at egress.
+    pending_channel_id: RefCell<String>,
+}
+
+impl std::fmt::Debug for SlackAdapter {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SlackAdapter")
+            .field("profile_scope", &self.profile_scope)
+            .finish_non_exhaustive()
+    }
+}
+
+impl SlackAdapter {
+    pub fn new(transport: Rc<dyn SlackTransport>, profile_scope: impl Into<String>) -> Self {
+        Self {
+            transport,
+            profile_scope: profile_scope.into(),
+            pending_target: RefCell::new(String::new()),
+            pending_channel_id: RefCell::new(String::new()),
+        }
+    }
+
+    /// End-to-end guarded egress: check scope, build the payload, then deliver.
+    pub fn dispatch(&self, message: &NormalizedOutbound) -> Result<Value, GatewayError> {
+        let payload = self.build_outbound(message);
+        self.deliver(&payload)?;
+        Ok(payload)
+    }
+
+    /// Active profile scope bound at construction (never read from the environment).
+    pub fn profile_scope(&self) -> &str {
+        &self.profile_scope
+    }
+
+    fn payload_field(&self, payload: &Value, key: &str) -> Result<String, GatewayError> {
+        payload
+            .get(key)
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .ok_or_else(|| GatewayError::InvalidEvent(format!("slack payload missing {key}")))
+    }
+}
+
+impl Adapter for SlackAdapter {
+    fn name(&self) -> &str {
+        "slack"
+    }
+
+    fn transport(&self) -> TransportKind {
+        TransportKind::Websocket
+    }
+
+    /// Normalize a literal Slack event envelope. `event.ts` → `message_id`,
+    /// `event.blocks` → `probe_output` through the pinned pure helper, while
+    /// `event.type`, `event.channel`, `event.user` and `event.text` are validated
+    /// here. Field names come from the mirrored contract row (no values fabricated).
+    fn normalize_inbound(&self, event: &Value) -> Result<NormalizedInbound, GatewayError> {
+        let message = event
+            .get("event")
+            .ok_or_else(|| GatewayError::InvalidEvent("slack event missing inner event".into()))?;
+        let event_type = message
+            .get("type")
+            .and_then(Value::as_str)
+            .ok_or_else(|| GatewayError::InvalidEvent("slack event missing type".into()))?;
+        if event_type.is_empty() {
+            return Err(GatewayError::InvalidEvent(
+                "slack event type is empty".into(),
+            ));
+        }
+        let channel = message
+            .get("channel")
+            .and_then(Value::as_str)
+            .ok_or_else(|| GatewayError::InvalidEvent("slack event missing channel".into()))?;
+        if channel.is_empty() {
+            return Err(GatewayError::InvalidEvent(
+                "slack event channel is empty".into(),
+            ));
+        }
+        let user = message
+            .get("user")
+            .and_then(Value::as_str)
+            .ok_or_else(|| GatewayError::InvalidEvent("slack event missing user".into()))?;
+        if user.is_empty() {
+            return Err(GatewayError::InvalidEvent(
+                "slack event user is empty".into(),
+            ));
+        }
+        if message.get("text").and_then(Value::as_str).is_none() {
+            return Err(GatewayError::InvalidEvent(
+                "slack event missing text".into(),
+            ));
+        }
+        let blocks = message
+            .get("blocks")
+            .ok_or_else(|| GatewayError::InvalidEvent("slack event missing blocks".into()))?;
+        if !blocks.is_array() {
+            return Err(GatewayError::InvalidEvent(
+                "slack event blocks is not an array".into(),
+            ));
+        }
+        let message_ts = message
+            .get("ts")
+            .and_then(Value::as_str)
+            .ok_or_else(|| GatewayError::InvalidEvent("slack event missing ts".into()))?;
+        let field_names: Vec<String> = ADAPTER_TABLE
+            .iter()
+            .find(|entry| entry.name == "slack")
+            .map(|entry| {
+                entry
+                    .message_fields
+                    .iter()
+                    .map(|field| (*field).to_string())
+                    .collect()
+            })
+            .unwrap_or_default();
+        Ok(NormalizedInbound {
+            adapter: self.name().to_string(),
+            transport: self.transport().as_str().to_string(),
+            field_names,
+            probe_helper: SLACK_TEXT_HELPER.to_string(),
+            probe_output: normalize_slack_text(blocks),
+            message_id: message_ts.to_string(),
+        })
+    }
+
+    /// Pure outbound builder: the contract's payload field names decide the shape;
+    /// the `channel` field carries the injected chat id and the text fields carry
+    /// the content. The channel id is handed to the transport at `deliver` time.
+    fn build_outbound(&self, message: &NormalizedOutbound) -> Value {
+        *self.pending_target.borrow_mut() = message.target_profile.clone();
+        *self.pending_channel_id.borrow_mut() = message.chat_id.clone();
+        let mut payload = Map::new();
+        for entry in ADAPTER_TABLE.iter().filter(|entry| entry.name == "slack") {
+            for key in entry.payload_fields {
+                let value = if CHAT_ID_KEYS.contains(key) {
+                    &message.chat_id
+                } else {
+                    &message.content
+                };
+                payload.insert((*key).to_string(), Value::String(value.clone()));
+            }
+        }
+        Value::Object(payload)
+    }
+
+    /// Re-check the injected profile scope before reaching the transport, so no
+    /// delivery path can bypass [`is_delivery_allowed`].
+    fn deliver(&self, payload: &Value) -> Result<(), GatewayError> {
+        let target = self.pending_target.borrow().clone();
+        if !is_delivery_allowed(self.name(), &target, &self.profile_scope) {
+            return Err(GatewayError::CrossProfileDelivery {
+                adapter: self.name().to_string(),
+                target,
+                active: self.profile_scope.clone(),
+            });
+        }
+        let channel_id = self.payload_field(payload, "channel")?;
+        let text = self.payload_field(payload, "text")?;
+        self.transport.send_message(&channel_id, &text)
+    }
+}
+
 /// Which concrete implementation a contract row maps to at runtime.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RuntimeSelection {
@@ -924,11 +1216,13 @@ pub enum RuntimeSelection {
     Telegram,
     /// The real Discord adapter over its transport seam.
     Discord,
+    /// The real Slack adapter over its transport seam.
+    Slack,
 }
 
 /// One row of the table-driven runtime selection. Telegram is first (as in the
-/// original slice); Discord follows for `websocket` / `discord`. Order here also
-/// fixes the order in which real adapters are wired into the router.
+/// original slice); Discord and Slack follow for their `websocket` rows. Order
+/// here also fixes the order in which real adapters are wired into the router.
 pub struct SelectionEntry {
     pub transport: &'static str,
     pub name: &'static str,
@@ -946,6 +1240,11 @@ pub static RUNTIME_SELECTION: &[SelectionEntry] = &[
         name: "discord",
         selection: RuntimeSelection::Discord,
     },
+    SelectionEntry {
+        transport: "websocket",
+        name: "slack",
+        selection: RuntimeSelection::Slack,
+    },
 ];
 
 fn select_runtime(entry: &AdapterEntry) -> RuntimeSelection {
@@ -957,11 +1256,12 @@ fn select_runtime(entry: &AdapterEntry) -> RuntimeSelection {
     RuntimeSelection::Contract
 }
 
-/// The generic contract mirror or one of the two real transport adapters.
+/// The generic contract mirror or one of the three real transport adapters.
 pub enum RuntimeAdapter {
     Contract(ContractAdapter),
     Telegram(TelegramAdapter),
     Discord(DiscordAdapter),
+    Slack(SlackAdapter),
 }
 
 impl std::fmt::Debug for RuntimeAdapter {
@@ -970,6 +1270,7 @@ impl std::fmt::Debug for RuntimeAdapter {
             Self::Contract(adapter) => f.debug_tuple("Contract").field(adapter).finish(),
             Self::Telegram(adapter) => f.debug_tuple("Telegram").field(adapter).finish(),
             Self::Discord(adapter) => f.debug_tuple("Discord").field(adapter).finish(),
+            Self::Slack(adapter) => f.debug_tuple("Slack").field(adapter).finish(),
         }
     }
 }
@@ -980,6 +1281,7 @@ impl Adapter for RuntimeAdapter {
             Self::Contract(adapter) => adapter.name(),
             Self::Telegram(adapter) => adapter.name(),
             Self::Discord(adapter) => adapter.name(),
+            Self::Slack(adapter) => adapter.name(),
         }
     }
 
@@ -988,6 +1290,7 @@ impl Adapter for RuntimeAdapter {
             Self::Contract(adapter) => adapter.transport(),
             Self::Telegram(adapter) => adapter.transport(),
             Self::Discord(adapter) => adapter.transport(),
+            Self::Slack(adapter) => adapter.transport(),
         }
     }
 
@@ -996,6 +1299,7 @@ impl Adapter for RuntimeAdapter {
             Self::Contract(adapter) => adapter.normalize_inbound(event),
             Self::Telegram(adapter) => adapter.normalize_inbound(event),
             Self::Discord(adapter) => adapter.normalize_inbound(event),
+            Self::Slack(adapter) => adapter.normalize_inbound(event),
         }
     }
 
@@ -1004,6 +1308,7 @@ impl Adapter for RuntimeAdapter {
             Self::Contract(adapter) => adapter.build_outbound(message),
             Self::Telegram(adapter) => adapter.build_outbound(message),
             Self::Discord(adapter) => adapter.build_outbound(message),
+            Self::Slack(adapter) => adapter.build_outbound(message),
         }
     }
 
@@ -1012,6 +1317,7 @@ impl Adapter for RuntimeAdapter {
             Self::Contract(adapter) => adapter.deliver(payload),
             Self::Telegram(adapter) => adapter.deliver(payload),
             Self::Discord(adapter) => adapter.deliver(payload),
+            Self::Slack(adapter) => adapter.deliver(payload),
         }
     }
 }
@@ -1059,38 +1365,10 @@ fn probe_identity(input: &Value) -> Result<String, GatewayError> {
 /// for the recorded rich_text → rich_text_section → text literal. Tables, quotes and
 /// code blocks need the live renderer and are intentionally out of scope.
 fn probe_slack_blocks(input: &Value) -> Result<String, GatewayError> {
-    let blocks = input.as_array().ok_or_else(|| invalid("slack_blocks"))?;
-    let mut parts: Vec<String> = Vec::new();
-    for block in blocks {
-        if block.get("type").and_then(Value::as_str) != Some("rich_text") {
-            continue;
-        }
-        let mut lines: Vec<String> = Vec::new();
-        if let Some(elements) = block.get("elements").and_then(Value::as_array) {
-            for element in elements {
-                if element.get("type").and_then(Value::as_str) != Some("rich_text_section") {
-                    continue;
-                }
-                let mut text = String::new();
-                if let Some(inline) = element.get("elements").and_then(Value::as_array) {
-                    for node in inline {
-                        if node.get("type").and_then(Value::as_str) == Some("text") {
-                            if let Some(leaf) = node.get("text").and_then(Value::as_str) {
-                                text.push_str(leaf);
-                            }
-                        }
-                    }
-                }
-                if !text.trim().is_empty() {
-                    lines.push(text.trim().to_string());
-                }
-            }
-        }
-        if !lines.is_empty() {
-            parts.push(lines.join("\n"));
-        }
+    if input.as_array().is_none() {
+        return Err(invalid("slack_blocks"));
     }
-    Ok(parts.join("\n"))
+    Ok(normalize_slack_text(input))
 }
 
 /// `plugins.platforms.telegram.adapter:TelegramAdapter._normalize_chat_type`.
@@ -1224,12 +1502,14 @@ impl Router {
     /// Build a router wiring whichever real transports are supplied. The 8-adapter
     /// contract mirror and its field-name table stay intact: a selected row whose
     /// transport is absent falls back to the generic contract adapter. Selection and
-    /// wiring order are table-driven via [`RUNTIME_SELECTION`] (Telegram, then Discord).
+    /// wiring order are table-driven via [`RUNTIME_SELECTION`] (Telegram, Discord,
+    /// then Slack).
     fn with_transports(
         profile_scope: impl Into<String>,
         sink: Rc<dyn DeliverySink>,
         telegram: Option<Rc<dyn TelegramTransport>>,
         discord: Option<Rc<dyn DiscordTransport>>,
+        slack: Option<Rc<dyn SlackTransport>>,
     ) -> Self {
         let profile_scope = profile_scope.into();
         let adapters = ADAPTER_TABLE
@@ -1239,6 +1519,11 @@ impl Router {
                 ADAPTER_TABLE
                     .iter()
                     .filter(|entry| select_runtime(entry) == RuntimeSelection::Discord),
+            )
+            .chain(
+                ADAPTER_TABLE
+                    .iter()
+                    .filter(|entry| select_runtime(entry) == RuntimeSelection::Slack),
             )
             .chain(
                 ADAPTER_TABLE
@@ -1258,6 +1543,16 @@ impl Router {
                 },
                 RuntimeSelection::Discord => match &discord {
                     Some(transport) => RuntimeAdapter::Discord(DiscordAdapter::new(
+                        Rc::clone(transport),
+                        profile_scope.clone(),
+                    )),
+                    None => RuntimeAdapter::Contract(ContractAdapter {
+                        entry,
+                        sink: Rc::clone(&sink),
+                    }),
+                },
+                RuntimeSelection::Slack => match &slack {
+                    Some(transport) => RuntimeAdapter::Slack(SlackAdapter::new(
                         Rc::clone(transport),
                         profile_scope.clone(),
                     )),
@@ -1286,7 +1581,7 @@ impl Router {
         sink: Rc<dyn DeliverySink>,
         transport: Rc<dyn TelegramTransport>,
     ) -> Self {
-        Self::with_transports(profile_scope, sink, Some(transport), None)
+        Self::with_transports(profile_scope, sink, Some(transport), None, None)
     }
 
     /// Build a router wiring the real Discord adapter over `transport` for the
@@ -1297,10 +1592,11 @@ impl Router {
         sink: Rc<dyn DeliverySink>,
         transport: Rc<dyn DiscordTransport>,
     ) -> Self {
-        Self::with_transports(profile_scope, sink, None, Some(transport))
+        Self::with_transports(profile_scope, sink, None, Some(transport), None)
     }
 
-    /// Wire both real adapters at once (Telegram first, then Discord).
+    /// Wire both real adapters at once (Telegram first, then Discord). Slack stays
+    /// a generic contract adapter here, so this constructor's behaviour is unchanged.
     pub fn with_telegram_and_discord(
         profile_scope: impl Into<String>,
         sink: Rc<dyn DeliverySink>,
@@ -1312,6 +1608,68 @@ impl Router {
             sink,
             Some(telegram_transport),
             Some(discord_transport),
+            None,
+        )
+    }
+
+    /// Build a router wiring the real Slack adapter over `transport` for the
+    /// `websocket` / `slack` row. The 8-adapter contract mirror stays intact and the
+    /// Telegram/Discord paths are unchanged (their rows remain generic contract
+    /// adapters here).
+    pub fn with_slack(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        transport: Rc<dyn SlackTransport>,
+    ) -> Self {
+        Self::with_transports(profile_scope, sink, None, None, Some(transport))
+    }
+
+    /// Wire Telegram and Slack together (Telegram first, then Slack).
+    pub fn with_telegram_and_slack(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        telegram_transport: Rc<dyn TelegramTransport>,
+        slack_transport: Rc<dyn SlackTransport>,
+    ) -> Self {
+        Self::with_transports(
+            profile_scope,
+            sink,
+            Some(telegram_transport),
+            None,
+            Some(slack_transport),
+        )
+    }
+
+    /// Wire Discord and Slack together (Discord first, then Slack).
+    pub fn with_discord_and_slack(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        discord_transport: Rc<dyn DiscordTransport>,
+        slack_transport: Rc<dyn SlackTransport>,
+    ) -> Self {
+        Self::with_transports(
+            profile_scope,
+            sink,
+            None,
+            Some(discord_transport),
+            Some(slack_transport),
+        )
+    }
+
+    /// Wire all three real adapters at once (Telegram, Discord, then Slack).
+    pub fn with_telegram_discord_and_slack(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        telegram_transport: Rc<dyn TelegramTransport>,
+        discord_transport: Rc<dyn DiscordTransport>,
+        slack_transport: Rc<dyn SlackTransport>,
+    ) -> Self {
+        Self::with_transports(
+            profile_scope,
+            sink,
+            Some(telegram_transport),
+            Some(discord_transport),
+            Some(slack_transport),
         )
     }
 
@@ -1370,7 +1728,8 @@ impl Router {
 
     /// Guarded end-to-end egress through the router: scope check + payload build +
     /// delivery in one call. With [`Router::with_telegram`] / [`Router::with_discord`]
-    /// this reaches the wired transport seam; no network I/O is performed.
+    /// / [`Router::with_slack`] this reaches the wired transport seam; no network
+    /// I/O is performed.
     pub fn dispatch_outbound(
         &self,
         adapter: &str,

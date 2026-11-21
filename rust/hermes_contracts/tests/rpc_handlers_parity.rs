@@ -153,6 +153,19 @@ fn implemented_methods_are_all_in_the_262_catalog() {
         "vault.source.set",
         "vault.remove",
         "bot_relay.reply",
+        // F6-RPC-I: read-only methods backed by the Python golden batch-I fixture.
+        "session.close",
+        "shared_metrics.set",
+        "pet.remove",
+        "setup.status",
+        "setup.runtime_check",
+        "projects.set_active",
+        "projects.discover_repos",
+        "projects.tree",
+        "projects.record_repos",
+        "projects.project_sessions",
+        "voice.toggle",
+        "session.foreign.list",
     ];
     assert_eq!(HANDLERS.len(), expected.len(), "handler set drifted");
 

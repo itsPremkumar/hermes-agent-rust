@@ -44,6 +44,14 @@
 //!   hermes_backend fallback list
 //!   hermes_backend project list
 //!   hermes_backend skills list
+//!   hermes_backend gateway status
+//!   hermes_backend proxy status
+//!   hermes_backend computer-use status
+//!   hermes_backend moa list
+//!   hermes_backend dashboard --status
+//!   hermes_backend update --check
+//!   hermes_backend uninstall --gui-summary
+//!   hermes_backend migrate xai
 //!   hermes_backend slash <command> [args...]
 //!   hermes_backend help
 //!   hermes_backend run --prompt "hello"
@@ -267,6 +275,49 @@ enum Command {
         #[command(subcommand)]
         action: ListAction,
     },
+    /// Render caller-supplied gateway status facts (read-only).
+    Gateway {
+        #[command(subcommand)]
+        action: StatusAction,
+    },
+    /// Render caller-supplied proxy status facts (read-only).
+    Proxy {
+        #[command(subcommand)]
+        action: StatusAction,
+    },
+    /// Render caller-supplied Computer Use driver status facts (read-only).
+    ComputerUse {
+        #[command(subcommand)]
+        action: StatusAction,
+    },
+    /// Render caller-supplied MoA model-slot listing facts (read-only).
+    Moa {
+        #[command(subcommand)]
+        action: ListAction,
+    },
+    /// Render caller-supplied dashboard process status facts (read-only).
+    Dashboard {
+        /// Report running dashboard/web-server processes and exit.
+        #[arg(long)]
+        status: bool,
+    },
+    /// Render caller-supplied update-availability facts (read-only).
+    Update {
+        /// Check whether an update is available without installing anything.
+        #[arg(long)]
+        check: bool,
+    },
+    /// Render caller-supplied uninstall artifact-summary facts (read-only).
+    Uninstall {
+        /// Print a JSON summary of installed GUI/agent artifacts and exit.
+        #[arg(long)]
+        gui_summary: bool,
+    },
+    /// Render caller-supplied xAI model migration scan facts (read-only).
+    Migrate {
+        #[command(subcommand)]
+        action: MigrateAction,
+    },
     /// Describe a mirrored slash command (contract only; never executed —
     /// the Rust backend has no REPL).
     Slash {
@@ -342,6 +393,14 @@ enum PendingAction {
 enum SuggestAction {
     /// Propose command allowlist entries from past approvals (no writes).
     Suggest,
+}
+
+/// The only migration target the native backend serves. Its real-CLI default
+/// is a dry-run scan; the write-bearing `--apply` variant stays unimplemented.
+#[derive(Debug, Subcommand)]
+enum MigrateAction {
+    /// Report caller-supplied xAI model migration facts (no config writes).
+    Xai,
 }
 
 #[tokio::main]
@@ -521,6 +580,47 @@ async fn run() -> Result<()> {
         },
         Command::Skills { action } => match action {
             ListAction::List => emit(cli::dispatch("skills", &["list".into()], &cli_ctx)?),
+        },
+        Command::Gateway { action } => match action {
+            StatusAction::Status => emit(cli::dispatch("gateway", &["status".into()], &cli_ctx)?),
+        },
+        Command::Proxy { action } => match action {
+            StatusAction::Status => emit(cli::dispatch("proxy", &["status".into()], &cli_ctx)?),
+        },
+        Command::ComputerUse { action } => match action {
+            StatusAction::Status => {
+                emit(cli::dispatch("computer-use", &["status".into()], &cli_ctx)?)
+            }
+        },
+        Command::Moa { action } => match action {
+            ListAction::List => emit(cli::dispatch("moa", &["list".into()], &cli_ctx)?),
+        },
+        Command::Dashboard { status } => {
+            let args: Vec<String> = if status {
+                vec!["--status".into()]
+            } else {
+                Vec::new()
+            };
+            emit(cli::dispatch("dashboard", &args, &cli_ctx)?)
+        }
+        Command::Update { check } => {
+            let args: Vec<String> = if check {
+                vec!["--check".into()]
+            } else {
+                Vec::new()
+            };
+            emit(cli::dispatch("update", &args, &cli_ctx)?)
+        }
+        Command::Uninstall { gui_summary } => {
+            let args: Vec<String> = if gui_summary {
+                vec!["--gui-summary".into()]
+            } else {
+                Vec::new()
+            };
+            emit(cli::dispatch("uninstall", &args, &cli_ctx)?)
+        }
+        Command::Migrate { action } => match action {
+            MigrateAction::Xai => emit(cli::dispatch("migrate", &["xai".into()], &cli_ctx)?),
         },
         Command::Slash { command, args } => {
             let mut forwarded = Vec::with_capacity(args.len() + 1);

@@ -9,8 +9,8 @@
 //! Their results come only from the mirrored catalogs, from a documented real
 //! Rust capability, from the golden `rpc_batch_b.json` / `rpc_batch_c.json` /
 //! `rpc_batch_d.json` / `rpc_batch_e.json` / `rpc_batch_f.json` /
-//! `rpc_batch_g.json` / `rpc_batch_h.json` fixtures generated from the pinned
-//! Python Pydantic result models, or from
+//! `rpc_batch_g.json` / `rpc_batch_h.json` / `rpc_batch_i.json` fixtures generated
+//! from the pinned Python Pydantic result models, or from
 //! the caller-injected [`RpcContext`] session/agent facts — never from
 //! fabricated data. Every other catalog method resolves to
 //! [`DispatchOutcome::NotImplemented`]; unknown
@@ -1066,9 +1066,103 @@ fn bot_relay_reply(_req: &RpcRequest) -> Value {
     batch_h_result("bot_relay.reply")
 }
 
+// ── still more read-only methods (F6-RPC-I) ─────────────────────────────────────────────────────
+// Catalog names: session.close, shared_metrics.set, pet.remove, setup.status,
+// setup.runtime_check, projects.set_active, projects.discover_repos, projects.tree,
+// projects.record_repos, projects.project_sessions, voice.toggle, session.foreign.list.
+//
+// Each payload is pinned byte-for-byte by `rpc_batch_i.json`, generated from the
+// pinned Python Pydantic result models (`gen_rpc_batch_i_fixtures.py`) by calling
+// the real Python handlers against a fresh temporary Hermes home. The probe
+// inputs select the deterministic clean-home / fail-open / no-op snapshot: no
+// live session, no configured projects, no installed pet, an absent setup
+// profile, an empty foreign-session browser and a voice-status / metrics
+// default with no host requirement. Host lookups (room store, thumbnail
+// framebuffer, inline-image mode, wall clock, the voice requirement probe and
+// the foreign-session browser) are pinned to fixed clean-home values. No
+// install id, cwd, process epoch, live account or host fact is invented;
+// stateful and host-dependent paths stay Python-only.
+
+/// Parsed golden payloads, keyed by exact catalog method name. `serde_json`'s
+/// `preserve_order` feature keeps the Python `model_dump_json` field order, so
+/// every handler returns the recorded wire bytes unchanged.
+static BATCH_I_RESULTS: OnceLock<Value> = OnceLock::new();
+
+fn batch_i_result(method: &str) -> Value {
+    let results = BATCH_I_RESULTS.get_or_init(|| {
+        match serde_json::from_str::<Value>(include_str!(
+            "../../../migration/fixtures/contracts/rpc_batch_i.json"
+        )) {
+            Ok(parsed) => parsed,
+            Err(_) => json!({}),
+        }
+    });
+    results.get(method).cloned().unwrap_or(Value::Null)
+}
+
+/// `session.close` — no live session with this id: nothing closed.
+fn session_close(_req: &RpcRequest) -> Value {
+    batch_i_result("session.close")
+}
+
+/// `shared_metrics.set` — clean home opts out: no re-ask.
+fn shared_metrics_set(_req: &RpcRequest) -> Value {
+    batch_i_result("shared_metrics.set")
+}
+
+/// `pet.remove` — no such pet on a clean home: ok=false, null display name.
+fn pet_remove(_req: &RpcRequest) -> Value {
+    batch_i_result("pet.remove")
+}
+
+/// `setup.status` — an unknown profile answers the fail-open status snapshot.
+fn setup_status(_req: &RpcRequest) -> Value {
+    batch_i_result("setup.status")
+}
+
+/// `setup.runtime_check` — an unknown profile answers the fail-open runtime check.
+fn setup_runtime_check(_req: &RpcRequest) -> Value {
+    batch_i_result("setup.runtime_check")
+}
+
+/// `projects.set_active` — a clean home has no active project.
+fn projects_set_active(_req: &RpcRequest) -> Value {
+    batch_i_result("projects.set_active")
+}
+
+/// `projects.discover_repos` — no discovered repos on a clean home.
+fn projects_discover_repos(_req: &RpcRequest) -> Value {
+    batch_i_result("projects.discover_repos")
+}
+
+/// `projects.tree` — no stored projects or active id on a clean home.
+fn projects_tree(_req: &RpcRequest) -> Value {
+    batch_i_result("projects.tree")
+}
+
+/// `projects.record_repos` — nothing to record on a clean home.
+fn projects_record_repos(_req: &RpcRequest) -> Value {
+    batch_i_result("projects.record_repos")
+}
+
+/// `projects.project_sessions` — no such project: null.
+fn projects_project_sessions(_req: &RpcRequest) -> Value {
+    batch_i_result("projects.project_sessions")
+}
+
+/// `voice.toggle` — the read-only `status` action on a clean profile.
+fn voice_toggle(_req: &RpcRequest) -> Value {
+    batch_i_result("voice.toggle")
+}
+
+/// `session.foreign.list` — no Claude Code / Codex sessions on a clean home.
+fn session_foreign_list(_req: &RpcRequest) -> Value {
+    batch_i_result("session.foreign.list")
+}
+
 /// Handler registry, keyed by the exact method names from the frozen catalog.
 ///
-/// Implemented methods (104):
+/// Implemented methods (116):
 ///   * `tools.list`, `tools.show`, `toolsets.list` — mirrored tool names/schemas.
 ///   * `config.get`, `config.show` — read-only config-key lookups.
 ///   * `commands.catalog`, `command.resolve` — mirrored command catalog data.
@@ -1118,6 +1212,12 @@ fn bot_relay_reply(_req: &RpcRequest) -> Value {
 ///     `bot_relay.reply` — pinned clean-home / fail-open / no-op results from
 ///     `rpc_batch_h.json`; open requests, OAuth flows, wake listeners, skills,
 ///     vault items, active pets and host facts stay Python-only.
+///   * `session.close`, `shared_metrics.set`, `pet.remove`, `setup.status`,
+///     `setup.runtime_check`, `projects.set_active`, `projects.discover_repos`,
+///     `projects.tree`, `projects.record_repos`, `projects.project_sessions`,
+///     `voice.toggle`, `session.foreign.list` — pinned clean-home / fail-open /
+///     no-op results from `rpc_batch_i.json`; live sessions, configured projects,
+///     installed pets, accounts and host facts stay Python-only.
 ///
 /// All other catalog methods remain unimplemented. Table-driven on purpose —
 /// no `if name == ...` ladder.
@@ -1292,6 +1392,27 @@ pub static HANDLERS: &[(&str, Handler)] = &[
     ("vault.source.set", Handler::Plain(vault_source_set)),
     ("vault.remove", Handler::Plain(vault_remove)),
     ("bot_relay.reply", Handler::Plain(bot_relay_reply)),
+    ("session.close", Handler::Plain(session_close)),
+    ("shared_metrics.set", Handler::Plain(shared_metrics_set)),
+    ("pet.remove", Handler::Plain(pet_remove)),
+    ("setup.status", Handler::Plain(setup_status)),
+    ("setup.runtime_check", Handler::Plain(setup_runtime_check)),
+    ("projects.set_active", Handler::Plain(projects_set_active)),
+    (
+        "projects.discover_repos",
+        Handler::Plain(projects_discover_repos),
+    ),
+    ("projects.tree", Handler::Plain(projects_tree)),
+    (
+        "projects.record_repos",
+        Handler::Plain(projects_record_repos),
+    ),
+    (
+        "projects.project_sessions",
+        Handler::Plain(projects_project_sessions),
+    ),
+    ("voice.toggle", Handler::Plain(voice_toggle)),
+    ("session.foreign.list", Handler::Plain(session_foreign_list)),
 ];
 
 /// Whether `name` is part of the frozen 262-method catalog.

@@ -10,7 +10,9 @@
 //! `connectors list`, `cron list`, `mcp list`, `worktree list`,
 //! `curator status`, `memory pending`, `journey list`, `debug`,
 //! `acp --check`, `approvals suggest`, `dump`, `fallback list`,
-//! `project list` and `skills list`.
+//! `project list`, `skills list`, `gateway status`, `proxy status`,
+//! `computer-use status`, `moa list`, `dashboard --status`, `update --check`,
+//! `uninstall --gui-summary` and `migrate xai`.
 //! Every other command is either reported as `NotImplemented` (when it appears
 //! in the mirrored CLI catalog) or rejected with a typed error (when unknown).
 //! We never fabricate output for a command we cannot actually run.
@@ -18,7 +20,8 @@
 //! Commands whose state lives outside the injected home (monitoring, security,
 //! LSP, egress, memory-graph, verify, auth, backup, bundles, hooks, skin,
 //! vault, webhook, pairing, connectors, cron, mcp, worktree, curator, memory,
-//! journey, debug, acp, approvals, dump, fallback, project, skills) render only
+//! journey, debug, acp, approvals, dump, fallback, project, skills, gateway,
+//! proxy, computer-use, moa, dashboard, update, uninstall, migrate) render only
 //! caller-supplied facts; absent facts are a typed error, never invented data.
 //! `checkpoints list` and `profile list` read real directory entries from the
 //! injected home only.
@@ -347,9 +350,11 @@ pub struct CliContext {
     /// `cron list`, `mcp list`, `worktree list`, `curator status`,
     /// `memory pending`, `journey list`, `debug`, `acp --check`,
     /// `approvals suggest`, `dump`, `fallback list`, `project list`,
-    /// `skills list`), keyed by canonical command name. A missing key refuses —
-    /// the dispatcher never invents process, monitoring, credential or listing
-    /// state.
+    /// `skills list`, `gateway status`, `proxy status`,
+    /// `computer-use status`, `moa list`, `dashboard --status`,
+    /// `update --check`, `uninstall --gui-summary`, `migrate xai`), keyed by
+    /// canonical command name. A missing key refuses — the dispatcher never
+    /// invents process, monitoring, credential or listing state.
     pub injected_facts: Option<BTreeMap<String, Vec<String>>>,
 }
 
@@ -401,6 +406,14 @@ pub fn dispatch(command: &str, args: &[String], ctx: &CliContext) -> Result<Comm
         "fallback" => cmd_sub_fact("fallback", "list", args, ctx),
         "project" => cmd_sub_fact("project", "list", args, ctx),
         "skills" => cmd_sub_fact("skills", "list", args, ctx),
+        "gateway" => cmd_sub_fact("gateway", "status", args, ctx),
+        "proxy" => cmd_sub_fact("proxy", "status", args, ctx),
+        "computer-use" => cmd_sub_fact("computer-use", "status", args, ctx),
+        "moa" => cmd_sub_fact("moa", "list", args, ctx),
+        "dashboard" => cmd_sub_fact("dashboard", "--status", args, ctx),
+        "update" => cmd_sub_fact("update", "--check", args, ctx),
+        "uninstall" => cmd_sub_fact("uninstall", "--gui-summary", args, ctx),
+        "migrate" => cmd_sub_fact("migrate", "xai", args, ctx),
         other if is_catalogued(other) => Ok(CommandOutcome::not_implemented(other)),
         other => Err(CliError::UnknownCommand(other.to_string())),
     }
@@ -555,7 +568,10 @@ fn cmd_help() -> CommandOutcome {
          monitoring status, memory-graph stats, lsp status, egress status, security status, \
          auth status, backup list, bundles list, hooks list, skin list, vault list, \
          webhook list, pairing list, connectors list, cron list, mcp list, worktree list, \
-         curator status, memory pending, journey list, debug, acp --check, approvals suggest, dump, fallback list, project list, skills list"
+         curator status, memory pending, journey list, debug, acp --check, approvals suggest, dump, \
+          fallback list, project list, skills list, gateway status, proxy status, \
+          computer-use status, moa list, dashboard --status, update --check, \
+          uninstall --gui-summary, migrate xai"
             .to_string(),
     );
     CommandOutcome::served("help", lines)

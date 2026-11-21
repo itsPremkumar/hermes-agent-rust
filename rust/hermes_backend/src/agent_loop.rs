@@ -20,7 +20,8 @@ use serde_json::{Value, json};
 use crate::error::{BackendError, Result};
 use crate::llm::{
     ChatResponse, LlmClient, Message, ToolCall, ToolSpec, canonicalize_tool_call_arguments,
-    normalize_finish_reason, repair_tool_call_arguments, serialized_messages_bytes,
+    estimate_tokens_rough, normalize_finish_reason, repair_tool_call_arguments,
+    serialized_messages_bytes,
 };
 use crate::tools::Registry;
 
@@ -3022,4 +3023,245 @@ pub fn final_answer(messages: &[Message]) -> Option<&str> {
         .rev()
         .find(|m| m.role == "assistant" && !m.text_content().is_empty())
         .map(Message::text_content)
+}
+
+// ─── Pure phase decisions with injected facts (F4-Loop overflow/retry/truncation) ───────────
+//
+// The decision core of the overflow, retry and truncation phases. Every input is passed in —
+// no clock, env, network or LLM call — so identical facts always yield an identical decision.
+// These are the Rust replay target of `migration/fixtures/turn_phases.json` (generator:
+// `migration/gen_turn_phases_fixtures.py`). Only the *choice* of next phase is ported: real
+// compression (summarizer LLM), session persistence and backoff sleeps stay Python-owned.
+
+/// Agent-side facts the overflow classifier reads. Decision shape:
+/// `agent/turn_preflight_gate.py::run_preflight_gate` →
+/// `agent/turn_overflow.py::recover_from_overflow` (tool-result pruning precedes summarization).
+#[derive(Debug, Clone, Deserialize)]
+pub struct OverflowFacts {
+    /// A summarizer/context service is available to compress.
+    pub compression_available: bool,
+    /// Old tool results can be pruned without an LLM call.
+    pub can_trim_tool_results: bool,
+    /// A fallback model can be activated when compression is exhausted/unavailable.
+    pub fallback_available: bool,
+    /// Compression attempt cap (Python `max_compression_attempts`).
+    pub max_attempts: usize,
+}
+
+/// Next action for a request at/over its token budget. Decision shape:
+/// `agent/turn_preflight.py` (compress / trim) → `agent/turn_overflow.py` (fall back / abort).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind")]
+pub enum OverflowDecision {
+    #[serde(rename = "compress")]
+    Compress { reason: String },
+    #[serde(rename = "trim_tool_results")]
+    TrimToolResults,
+    #[serde(rename = "fallback")]
+    Fallback { reason: String },
+    #[serde(rename = "abort")]
+    Abort { reason: String, retryable: bool },
+}
+
+/// Pure overflow/preflight decision. The caller has already detected pressure
+/// (`estimated_tokens >= threshold`); below it no recovery is needed.
+pub fn classify_overflow(
+    estimated_tokens: usize,
+    context_limit: usize,
+    threshold: usize,
+    attempt: usize,
+    injected_facts: &OverflowFacts,
+) -> OverflowDecision {
+    let over_limit = context_limit > 0 && estimated_tokens >= context_limit;
+    let reason = if over_limit {
+        "context_overflow"
+    } else if estimated_tokens >= threshold {
+        "preflight_pressure"
+    } else {
+        "below_threshold"
+    };
+    let exhausted = attempt >= injected_facts.max_attempts;
+    if !exhausted && injected_facts.can_trim_tool_results {
+        return OverflowDecision::TrimToolResults;
+    }
+    if !exhausted && injected_facts.compression_available {
+        return OverflowDecision::Compress {
+            reason: reason.to_string(),
+        };
+    }
+    if injected_facts.fallback_available {
+        return OverflowDecision::Fallback {
+            reason: reason.to_string(),
+        };
+    }
+    OverflowDecision::Abort {
+        reason: reason.to_string(),
+        retryable: !over_limit,
+    }
+}
+
+/// Injected retry facts: a transient cooldown, a fallback chain, and a deterministic base
+/// delay. Decision shape: `agent/turn_api_error.py::recover_from_api_error` (retry with
+/// backoff while attempts remain → fallback → terminal) + the one-shot guards of
+/// `agent/turn_retry_state.py`. No jitter/Retry-After clock reads: those stay Python-owned.
+#[derive(Debug, Clone, Deserialize)]
+pub struct InjectedCooldown {
+    /// Provider/credential cooldown in seconds, when one was reported.
+    pub cooldown_secs: Option<u64>,
+    /// Whether a fallback model/provider can be activated.
+    pub fallback_available: bool,
+    /// Base retry delay in milliseconds (backoff doubles per attempt).
+    pub base_delay_ms: u64,
+}
+
+/// Next action for a transient API error. Decision shape:
+/// `agent/turn_api_error.py::recover_from_api_error` + `agent/turn_retry_state.py`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind")]
+pub enum RetryDecision {
+    #[serde(rename = "retry")]
+    Retry { delay_ms: u64, reason: String },
+    #[serde(rename = "fallback")]
+    Fallback { reason: String },
+    #[serde(rename = "abort")]
+    Abort { reason: String, retryable: bool },
+}
+
+/// Pure retry decision. Retryable kinds (rate limit, server error, timeout, connection,
+/// format error, content filter) retry with doubled backoff until `max_retries` is reached,
+/// then activate a fallback if one exists, else abort. Non-retryable kinds (auth, billing,
+/// invalid request) go straight to fallback-or-abort.
+pub fn classify_transient(
+    error_kind: &str,
+    attempt: usize,
+    max_retries: usize,
+    injected_cooldown: &InjectedCooldown,
+) -> RetryDecision {
+    let reason = error_kind.to_ascii_lowercase();
+    let retryable_kind = matches!(
+        reason.as_str(),
+        "rate_limit"
+            | "server_error"
+            | "timeout"
+            | "connection"
+            | "format_error"
+            | "content_filter"
+    );
+    if !retryable_kind {
+        if injected_cooldown.fallback_available {
+            return RetryDecision::Fallback { reason };
+        }
+        return RetryDecision::Abort {
+            reason,
+            retryable: false,
+        };
+    }
+    if attempt < max_retries {
+        let factor = 1u64
+            .checked_shl(attempt.min(20) as u32)
+            .unwrap_or(1u64 << 20);
+        let backoff = injected_cooldown.base_delay_ms.saturating_mul(factor);
+        let cooldown_ms = injected_cooldown
+            .cooldown_secs
+            .unwrap_or(0)
+            .saturating_mul(1000);
+        let delay_ms = backoff.saturating_add(cooldown_ms).min(60_000);
+        return RetryDecision::Retry { delay_ms, reason };
+    }
+    if injected_cooldown.fallback_available {
+        return RetryDecision::Fallback { reason };
+    }
+    RetryDecision::Abort {
+        reason,
+        retryable: true,
+    }
+}
+
+/// Which message indices survive a tail-protection trim. Decision shape:
+/// `agent/turn_truncation.py` + `agent/turn_context.py` (old tool results pruned first).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TruncationPlan {
+    pub kept_indices: Vec<usize>,
+    pub dropped_count: usize,
+    pub estimated_tokens: usize,
+    pub within_budget: bool,
+}
+
+fn message_role(msg: &Value) -> &str {
+    msg.get("role").and_then(Value::as_str).unwrap_or("")
+}
+
+/// Rough per-row cost from its string content (the same pinned estimator the preflight gate
+/// uses). Non-string content contributes zero so tool results and text rows dominate.
+fn message_cost(msg: &Value) -> usize {
+    msg.get("content")
+        .and_then(Value::as_str)
+        .map(estimate_tokens_rough)
+        .unwrap_or(0)
+}
+
+/// Pure tail-protection plan: always keep the system rows, the latest user row and its
+/// trailing tool round; when over budget, drop the oldest tool results first, then the
+/// oldest remaining middle rows. Mutations to the real transcript stay caller-owned.
+pub fn plan_truncation(messages: &[Value], budget: usize) -> TruncationPlan {
+    let n = messages.len();
+    if n == 0 {
+        return TruncationPlan {
+            kept_indices: Vec::new(),
+            dropped_count: 0,
+            estimated_tokens: 0,
+            within_budget: true,
+        };
+    }
+    let mut protected = std::collections::BTreeSet::new();
+    for (idx, msg) in messages.iter().enumerate() {
+        if message_role(msg) == "system" {
+            protected.insert(idx);
+        }
+    }
+    match (0..n)
+        .rev()
+        .find(|&idx| message_role(&messages[idx]) == "user")
+    {
+        Some(idx) => {
+            for tail in idx..n {
+                protected.insert(tail);
+            }
+        }
+        None => {
+            protected.insert(n - 1);
+        }
+    }
+    let mut tool_candidates = Vec::new();
+    let mut other_candidates = Vec::new();
+    for (idx, msg) in messages.iter().enumerate() {
+        if protected.contains(&idx) {
+            continue;
+        }
+        if message_role(msg) == "tool" {
+            tool_candidates.push(idx);
+        } else {
+            other_candidates.push(idx);
+        }
+    }
+    let drop_order = tool_candidates.into_iter().chain(other_candidates);
+    // All rows are kept until one is actually dropped: `protected` is the mandatory
+    // floor, `kept` is the live set the plan returns.
+    let mut kept: std::collections::BTreeSet<usize> = (0..n).collect();
+    let mut total: usize = messages.iter().map(message_cost).sum();
+    let mut dropped = 0usize;
+    for idx in drop_order {
+        if total <= budget {
+            break;
+        }
+        total = total.saturating_sub(message_cost(&messages[idx]));
+        kept.remove(&idx);
+        dropped += 1;
+    }
+    TruncationPlan {
+        kept_indices: kept.into_iter().collect(),
+        dropped_count: dropped,
+        estimated_tokens: total,
+        within_budget: total <= budget,
+    }
 }
