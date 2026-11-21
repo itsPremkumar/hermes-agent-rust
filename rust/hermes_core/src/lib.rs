@@ -11,6 +11,7 @@
 #![deny(warnings)]
 
 pub mod compression;
+pub mod compression_plan;
 pub mod cron_model;
 pub mod cron_store;
 pub mod query_safety;
@@ -25,6 +26,10 @@ pub use compression::{
     last_assistant_index, last_index_with_role, payload_failure_suffix,
     reasoning_details_text_chars, result_failure_suffix, serialized_length_for_budget,
     short_error_text, skill_pruned_marker, synthetic_user_row,
+};
+pub use compression_plan::{
+    CompressionMessage, MAX_TAIL_MESSAGE_FLOOR, MessageRole, PRUNE_MIN_CHARS, PrunePolicy,
+    prune_old_tool_results, select_compression_boundary, tail_protection_span,
 };
 pub use query_safety::{
     LikeQuery, compile_like_boolean_query, contains_cjk, count_cjk, escape_like,

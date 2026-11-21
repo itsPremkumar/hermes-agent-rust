@@ -128,6 +128,22 @@
 //! the injected chat id to the transport. Delivery re-checks
 //! [`is_delivery_allowed`]. No live lark-oapi client, mention renderer, post/card
 //! builder or credential is used — still PARTIAL.
+//!
+//! ## Relay runtime slice (the EIGHTH and final real adapter over a fake transport)
+//!
+//! [`RelayAdapter`] mirrors the earlier slices for the `websocket` / `relay`
+//! contract row, over an injected [`RelayTransport`] seam: `send_message` /
+//! `get_updates`. Production uses [`NoRelayTransport`]; [`SinkRelayTransport`]
+//! records sends for replay tests. [`Router::with_relay`] places this adapter in
+//! the table-driven selection while keeping the 8-adapter contract mirror and all
+//! earlier paths byte-identical. Inbound normalization reads the literal
+//! `message_id` / `text` / `message_type` / `source.chat_id` wire fields and maps
+//! `text` onto [`NormalizedInbound`] through the pinned pure helper
+//! `gateway.relay.ws_transport:_event_from_wire`. Outbound builds the contract's
+//! payload-field stand-ins from the text plus the injected recipient/chat id,
+//! which is carried to the transport at egress. Delivery re-checks
+//! [`is_delivery_allowed`]. No Nous hosted-relay socket, credential or live service
+//! is used — still PARTIAL.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -2262,6 +2278,237 @@ impl Adapter for FeishuAdapter {
     }
 }
 
+// --------------------------------------------------------------------------- #
+// Relay transport seam — the EIGHTH real adapter in this runtime slice
+// --------------------------------------------------------------------------- #
+
+/// Dotted path of the pinned pure helper used for relay wire-event normalization.
+pub const RELAY_WIRE_HELPER: &str = "gateway.relay.ws_transport:_event_from_wire";
+
+/// Fake websocket transport seam for the Nous hosted relay adapter. No
+/// implementation opens a socket or talks to a live relay service.
+pub trait RelayTransport {
+    /// Send one text message to a room/recipient. The production implementation refuses.
+    fn send_message(&self, chat_id: &str, content: &str) -> Result<(), GatewayError>;
+    /// Poll relay events. The production implementation refuses.
+    fn get_updates(&self) -> Result<Vec<Value>, GatewayError>;
+}
+
+/// Production transport: there is no relay client in this slice — never a fake success.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NoRelayTransport;
+
+impl RelayTransport for NoRelayTransport {
+    fn send_message(&self, _chat_id: &str, _content: &str) -> Result<(), GatewayError> {
+        Err(GatewayError::NoDeliverySink)
+    }
+
+    fn get_updates(&self) -> Result<Vec<Value>, GatewayError> {
+        Err(GatewayError::NoDeliverySink)
+    }
+}
+
+/// Replay transport, used by parity tests to observe sends without network I/O.
+#[derive(Debug, Default)]
+pub struct SinkRelayTransport {
+    sent: RefCell<Vec<(String, String)>>,
+    updates: RefCell<Vec<Value>>,
+}
+
+impl SinkRelayTransport {
+    /// Build a replay transport that returns `updates` from `get_updates`.
+    pub fn with_updates(updates: Vec<Value>) -> Self {
+        Self {
+            sent: RefCell::new(Vec::new()),
+            updates: RefCell::new(updates),
+        }
+    }
+
+    /// Every `(chat_id, content)` pair handed to `send_message`, in order.
+    pub fn sent(&self) -> Vec<(String, String)> {
+        self.sent.borrow().clone()
+    }
+}
+
+impl RelayTransport for SinkRelayTransport {
+    fn send_message(&self, chat_id: &str, content: &str) -> Result<(), GatewayError> {
+        self.sent
+            .borrow_mut()
+            .push((chat_id.to_string(), content.to_string()));
+        Ok(())
+    }
+
+    fn get_updates(&self) -> Result<Vec<Value>, GatewayError> {
+        Ok(self.updates.borrow().clone())
+    }
+}
+
+/// Pure projection of `gateway.relay.ws_transport:_event_from_wire`'s `text`
+/// field for the recorded string literal: a string is carried verbatim (the
+/// pinned helper reads `raw.get("text", "")` without trimming), anything else
+/// is the empty string. Never fails; never panics.
+pub fn normalize_relay_text(raw: &Value) -> String {
+    raw.as_str().unwrap_or("").to_string()
+}
+
+/// A real adapter implementation: the Nous hosted relay over an injected
+/// transport seam.
+pub struct RelayAdapter {
+    transport: Rc<dyn RelayTransport>,
+    profile_scope: String,
+    /// Target of the last built outbound, re-checked before every `deliver`.
+    pending_target: RefCell<String>,
+    /// Recipient/chat id injected from the outbound, handed to the transport at egress.
+    pending_chat_id: RefCell<String>,
+}
+
+impl std::fmt::Debug for RelayAdapter {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RelayAdapter")
+            .field("profile_scope", &self.profile_scope)
+            .finish_non_exhaustive()
+    }
+}
+
+impl RelayAdapter {
+    pub fn new(transport: Rc<dyn RelayTransport>, profile_scope: impl Into<String>) -> Self {
+        Self {
+            transport,
+            profile_scope: profile_scope.into(),
+            pending_target: RefCell::new(String::new()),
+            pending_chat_id: RefCell::new(String::new()),
+        }
+    }
+
+    /// End-to-end guarded egress: check scope, build the payload, then deliver.
+    pub fn dispatch(&self, message: &NormalizedOutbound) -> Result<Value, GatewayError> {
+        let payload = self.build_outbound(message);
+        self.deliver(&payload)?;
+        Ok(payload)
+    }
+
+    /// Active profile scope bound at construction (never read from the environment).
+    pub fn profile_scope(&self) -> &str {
+        &self.profile_scope
+    }
+
+    fn payload_field(&self, payload: &Value, key: &str) -> Result<String, GatewayError> {
+        payload
+            .get(key)
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .ok_or_else(|| GatewayError::InvalidEvent(format!("relay payload missing {key}")))
+    }
+}
+
+impl Adapter for RelayAdapter {
+    fn name(&self) -> &str {
+        "relay"
+    }
+
+    fn transport(&self) -> TransportKind {
+        TransportKind::Websocket
+    }
+
+    /// Normalize a literal relay wire event. `message_id` → `message_id`, `text`
+    /// → `probe_output` through the pinned pure helper, while `message_type` and
+    /// `source.chat_id` are validated here. Field names come from the mirrored
+    /// contract row (no values fabricated).
+    fn normalize_inbound(&self, event: &Value) -> Result<NormalizedInbound, GatewayError> {
+        let message_id = event
+            .get("message_id")
+            .and_then(Value::as_str)
+            .ok_or_else(|| GatewayError::InvalidEvent("relay event missing message_id".into()))?
+            .to_string();
+        if message_id.is_empty() {
+            return Err(GatewayError::InvalidEvent(
+                "relay message_id is empty".into(),
+            ));
+        }
+        let text = event
+            .get("text")
+            .and_then(Value::as_str)
+            .ok_or_else(|| GatewayError::InvalidEvent("relay event missing text".into()))?;
+        let message_type = event
+            .get("message_type")
+            .and_then(Value::as_str)
+            .ok_or_else(|| GatewayError::InvalidEvent("relay event missing message_type".into()))?;
+        if message_type.is_empty() {
+            return Err(GatewayError::InvalidEvent(
+                "relay message_type is empty".into(),
+            ));
+        }
+        let source = event
+            .get("source")
+            .ok_or_else(|| GatewayError::InvalidEvent("relay event missing source".into()))?;
+        let chat_id = source
+            .get("chat_id")
+            .and_then(Value::as_str)
+            .ok_or_else(|| GatewayError::InvalidEvent("relay source missing chat_id".into()))?;
+        if chat_id.is_empty() {
+            return Err(GatewayError::InvalidEvent(
+                "relay source chat_id is empty".into(),
+            ));
+        }
+        let field_names: Vec<String> = ADAPTER_TABLE
+            .iter()
+            .find(|entry| entry.name == "relay")
+            .map(|entry| {
+                entry
+                    .message_fields
+                    .iter()
+                    .map(|field| (*field).to_string())
+                    .collect()
+            })
+            .unwrap_or_default();
+        Ok(NormalizedInbound {
+            adapter: self.name().to_string(),
+            transport: self.transport().as_str().to_string(),
+            field_names,
+            probe_helper: RELAY_WIRE_HELPER.to_string(),
+            probe_output: normalize_relay_text(&Value::String(text.to_string())),
+            message_id,
+        })
+    }
+
+    /// Pure outbound builder: the contract's payload field names decide the
+    /// shape — `chat_id` carries the injected recipient id, every other field
+    /// carries the text (deterministic stand-in for the relay `_draft_frame`
+    /// fields). The chat id is handed to the transport at `deliver` time.
+    fn build_outbound(&self, message: &NormalizedOutbound) -> Value {
+        *self.pending_target.borrow_mut() = message.target_profile.clone();
+        *self.pending_chat_id.borrow_mut() = message.chat_id.clone();
+        let mut payload = Map::new();
+        for entry in ADAPTER_TABLE.iter().filter(|entry| entry.name == "relay") {
+            for key in entry.payload_fields {
+                let value = if CHAT_ID_KEYS.contains(key) {
+                    &message.chat_id
+                } else {
+                    &message.content
+                };
+                payload.insert((*key).to_string(), Value::String(value.clone()));
+            }
+        }
+        Value::Object(payload)
+    }
+
+    /// Re-check the injected profile scope before reaching the transport, so no
+    /// delivery path can bypass [`is_delivery_allowed`].
+    fn deliver(&self, payload: &Value) -> Result<(), GatewayError> {
+        let target = self.pending_target.borrow().clone();
+        if !is_delivery_allowed(self.name(), &target, &self.profile_scope) {
+            return Err(GatewayError::CrossProfileDelivery {
+                adapter: self.name().to_string(),
+                target,
+                active: self.profile_scope.clone(),
+            });
+        }
+        let chat_id = self.payload_field(payload, "chat_id")?;
+        let content = self.payload_field(payload, "content")?;
+        self.transport.send_message(&chat_id, &content)
+    }
+}
+
 /// Which concrete implementation a contract row maps to at runtime.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RuntimeSelection {
@@ -2281,14 +2528,16 @@ pub enum RuntimeSelection {
     WeCom,
     /// The real Feishu adapter over its transport seam.
     Feishu,
+    /// The real Relay adapter over its transport seam.
+    Relay,
 }
 
 /// One row of the table-driven runtime selection. Telegram is first (as in the
 /// original slice); Discord and Slack follow for their `websocket` rows, then
-/// Matrix for its `http` row, then WhatsApp (`http`), WeCom (`websocket`) and
-/// Feishu (`websocket`). Order here also fixes the order in which real adapters
-/// are wired into the router (Feishu stays after WeCom, so the mirrored 8-row
-/// `names()` order is unchanged).
+/// Matrix for its `http` row, then WhatsApp (`http`), WeCom (`websocket`),
+/// Feishu (`websocket`) and Relay (`websocket`). Order here also fixes the order
+/// in which real adapters are wired into the router (Relay stays last, so the
+/// mirrored 8-row `names()` order is unchanged).
 pub struct SelectionEntry {
     pub transport: &'static str,
     pub name: &'static str,
@@ -2331,6 +2580,11 @@ pub static RUNTIME_SELECTION: &[SelectionEntry] = &[
         name: "feishu",
         selection: RuntimeSelection::Feishu,
     },
+    SelectionEntry {
+        transport: "websocket",
+        name: "relay",
+        selection: RuntimeSelection::Relay,
+    },
 ];
 
 fn select_runtime(entry: &AdapterEntry) -> RuntimeSelection {
@@ -2342,7 +2596,7 @@ fn select_runtime(entry: &AdapterEntry) -> RuntimeSelection {
     RuntimeSelection::Contract
 }
 
-/// The generic contract mirror or one of the seven real transport adapters.
+/// The generic contract mirror or one of the eight real transport adapters.
 pub enum RuntimeAdapter {
     Contract(ContractAdapter),
     Telegram(TelegramAdapter),
@@ -2352,6 +2606,7 @@ pub enum RuntimeAdapter {
     WhatsApp(WhatsAppAdapter),
     WeCom(WeComAdapter),
     Feishu(FeishuAdapter),
+    Relay(RelayAdapter),
 }
 
 impl std::fmt::Debug for RuntimeAdapter {
@@ -2365,6 +2620,7 @@ impl std::fmt::Debug for RuntimeAdapter {
             Self::WhatsApp(adapter) => f.debug_tuple("WhatsApp").field(adapter).finish(),
             Self::WeCom(adapter) => f.debug_tuple("WeCom").field(adapter).finish(),
             Self::Feishu(adapter) => f.debug_tuple("Feishu").field(adapter).finish(),
+            Self::Relay(adapter) => f.debug_tuple("Relay").field(adapter).finish(),
         }
     }
 }
@@ -2380,6 +2636,7 @@ impl Adapter for RuntimeAdapter {
             Self::WhatsApp(adapter) => adapter.name(),
             Self::WeCom(adapter) => adapter.name(),
             Self::Feishu(adapter) => adapter.name(),
+            Self::Relay(adapter) => adapter.name(),
         }
     }
 
@@ -2393,6 +2650,7 @@ impl Adapter for RuntimeAdapter {
             Self::WhatsApp(adapter) => adapter.transport(),
             Self::WeCom(adapter) => adapter.transport(),
             Self::Feishu(adapter) => adapter.transport(),
+            Self::Relay(adapter) => adapter.transport(),
         }
     }
 
@@ -2406,6 +2664,7 @@ impl Adapter for RuntimeAdapter {
             Self::WhatsApp(adapter) => adapter.normalize_inbound(event),
             Self::WeCom(adapter) => adapter.normalize_inbound(event),
             Self::Feishu(adapter) => adapter.normalize_inbound(event),
+            Self::Relay(adapter) => adapter.normalize_inbound(event),
         }
     }
 
@@ -2419,6 +2678,7 @@ impl Adapter for RuntimeAdapter {
             Self::WhatsApp(adapter) => adapter.build_outbound(message),
             Self::WeCom(adapter) => adapter.build_outbound(message),
             Self::Feishu(adapter) => adapter.build_outbound(message),
+            Self::Relay(adapter) => adapter.build_outbound(message),
         }
     }
 
@@ -2432,6 +2692,7 @@ impl Adapter for RuntimeAdapter {
             Self::WhatsApp(adapter) => adapter.deliver(payload),
             Self::WeCom(adapter) => adapter.deliver(payload),
             Self::Feishu(adapter) => adapter.deliver(payload),
+            Self::Relay(adapter) => adapter.deliver(payload),
         }
     }
 }
@@ -2659,11 +2920,9 @@ impl Router {
         )
     }
 
-    /// Build a router wiring whichever real transports are supplied. The 8-adapter
-    /// contract mirror and its field-name table stay intact: a selected row whose
-    /// transport is absent falls back to the generic contract adapter. Selection and
-    /// wiring order are table-driven via [`RUNTIME_SELECTION`] (Telegram, Discord,
-    /// Slack, Matrix, WhatsApp, WeCom, then Feishu).
+    /// Build a router wiring whichever of the first seven real transports are
+    /// supplied. Delegates to [`Router::with_relay_and_all_transports`] with no
+    /// Relay seam, so every pre-Relay constructor's behaviour is unchanged.
     #[allow(clippy::too_many_arguments)] // seven optional transport seams + scope + sink
     fn with_feishu_and_all_transports(
         profile_scope: impl Into<String>,
@@ -2675,6 +2934,39 @@ impl Router {
         whatsapp: Option<Rc<dyn WhatsAppTransport>>,
         wecom: Option<Rc<dyn WeComTransport>>,
         feishu: Option<Rc<dyn FeishuTransport>>,
+    ) -> Self {
+        Self::with_relay_and_all_transports(
+            profile_scope,
+            sink,
+            telegram,
+            discord,
+            slack,
+            matrix,
+            whatsapp,
+            wecom,
+            feishu,
+            None,
+        )
+    }
+
+    /// Build a router wiring whichever real transports are supplied, including
+    /// the eighth (Relay). The 8-adapter contract mirror and its field-name table
+    /// stay intact: a selected row whose transport is absent falls back to the
+    /// generic contract adapter. Selection and wiring order are table-driven via
+    /// [`RUNTIME_SELECTION`] (Telegram, Discord, Slack, Matrix, WhatsApp, WeCom,
+    /// Feishu, then Relay).
+    #[allow(clippy::too_many_arguments)] // eight optional transport seams + scope + sink
+    fn with_relay_and_all_transports(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        telegram: Option<Rc<dyn TelegramTransport>>,
+        discord: Option<Rc<dyn DiscordTransport>>,
+        slack: Option<Rc<dyn SlackTransport>>,
+        matrix: Option<Rc<dyn MatrixTransport>>,
+        whatsapp: Option<Rc<dyn WhatsAppTransport>>,
+        wecom: Option<Rc<dyn WeComTransport>>,
+        feishu: Option<Rc<dyn FeishuTransport>>,
+        relay: Option<Rc<dyn RelayTransport>>,
     ) -> Self {
         let profile_scope = profile_scope.into();
         let adapters = ADAPTER_TABLE
@@ -2708,11 +3000,15 @@ impl Router {
                 feishu.is_some() && select_runtime(entry) == RuntimeSelection::Feishu
             }))
             .chain(ADAPTER_TABLE.iter().filter(|entry| {
+                relay.is_some() && select_runtime(entry) == RuntimeSelection::Relay
+            }))
+            .chain(ADAPTER_TABLE.iter().filter(|entry| {
                 let selection = select_runtime(entry);
                 selection == RuntimeSelection::Contract
                     || (selection == RuntimeSelection::WhatsApp && whatsapp.is_none())
                     || (selection == RuntimeSelection::WeCom && wecom.is_none())
                     || (selection == RuntimeSelection::Feishu && feishu.is_none())
+                    || (selection == RuntimeSelection::Relay && relay.is_none())
             }))
             .map(|entry| match select_runtime(entry) {
                 RuntimeSelection::Telegram => match &telegram {
@@ -2777,6 +3073,16 @@ impl Router {
                 },
                 RuntimeSelection::Feishu => match &feishu {
                     Some(transport) => RuntimeAdapter::Feishu(FeishuAdapter::new(
+                        Rc::clone(transport),
+                        profile_scope.clone(),
+                    )),
+                    None => RuntimeAdapter::Contract(ContractAdapter {
+                        entry,
+                        sink: Rc::clone(&sink),
+                    }),
+                },
+                RuntimeSelection::Relay => match &relay {
+                    Some(transport) => RuntimeAdapter::Relay(RelayAdapter::new(
                         Rc::clone(transport),
                         profile_scope.clone(),
                     )),
@@ -3035,6 +3341,29 @@ impl Router {
         Self::with_feishu_and_all_transports(
             profile_scope,
             sink,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some(transport),
+        )
+    }
+
+    /// Build a router wiring the real Relay adapter over `transport` for the
+    /// `websocket` / `relay` row. The 8-adapter contract mirror stays intact and
+    /// all seven earlier paths are unchanged (their rows remain generic contract
+    /// adapters here). No hosted-relay socket, credential or live service is used.
+    pub fn with_relay(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        transport: Rc<dyn RelayTransport>,
+    ) -> Self {
+        Self::with_relay_and_all_transports(
+            profile_scope,
+            sink,
+            None,
             None,
             None,
             None,

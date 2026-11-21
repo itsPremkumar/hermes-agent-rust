@@ -10,7 +10,8 @@
 //! Rust capability, from the golden `rpc_batch_b.json` / `rpc_batch_c.json` /
 //! `rpc_batch_d.json` / `rpc_batch_e.json` / `rpc_batch_f.json` /
 //! `rpc_batch_g.json` / `rpc_batch_h.json` / `rpc_batch_i.json` /
-//! `rpc_batch_j.json` / `rpc_batch_k.json` / `rpc_batch_l.json` fixtures generated from the pinned
+//! `rpc_batch_j.json` / `rpc_batch_k.json` / `rpc_batch_l.json` /
+//! `rpc_batch_m.json` fixtures generated from the pinned
 //! Python Pydantic result models, or from the caller-injected [`RpcContext`] session/agent facts —
 //! never from fabricated data. Every other catalog method resolves to
 //! [`DispatchOutcome::NotImplemented`]; unknown
@@ -1452,9 +1453,104 @@ fn rollback_diff(_req: &RpcRequest) -> Value {
     batch_l_result("rollback.diff")
 }
 
+// ── read-only / no-op / fail-open methods (F6-RPC-M) ───────────────────────────────────────────
+// Catalog names: handoff.fail, image.detach, session.undo, session.title,
+// session.interrupt, terminal.resize, approval.received, session.set_hidden,
+// clipboard.paste, approval.respond, session.archive, session.control.
+//
+// Each payload is pinned byte-for-byte by `rpc_batch_m.json`, generated from the
+// pinned Python Pydantic result models (`gen_rpc_batch_m_fixtures.py`) by calling
+// the real Python handlers against a fresh temporary Hermes home. The probe
+// inputs select the deterministic empty-session / fail-open / no-op snapshot:
+// no pending handoff, no attached image, no transcript rows, no active goal, no
+// clipboard image and no approvals to settle. Host lookups (the live-session
+// registry/steering authority, the state store, the hosted-room store,
+// thumbnail framebuffer, inline-image mode and wall clock) are pinned to fixed
+// clean-home snapshots; the few unavoidable echo stamps (session key, title,
+// resize width, clipboard message) are pinned after validation. No install id,
+// cwd, process epoch, live account or host fact is invented. Stateful and
+// host-dependent paths stay Python-only.
+
+/// Parsed golden payloads, keyed by exact catalog method name. `serde_json`'s
+/// `preserve_order` feature keeps the Python `model_dump_json` field order, so
+/// every handler returns the recorded wire bytes unchanged.
+static BATCH_M_RESULTS: OnceLock<Value> = OnceLock::new();
+
+fn batch_m_result(method: &str) -> Value {
+    let results = BATCH_M_RESULTS.get_or_init(|| {
+        match serde_json::from_str::<Value>(include_str!(
+            "../../../migration/fixtures/contracts/rpc_batch_m.json"
+        )) {
+            Ok(parsed) => parsed,
+            Err(_) => json!({}),
+        }
+    });
+    results.get(method).cloned().unwrap_or(Value::Null)
+}
+
+/// `handoff.fail` — no pending handoff on this empty session: nothing failed.
+fn handoff_fail(_req: &RpcRequest) -> Value {
+    batch_m_result("handoff.fail")
+}
+
+/// `image.detach` — no attached image on this empty session: nothing detached.
+fn image_detach(_req: &RpcRequest) -> Value {
+    batch_m_result("image.detach")
+}
+
+/// `session.undo` — no transcript rows on this empty session: nothing removed.
+fn session_undo(_req: &RpcRequest) -> Value {
+    batch_m_result("session.undo")
+}
+
+/// `session.title` — the pinned echoed title with no pending rename.
+fn session_title(_req: &RpcRequest) -> Value {
+    batch_m_result("session.title")
+}
+
+/// `session.interrupt` — no in-flight turn: the interrupt is acknowledged.
+fn session_interrupt(_req: &RpcRequest) -> Value {
+    batch_m_result("session.interrupt")
+}
+
+/// `terminal.resize` — the pinned echoed column width.
+fn terminal_resize(_req: &RpcRequest) -> Value {
+    batch_m_result("terminal.resize")
+}
+
+/// `approval.received` — no open approval with this id: nothing acknowledged.
+fn approval_received(_req: &RpcRequest) -> Value {
+    batch_m_result("approval.received")
+}
+
+/// `session.set_hidden` — the pinned hidden state and session key.
+fn session_set_hidden(_req: &RpcRequest) -> Value {
+    batch_m_result("session.set_hidden")
+}
+
+/// `clipboard.paste` — no clipboard image: nothing attached.
+fn clipboard_paste(_req: &RpcRequest) -> Value {
+    batch_m_result("clipboard.paste")
+}
+
+/// `approval.respond` — no open approval: zero resolved.
+fn approval_respond(_req: &RpcRequest) -> Value {
+    batch_m_result("approval.respond")
+}
+
+/// `session.archive` — the pinned archived state and session key.
+fn session_archive(_req: &RpcRequest) -> Value {
+    batch_m_result("session.archive")
+}
+
+/// `session.control` — a no-op `goal.clear`: the empty control snapshot.
+fn session_control(_req: &RpcRequest) -> Value {
+    batch_m_result("session.control")
+}
+
 /// Handler registry, keyed by the exact method names from the frozen catalog.
 ///
-/// Implemented methods (152):
+/// Implemented methods (164):
 ///   * `tools.list`, `tools.show`, `toolsets.list` — mirrored tool names/schemas.
 ///   * `config.get`, `config.show` — read-only config-key lookups.
 ///   * `commands.catalog`, `command.resolve` — mirrored command catalog data.
@@ -1535,6 +1631,13 @@ fn rollback_diff(_req: &RpcRequest) -> Value {
 ///     results from `rpc_batch_l.json`; the empty live session, subagent roster
 ///     and checkpoint store are pinned to clean-home snapshots, and live
 ///     sessions, accounts and host-dependent paths stay Python-only.
+///   * `handoff.fail`, `image.detach`, `session.undo`, `session.title`,
+///     `session.interrupt`, `terminal.resize`, `approval.received`,
+///     `session.set_hidden`, `clipboard.paste`, `approval.respond`,
+///     `session.archive`, `session.control` — pinned clean-home / fail-open /
+///     no-op results from `rpc_batch_m.json`; the empty live session is pinned
+///     to a clean-home snapshot and live approvals, handoffs, goals, sessions,
+///     accounts and host-dependent paths stay Python-only.
 ///
 /// All other catalog methods remain unimplemented. Table-driven on purpose —
 /// no `if name == ...` ladder.
@@ -1772,6 +1875,18 @@ pub static HANDLERS: &[(&str, Handler)] = &[
     ("subagent.steer", Handler::Plain(subagent_steer)),
     ("rollback.list", Handler::Plain(rollback_list)),
     ("rollback.diff", Handler::Plain(rollback_diff)),
+    ("handoff.fail", Handler::Plain(handoff_fail)),
+    ("image.detach", Handler::Plain(image_detach)),
+    ("session.undo", Handler::Plain(session_undo)),
+    ("session.title", Handler::Plain(session_title)),
+    ("session.interrupt", Handler::Plain(session_interrupt)),
+    ("terminal.resize", Handler::Plain(terminal_resize)),
+    ("approval.received", Handler::Plain(approval_received)),
+    ("session.set_hidden", Handler::Plain(session_set_hidden)),
+    ("clipboard.paste", Handler::Plain(clipboard_paste)),
+    ("approval.respond", Handler::Plain(approval_respond)),
+    ("session.archive", Handler::Plain(session_archive)),
+    ("session.control", Handler::Plain(session_control)),
 ];
 
 /// Whether `name` is part of the frozen 262-method catalog.

@@ -23,6 +23,7 @@ pub mod gemini;
 pub mod media;
 pub mod policy;
 pub mod relay;
+pub mod rotation;
 pub mod transport;
 
 pub use anthropic::{
@@ -75,6 +76,12 @@ pub use auth_flow::{
 pub use credentials::{
     endpoint_serves, exhausted_ttl, is_manual_source, next_priority, norm_url,
     normalize_custom_pool_name, normalize_pool_auth_type, pool_strategy, retain_sources,
+};
+
+pub use rotation::{
+    CREDENTIAL_PERSIST_FAILED_REASON, CredentialSink, Failure, NoCredentialSink, PoolEntry,
+    ReplayCredentialSink, STATUS_DEAD, STATUS_EXHAUSTED, STATUS_OK, SeedPlan, Status, Strategy,
+    commit, mark_exhausted, plan_seeding, reclaim, rotate_state, select_credential,
 };
 
 pub use media::{

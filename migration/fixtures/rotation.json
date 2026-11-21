@@ -1,0 +1,1110 @@
+{
+  "select": [
+    {
+      "strategy": "fill_first",
+      "seed": null,
+      "now_ms": 1700000000000,
+      "entries": [
+        {
+          "id": "a",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 0,
+          "cooldown_until_ms": 0,
+          "source": "env:A",
+          "request_count": 0
+        },
+        {
+          "id": "b",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 1,
+          "cooldown_until_ms": 0,
+          "source": "env:B",
+          "request_count": 0
+        },
+        {
+          "id": "c",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 2,
+          "cooldown_until_ms": 0,
+          "source": "manual",
+          "request_count": 0
+        }
+      ],
+      "expected_index": 0,
+      "post_priorities": [
+        0,
+        1,
+        2
+      ],
+      "post_counts": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "strategy": "fill_first",
+      "seed": null,
+      "now_ms": 1700000000000,
+      "entries": [
+        {
+          "id": "dead",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "dead",
+          "priority": 0,
+          "cooldown_until_ms": 0,
+          "source": "env:D",
+          "request_count": 0
+        },
+        {
+          "id": "cooldown",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "exhausted",
+          "priority": 1,
+          "cooldown_until_ms": 1700003590000,
+          "source": "env:C",
+          "request_count": 0
+        },
+        {
+          "id": "free",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 2,
+          "cooldown_until_ms": 0,
+          "source": "env:F",
+          "request_count": 0
+        }
+      ],
+      "expected_index": 2,
+      "post_priorities": [
+        0,
+        1,
+        2
+      ],
+      "post_counts": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "strategy": "fill_first",
+      "seed": null,
+      "now_ms": 1700000000000,
+      "entries": [
+        {
+          "id": "expired",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "exhausted",
+          "priority": 0,
+          "cooldown_until_ms": 1699995300000,
+          "source": "env:E",
+          "request_count": 0
+        },
+        {
+          "id": "free",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 1,
+          "cooldown_until_ms": 0,
+          "source": "env:F",
+          "request_count": 0
+        }
+      ],
+      "expected_index": 0,
+      "post_priorities": [
+        0,
+        1
+      ],
+      "post_counts": [
+        1,
+        0
+      ]
+    },
+    {
+      "strategy": "round_robin",
+      "seed": null,
+      "now_ms": 1700000000000,
+      "entries": [
+        {
+          "id": "a",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 0,
+          "cooldown_until_ms": 0,
+          "source": "env:A",
+          "request_count": 0
+        },
+        {
+          "id": "b",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 1,
+          "cooldown_until_ms": 0,
+          "source": "env:B",
+          "request_count": 0
+        },
+        {
+          "id": "c",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 2,
+          "cooldown_until_ms": 0,
+          "source": "env:C",
+          "request_count": 0
+        }
+      ],
+      "expected_index": 0,
+      "post_priorities": [
+        0,
+        1,
+        2
+      ],
+      "post_counts": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "strategy": "round_robin",
+      "seed": null,
+      "now_ms": 1700000000000,
+      "entries": [
+        {
+          "id": "a",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 4,
+          "cooldown_until_ms": 0,
+          "source": "env:A",
+          "request_count": 0
+        },
+        {
+          "id": "b",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 7,
+          "cooldown_until_ms": 0,
+          "source": "env:B",
+          "request_count": 0
+        },
+        {
+          "id": "dead",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "dead",
+          "priority": 9,
+          "cooldown_until_ms": 0,
+          "source": "env:D",
+          "request_count": 0
+        }
+      ],
+      "expected_index": 0,
+      "post_priorities": [
+        0,
+        1,
+        2
+      ],
+      "post_counts": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "strategy": "least_used",
+      "seed": null,
+      "now_ms": 1700000000000,
+      "entries": [
+        {
+          "id": "a",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 0,
+          "cooldown_until_ms": 0,
+          "source": "env:A",
+          "request_count": 7
+        },
+        {
+          "id": "b",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 1,
+          "cooldown_until_ms": 0,
+          "source": "env:B",
+          "request_count": 2
+        },
+        {
+          "id": "c",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 2,
+          "cooldown_until_ms": 0,
+          "source": "env:C",
+          "request_count": 2
+        }
+      ],
+      "expected_index": 1,
+      "post_priorities": [
+        0,
+        1,
+        2
+      ],
+      "post_counts": [
+        7,
+        3,
+        2
+      ]
+    },
+    {
+      "strategy": "least_used",
+      "seed": null,
+      "now_ms": 1700000000000,
+      "entries": [
+        {
+          "id": "a",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 0,
+          "cooldown_until_ms": 0,
+          "source": "env:A",
+          "request_count": 5
+        },
+        {
+          "id": "b",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "exhausted",
+          "priority": 1,
+          "cooldown_until_ms": 1700003590000,
+          "source": "env:B",
+          "request_count": 1
+        }
+      ],
+      "expected_index": 0,
+      "post_priorities": [
+        0,
+        1
+      ],
+      "post_counts": [
+        6,
+        1
+      ]
+    },
+    {
+      "strategy": "random",
+      "seed": 12345,
+      "now_ms": 1700000000000,
+      "entries": [
+        {
+          "id": "a",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 0,
+          "cooldown_until_ms": 0,
+          "source": "env:A",
+          "request_count": 0
+        },
+        {
+          "id": "b",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 1,
+          "cooldown_until_ms": 0,
+          "source": "env:B",
+          "request_count": 0
+        },
+        {
+          "id": "c",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 2,
+          "cooldown_until_ms": 0,
+          "source": "env:C",
+          "request_count": 0
+        },
+        {
+          "id": "d",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 3,
+          "cooldown_until_ms": 0,
+          "source": "env:D",
+          "request_count": 0
+        }
+      ],
+      "expected_index": 0,
+      "post_priorities": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "post_counts": [
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "strategy": "random",
+      "seed": 987654321,
+      "now_ms": 1700000000000,
+      "entries": [
+        {
+          "id": "x",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 0,
+          "cooldown_until_ms": 0,
+          "source": "env:X",
+          "request_count": 0
+        },
+        {
+          "id": "y",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 1,
+          "cooldown_until_ms": 0,
+          "source": "env:Y",
+          "request_count": 0
+        },
+        {
+          "id": "z",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "dead",
+          "priority": 2,
+          "cooldown_until_ms": 0,
+          "source": "env:Z",
+          "request_count": 0
+        }
+      ],
+      "expected_index": 1,
+      "post_priorities": [
+        0,
+        1,
+        2
+      ],
+      "post_counts": [
+        0,
+        1,
+        0
+      ]
+    }
+  ],
+  "mark_exhausted": [
+    {
+      "entry": {
+        "id": "a",
+        "provider": "openai",
+        "auth_type": "api_key",
+        "status": "ok",
+        "priority": 0,
+        "cooldown_until_ms": 0,
+        "source": "env:A",
+        "request_count": 0
+      },
+      "failure": {
+        "error_code": 401,
+        "reason": null,
+        "failure_reason": null,
+        "reset_at_ms": null
+      },
+      "now_ms": 1700000000000,
+      "sole": false,
+      "expected": {
+        "id": "a",
+        "provider": "openai",
+        "auth_type": "api_key",
+        "status": "exhausted",
+        "priority": 0,
+        "cooldown_until_ms": 1700000300000,
+        "source": "env:A",
+        "request_count": 0
+      }
+    },
+    {
+      "entry": {
+        "id": "a",
+        "provider": "openai",
+        "auth_type": "api_key",
+        "status": "ok",
+        "priority": 0,
+        "cooldown_until_ms": 0,
+        "source": "env:A",
+        "request_count": 0
+      },
+      "failure": {
+        "error_code": 429,
+        "reason": null,
+        "failure_reason": null,
+        "reset_at_ms": null
+      },
+      "now_ms": 1700000000000,
+      "sole": false,
+      "expected": {
+        "id": "a",
+        "provider": "openai",
+        "auth_type": "api_key",
+        "status": "exhausted",
+        "priority": 0,
+        "cooldown_until_ms": 1700003600000,
+        "source": "env:A",
+        "request_count": 0
+      }
+    },
+    {
+      "entry": {
+        "id": "a",
+        "provider": "openai",
+        "auth_type": "api_key",
+        "status": "ok",
+        "priority": 0,
+        "cooldown_until_ms": 0,
+        "source": "env:A",
+        "request_count": 0
+      },
+      "failure": {
+        "error_code": 429,
+        "reason": null,
+        "failure_reason": null,
+        "reset_at_ms": null
+      },
+      "now_ms": 1700000000000,
+      "sole": true,
+      "expected": {
+        "id": "a",
+        "provider": "openai",
+        "auth_type": "api_key",
+        "status": "exhausted",
+        "priority": 0,
+        "cooldown_until_ms": 1700000060000,
+        "source": "env:A",
+        "request_count": 0
+      }
+    },
+    {
+      "entry": {
+        "id": "a",
+        "provider": "openai",
+        "auth_type": "api_key",
+        "status": "ok",
+        "priority": 0,
+        "cooldown_until_ms": 0,
+        "source": "env:A",
+        "request_count": 0
+      },
+      "failure": {
+        "error_code": 402,
+        "reason": null,
+        "failure_reason": "billing",
+        "reset_at_ms": null
+      },
+      "now_ms": 1700000000000,
+      "sole": true,
+      "expected": {
+        "id": "a",
+        "provider": "openai",
+        "auth_type": "api_key",
+        "status": "exhausted",
+        "priority": 0,
+        "cooldown_until_ms": 1700003600000,
+        "source": "env:A",
+        "request_count": 0
+      }
+    },
+    {
+      "entry": {
+        "id": "a",
+        "provider": "openai",
+        "auth_type": "api_key",
+        "status": "ok",
+        "priority": 0,
+        "cooldown_until_ms": 0,
+        "source": "env:A",
+        "request_count": 0
+      },
+      "failure": {
+        "error_code": 403,
+        "reason": null,
+        "failure_reason": "billing_unverified",
+        "reset_at_ms": null
+      },
+      "now_ms": 1700000000000,
+      "sole": false,
+      "expected": {
+        "id": "a",
+        "provider": "openai",
+        "auth_type": "api_key",
+        "status": "exhausted",
+        "priority": 0,
+        "cooldown_until_ms": 1700000060000,
+        "source": "env:A",
+        "request_count": 0
+      }
+    },
+    {
+      "entry": {
+        "id": "a",
+        "provider": "openai",
+        "auth_type": "api_key",
+        "status": "ok",
+        "priority": 0,
+        "cooldown_until_ms": 0,
+        "source": "env:A",
+        "request_count": 0
+      },
+      "failure": {
+        "error_code": 500,
+        "reason": null,
+        "failure_reason": null,
+        "reset_at_ms": 1700000045000
+      },
+      "now_ms": 1700000000000,
+      "sole": true,
+      "expected": {
+        "id": "a",
+        "provider": "openai",
+        "auth_type": "api_key",
+        "status": "exhausted",
+        "priority": 0,
+        "cooldown_until_ms": 1700000045000,
+        "source": "env:A",
+        "request_count": 0
+      }
+    },
+    {
+      "entry": {
+        "id": "a",
+        "provider": "openai",
+        "auth_type": "api_key",
+        "status": "ok",
+        "priority": 0,
+        "cooldown_until_ms": 0,
+        "source": "env:A",
+        "request_count": 0
+      },
+      "failure": {
+        "error_code": 401,
+        "reason": "invalid_grant",
+        "failure_reason": null,
+        "reset_at_ms": null
+      },
+      "now_ms": 1700000000000,
+      "sole": false,
+      "expected": {
+        "id": "a",
+        "provider": "openai",
+        "auth_type": "api_key",
+        "status": "dead",
+        "priority": 0,
+        "cooldown_until_ms": 0,
+        "source": "env:A",
+        "request_count": 0
+      }
+    },
+    {
+      "entry": {
+        "id": "a",
+        "provider": "openai",
+        "auth_type": "api_key",
+        "status": "dead",
+        "priority": 0,
+        "cooldown_until_ms": 0,
+        "source": "env:A",
+        "request_count": 0
+      },
+      "failure": {
+        "error_code": 429,
+        "reason": null,
+        "failure_reason": null,
+        "reset_at_ms": null
+      },
+      "now_ms": 1700000000000,
+      "sole": true,
+      "expected": {
+        "id": "a",
+        "provider": "openai",
+        "auth_type": "api_key",
+        "status": "dead",
+        "priority": 0,
+        "cooldown_until_ms": 0,
+        "source": "env:A",
+        "request_count": 0
+      }
+    }
+  ],
+  "reclaim": [
+    {
+      "entries": [
+        {
+          "id": "elapsed",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "exhausted",
+          "priority": 0,
+          "cooldown_until_ms": 1699995300000,
+          "source": "env:A",
+          "request_count": 0
+        },
+        {
+          "id": "active",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "exhausted",
+          "priority": 0,
+          "cooldown_until_ms": 1700003590000,
+          "source": "env:B",
+          "request_count": 0
+        },
+        {
+          "id": "dead",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "dead",
+          "priority": 0,
+          "cooldown_until_ms": 0,
+          "source": "env:D",
+          "request_count": 0
+        },
+        {
+          "id": "ok",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 0,
+          "cooldown_until_ms": 0,
+          "source": "env:O",
+          "request_count": 0
+        }
+      ],
+      "now_ms": 1700000000000,
+      "sole": false,
+      "expected": [
+        {
+          "id": "elapsed",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 0,
+          "cooldown_until_ms": 0,
+          "source": "env:A",
+          "request_count": 0
+        },
+        {
+          "id": "active",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "exhausted",
+          "priority": 0,
+          "cooldown_until_ms": 1700003590000,
+          "source": "env:B",
+          "request_count": 0
+        },
+        {
+          "id": "dead",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "dead",
+          "priority": 0,
+          "cooldown_until_ms": 0,
+          "source": "env:D",
+          "request_count": 0
+        },
+        {
+          "id": "ok",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 0,
+          "cooldown_until_ms": 0,
+          "source": "env:O",
+          "request_count": 0
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "id": "elapsed",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "exhausted",
+          "priority": 0,
+          "cooldown_until_ms": 1699998600000,
+          "source": "env:A",
+          "request_count": 0
+        },
+        {
+          "id": "billing",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "exhausted",
+          "priority": 0,
+          "cooldown_until_ms": 1699998600000,
+          "source": "env:B",
+          "request_count": 0
+        }
+      ],
+      "now_ms": 1700000000000,
+      "sole": false,
+      "expected": [
+        {
+          "id": "elapsed",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 0,
+          "cooldown_until_ms": 0,
+          "source": "env:A",
+          "request_count": 0
+        },
+        {
+          "id": "billing",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 0,
+          "cooldown_until_ms": 0,
+          "source": "env:B",
+          "request_count": 0
+        }
+      ]
+    }
+  ],
+  "seeding": [
+    {
+      "provider": "openai",
+      "auth_json_entries": [
+        {
+          "id": "d1",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 0,
+          "cooldown_until_ms": 0,
+          "source": "env:OPENAI_API_KEY",
+          "request_count": 0
+        }
+      ],
+      "env_entries": [
+        {
+          "id": "d1",
+          "source": "env:OPENAI_API_KEY",
+          "priority": 0,
+          "auth_type": "oauth",
+          "status": "ok",
+          "cooldown_until_ms": 0,
+          "request_count": 0,
+          "provider": "openai"
+        }
+      ],
+      "expected_entries": [
+        {
+          "id": "d1",
+          "provider": "openai",
+          "auth_type": "oauth",
+          "status": "ok",
+          "priority": 0,
+          "cooldown_until_ms": 0,
+          "source": "env:OPENAI_API_KEY",
+          "request_count": 0
+        }
+      ],
+      "changed": true,
+      "active_sources": [
+        "env:OPENAI_API_KEY"
+      ],
+      "per_upsert_changed": [
+        true
+      ]
+    },
+    {
+      "provider": "openai",
+      "auth_json_entries": [
+        {
+          "id": "d1",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 0,
+          "cooldown_until_ms": 0,
+          "source": "manual",
+          "request_count": 0
+        }
+      ],
+      "env_entries": [
+        {
+          "id": "e1",
+          "source": "env:NEW_KEY",
+          "priority": 5,
+          "auth_type": "api_key",
+          "status": "ok",
+          "cooldown_until_ms": 0,
+          "request_count": 0,
+          "provider": "openai"
+        }
+      ],
+      "expected_entries": [
+        {
+          "id": "d1",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 0,
+          "cooldown_until_ms": 0,
+          "source": "manual",
+          "request_count": 0
+        },
+        {
+          "id": "e1",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 5,
+          "cooldown_until_ms": 0,
+          "source": "env:NEW_KEY",
+          "request_count": 0
+        }
+      ],
+      "changed": true,
+      "active_sources": [
+        "env:NEW_KEY"
+      ],
+      "per_upsert_changed": [
+        true
+      ]
+    },
+    {
+      "provider": "openai",
+      "auth_json_entries": [
+        {
+          "id": "d1",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 0,
+          "cooldown_until_ms": 0,
+          "source": "env:A",
+          "request_count": 0
+        },
+        {
+          "id": "dup",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 1,
+          "cooldown_until_ms": 0,
+          "source": "env:A",
+          "request_count": 0
+        }
+      ],
+      "env_entries": [
+        {
+          "id": "d1",
+          "source": "env:A",
+          "priority": 0,
+          "auth_type": "api_key",
+          "status": "ok",
+          "cooldown_until_ms": 0,
+          "request_count": 0,
+          "provider": "openai"
+        }
+      ],
+      "expected_entries": [
+        {
+          "id": "d1",
+          "provider": "openai",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 0,
+          "cooldown_until_ms": 0,
+          "source": "env:A",
+          "request_count": 0
+        }
+      ],
+      "changed": true,
+      "active_sources": [
+        "env:A"
+      ],
+      "per_upsert_changed": [
+        true
+      ]
+    },
+    {
+      "provider": "anthropic",
+      "auth_json_entries": [
+        {
+          "id": "d1",
+          "provider": "anthropic",
+          "auth_type": "oauth",
+          "status": "ok",
+          "priority": 0,
+          "cooldown_until_ms": 0,
+          "source": "hermes_pkce",
+          "request_count": 0
+        }
+      ],
+      "env_entries": [
+        {
+          "id": "e1",
+          "source": "env:ANTHROPIC_TOKEN",
+          "priority": 4,
+          "auth_type": "api_key",
+          "status": "ok",
+          "cooldown_until_ms": 0,
+          "request_count": 0,
+          "provider": "anthropic"
+        },
+        {
+          "id": "e2",
+          "source": "claude_code",
+          "priority": 3,
+          "auth_type": "oauth",
+          "status": "ok",
+          "cooldown_until_ms": 0,
+          "request_count": 0,
+          "provider": "anthropic"
+        }
+      ],
+      "expected_entries": [
+        {
+          "id": "d1",
+          "provider": "anthropic",
+          "auth_type": "oauth",
+          "status": "ok",
+          "priority": 0,
+          "cooldown_until_ms": 0,
+          "source": "hermes_pkce",
+          "request_count": 0
+        },
+        {
+          "id": "e1",
+          "provider": "anthropic",
+          "auth_type": "api_key",
+          "status": "ok",
+          "priority": 4,
+          "cooldown_until_ms": 0,
+          "source": "env:ANTHROPIC_TOKEN",
+          "request_count": 0
+        },
+        {
+          "id": "e2",
+          "provider": "anthropic",
+          "auth_type": "oauth",
+          "status": "ok",
+          "priority": 3,
+          "cooldown_until_ms": 0,
+          "source": "claude_code",
+          "request_count": 0
+        }
+      ],
+      "changed": true,
+      "active_sources": [
+        "env:ANTHROPIC_TOKEN",
+        "claude_code"
+      ],
+      "per_upsert_changed": [
+        true,
+        true
+      ]
+    }
+  ],
+  "sink": [
+    {
+      "fail_closed": false,
+      "intents": [
+        {
+          "kind": "replace",
+          "entries": [
+            {
+              "id": "a",
+              "source": "env:A"
+            },
+            {
+              "id": "b",
+              "source": "env:B"
+            }
+          ]
+        },
+        {
+          "kind": "remove",
+          "ids": [
+            "dead"
+          ]
+        }
+      ],
+      "expected_recorded": [
+        {
+          "kind": "replace",
+          "entries": [
+            {
+              "id": "a",
+              "source": "env:A"
+            },
+            {
+              "id": "b",
+              "source": "env:B"
+            }
+          ]
+        },
+        {
+          "kind": "remove",
+          "ids": [
+            "dead"
+          ]
+        }
+      ],
+      "expected_ok": true
+    },
+    {
+      "fail_closed": true,
+      "intents": [
+        {
+          "kind": "replace",
+          "entries": [
+            {
+              "id": "a",
+              "source": "env:A"
+            },
+            {
+              "id": "b",
+              "source": "env:B"
+            }
+          ]
+        }
+      ],
+      "expected_recorded": [],
+      "expected_ok": false
+    }
+  ]
+}

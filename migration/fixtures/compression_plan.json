@@ -1,0 +1,2042 @@
+[
+  {
+    "name": "empty",
+    "messages": [],
+    "protect_tokens": 40,
+    "target_tokens": 20,
+    "prune_budget": 40,
+    "policy": {
+      "protect_tail_count": 20,
+      "max_tail_message_floor": 8,
+      "min_prune_chars": 200
+    },
+    "expected": {
+      "tail_protection_span": [
+        0,
+        0
+      ],
+      "select_compression_boundary": null,
+      "prune_old_tool_results": []
+    }
+  },
+  {
+    "name": "single_user",
+    "messages": [
+      {
+        "id": "m0",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 12,
+        "dedup_key": null
+      }
+    ],
+    "protect_tokens": 40,
+    "target_tokens": 20,
+    "prune_budget": 40,
+    "policy": {
+      "protect_tail_count": 20,
+      "max_tail_message_floor": 8,
+      "min_prune_chars": 200
+    },
+    "expected": {
+      "tail_protection_span": [
+        0,
+        1
+      ],
+      "select_compression_boundary": null,
+      "prune_old_tool_results": [
+        true
+      ]
+    }
+  },
+  {
+    "name": "ten_users_huge_budget_no_compressible_middle",
+    "messages": [
+      {
+        "id": "m0",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m1",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m2",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m3",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m4",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m5",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m6",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m7",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m8",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m9",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      }
+    ],
+    "protect_tokens": 1000,
+    "target_tokens": 1000,
+    "prune_budget": 1000,
+    "policy": {
+      "protect_tail_count": 20,
+      "max_tail_message_floor": 8,
+      "min_prune_chars": 200
+    },
+    "expected": {
+      "tail_protection_span": [
+        0,
+        10
+      ],
+      "select_compression_boundary": null,
+      "prune_old_tool_results": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  },
+  {
+    "name": "tail_floor_capped_at_eight",
+    "messages": [
+      {
+        "id": "m0",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m1",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m2",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m3",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m4",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m5",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m6",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m7",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m8",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m9",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m10",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m11",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      }
+    ],
+    "protect_tokens": 40,
+    "target_tokens": 7,
+    "prune_budget": 40,
+    "policy": {
+      "protect_tail_count": 20,
+      "max_tail_message_floor": 8,
+      "min_prune_chars": 200
+    },
+    "expected": {
+      "tail_protection_span": [
+        3,
+        12
+      ],
+      "select_compression_boundary": 2,
+      "prune_old_tool_results": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  },
+  {
+    "name": "tool_loop_backward_alignment",
+    "messages": [
+      {
+        "id": "m0",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 30,
+        "dedup_key": null
+      },
+      {
+        "id": "m1",
+        "role": "assistant",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": true,
+        "content_chars": 0,
+        "dedup_key": null
+      },
+      {
+        "id": "m2",
+        "role": "tool",
+        "token_estimate": 200,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": "A"
+      },
+      {
+        "id": "m3",
+        "role": "tool",
+        "token_estimate": 200,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": "B"
+      },
+      {
+        "id": "m4",
+        "role": "assistant",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 40,
+        "dedup_key": null
+      },
+      {
+        "id": "m5",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 30,
+        "dedup_key": null
+      },
+      {
+        "id": "m6",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m7",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m8",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m9",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m10",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m11",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m12",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m13",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      }
+    ],
+    "protect_tokens": 40,
+    "target_tokens": 12,
+    "prune_budget": 40,
+    "policy": {
+      "protect_tail_count": 20,
+      "max_tail_message_floor": 8,
+      "min_prune_chars": 200
+    },
+    "expected": {
+      "tail_protection_span": [
+        5,
+        14
+      ],
+      "select_compression_boundary": 1,
+      "prune_old_tool_results": [
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  },
+  {
+    "name": "orphan_tool_result_forward_alignment",
+    "messages": [
+      {
+        "id": "m0",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 30,
+        "dedup_key": null
+      },
+      {
+        "id": "m1",
+        "role": "tool",
+        "token_estimate": 5,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m2",
+        "role": "assistant",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 40,
+        "dedup_key": null
+      },
+      {
+        "id": "m3",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 30,
+        "dedup_key": null
+      },
+      {
+        "id": "m4",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m5",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m6",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m7",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m8",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m9",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m10",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m11",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      }
+    ],
+    "protect_tokens": 40,
+    "target_tokens": 12,
+    "prune_budget": 40,
+    "policy": {
+      "protect_tail_count": 20,
+      "max_tail_message_floor": 8,
+      "min_prune_chars": 200
+    },
+    "expected": {
+      "tail_protection_span": [
+        3,
+        12
+      ],
+      "select_compression_boundary": 2,
+      "prune_old_tool_results": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  },
+  {
+    "name": "dedupe_newest_copy_wins",
+    "messages": [
+      {
+        "id": "m0",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 30,
+        "dedup_key": null
+      },
+      {
+        "id": "m1",
+        "role": "assistant",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": true,
+        "content_chars": 0,
+        "dedup_key": null
+      },
+      {
+        "id": "m2",
+        "role": "tool",
+        "token_estimate": 200,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": "SAME"
+      },
+      {
+        "id": "m3",
+        "role": "tool",
+        "token_estimate": 200,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": "SAME"
+      },
+      {
+        "id": "m4",
+        "role": "tool",
+        "token_estimate": 200,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": "OTHER"
+      },
+      {
+        "id": "m5",
+        "role": "assistant",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 40,
+        "dedup_key": null
+      },
+      {
+        "id": "m6",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m7",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m8",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m9",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m10",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m11",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m12",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m13",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m14",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      }
+    ],
+    "protect_tokens": 40,
+    "target_tokens": 20,
+    "prune_budget": 40,
+    "policy": {
+      "protect_tail_count": 20,
+      "max_tail_message_floor": 8,
+      "min_prune_chars": 200
+    },
+    "expected": {
+      "tail_protection_span": [
+        6,
+        15
+      ],
+      "select_compression_boundary": 1,
+      "prune_old_tool_results": [
+        true,
+        true,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  },
+  {
+    "name": "min_prune_chars_exact_boundaries",
+    "messages": [
+      {
+        "id": "m0",
+        "role": "tool",
+        "token_estimate": 10,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 199,
+        "dedup_key": null
+      },
+      {
+        "id": "m1",
+        "role": "tool",
+        "token_estimate": 10,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 200,
+        "dedup_key": null
+      },
+      {
+        "id": "m2",
+        "role": "tool",
+        "token_estimate": 10,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 201,
+        "dedup_key": null
+      },
+      {
+        "id": "m3",
+        "role": "tool",
+        "token_estimate": 10,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 0,
+        "dedup_key": null
+      },
+      {
+        "id": "m4",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m5",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m6",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m7",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m8",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m9",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m10",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m11",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m12",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m13",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      }
+    ],
+    "protect_tokens": 40,
+    "target_tokens": 20,
+    "prune_budget": 40,
+    "policy": {
+      "protect_tail_count": 20,
+      "max_tail_message_floor": 8,
+      "min_prune_chars": 200
+    },
+    "expected": {
+      "tail_protection_span": [
+        5,
+        14
+      ],
+      "select_compression_boundary": 4,
+      "prune_old_tool_results": [
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  },
+  {
+    "name": "dedup_applies_inside_protected_tail",
+    "messages": [
+      {
+        "id": "m0",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m1",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m2",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m3",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m4",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m5",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m6",
+        "role": "tool",
+        "token_estimate": 100,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": "LIVE"
+      },
+      {
+        "id": "m7",
+        "role": "assistant",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 40,
+        "dedup_key": null
+      },
+      {
+        "id": "m8",
+        "role": "tool",
+        "token_estimate": 100,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": "LIVE"
+      }
+    ],
+    "protect_tokens": 8,
+    "target_tokens": 20,
+    "prune_budget": 8,
+    "policy": {
+      "protect_tail_count": 20,
+      "max_tail_message_floor": 8,
+      "min_prune_chars": 200
+    },
+    "expected": {
+      "tail_protection_span": [
+        1,
+        9
+      ],
+      "select_compression_boundary": null,
+      "prune_old_tool_results": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true
+      ]
+    }
+  },
+  {
+    "name": "zero_budget_count_only_floor",
+    "messages": [
+      {
+        "id": "m0",
+        "role": "tool",
+        "token_estimate": 5,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": null
+      },
+      {
+        "id": "m1",
+        "role": "tool",
+        "token_estimate": 5,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": null
+      },
+      {
+        "id": "m2",
+        "role": "tool",
+        "token_estimate": 5,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": null
+      },
+      {
+        "id": "m3",
+        "role": "tool",
+        "token_estimate": 5,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": null
+      },
+      {
+        "id": "m4",
+        "role": "tool",
+        "token_estimate": 5,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": null
+      },
+      {
+        "id": "m5",
+        "role": "tool",
+        "token_estimate": 5,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": null
+      },
+      {
+        "id": "m6",
+        "role": "tool",
+        "token_estimate": 5,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": null
+      },
+      {
+        "id": "m7",
+        "role": "tool",
+        "token_estimate": 5,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": null
+      },
+      {
+        "id": "m8",
+        "role": "tool",
+        "token_estimate": 5,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": null
+      },
+      {
+        "id": "m9",
+        "role": "tool",
+        "token_estimate": 5,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": null
+      },
+      {
+        "id": "m10",
+        "role": "tool",
+        "token_estimate": 5,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": null
+      },
+      {
+        "id": "m11",
+        "role": "tool",
+        "token_estimate": 5,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": null
+      }
+    ],
+    "protect_tokens": 0,
+    "target_tokens": 20,
+    "prune_budget": 0,
+    "policy": {
+      "protect_tail_count": 4,
+      "max_tail_message_floor": 8,
+      "min_prune_chars": 200
+    },
+    "expected": {
+      "tail_protection_span": [
+        4,
+        12
+      ],
+      "select_compression_boundary": null,
+      "prune_old_tool_results": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  },
+  {
+    "name": "zero_token_estimates",
+    "messages": [
+      {
+        "id": "m0",
+        "role": "user",
+        "token_estimate": 0,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m1",
+        "role": "user",
+        "token_estimate": 0,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m2",
+        "role": "user",
+        "token_estimate": 0,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m3",
+        "role": "user",
+        "token_estimate": 0,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m4",
+        "role": "user",
+        "token_estimate": 0,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m5",
+        "role": "user",
+        "token_estimate": 0,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m6",
+        "role": "user",
+        "token_estimate": 0,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m7",
+        "role": "user",
+        "token_estimate": 0,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m8",
+        "role": "user",
+        "token_estimate": 0,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m9",
+        "role": "user",
+        "token_estimate": 0,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m10",
+        "role": "user",
+        "token_estimate": 0,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      }
+    ],
+    "protect_tokens": 10,
+    "target_tokens": 1,
+    "prune_budget": 10,
+    "policy": {
+      "protect_tail_count": 20,
+      "max_tail_message_floor": 8,
+      "min_prune_chars": 200
+    },
+    "expected": {
+      "tail_protection_span": [
+        0,
+        11
+      ],
+      "select_compression_boundary": null,
+      "prune_old_tool_results": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  },
+  {
+    "name": "huge_tokens_force_early_break",
+    "messages": [
+      {
+        "id": "m0",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m1",
+        "role": "assistant",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": true,
+        "content_chars": 0,
+        "dedup_key": null
+      },
+      {
+        "id": "m2",
+        "role": "tool",
+        "token_estimate": 900,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": null
+      },
+      {
+        "id": "m3",
+        "role": "assistant",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 40,
+        "dedup_key": null
+      },
+      {
+        "id": "m4",
+        "role": "user",
+        "token_estimate": 500,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m5",
+        "role": "user",
+        "token_estimate": 500,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m6",
+        "role": "user",
+        "token_estimate": 500,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m7",
+        "role": "user",
+        "token_estimate": 500,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m8",
+        "role": "user",
+        "token_estimate": 500,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m9",
+        "role": "user",
+        "token_estimate": 500,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m10",
+        "role": "user",
+        "token_estimate": 500,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m11",
+        "role": "user",
+        "token_estimate": 500,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m12",
+        "role": "user",
+        "token_estimate": 500,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      }
+    ],
+    "protect_tokens": 40,
+    "target_tokens": 30,
+    "prune_budget": 40,
+    "policy": {
+      "protect_tail_count": 20,
+      "max_tail_message_floor": 8,
+      "min_prune_chars": 200
+    },
+    "expected": {
+      "tail_protection_span": [
+        5,
+        13
+      ],
+      "select_compression_boundary": null,
+      "prune_old_tool_results": [
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  },
+  {
+    "name": "system_head_and_mixed_roles",
+    "messages": [
+      {
+        "id": "sys",
+        "role": "system",
+        "token_estimate": 30,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 100,
+        "dedup_key": null
+      },
+      {
+        "id": "m1",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 30,
+        "dedup_key": null
+      },
+      {
+        "id": "m2",
+        "role": "assistant",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": true,
+        "content_chars": 0,
+        "dedup_key": null
+      },
+      {
+        "id": "m3",
+        "role": "tool",
+        "token_estimate": 60,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": null
+      },
+      {
+        "id": "m4",
+        "role": "assistant",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 40,
+        "dedup_key": null
+      },
+      {
+        "id": "m5",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 30,
+        "dedup_key": null
+      },
+      {
+        "id": "m6",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m7",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m8",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m9",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m10",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m11",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m12",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m13",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      }
+    ],
+    "protect_tokens": 40,
+    "target_tokens": 12,
+    "prune_budget": 40,
+    "policy": {
+      "protect_tail_count": 20,
+      "max_tail_message_floor": 8,
+      "min_prune_chars": 200
+    },
+    "expected": {
+      "tail_protection_span": [
+        5,
+        14
+      ],
+      "select_compression_boundary": 2,
+      "prune_old_tool_results": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  },
+  {
+    "name": "dedup_and_old_prune_combined",
+    "messages": [
+      {
+        "id": "m0",
+        "role": "assistant",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": true,
+        "content_chars": 0,
+        "dedup_key": null
+      },
+      {
+        "id": "m1",
+        "role": "tool",
+        "token_estimate": 100,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": "X"
+      },
+      {
+        "id": "m2",
+        "role": "tool",
+        "token_estimate": 100,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": "X"
+      },
+      {
+        "id": "m3",
+        "role": "assistant",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 40,
+        "dedup_key": null
+      },
+      {
+        "id": "m4",
+        "role": "tool",
+        "token_estimate": 100,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": "Y"
+      },
+      {
+        "id": "m5",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m6",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m7",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m8",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m9",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m10",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m11",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m12",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m13",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m14",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m15",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      }
+    ],
+    "protect_tokens": 30,
+    "target_tokens": 20,
+    "prune_budget": 30,
+    "policy": {
+      "protect_tail_count": 20,
+      "max_tail_message_floor": 8,
+      "min_prune_chars": 200
+    },
+    "expected": {
+      "tail_protection_span": [
+        8,
+        16
+      ],
+      "select_compression_boundary": 5,
+      "prune_old_tool_results": [
+        true,
+        false,
+        false,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  },
+  {
+    "name": "is_tool_result_override_on_assistant",
+    "messages": [
+      {
+        "id": "m0",
+        "role": "assistant",
+        "token_estimate": 10,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": "ENV"
+      },
+      {
+        "id": "m1",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 30,
+        "dedup_key": null
+      },
+      {
+        "id": "m2",
+        "role": "tool",
+        "token_estimate": 10,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": "ENV"
+      },
+      {
+        "id": "m3",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m4",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m5",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m6",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m7",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m8",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m9",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m10",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m11",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m12",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      }
+    ],
+    "protect_tokens": 40,
+    "target_tokens": 20,
+    "prune_budget": 40,
+    "policy": {
+      "protect_tail_count": 20,
+      "max_tail_message_floor": 8,
+      "min_prune_chars": 200
+    },
+    "expected": {
+      "tail_protection_span": [
+        4,
+        13
+      ],
+      "select_compression_boundary": 1,
+      "prune_old_tool_results": [
+        false,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  },
+  {
+    "name": "floor_larger_than_message_count",
+    "messages": [
+      {
+        "id": "m0",
+        "role": "tool",
+        "token_estimate": 5,
+        "is_tool_result": true,
+        "is_tool_call": false,
+        "content_chars": 500,
+        "dedup_key": null
+      },
+      {
+        "id": "m1",
+        "role": "user",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 20,
+        "dedup_key": null
+      },
+      {
+        "id": "m2",
+        "role": "assistant",
+        "token_estimate": 5,
+        "is_tool_result": false,
+        "is_tool_call": false,
+        "content_chars": 40,
+        "dedup_key": null
+      }
+    ],
+    "protect_tokens": 40,
+    "target_tokens": 20,
+    "prune_budget": 40,
+    "policy": {
+      "protect_tail_count": 20,
+      "max_tail_message_floor": 8,
+      "min_prune_chars": 200
+    },
+    "expected": {
+      "tail_protection_span": [
+        0,
+        3
+      ],
+      "select_compression_boundary": null,
+      "prune_old_tool_results": [
+        true,
+        true,
+        true
+      ]
+    }
+  }
+]

@@ -205,6 +205,19 @@ fn implemented_methods_are_all_in_the_262_catalog() {
         "subagent.steer",
         "rollback.list",
         "rollback.diff",
+        // F6-RPC-M: read-only / no-op / fail-open methods backed by the Python golden batch-M fixture.
+        "handoff.fail",
+        "image.detach",
+        "session.undo",
+        "session.title",
+        "session.interrupt",
+        "terminal.resize",
+        "approval.received",
+        "session.set_hidden",
+        "clipboard.paste",
+        "approval.respond",
+        "session.archive",
+        "session.control",
     ];
     assert_eq!(HANDLERS.len(), expected.len(), "handler set drifted");
 

@@ -1,0 +1,388 @@
+{
+  "generated_by": "migration/gen_relay_runtime_fixtures.py",
+  "note": "F7 Relay runtime slice: the EIGHTH and final real adapter over a fake websocket transport seam. Literal wire events are normalized by the pinned pure helper gateway.relay.ws_transport:_event_from_wire; outbound carries the text plus the injected recipient/chat id through the contract payload fields. No network, credential or live hosted-relay service (PARTIAL).",
+  "default_scope": "default",
+  "normalizer_helper": "gateway.relay.ws_transport:_event_from_wire",
+  "counts": {
+    "inbound": 4,
+    "outbound": 4
+  },
+  "cases": [
+    {
+      "kind": "inbound",
+      "name": "message-m-relay-1",
+      "adapter": "relay",
+      "event": {
+        "message_id": "m-relay-1",
+        "text": "hi",
+        "message_type": "text",
+        "source": {
+          "platform": "discord",
+          "chat_id": "C1",
+          "chat_type": "dm",
+          "user_id": "U1",
+          "user_name": "alice"
+        }
+      },
+      "normalized": {
+        "adapter": "relay",
+        "transport": "websocket",
+        "field_names": [
+          "_admitted_before_drain",
+          "_gateway_accepted",
+          "_notification_reply_muted",
+          "allow_gateway_control",
+          "auto_skill",
+          "channel_context",
+          "channel_prompt",
+          "edit_revision",
+          "inherit_channel_pin",
+          "internal",
+          "ledger_message_id",
+          "media_filenames",
+          "media_text_inlined",
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "metadata",
+          "platform_update_id",
+          "prompt_response",
+          "raw_message",
+          "reply_anchor_override",
+          "reply_expected",
+          "reply_to_author_id",
+          "reply_to_author_name",
+          "reply_to_is_own_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp",
+          "user_id",
+          "user_name"
+        ],
+        "probe_helper": "gateway.relay.ws_transport:_event_from_wire",
+        "probe_output": "hi",
+        "message_id": "m-relay-1"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "send-m-relay-1",
+      "adapter": "relay",
+      "message": {
+        "adapter": "relay",
+        "chat_id": "C1",
+        "content": "hi",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "chat_id",
+        "content",
+        "draft_id",
+        "final",
+        "metadata",
+        "op"
+      ],
+      "contract_payload_fields": [
+        "chat_id",
+        "content",
+        "draft_id",
+        "final",
+        "metadata",
+        "op"
+      ],
+      "payload": {
+        "chat_id": "C1",
+        "content": "hi",
+        "draft_id": "hi",
+        "final": "hi",
+        "metadata": "hi",
+        "op": "hi"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "message-m-relay-2",
+      "adapter": "relay",
+      "event": {
+        "message_id": "m-relay-2",
+        "text": "  padded text  ",
+        "message_type": "text",
+        "source": {
+          "platform": "telegram",
+          "chat_id": "-100200",
+          "chat_type": "dm",
+          "user_id": "42",
+          "user_name": "Bob"
+        }
+      },
+      "normalized": {
+        "adapter": "relay",
+        "transport": "websocket",
+        "field_names": [
+          "_admitted_before_drain",
+          "_gateway_accepted",
+          "_notification_reply_muted",
+          "allow_gateway_control",
+          "auto_skill",
+          "channel_context",
+          "channel_prompt",
+          "edit_revision",
+          "inherit_channel_pin",
+          "internal",
+          "ledger_message_id",
+          "media_filenames",
+          "media_text_inlined",
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "metadata",
+          "platform_update_id",
+          "prompt_response",
+          "raw_message",
+          "reply_anchor_override",
+          "reply_expected",
+          "reply_to_author_id",
+          "reply_to_author_name",
+          "reply_to_is_own_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp",
+          "user_id",
+          "user_name"
+        ],
+        "probe_helper": "gateway.relay.ws_transport:_event_from_wire",
+        "probe_output": "  padded text  ",
+        "message_id": "m-relay-2"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "send-m-relay-2",
+      "adapter": "relay",
+      "message": {
+        "adapter": "relay",
+        "chat_id": "-100200",
+        "content": "  padded text  ",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "chat_id",
+        "content",
+        "draft_id",
+        "final",
+        "metadata",
+        "op"
+      ],
+      "contract_payload_fields": [
+        "chat_id",
+        "content",
+        "draft_id",
+        "final",
+        "metadata",
+        "op"
+      ],
+      "payload": {
+        "chat_id": "-100200",
+        "content": "  padded text  ",
+        "draft_id": "  padded text  ",
+        "final": "  padded text  ",
+        "metadata": "  padded text  ",
+        "op": "  padded text  "
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "message-m-relay-3",
+      "adapter": "relay",
+      "event": {
+        "message_id": "m-relay-3",
+        "text": "deploy: now",
+        "message_type": "text",
+        "source": {
+          "platform": "whatsapp",
+          "chat_id": "12345@s.whatsapp.net",
+          "chat_type": "dm",
+          "user_id": "12345",
+          "user_name": "Carol"
+        }
+      },
+      "normalized": {
+        "adapter": "relay",
+        "transport": "websocket",
+        "field_names": [
+          "_admitted_before_drain",
+          "_gateway_accepted",
+          "_notification_reply_muted",
+          "allow_gateway_control",
+          "auto_skill",
+          "channel_context",
+          "channel_prompt",
+          "edit_revision",
+          "inherit_channel_pin",
+          "internal",
+          "ledger_message_id",
+          "media_filenames",
+          "media_text_inlined",
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "metadata",
+          "platform_update_id",
+          "prompt_response",
+          "raw_message",
+          "reply_anchor_override",
+          "reply_expected",
+          "reply_to_author_id",
+          "reply_to_author_name",
+          "reply_to_is_own_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp",
+          "user_id",
+          "user_name"
+        ],
+        "probe_helper": "gateway.relay.ws_transport:_event_from_wire",
+        "probe_output": "deploy: now",
+        "message_id": "m-relay-3"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "send-m-relay-3",
+      "adapter": "relay",
+      "message": {
+        "adapter": "relay",
+        "chat_id": "12345@s.whatsapp.net",
+        "content": "deploy: now",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "chat_id",
+        "content",
+        "draft_id",
+        "final",
+        "metadata",
+        "op"
+      ],
+      "contract_payload_fields": [
+        "chat_id",
+        "content",
+        "draft_id",
+        "final",
+        "metadata",
+        "op"
+      ],
+      "payload": {
+        "chat_id": "12345@s.whatsapp.net",
+        "content": "deploy: now",
+        "draft_id": "deploy: now",
+        "final": "deploy: now",
+        "metadata": "deploy: now",
+        "op": "deploy: now"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "message-m-relay-4",
+      "adapter": "relay",
+      "event": {
+        "message_id": "m-relay-4",
+        "text": "hello from relay",
+        "message_type": "text",
+        "source": {
+          "platform": "matrix",
+          "chat_id": "!r:server",
+          "chat_type": "dm",
+          "user_id": "@d:server",
+          "user_name": "Dave"
+        }
+      },
+      "normalized": {
+        "adapter": "relay",
+        "transport": "websocket",
+        "field_names": [
+          "_admitted_before_drain",
+          "_gateway_accepted",
+          "_notification_reply_muted",
+          "allow_gateway_control",
+          "auto_skill",
+          "channel_context",
+          "channel_prompt",
+          "edit_revision",
+          "inherit_channel_pin",
+          "internal",
+          "ledger_message_id",
+          "media_filenames",
+          "media_text_inlined",
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "metadata",
+          "platform_update_id",
+          "prompt_response",
+          "raw_message",
+          "reply_anchor_override",
+          "reply_expected",
+          "reply_to_author_id",
+          "reply_to_author_name",
+          "reply_to_is_own_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp",
+          "user_id",
+          "user_name"
+        ],
+        "probe_helper": "gateway.relay.ws_transport:_event_from_wire",
+        "probe_output": "hello from relay",
+        "message_id": "m-relay-4"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "send-m-relay-4",
+      "adapter": "relay",
+      "message": {
+        "adapter": "relay",
+        "chat_id": "!r:server",
+        "content": "hello from relay",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "chat_id",
+        "content",
+        "draft_id",
+        "final",
+        "metadata",
+        "op"
+      ],
+      "contract_payload_fields": [
+        "chat_id",
+        "content",
+        "draft_id",
+        "final",
+        "metadata",
+        "op"
+      ],
+      "payload": {
+        "chat_id": "!r:server",
+        "content": "hello from relay",
+        "draft_id": "hello from relay",
+        "final": "hello from relay",
+        "metadata": "hello from relay",
+        "op": "hello from relay"
+      }
+    }
+  ]
+}
