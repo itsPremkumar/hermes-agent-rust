@@ -954,3 +954,133 @@ pub fn apply_delivery_result(state: &OccurrenceState, result: &DeliveryResult) -
     }
     next
 }
+
+// --- F8-Cron: pure tick engine over injected facts -------------------------------------------
+//
+// Additive composition of the delivery slice above into one pure tick evaluation. Given a single
+// injected context (now, job snapshot, last-run ledger, bound profile scope and the other "now"
+// facts), [`evaluate_tick`] selects due occurrences with [`due_occurrences`], runs each through
+// the fail-closed gates of [`plan_delivery`], and detects last-run rows whose owning job is gone.
+// [`apply_tick`] is the immutable ledger transition: consumed occurrences become last-run rows so
+// a later tick dedups them through the completed-occurrence gate. There is no scheduler, timer,
+// wall clock, env, network, DB or send here — a real Rust ticker must bind the owning profile
+// scope for the whole tick (see `gateway/AGENTS.md` § Profile scope).
+//
+// Fixtures: `migration/fixtures/cron_tick.json` (generator `gen_cron_tick_fixtures.py`).
+
+/// Everything one pure tick reads. Every field is injected; none is read from the environment.
+#[derive(Debug, Clone)]
+pub struct TickContext {
+    /// Injected current instant (epoch ms). No clock read.
+    pub now_ms: i64,
+    /// The same instant as ISO text, stamped into newly consumed last-run rows.
+    pub now_iso: String,
+    /// The job snapshot to evaluate (literal store rows), never mutated by the tick.
+    pub jobs: Vec<JobRecord>,
+    /// Completed execution rows backing the duplicate gate and the last-run ledger.
+    pub last_run: Vec<LedgerRow>,
+    /// The ticker-bound profile scope compared against each job's owning scope.
+    pub profile: String,
+    /// Injected catch-up grace window in ms (no cadence/clock computation at tick time).
+    pub grace_ms: i64,
+    /// Job ids with a live in-process run in this profile.
+    pub in_flight: HashSet<String>,
+}
+
+/// A due occurrence that failed a fail-closed delivery gate.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TickSkip {
+    pub job_id: String,
+    pub reason: DeliverySkipReason,
+}
+
+/// The pure result of one tick.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TickOutcome {
+    /// Delivery plans for due occurrences that passed every gate, in the `(profile, job_id,
+    /// due_ms)` order produced by [`due_occurrences`].
+    pub plans: Vec<DeliveryPlan>,
+    /// Due occurrences refused by [`plan_delivery`], in that same deterministic order.
+    pub skipped: Vec<TickSkip>,
+    /// Sorted, unique job ids present in the last-run ledger but absent from the job snapshot.
+    pub orphans: Vec<String>,
+}
+
+/// Evaluate one tick purely over the injected context. Neither `ctx` nor the environment is
+/// touched, and nothing is delivered — the plans are handed back to the caller.
+pub fn evaluate_tick(ctx: &TickContext) -> TickOutcome {
+    let due = due_occurrences(&ctx.jobs, ctx.now_ms, ctx.grace_ms);
+    let facts = DeliveryFacts {
+        active_profile: &ctx.profile,
+        completed: &ctx.last_run,
+        in_flight: &ctx.in_flight,
+    };
+    let mut plans = Vec::with_capacity(due.len());
+    let mut skipped = Vec::new();
+    for occurrence in due {
+        let Some(job) = ctx.jobs.iter().find(|job| job.id() == occurrence.job_id) else {
+            // `due_occurrences` only yields occurrences from `ctx.jobs`; fail closed otherwise.
+            continue;
+        };
+        match plan_delivery(job, &occurrence, facts) {
+            Ok(plan) => plans.push(plan),
+            Err(reason) => skipped.push(TickSkip {
+                job_id: occurrence.job_id,
+                reason,
+            }),
+        }
+    }
+    let live_ids: HashSet<&str> = ctx.jobs.iter().map(|job| job.id()).collect();
+    let mut orphans: Vec<String> = ctx
+        .last_run
+        .iter()
+        .filter(|row| !live_ids.contains(row.job_id.as_str()))
+        .map(|row| row.job_id.clone())
+        .collect();
+    orphans.sort();
+    orphans.dedup();
+    TickOutcome {
+        plans,
+        skipped,
+        orphans,
+    }
+}
+
+/// Apply an outcome as a pure immutable transition: every planned occurrence with an exact
+/// identity is consumed into a new last-run row stamped at the injected `now_iso`, so a later
+/// [`evaluate_tick`] dedups it via the completed-occurrence gate. The input context is unchanged.
+/// Jobs are left untouched — no schedule advance, delivery, execution or ledger write happens in
+/// this slice (a real scheduler would advance `next_run_at` and open `executions.db`).
+pub fn apply_tick(ctx: &TickContext, outcome: &TickOutcome) -> TickContext {
+    let mut next = ctx.clone();
+    for plan in &outcome.plans {
+        let Some(instant) = plan.scheduled_instant.as_deref() else {
+            continue; // naive/manual occurrences carry no exact identity to ledger
+        };
+        let already_seen = next.last_run.iter().any(|row| {
+            row.job_id == plan.job_id && row.scheduled_instant.as_deref() == Some(instant)
+        });
+        if already_seen {
+            continue;
+        }
+        next.last_run.push(LedgerRow {
+            job_id: plan.job_id.clone(),
+            scheduled_instant: Some(instant.to_string()),
+            claimed_at: Some(ctx.now_iso.clone()),
+            finished_at: Some(ctx.now_iso.clone()),
+        });
+    }
+    next.last_run.sort_by(|a, b| {
+        (
+            &a.job_id,
+            a.scheduled_instant.as_deref(),
+            a.claimed_at.as_deref(),
+        )
+            .cmp(&(
+                &b.job_id,
+                b.scheduled_instant.as_deref(),
+                b.claimed_at.as_deref(),
+            ))
+    });
+    next
+}

@@ -20,6 +20,7 @@ pub mod classifier;
 pub mod codex;
 pub mod credentials;
 pub mod gemini;
+pub mod media;
 pub mod policy;
 pub mod relay;
 pub mod transport;
@@ -74,6 +75,14 @@ pub use auth_flow::{
 pub use credentials::{
     endpoint_serves, exhausted_ttl, is_manual_source, next_priority, norm_url,
     normalize_custom_pool_name, normalize_pool_auth_type, pool_strategy, retain_sources,
+};
+
+pub use media::{
+    MAX_SAVE_URL_REDIRECTS, MediaFetchRequest, MediaFetchResponse, MediaSave, MediaTransport,
+    NoMediaTransport, REDIRECT_STATUS_CODES, RedirectDecision, RedirectPolicy, SinkMediaTransport,
+    SizeLimitError, cache_path, classify_redirect, content_type_extension,
+    extension_from_url_suffix, is_redirect_status, normalize_content_type, resolve_extension,
+    size_limit_check,
 };
 
 pub use registry::{ProviderProfile, Registry};

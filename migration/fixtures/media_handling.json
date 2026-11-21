@@ -1,0 +1,156 @@
+{
+  "cache_path": [
+    {
+      "url": "https://cdn.example.test/gen/img-1.png",
+      "cache_dir": "/tmp/hermes/cache/generated/images",
+      "expected": "/tmp/hermes/cache/generated/images/b8a5e449b2d2ab1872932f3e3cb3c0911be8c18879f852dbf7b443c1b5c0ab0e"
+    },
+    {
+      "url": "https://files.example.test/v/out.mp4?sig=abc",
+      "cache_dir": "C:/tmp/hermes/cache/generated/videos",
+      "expected": "C:/tmp/hermes/cache/generated/videos/689858cf371db3a57935190e009d1ed142d301bbd9c5a42e1b060c4780c33a0f"
+    }
+  ],
+  "content_type_extension": [
+    {
+      "mime": "image/png",
+      "expected": "png"
+    },
+    {
+      "mime": "IMAGE/JPEG; charset=binary",
+      "expected": "jpg"
+    },
+    {
+      "mime": "image/jpg",
+      "expected": "jpg"
+    },
+    {
+      "mime": "image/webp",
+      "expected": "webp"
+    },
+    {
+      "mime": "image/gif",
+      "expected": "gif"
+    },
+    {
+      "mime": "video/mp4",
+      "expected": "mp4"
+    },
+    {
+      "mime": "video/webm",
+      "expected": "webm"
+    },
+    {
+      "mime": "video/quicktime",
+      "expected": "mov"
+    },
+    {
+      "mime": "video/x-matroska",
+      "expected": "mkv"
+    }
+  ],
+  "size_limit_check": [
+    {
+      "byte_len": 0,
+      "limit": 26214400,
+      "label": "Image",
+      "url": "https://cdn.example.test/gen/img-1.png",
+      "allowed": true,
+      "error": null
+    },
+    {
+      "byte_len": 26214400,
+      "limit": 26214400,
+      "label": "Image",
+      "url": "https://cdn.example.test/gen/img-1.png",
+      "allowed": true,
+      "error": null
+    },
+    {
+      "byte_len": 26214401,
+      "limit": 26214400,
+      "label": "Image",
+      "url": "https://cdn.example.test/gen/img-1.png",
+      "allowed": false,
+      "error": "Image at https://cdn.example.test/gen/img-1.png exceeds 25MB cap; refusing to cache."
+    }
+  ],
+  "classify_redirect": [
+    {
+      "target": "https://cdn.example.test/final.png",
+      "current_scheme": "https",
+      "current_host": "cdn.example.test",
+      "private_hosts": [],
+      "blocked_hosts": [],
+      "expected": "Allow"
+    },
+    {
+      "target": "https://cdn.example.test/final.png",
+      "current_scheme": "http",
+      "current_host": "cdn.example.test",
+      "private_hosts": [],
+      "blocked_hosts": [],
+      "expected": "AllowUpgrade"
+    },
+    {
+      "target": "https://other.example.test/final.png",
+      "current_scheme": "https",
+      "current_host": "cdn.example.test",
+      "private_hosts": [],
+      "blocked_hosts": [],
+      "expected": "DenyCrossHost"
+    },
+    {
+      "target": "http://127.0.0.1:8080/secret",
+      "current_scheme": "https",
+      "current_host": "cdn.example.test",
+      "private_hosts": [
+        "127.0.0.1"
+      ],
+      "blocked_hosts": [],
+      "expected": "DenyPrivateIp"
+    },
+    {
+      "target": "http://169.254.169.254/latest/meta-data",
+      "current_scheme": "https",
+      "current_host": "cdn.example.test",
+      "private_hosts": [],
+      "blocked_hosts": [
+        "169.254.169.254"
+      ],
+      "expected": "DenyAlwaysBlocked"
+    },
+    {
+      "target": "file:///etc/passwd",
+      "current_scheme": "https",
+      "current_host": "cdn.example.test",
+      "private_hosts": [],
+      "blocked_hosts": [],
+      "expected": "DenyUnsupportedScheme"
+    }
+  ],
+  "meta": {
+    "content_types": {
+      "image/png": "png",
+      "image/jpeg": "jpg",
+      "image/jpg": "jpg",
+      "image/webp": "webp",
+      "image/gif": "gif",
+      "video/mp4": "mp4",
+      "video/webm": "webm",
+      "video/quicktime": "mov",
+      "video/x-matroska": "mkv"
+    },
+    "redirect_status_codes": [
+      301,
+      302,
+      303,
+      307,
+      308
+    ],
+    "max_save_url_redirects": 5,
+    "cache_path_is_deterministic_stand_in": true,
+    "redirect_answers_are_injected_no_sockets": true,
+    "media_transport_is_a_rust_only_seam": true
+  }
+}

@@ -192,6 +192,19 @@ fn implemented_methods_are_all_in_the_262_catalog() {
         "diagnostics.share_nous",
         "onboarding.set_run",
         "profiles.set_asset",
+        // F6-RPC-L: read-only / no-op / fail-open methods backed by the Python golden batch-L fixture.
+        "handoff.state",
+        "session.control.read",
+        "session.context_breakdown",
+        "session.history",
+        "input.detect_drop",
+        "onboarding.skip",
+        "subagent.list",
+        "subagent.tail",
+        "subagent.interrupt",
+        "subagent.steer",
+        "rollback.list",
+        "rollback.diff",
     ];
     assert_eq!(HANDLERS.len(), expected.len(), "handler set drifted");
 

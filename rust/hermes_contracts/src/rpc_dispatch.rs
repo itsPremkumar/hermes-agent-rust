@@ -10,7 +10,7 @@
 //! Rust capability, from the golden `rpc_batch_b.json` / `rpc_batch_c.json` /
 //! `rpc_batch_d.json` / `rpc_batch_e.json` / `rpc_batch_f.json` /
 //! `rpc_batch_g.json` / `rpc_batch_h.json` / `rpc_batch_i.json` /
-//! `rpc_batch_j.json` / `rpc_batch_k.json` fixtures generated from the pinned
+//! `rpc_batch_j.json` / `rpc_batch_k.json` / `rpc_batch_l.json` fixtures generated from the pinned
 //! Python Pydantic result models, or from the caller-injected [`RpcContext`] session/agent facts —
 //! never from fabricated data. Every other catalog method resolves to
 //! [`DispatchOutcome::NotImplemented`]; unknown
@@ -1358,9 +1358,103 @@ fn profiles_set_asset(_req: &RpcRequest) -> Value {
     batch_k_result("profiles.set_asset")
 }
 
+// ── read-only / no-op / fail-open methods (F6-RPC-L) ───────────────────────────────────────────
+// Catalog names: handoff.state, session.control.read, session.context_breakdown,
+// session.history, input.detect_drop, onboarding.skip, subagent.list, subagent.tail,
+// subagent.interrupt, subagent.steer, rollback.list, rollback.diff.
+//
+// Each payload is pinned byte-for-byte by `rpc_batch_l.json`, generated from the
+// pinned Python Pydantic result models (`gen_rpc_batch_l_fixtures.py`) by calling
+// the real Python handlers against a fresh temporary Hermes home. The probe
+// inputs select the deterministic clean-home / fail-open / no-op snapshot: an
+// empty live session (no handoff, controls, history, context breakdown, drop or
+// onboarding run), an absent subagent child and an empty checkpoint store. Host
+// lookups (the live-session registry/steering authority, the state store, the
+// checkpoint manager, the hosted-room store, thumbnail framebuffer, inline-image
+// mode and wall clock) are pinned to fixed clean-home snapshots. No install id,
+// cwd, process epoch, live account or host fact is invented; stateful and
+// host-dependent paths stay Python-only.
+
+/// Parsed golden payloads, keyed by exact catalog method name. `serde_json`'s
+/// `preserve_order` feature keeps the Python `model_dump_json` field order, so
+/// every handler returns the recorded wire bytes unchanged.
+static BATCH_L_RESULTS: OnceLock<Value> = OnceLock::new();
+
+fn batch_l_result(method: &str) -> Value {
+    let results = BATCH_L_RESULTS.get_or_init(|| {
+        match serde_json::from_str::<Value>(include_str!(
+            "../../../migration/fixtures/contracts/rpc_batch_l.json"
+        )) {
+            Ok(parsed) => parsed,
+            Err(_) => json!({}),
+        }
+    });
+    results.get(method).cloned().unwrap_or(Value::Null)
+}
+
+/// `handoff.state` — no pending handoff on this clean session: empty state.
+fn handoff_state(_req: &RpcRequest) -> Value {
+    batch_l_result("handoff.state")
+}
+
+/// `session.control.read` — the default, unmodified control snapshot.
+fn session_control_read(_req: &RpcRequest) -> Value {
+    batch_l_result("session.control.read")
+}
+
+/// `session.context_breakdown` — zeroed context categories before a turn builds.
+fn session_context_breakdown(_req: &RpcRequest) -> Value {
+    batch_l_result("session.context_breakdown")
+}
+
+/// `session.history` — an empty live session has no transcript rows.
+fn session_history(_req: &RpcRequest) -> Value {
+    batch_l_result("session.history")
+}
+
+/// `input.detect_drop` — no dropped image/text detected on a clean session.
+fn input_detect_drop(_req: &RpcRequest) -> Value {
+    batch_l_result("input.detect_drop")
+}
+
+/// `onboarding.skip` — no onboarding run to skip: no-op.
+fn onboarding_skip(_req: &RpcRequest) -> Value {
+    batch_l_result("onboarding.skip")
+}
+
+/// `subagent.list` — an empty subagent roster and no delegations.
+fn subagent_list(_req: &RpcRequest) -> Value {
+    batch_l_result("subagent.list")
+}
+
+/// `subagent.tail` — an absent child: the unavailable empty transcript snapshot.
+fn subagent_tail(_req: &RpcRequest) -> Value {
+    batch_l_result("subagent.tail")
+}
+
+/// `subagent.interrupt` — no such child to interrupt: `found=false`.
+fn subagent_interrupt(_req: &RpcRequest) -> Value {
+    batch_l_result("subagent.interrupt")
+}
+
+/// `subagent.steer` — no such child to steer: rejected, no delivery.
+fn subagent_steer(_req: &RpcRequest) -> Value {
+    batch_l_result("subagent.steer")
+}
+
+/// `rollback.list` — a clean home has checkpoints disabled and none stored.
+fn rollback_list(_req: &RpcRequest) -> Value {
+    batch_l_result("rollback.list")
+}
+
+/// `rollback.diff` — an absent checkpoint hash: an empty diff.
+fn rollback_diff(_req: &RpcRequest) -> Value {
+    batch_l_result("rollback.diff")
+}
+
 /// Handler registry, keyed by the exact method names from the frozen catalog.
 ///
-/// Implemented methods (140):
+/// Implemented methods (152):
 ///   * `tools.list`, `tools.show`, `toolsets.list` — mirrored tool names/schemas.
 ///   * `config.get`, `config.show` — read-only config-key lookups.
 ///   * `commands.catalog`, `command.resolve` — mirrored command catalog data.
@@ -1434,6 +1528,13 @@ fn profiles_set_asset(_req: &RpcRequest) -> Value {
 ///     profile store, session store and host stamps are pinned to clean-home
 ///     snapshots, and live accounts, profiles and host-dependent paths stay
 ///     Python-only.
+///   * `handoff.state`, `session.control.read`, `session.context_breakdown`,
+///     `session.history`, `input.detect_drop`, `onboarding.skip`,
+///     `subagent.list`, `subagent.tail`, `subagent.interrupt`, `subagent.steer`,
+///     `rollback.list`, `rollback.diff` — pinned clean-home / fail-open / no-op
+///     results from `rpc_batch_l.json`; the empty live session, subagent roster
+///     and checkpoint store are pinned to clean-home snapshots, and live
+///     sessions, accounts and host-dependent paths stay Python-only.
 ///
 /// All other catalog methods remain unimplemented. Table-driven on purpose —
 /// no `if name == ...` ladder.
@@ -1656,6 +1757,21 @@ pub static HANDLERS: &[(&str, Handler)] = &[
     ),
     ("onboarding.set_run", Handler::Plain(onboarding_set_run)),
     ("profiles.set_asset", Handler::Plain(profiles_set_asset)),
+    ("handoff.state", Handler::Plain(handoff_state)),
+    ("session.control.read", Handler::Plain(session_control_read)),
+    (
+        "session.context_breakdown",
+        Handler::Plain(session_context_breakdown),
+    ),
+    ("session.history", Handler::Plain(session_history)),
+    ("input.detect_drop", Handler::Plain(input_detect_drop)),
+    ("onboarding.skip", Handler::Plain(onboarding_skip)),
+    ("subagent.list", Handler::Plain(subagent_list)),
+    ("subagent.tail", Handler::Plain(subagent_tail)),
+    ("subagent.interrupt", Handler::Plain(subagent_interrupt)),
+    ("subagent.steer", Handler::Plain(subagent_steer)),
+    ("rollback.list", Handler::Plain(rollback_list)),
+    ("rollback.diff", Handler::Plain(rollback_diff)),
 ];
 
 /// Whether `name` is part of the frozen 262-method catalog.

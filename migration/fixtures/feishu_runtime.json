@@ -1,0 +1,453 @@
+{
+  "generated_by": "migration/gen_feishu_runtime_fixtures.py",
+  "note": "F7 Feishu runtime slice: ONE real adapter over a fake websocket transport seam. Literal text-path events are normalized by the pinned pure helper plugins.platforms.feishu.adapter:normalize_feishu_message; outbound folds the pinned (msg_type, text) shape into one payload with the chat id carried to the transport seam. No network, credential or live Feishu SDK (PARTIAL).",
+  "default_scope": "default",
+  "normalizer_helper": "plugins.platforms.feishu.adapter:normalize_feishu_message",
+  "msg_type": "text",
+  "counts": {
+    "inbound": 8,
+    "outbound": 8
+  },
+  "cases": [
+    {
+      "kind": "inbound",
+      "name": "message-om1",
+      "adapter": "feishu",
+      "event": {
+        "message_id": "om1",
+        "chat_id": "oc1",
+        "sender": {
+          "id": "ou1",
+          "name": "Alice"
+        },
+        "content_type": "text",
+        "content": "{\"text\":\"hi\"}"
+      },
+      "normalized": {
+        "adapter": "feishu",
+        "transport": "websocket",
+        "field_names": [
+          "image_keys",
+          "media_refs",
+          "mentions",
+          "metadata",
+          "preferred_message_type",
+          "raw_type",
+          "relation_kind",
+          "text_content"
+        ],
+        "probe_helper": "plugins.platforms.feishu.adapter:normalize_feishu_message",
+        "probe_output": "hi",
+        "message_id": "om1"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "send-om1",
+      "adapter": "feishu",
+      "message": {
+        "adapter": "feishu",
+        "chat_id": "oc1",
+        "content": "hi",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "msg_type",
+        "text"
+      ],
+      "contract_payload_fields": [
+        "text"
+      ],
+      "msg_type": "text",
+      "payload": {
+        "msg_type": "text",
+        "text": "hi"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "message-om2",
+      "adapter": "feishu",
+      "event": {
+        "message_id": "om2",
+        "chat_id": "oc2",
+        "sender": {
+          "id": "ou2",
+          "name": "Bob"
+        },
+        "content_type": "text",
+        "content": "{\"text\":\"hello world\"}"
+      },
+      "normalized": {
+        "adapter": "feishu",
+        "transport": "websocket",
+        "field_names": [
+          "image_keys",
+          "media_refs",
+          "mentions",
+          "metadata",
+          "preferred_message_type",
+          "raw_type",
+          "relation_kind",
+          "text_content"
+        ],
+        "probe_helper": "plugins.platforms.feishu.adapter:normalize_feishu_message",
+        "probe_output": "hello world",
+        "message_id": "om2"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "send-om2",
+      "adapter": "feishu",
+      "message": {
+        "adapter": "feishu",
+        "chat_id": "oc2",
+        "content": "hello world",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "msg_type",
+        "text"
+      ],
+      "contract_payload_fields": [
+        "text"
+      ],
+      "msg_type": "text",
+      "payload": {
+        "msg_type": "text",
+        "text": "hello world"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "message-om3",
+      "adapter": "feishu",
+      "event": {
+        "message_id": "om3",
+        "chat_id": "oc3",
+        "sender": {
+          "id": "ou3",
+          "name": "Carol"
+        },
+        "content_type": "text",
+        "content": "{\"text\":\"hi @_all\"}"
+      },
+      "normalized": {
+        "adapter": "feishu",
+        "transport": "websocket",
+        "field_names": [
+          "image_keys",
+          "media_refs",
+          "mentions",
+          "metadata",
+          "preferred_message_type",
+          "raw_type",
+          "relation_kind",
+          "text_content"
+        ],
+        "probe_helper": "plugins.platforms.feishu.adapter:normalize_feishu_message",
+        "probe_output": "hi @all",
+        "message_id": "om3"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "send-om3",
+      "adapter": "feishu",
+      "message": {
+        "adapter": "feishu",
+        "chat_id": "oc3",
+        "content": "hi @all",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "msg_type",
+        "text"
+      ],
+      "contract_payload_fields": [
+        "text"
+      ],
+      "msg_type": "text",
+      "payload": {
+        "msg_type": "text",
+        "text": "hi @all"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "message-om4",
+      "adapter": "feishu",
+      "event": {
+        "message_id": "om4",
+        "chat_id": "oc4",
+        "sender": {
+          "id": "ou4",
+          "name": "Dave"
+        },
+        "content_type": "text",
+        "content": "{\"text\":\"line1\\nline2\"}"
+      },
+      "normalized": {
+        "adapter": "feishu",
+        "transport": "websocket",
+        "field_names": [
+          "image_keys",
+          "media_refs",
+          "mentions",
+          "metadata",
+          "preferred_message_type",
+          "raw_type",
+          "relation_kind",
+          "text_content"
+        ],
+        "probe_helper": "plugins.platforms.feishu.adapter:normalize_feishu_message",
+        "probe_output": "line1\nline2",
+        "message_id": "om4"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "send-om4",
+      "adapter": "feishu",
+      "message": {
+        "adapter": "feishu",
+        "chat_id": "oc4",
+        "content": "line1\nline2",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "msg_type",
+        "text"
+      ],
+      "contract_payload_fields": [
+        "text"
+      ],
+      "msg_type": "text",
+      "payload": {
+        "msg_type": "text",
+        "text": "line1\nline2"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "message-om5",
+      "adapter": "feishu",
+      "event": {
+        "message_id": "om5",
+        "chat_id": "oc5",
+        "sender": {
+          "id": "ou5",
+          "name": "Erin"
+        },
+        "content_type": "text",
+        "content": "plain text"
+      },
+      "normalized": {
+        "adapter": "feishu",
+        "transport": "websocket",
+        "field_names": [
+          "image_keys",
+          "media_refs",
+          "mentions",
+          "metadata",
+          "preferred_message_type",
+          "raw_type",
+          "relation_kind",
+          "text_content"
+        ],
+        "probe_helper": "plugins.platforms.feishu.adapter:normalize_feishu_message",
+        "probe_output": "plain text",
+        "message_id": "om5"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "send-om5",
+      "adapter": "feishu",
+      "message": {
+        "adapter": "feishu",
+        "chat_id": "oc5",
+        "content": "plain text",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "msg_type",
+        "text"
+      ],
+      "contract_payload_fields": [
+        "text"
+      ],
+      "msg_type": "text",
+      "payload": {
+        "msg_type": "text",
+        "text": "plain text"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "message-om6",
+      "adapter": "feishu",
+      "event": {
+        "message_id": "om6",
+        "chat_id": "oc6",
+        "sender": {
+          "id": "ou6",
+          "name": "Frank"
+        },
+        "content_type": "text",
+        "content": "{\"text\":\"  padded  \"}"
+      },
+      "normalized": {
+        "adapter": "feishu",
+        "transport": "websocket",
+        "field_names": [
+          "image_keys",
+          "media_refs",
+          "mentions",
+          "metadata",
+          "preferred_message_type",
+          "raw_type",
+          "relation_kind",
+          "text_content"
+        ],
+        "probe_helper": "plugins.platforms.feishu.adapter:normalize_feishu_message",
+        "probe_output": "padded",
+        "message_id": "om6"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "send-om6",
+      "adapter": "feishu",
+      "message": {
+        "adapter": "feishu",
+        "chat_id": "oc6",
+        "content": "padded",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "msg_type",
+        "text"
+      ],
+      "contract_payload_fields": [
+        "text"
+      ],
+      "msg_type": "text",
+      "payload": {
+        "msg_type": "text",
+        "text": "padded"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "message-om7",
+      "adapter": "feishu",
+      "event": {
+        "message_id": "om7",
+        "chat_id": "oc7",
+        "sender": {
+          "id": "ou7",
+          "name": "Grace"
+        },
+        "content_type": "text",
+        "content": "{\"text\":\"deploy: now\"}"
+      },
+      "normalized": {
+        "adapter": "feishu",
+        "transport": "websocket",
+        "field_names": [
+          "image_keys",
+          "media_refs",
+          "mentions",
+          "metadata",
+          "preferred_message_type",
+          "raw_type",
+          "relation_kind",
+          "text_content"
+        ],
+        "probe_helper": "plugins.platforms.feishu.adapter:normalize_feishu_message",
+        "probe_output": "deploy: now",
+        "message_id": "om7"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "send-om7",
+      "adapter": "feishu",
+      "message": {
+        "adapter": "feishu",
+        "chat_id": "oc7",
+        "content": "deploy: now",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "msg_type",
+        "text"
+      ],
+      "contract_payload_fields": [
+        "text"
+      ],
+      "msg_type": "text",
+      "payload": {
+        "msg_type": "text",
+        "text": "deploy: now"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "message-om8",
+      "adapter": "feishu",
+      "event": {
+        "message_id": "om8",
+        "chat_id": "oc8",
+        "sender": {
+          "id": "ou8",
+          "name": "Heidi"
+        },
+        "content_type": "text",
+        "content": "{\"text\":\"welcome @_all!\"}"
+      },
+      "normalized": {
+        "adapter": "feishu",
+        "transport": "websocket",
+        "field_names": [
+          "image_keys",
+          "media_refs",
+          "mentions",
+          "metadata",
+          "preferred_message_type",
+          "raw_type",
+          "relation_kind",
+          "text_content"
+        ],
+        "probe_helper": "plugins.platforms.feishu.adapter:normalize_feishu_message",
+        "probe_output": "welcome @all!",
+        "message_id": "om8"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "send-om8",
+      "adapter": "feishu",
+      "message": {
+        "adapter": "feishu",
+        "chat_id": "oc8",
+        "content": "welcome @all!",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "msg_type",
+        "text"
+      ],
+      "contract_payload_fields": [
+        "text"
+      ],
+      "msg_type": "text",
+      "payload": {
+        "msg_type": "text",
+        "text": "welcome @all!"
+      }
+    }
+  ]
+}

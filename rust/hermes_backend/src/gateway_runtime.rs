@@ -112,6 +112,22 @@
 //! `msgtype` payload and carries the injected chat id to the transport. Delivery
 //! re-checks [`is_delivery_allowed`]. No live WeCom WebSocket / callback client
 //! is used — still PARTIAL.
+//!
+//! ## Feishu runtime slice (a SEVENTH real adapter over a fake transport)
+//!
+//! [`FeishuAdapter`] mirrors the earlier slices for the `websocket` / `feishu`
+//! contract row, over an injected [`FeishuTransport`] seam: `send_message` /
+//! `get_updates`. Production uses [`NoFeishuTransport`]; [`SinkFeishuTransport`]
+//! records sends for replay tests. [`Router::with_feishu`] places this adapter in
+//! the table-driven selection while keeping the 8-adapter contract mirror and all
+//! earlier paths byte-identical. Inbound normalization reads the literal
+//! `message_id` / `chat_id` / `sender` / `content_type` / `content` and maps
+//! `content` onto [`NormalizedInbound`] through the pinned pure helper
+//! `plugins.platforms.feishu.adapter:normalize_feishu_message` (text path only).
+//! Outbound folds the pinned `(msg_type, text)` shape into one payload and carries
+//! the injected chat id to the transport. Delivery re-checks
+//! [`is_delivery_allowed`]. No live lark-oapi client, mention renderer, post/card
+//! builder or credential is used — still PARTIAL.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -1992,6 +2008,260 @@ impl Adapter for WeComAdapter {
     }
 }
 
+// --------------------------------------------------------------------------- #
+// Feishu transport seam — the SEVENTH real adapter in this runtime slice
+// --------------------------------------------------------------------------- #
+
+/// Dotted path of the pinned pure helper used for `content` normalization.
+pub const FEISHU_NORMALIZER_HELPER: &str =
+    "plugins.platforms.feishu.adapter:normalize_feishu_message";
+
+/// Fake websocket transport seam for the Feishu adapter. No implementation opens a
+/// socket or talks to a live lark-oapi client. The `msg_type`/`text` pair is the
+/// pinned `_build_outbound_payload` result; `chat_id` is injected by the caller.
+pub trait FeishuTransport {
+    /// Send one message. The production implementation refuses.
+    fn send_message(&self, chat_id: &str, msg_type: &str, text: &str) -> Result<(), GatewayError>;
+    /// Poll events. The production implementation refuses.
+    fn get_updates(&self) -> Result<Vec<Value>, GatewayError>;
+}
+
+/// Production transport: there is no Feishu client in this slice — never a fake success.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NoFeishuTransport;
+
+impl FeishuTransport for NoFeishuTransport {
+    fn send_message(
+        &self,
+        _chat_id: &str,
+        _msg_type: &str,
+        _text: &str,
+    ) -> Result<(), GatewayError> {
+        Err(GatewayError::NoDeliverySink)
+    }
+
+    fn get_updates(&self) -> Result<Vec<Value>, GatewayError> {
+        Err(GatewayError::NoDeliverySink)
+    }
+}
+
+/// Replay transport, used by parity tests to observe sends without network I/O.
+#[derive(Debug, Default)]
+pub struct SinkFeishuTransport {
+    sent: RefCell<Vec<(String, String, String)>>,
+    updates: RefCell<Vec<Value>>,
+}
+
+impl SinkFeishuTransport {
+    /// Build a replay transport that returns `updates` from `get_updates`.
+    pub fn with_updates(updates: Vec<Value>) -> Self {
+        Self {
+            sent: RefCell::new(Vec::new()),
+            updates: RefCell::new(updates),
+        }
+    }
+
+    /// Every `(chat_id, msg_type, text)` triple handed to `send_message`, in order.
+    pub fn sent(&self) -> Vec<(String, String, String)> {
+        self.sent.borrow().clone()
+    }
+}
+
+impl FeishuTransport for SinkFeishuTransport {
+    fn send_message(&self, chat_id: &str, msg_type: &str, text: &str) -> Result<(), GatewayError> {
+        self.sent
+            .borrow_mut()
+            .push((chat_id.to_string(), msg_type.to_string(), text.to_string()));
+        Ok(())
+    }
+
+    fn get_updates(&self) -> Result<Vec<Value>, GatewayError> {
+        Ok(self.updates.borrow().clone())
+    }
+}
+
+/// Pure projection of the text path of
+/// `plugins.platforms.feishu.adapter:normalize_feishu_message`: a JSON object's
+/// `text` value (or the raw string when the content is not a JSON object) with
+/// Feishu's `@_all` placeholder rewritten to `@all` and the result trimmed. This
+/// is byte-exact for the plain-text literal inputs recorded in the fixture;
+/// `<at>` mention rendering, post/image/card branches and whitespace collapsing
+/// need live adapter objects and are intentionally out of scope. Never fails;
+/// never panics.
+pub fn normalize_feishu_text_content(raw: &Value) -> String {
+    let text = match raw {
+        Value::String(value) => value.clone(),
+        _ => raw.to_string(),
+    };
+    let text = match serde_json::from_str::<Value>(&text) {
+        Ok(Value::Object(map)) => map
+            .get("text")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string(),
+        _ => text,
+    };
+    text.replace("@_all", "@all").trim().to_string()
+}
+
+/// A real adapter implementation: Feishu over an injected transport seam.
+pub struct FeishuAdapter {
+    transport: Rc<dyn FeishuTransport>,
+    profile_scope: String,
+    /// Target of the last built outbound, re-checked before every `deliver`.
+    pending_target: RefCell<String>,
+    /// Chat id injected from the outbound, handed to the transport at egress.
+    pending_chat_id: RefCell<String>,
+}
+
+impl std::fmt::Debug for FeishuAdapter {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FeishuAdapter")
+            .field("profile_scope", &self.profile_scope)
+            .finish_non_exhaustive()
+    }
+}
+
+impl FeishuAdapter {
+    pub fn new(transport: Rc<dyn FeishuTransport>, profile_scope: impl Into<String>) -> Self {
+        Self {
+            transport,
+            profile_scope: profile_scope.into(),
+            pending_target: RefCell::new(String::new()),
+            pending_chat_id: RefCell::new(String::new()),
+        }
+    }
+
+    /// End-to-end guarded egress: check scope, build the payload, then deliver.
+    pub fn dispatch(&self, message: &NormalizedOutbound) -> Result<Value, GatewayError> {
+        let payload = self.build_outbound(message);
+        self.deliver(&payload)?;
+        Ok(payload)
+    }
+
+    /// Active profile scope bound at construction (never read from the environment).
+    pub fn profile_scope(&self) -> &str {
+        &self.profile_scope
+    }
+
+    fn payload_field(&self, payload: &Value, key: &str) -> Result<String, GatewayError> {
+        payload
+            .get(key)
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .ok_or_else(|| GatewayError::InvalidEvent(format!("feishu payload missing {key}")))
+    }
+}
+
+impl Adapter for FeishuAdapter {
+    fn name(&self) -> &str {
+        "feishu"
+    }
+
+    fn transport(&self) -> TransportKind {
+        TransportKind::Websocket
+    }
+
+    /// Normalize a literal Feishu message. `message_id` → `message_id`, `content`
+    /// → `probe_output` through the pinned pure helper, while `chat_id`, `sender`,
+    /// `content_type` and the content's string shape are validated here. Field
+    /// names come from the mirrored contract row (no values fabricated). Only the
+    /// text path is mirrored; other content types need live adapter objects.
+    fn normalize_inbound(&self, event: &Value) -> Result<NormalizedInbound, GatewayError> {
+        let message_id = event
+            .get("message_id")
+            .and_then(Value::as_str)
+            .ok_or_else(|| GatewayError::InvalidEvent("feishu event missing message_id".into()))?;
+        if message_id.is_empty() {
+            return Err(GatewayError::InvalidEvent(
+                "feishu message_id is empty".into(),
+            ));
+        }
+        let chat_id = event
+            .get("chat_id")
+            .and_then(Value::as_str)
+            .ok_or_else(|| GatewayError::InvalidEvent("feishu event missing chat_id".into()))?;
+        if chat_id.is_empty() {
+            return Err(GatewayError::InvalidEvent("feishu chat_id is empty".into()));
+        }
+        let sender = event
+            .get("sender")
+            .ok_or_else(|| GatewayError::InvalidEvent("feishu event missing sender".into()))?;
+        if sender.get("id").and_then(Value::as_str).is_none()
+            || sender.get("name").and_then(Value::as_str).is_none()
+        {
+            return Err(GatewayError::InvalidEvent(
+                "feishu sender missing id/name".into(),
+            ));
+        }
+        let content_type = event
+            .get("content_type")
+            .and_then(Value::as_str)
+            .ok_or_else(|| {
+                GatewayError::InvalidEvent("feishu event missing content_type".into())
+            })?;
+        if content_type.is_empty() {
+            return Err(GatewayError::InvalidEvent(
+                "feishu content_type is empty".into(),
+            ));
+        }
+        let content = event
+            .get("content")
+            .and_then(Value::as_str)
+            .ok_or_else(|| GatewayError::InvalidEvent("feishu event missing content".into()))?;
+        let field_names: Vec<String> = ADAPTER_TABLE
+            .iter()
+            .find(|entry| entry.name == "feishu")
+            .map(|entry| {
+                entry
+                    .message_fields
+                    .iter()
+                    .map(|field| (*field).to_string())
+                    .collect()
+            })
+            .unwrap_or_default();
+        Ok(NormalizedInbound {
+            adapter: self.name().to_string(),
+            transport: self.transport().as_str().to_string(),
+            field_names,
+            probe_helper: FEISHU_NORMALIZER_HELPER.to_string(),
+            probe_output: normalize_feishu_text_content(&Value::String(content.to_string())),
+            message_id: message_id.to_string(),
+        })
+    }
+
+    /// Pure outbound builder for the recorded text path: the pinned
+    /// `_build_outbound_payload` yields `("text", {"text": content})`, folded here
+    /// into `{"msg_type": "text", "text": content}`. The chat id is injected from
+    /// the outbound and handed to the transport at `deliver` time (the contract
+    /// payload has no chat-id key).
+    fn build_outbound(&self, message: &NormalizedOutbound) -> Value {
+        *self.pending_target.borrow_mut() = message.target_profile.clone();
+        *self.pending_chat_id.borrow_mut() = message.chat_id.clone();
+        let mut payload = Map::new();
+        payload.insert("msg_type".to_string(), Value::String("text".to_string()));
+        payload.insert("text".to_string(), Value::String(message.content.clone()));
+        Value::Object(payload)
+    }
+
+    /// Re-check the injected profile scope before reaching the transport, so no
+    /// delivery path can bypass [`is_delivery_allowed`].
+    fn deliver(&self, payload: &Value) -> Result<(), GatewayError> {
+        let target = self.pending_target.borrow().clone();
+        if !is_delivery_allowed(self.name(), &target, &self.profile_scope) {
+            return Err(GatewayError::CrossProfileDelivery {
+                adapter: self.name().to_string(),
+                target,
+                active: self.profile_scope.clone(),
+            });
+        }
+        let msg_type = self.payload_field(payload, "msg_type")?;
+        let text = self.payload_field(payload, "text")?;
+        let chat_id = self.pending_chat_id.borrow().clone();
+        self.transport.send_message(&chat_id, &msg_type, &text)
+    }
+}
+
 /// Which concrete implementation a contract row maps to at runtime.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RuntimeSelection {
@@ -2009,12 +2279,16 @@ pub enum RuntimeSelection {
     WhatsApp,
     /// The real WeCom adapter over its transport seam.
     WeCom,
+    /// The real Feishu adapter over its transport seam.
+    Feishu,
 }
 
 /// One row of the table-driven runtime selection. Telegram is first (as in the
 /// original slice); Discord and Slack follow for their `websocket` rows, then
-/// Matrix for its `http` row, then WhatsApp (`http`) and WeCom (`websocket`).
-/// Order here also fixes the order in which real adapters are wired into the router.
+/// Matrix for its `http` row, then WhatsApp (`http`), WeCom (`websocket`) and
+/// Feishu (`websocket`). Order here also fixes the order in which real adapters
+/// are wired into the router (Feishu stays after WeCom, so the mirrored 8-row
+/// `names()` order is unchanged).
 pub struct SelectionEntry {
     pub transport: &'static str,
     pub name: &'static str,
@@ -2052,6 +2326,11 @@ pub static RUNTIME_SELECTION: &[SelectionEntry] = &[
         name: "wecom",
         selection: RuntimeSelection::WeCom,
     },
+    SelectionEntry {
+        transport: "websocket",
+        name: "feishu",
+        selection: RuntimeSelection::Feishu,
+    },
 ];
 
 fn select_runtime(entry: &AdapterEntry) -> RuntimeSelection {
@@ -2063,7 +2342,7 @@ fn select_runtime(entry: &AdapterEntry) -> RuntimeSelection {
     RuntimeSelection::Contract
 }
 
-/// The generic contract mirror or one of the six real transport adapters.
+/// The generic contract mirror or one of the seven real transport adapters.
 pub enum RuntimeAdapter {
     Contract(ContractAdapter),
     Telegram(TelegramAdapter),
@@ -2072,6 +2351,7 @@ pub enum RuntimeAdapter {
     Matrix(MatrixAdapter),
     WhatsApp(WhatsAppAdapter),
     WeCom(WeComAdapter),
+    Feishu(FeishuAdapter),
 }
 
 impl std::fmt::Debug for RuntimeAdapter {
@@ -2084,6 +2364,7 @@ impl std::fmt::Debug for RuntimeAdapter {
             Self::Matrix(adapter) => f.debug_tuple("Matrix").field(adapter).finish(),
             Self::WhatsApp(adapter) => f.debug_tuple("WhatsApp").field(adapter).finish(),
             Self::WeCom(adapter) => f.debug_tuple("WeCom").field(adapter).finish(),
+            Self::Feishu(adapter) => f.debug_tuple("Feishu").field(adapter).finish(),
         }
     }
 }
@@ -2098,6 +2379,7 @@ impl Adapter for RuntimeAdapter {
             Self::Matrix(adapter) => adapter.name(),
             Self::WhatsApp(adapter) => adapter.name(),
             Self::WeCom(adapter) => adapter.name(),
+            Self::Feishu(adapter) => adapter.name(),
         }
     }
 
@@ -2110,6 +2392,7 @@ impl Adapter for RuntimeAdapter {
             Self::Matrix(adapter) => adapter.transport(),
             Self::WhatsApp(adapter) => adapter.transport(),
             Self::WeCom(adapter) => adapter.transport(),
+            Self::Feishu(adapter) => adapter.transport(),
         }
     }
 
@@ -2122,6 +2405,7 @@ impl Adapter for RuntimeAdapter {
             Self::Matrix(adapter) => adapter.normalize_inbound(event),
             Self::WhatsApp(adapter) => adapter.normalize_inbound(event),
             Self::WeCom(adapter) => adapter.normalize_inbound(event),
+            Self::Feishu(adapter) => adapter.normalize_inbound(event),
         }
     }
 
@@ -2134,6 +2418,7 @@ impl Adapter for RuntimeAdapter {
             Self::Matrix(adapter) => adapter.build_outbound(message),
             Self::WhatsApp(adapter) => adapter.build_outbound(message),
             Self::WeCom(adapter) => adapter.build_outbound(message),
+            Self::Feishu(adapter) => adapter.build_outbound(message),
         }
     }
 
@@ -2146,6 +2431,7 @@ impl Adapter for RuntimeAdapter {
             Self::Matrix(adapter) => adapter.deliver(payload),
             Self::WhatsApp(adapter) => adapter.deliver(payload),
             Self::WeCom(adapter) => adapter.deliver(payload),
+            Self::Feishu(adapter) => adapter.deliver(payload),
         }
     }
 }
@@ -2228,17 +2514,14 @@ fn probe_matrix_bang(input: &Value) -> Result<String, GatewayError> {
 }
 
 /// `plugins.platforms.feishu.adapter:normalize_feishu_message` (text payload only).
+/// The projection itself lives in the public [`normalize_feishu_text_content`]
+/// helper shared with the real `FeishuAdapter`; only the probe's input-shape error
+/// stays here so the recorded contract path is unchanged.
 fn probe_feishu_text(input: &Value) -> Result<String, GatewayError> {
     let raw = input.as_str().ok_or_else(|| invalid("feishu_text"))?;
-    let text = match serde_json::from_str::<Value>(raw) {
-        Ok(Value::Object(map)) => map
-            .get("text")
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .to_string(),
-        _ => raw.to_string(),
-    };
-    Ok(text.replace("@_all", "@all").trim().to_string())
+    Ok(normalize_feishu_text_content(&Value::String(
+        raw.to_string(),
+    )))
 }
 
 /// `gateway.platforms.whatsapp_common:WhatsAppBehaviorMixin._normalize_whatsapp_id`.
@@ -2349,11 +2632,9 @@ impl Router {
         )
     }
 
-    /// Build a router wiring whichever real transports are supplied. The 8-adapter
-    /// contract mirror and its field-name table stay intact: a selected row whose
-    /// transport is absent falls back to the generic contract adapter. Selection and
-    /// wiring order are table-driven via [`RUNTIME_SELECTION`] (Telegram, Discord,
-    /// Slack, Matrix, WhatsApp, then WeCom).
+    /// Build a router wiring whichever of the original six real transports are
+    /// supplied. Delegates to [`Router::with_feishu_and_all_transports`] with no
+    /// Feishu seam, so every existing constructor's behaviour is unchanged.
     #[allow(clippy::too_many_arguments)] // six optional transport seams + scope + sink
     fn with_all_transports(
         profile_scope: impl Into<String>,
@@ -2364,6 +2645,36 @@ impl Router {
         matrix: Option<Rc<dyn MatrixTransport>>,
         whatsapp: Option<Rc<dyn WhatsAppTransport>>,
         wecom: Option<Rc<dyn WeComTransport>>,
+    ) -> Self {
+        Self::with_feishu_and_all_transports(
+            profile_scope,
+            sink,
+            telegram,
+            discord,
+            slack,
+            matrix,
+            whatsapp,
+            wecom,
+            None,
+        )
+    }
+
+    /// Build a router wiring whichever real transports are supplied. The 8-adapter
+    /// contract mirror and its field-name table stay intact: a selected row whose
+    /// transport is absent falls back to the generic contract adapter. Selection and
+    /// wiring order are table-driven via [`RUNTIME_SELECTION`] (Telegram, Discord,
+    /// Slack, Matrix, WhatsApp, WeCom, then Feishu).
+    #[allow(clippy::too_many_arguments)] // seven optional transport seams + scope + sink
+    fn with_feishu_and_all_transports(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        telegram: Option<Rc<dyn TelegramTransport>>,
+        discord: Option<Rc<dyn DiscordTransport>>,
+        slack: Option<Rc<dyn SlackTransport>>,
+        matrix: Option<Rc<dyn MatrixTransport>>,
+        whatsapp: Option<Rc<dyn WhatsAppTransport>>,
+        wecom: Option<Rc<dyn WeComTransport>>,
+        feishu: Option<Rc<dyn FeishuTransport>>,
     ) -> Self {
         let profile_scope = profile_scope.into();
         let adapters = ADAPTER_TABLE
@@ -2385,7 +2696,7 @@ impl Router {
                     .filter(|entry| select_runtime(entry) == RuntimeSelection::Matrix),
             )
             // New slices are placed here only when a seam is actually wired. With
-            // neither seam supplied their rows stay in the trailing Contract chain,
+            // no seam supplied their rows stay in the trailing Contract chain,
             // preserving the exact legacy ordering asserted by the earlier tests.
             .chain(ADAPTER_TABLE.iter().filter(|entry| {
                 whatsapp.is_some() && select_runtime(entry) == RuntimeSelection::WhatsApp
@@ -2394,10 +2705,14 @@ impl Router {
                 wecom.is_some() && select_runtime(entry) == RuntimeSelection::WeCom
             }))
             .chain(ADAPTER_TABLE.iter().filter(|entry| {
+                feishu.is_some() && select_runtime(entry) == RuntimeSelection::Feishu
+            }))
+            .chain(ADAPTER_TABLE.iter().filter(|entry| {
                 let selection = select_runtime(entry);
                 selection == RuntimeSelection::Contract
                     || (selection == RuntimeSelection::WhatsApp && whatsapp.is_none())
                     || (selection == RuntimeSelection::WeCom && wecom.is_none())
+                    || (selection == RuntimeSelection::Feishu && feishu.is_none())
             }))
             .map(|entry| match select_runtime(entry) {
                 RuntimeSelection::Telegram => match &telegram {
@@ -2452,6 +2767,16 @@ impl Router {
                 },
                 RuntimeSelection::WeCom => match &wecom {
                     Some(transport) => RuntimeAdapter::WeCom(WeComAdapter::new(
+                        Rc::clone(transport),
+                        profile_scope.clone(),
+                    )),
+                    None => RuntimeAdapter::Contract(ContractAdapter {
+                        entry,
+                        sink: Rc::clone(&sink),
+                    }),
+                },
+                RuntimeSelection::Feishu => match &feishu {
+                    Some(transport) => RuntimeAdapter::Feishu(FeishuAdapter::new(
                         Rc::clone(transport),
                         profile_scope.clone(),
                     )),
@@ -2698,6 +3023,28 @@ impl Router {
         )
     }
 
+    /// Build a router wiring the real Feishu adapter over `transport` for the
+    /// `websocket` / `feishu` row. The 8-adapter contract mirror stays intact and
+    /// all six earlier paths are unchanged (their rows remain generic contract
+    /// adapters here). No socket, credential or live Feishu SDK is used.
+    pub fn with_feishu(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        transport: Rc<dyn FeishuTransport>,
+    ) -> Self {
+        Self::with_feishu_and_all_transports(
+            profile_scope,
+            sink,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some(transport),
+        )
+    }
+
     /// Wire WhatsApp and WeCom together, in that order.
     pub fn with_whatsapp_and_wecom(
         profile_scope: impl Into<String>,
@@ -2869,8 +3216,10 @@ impl Router {
         )
     }
 
-    /// Wire all six real adapters at once (Telegram, Discord, Slack, Matrix,
-    /// WhatsApp, then WeCom), in [`RUNTIME_SELECTION`] order.
+    /// Wire all six original real adapters at once (Telegram, Discord, Slack,
+    /// Matrix, WhatsApp, then WeCom), in [`RUNTIME_SELECTION`] order. Feishu is
+    /// deliberately not included here — use [`Router::with_feishu`] — so this
+    /// constructor's wiring is unchanged.
     #[allow(clippy::too_many_arguments)] // six transport seams + scope + sink
     pub fn with_all_real_adapters(
         profile_scope: impl Into<String>,
