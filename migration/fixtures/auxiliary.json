@@ -1,0 +1,501 @@
+{
+  "routes": [
+    {
+      "task": "compression",
+      "config": {
+        "auxiliary": {
+          "compression": {
+            "provider": "anthropic",
+            "model": "claude-haiku-4-5",
+            "base_url": "https://api.anthropic.com"
+          }
+        },
+        "model": {
+          "provider": "openai",
+          "model": "gpt-main",
+          "base_url": "https://api.openai.com"
+        }
+      },
+      "expected": {
+        "task": "compression",
+        "provider": "anthropic",
+        "model": "claude-haiku-4-5",
+        "base_url": "https://api.anthropic.com",
+        "source": "task_override"
+      }
+    },
+    {
+      "task": "vision",
+      "config": {
+        "auxiliary": {
+          "default": {
+            "provider": "nous",
+            "base_url": "https://api.nousresearch.com"
+          },
+          "vision": {
+            "model": "vision-small"
+          }
+        },
+        "model": {
+          "provider": "openai",
+          "model": "gpt-main"
+        }
+      },
+      "expected": {
+        "task": "vision",
+        "provider": "nous",
+        "model": "vision-small",
+        "base_url": "https://api.nousresearch.com",
+        "source": "task_override"
+      }
+    },
+    {
+      "task": "vision",
+      "config": {
+        "auxiliary": {
+          "vision": {
+            "provider": "auto",
+            "model": "",
+            "base_url": ""
+          },
+          "default": {
+            "provider": "gemini",
+            "model": "gemini-flash",
+            "base_url": ""
+          }
+        },
+        "model": {
+          "provider": "openai",
+          "model": "gpt-main"
+        }
+      },
+      "expected": {
+        "task": "vision",
+        "provider": "gemini",
+        "model": "gemini-flash",
+        "base_url": null,
+        "source": "aux_default"
+      }
+    },
+    {
+      "task": "curator",
+      "config": {
+        "auxiliary": {
+          "default": {
+            "provider": "nous",
+            "model": "nous-small",
+            "base_url": "",
+            "api_key": "",
+            "timeout": 600,
+            "extra_body": {},
+            "reasoning_effort": ""
+          }
+        },
+        "model": {
+          "provider": "openai",
+          "model": "gpt-main",
+          "base_url": "https://main"
+        }
+      },
+      "expected": {
+        "task": "curator",
+        "provider": "nous",
+        "model": "nous-small",
+        "base_url": "https://main",
+        "source": "aux_default"
+      }
+    },
+    {
+      "task": "title_generation",
+      "config": {
+        "model": {
+          "provider": "openai",
+          "model": "gpt-main",
+          "base_url": "https://api.openai.com"
+        }
+      },
+      "expected": {
+        "task": "title_generation",
+        "provider": "openai",
+        "model": "gpt-main",
+        "base_url": "https://api.openai.com",
+        "source": "main_model"
+      }
+    },
+    {
+      "task": "embeddings",
+      "config": {},
+      "expected": {
+        "task": "embeddings",
+        "provider": null,
+        "model": null,
+        "base_url": null,
+        "source": "unresolved"
+      }
+    },
+    {
+      "task": "embeddings",
+      "config": {
+        "auxiliary": {
+          "embeddings": {
+            "base_url": "http://localhost:11434"
+          },
+          "default": {
+            "provider": "ollama",
+            "model": "llama"
+          }
+        },
+        "model": {
+          "provider": "openai",
+          "model": "gpt-main"
+        }
+      },
+      "expected": {
+        "task": "embeddings",
+        "provider": "ollama",
+        "model": "llama",
+        "base_url": "http://localhost:11434",
+        "source": "task_override"
+      }
+    },
+    {
+      "task": "monitor",
+      "config": {
+        "auxiliary": {
+          "monitor": {
+            "provider": "  AUTO  ",
+            "model": "   ",
+            "base_url": "  "
+          },
+          "default": {
+            "provider": " gemini ",
+            "model": " gemini-flash "
+          }
+        },
+        "model": {
+          "provider": "openai",
+          "model": "gpt-main"
+        }
+      },
+      "expected": {
+        "task": "monitor",
+        "provider": "gemini",
+        "model": "gemini-flash",
+        "base_url": null,
+        "source": "aux_default"
+      }
+    },
+    {
+      "task": "vision",
+      "config": {
+        "auxiliary": {
+          "vision": {
+            "provider": "openrouter",
+            "model": "google/gemini-vision",
+            "base_url": "",
+            "api_key": "",
+            "timeout": 120,
+            "extra_body": {},
+            "reasoning_effort": ""
+          },
+          "default": {
+            "provider": "nous",
+            "model": "nous-small"
+          }
+        },
+        "model": {
+          "provider": "openai",
+          "model": "gpt-main"
+        }
+      },
+      "expected": {
+        "task": "vision",
+        "provider": "openrouter",
+        "model": "google/gemini-vision",
+        "base_url": null,
+        "source": "task_override"
+      }
+    },
+    {
+      "task": "session_search",
+      "config": {
+        "model": {
+          "provider": "anthropic"
+        }
+      },
+      "expected": {
+        "task": "session_search",
+        "provider": "anthropic",
+        "model": null,
+        "base_url": null,
+        "source": "main_model"
+      }
+    }
+  ],
+  "requests": [
+    {
+      "task": "compression",
+      "config": {
+        "auxiliary": {
+          "compression": {
+            "provider": "anthropic",
+            "model": "claude-haiku-4-5"
+          }
+        },
+        "model": {
+          "provider": "openai",
+          "model": "gpt-main"
+        }
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "summarize this conversation"
+        }
+      ],
+      "tools": [],
+      "expected": {
+        "task": "compression",
+        "source": "task_override",
+        "provider": "anthropic",
+        "model": "claude-haiku-4-5",
+        "base_url": null,
+        "messages": [
+          {
+            "role": "user",
+            "content": "summarize this conversation"
+          }
+        ],
+        "tools": []
+      }
+    },
+    {
+      "task": "vision",
+      "config": {
+        "auxiliary": {
+          "vision": {
+            "provider": "openrouter",
+            "model": "google/gemini-vision"
+          }
+        },
+        "model": {
+          "provider": "openai",
+          "model": "gpt-main"
+        }
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "describe"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,AAAA"
+              }
+            }
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "vision_analyze",
+            "parameters": {
+              "type": "object"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "task": "vision",
+        "source": "task_override",
+        "provider": "openrouter",
+        "model": "google/gemini-vision",
+        "base_url": null,
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "describe"
+              },
+              {
+                "type": "image_url",
+                "image_url": {
+                  "url": "data:image/png;base64,AAAA"
+                }
+              }
+            ]
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "vision_analyze",
+              "parameters": {
+                "type": "object"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "task": "title_generation",
+      "config": {
+        "model": {
+          "provider": "openai",
+          "model": "gpt-main",
+          "base_url": "https://api.openai.com"
+        }
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "generate a title"
+        }
+      ],
+      "tools": [],
+      "expected": {
+        "task": "title_generation",
+        "source": "main_model",
+        "provider": "openai",
+        "model": "gpt-main",
+        "base_url": "https://api.openai.com",
+        "messages": [
+          {
+            "role": "user",
+            "content": "generate a title"
+          }
+        ],
+        "tools": []
+      }
+    },
+    {
+      "task": "curator",
+      "config": {},
+      "messages": [
+        {
+          "role": "system",
+          "content": "review skill usage"
+        }
+      ],
+      "tools": [],
+      "expected": {
+        "task": "curator",
+        "source": "unresolved",
+        "provider": null,
+        "model": null,
+        "base_url": null,
+        "messages": [
+          {
+            "role": "system",
+            "content": "review skill usage"
+          }
+        ],
+        "tools": []
+      }
+    },
+    {
+      "task": "approval",
+      "config": {
+        "auxiliary": {
+          "default": {
+            "provider": "nous",
+            "model": "nous-small"
+          }
+        },
+        "model": {
+          "provider": "openai",
+          "model": "gpt-main"
+        }
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "classify this request"
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "memory",
+            "parameters": {}
+          }
+        }
+      ],
+      "expected": {
+        "task": "approval",
+        "source": "aux_default",
+        "provider": "nous",
+        "model": "nous-small",
+        "base_url": null,
+        "messages": [
+          {
+            "role": "user",
+            "content": "classify this request"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "memory",
+              "parameters": {}
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "completions": [
+    {
+      "response": {
+        "status": 200,
+        "body": {
+          "choices": [
+            {
+              "message": {
+                "content": "done"
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "kind": "success",
+        "text": "done"
+      }
+    },
+    {
+      "response": {
+        "status": 500,
+        "body": {
+          "error": "boom"
+        }
+      },
+      "expected": {
+        "kind": "failed"
+      }
+    },
+    {
+      "response": {
+        "status": 200,
+        "body": {
+          "choices": []
+        }
+      },
+      "expected": {
+        "kind": "failed"
+      }
+    }
+  ]
+}

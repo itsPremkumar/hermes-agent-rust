@@ -137,6 +137,22 @@ fn implemented_methods_are_all_in_the_262_catalog() {
         "browser.manage",
         "wake.start",
         "reload.mcp",
+        // F6-RPC-H: read-only methods backed by the Python golden batch-H fixture.
+        "pet.disable",
+        "vault.lock",
+        "delegation.pause",
+        "voice.tts",
+        "wake.feed",
+        "request.answer",
+        "clarify.lock",
+        "mcp.servers.oauth.poll",
+        "mcp.servers.oauth.cancel",
+        "mcp.servers.oauth.callback",
+        "skills.manage",
+        "pet.scale",
+        "vault.source.set",
+        "vault.remove",
+        "bot_relay.reply",
     ];
     assert_eq!(HANDLERS.len(), expected.len(), "handler set drifted");
 

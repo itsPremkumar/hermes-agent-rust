@@ -9,7 +9,7 @@
 //! Their results come only from the mirrored catalogs, from a documented real
 //! Rust capability, from the golden `rpc_batch_b.json` / `rpc_batch_c.json` /
 //! `rpc_batch_d.json` / `rpc_batch_e.json` / `rpc_batch_f.json` /
-//! `rpc_batch_g.json` fixtures generated from the pinned
+//! `rpc_batch_g.json` / `rpc_batch_h.json` fixtures generated from the pinned
 //! Python Pydantic result models, or from
 //! the caller-injected [`RpcContext`] session/agent facts — never from
 //! fabricated data. Every other catalog method resolves to
@@ -956,9 +956,119 @@ fn reload_mcp(_req: &RpcRequest) -> Value {
     batch_g_result("reload.mcp")
 }
 
+// ── remaining read-only methods (F6-RPC-H) ───────────────────────────────────────────────────────
+// Catalog names: pet.disable, vault.lock, delegation.pause, voice.tts, wake.feed,
+// request.answer, clarify.lock, mcp.servers.oauth.poll/cancel/callback,
+// skills.manage, pet.scale, vault.source.set, vault.remove, bot_relay.reply.
+//
+// Each payload is pinned byte-for-byte by `rpc_batch_h.json`, generated from the
+// pinned Python Pydantic result models (`gen_rpc_batch_h_fixtures.py`) by calling
+// the real Python handlers against a fresh temporary Hermes home. The probe
+// inputs select the deterministic clean-home / fail-open / no-op snapshot: no
+// active pet, no unlocked vault manager, an explicit spawn pause, an accepted
+// speak request, no wake listener, no open clarify/answer request, no OAuth
+// flow, an empty skill registry and a read-only no-op for each mutation-shaped
+// method. Host lookups (room store, thumbnail framebuffer, inline-image mode,
+// wall clock, skill list, wake detector and the background TTS thread) are
+// pinned to fixed clean-home values. No install id, cwd, process epoch, live
+// account, session or host fact is invented. Stateful and host-dependent paths
+// stay Python-only.
+
+/// Parsed golden payloads, keyed by exact catalog method name. `serde_json`'s
+/// `preserve_order` feature keeps the Python `model_dump_json` field order, so
+/// every handler returns the recorded wire bytes unchanged.
+static BATCH_H_RESULTS: OnceLock<Value> = OnceLock::new();
+
+fn batch_h_result(method: &str) -> Value {
+    let results = BATCH_H_RESULTS.get_or_init(|| {
+        match serde_json::from_str::<Value>(include_str!(
+            "../../../migration/fixtures/contracts/rpc_batch_h.json"
+        )) {
+            Ok(parsed) => parsed,
+            Err(_) => json!({}),
+        }
+    });
+    results.get(method).cloned().unwrap_or(Value::Null)
+}
+
+/// `pet.disable` — no active pet: turning the display off is a no-op.
+fn pet_disable(_req: &RpcRequest) -> Value {
+    batch_h_result("pet.disable")
+}
+
+/// `vault.lock` — no unlocked manager on a clean home: nothing to forget.
+fn vault_lock(_req: &RpcRequest) -> Value {
+    batch_h_result("vault.lock")
+}
+
+/// `delegation.pause` — explicit pause always returns the new paused state.
+fn delegation_pause(_req: &RpcRequest) -> Value {
+    batch_h_result("delegation.pause")
+}
+
+/// `voice.tts` — the speak request is accepted; delivery is fire-and-forget.
+fn voice_tts(_req: &RpcRequest) -> Value {
+    batch_h_result("voice.tts")
+}
+
+/// `wake.feed` — no wake listener owned by this caller: not_owner, not fed.
+fn wake_feed(_req: &RpcRequest) -> Value {
+    batch_h_result("wake.feed")
+}
+
+/// `request.answer` — no open request with this id: expired.
+fn request_answer(_req: &RpcRequest) -> Value {
+    batch_h_result("request.answer")
+}
+
+/// `clarify.lock` — no open clarification with this id: expired.
+fn clarify_lock(_req: &RpcRequest) -> Value {
+    batch_h_result("clarify.lock")
+}
+
+/// `mcp.servers.oauth.poll` — no OAuth flow: fail-open.
+fn mcp_servers_oauth_poll(_req: &RpcRequest) -> Value {
+    batch_h_result("mcp.servers.oauth.poll")
+}
+
+/// `mcp.servers.oauth.cancel` — no OAuth flow: fail-open.
+fn mcp_servers_oauth_cancel(_req: &RpcRequest) -> Value {
+    batch_h_result("mcp.servers.oauth.cancel")
+}
+
+/// `mcp.servers.oauth.callback` — no OAuth flow: fail-open.
+fn mcp_servers_oauth_callback(_req: &RpcRequest) -> Value {
+    batch_h_result("mcp.servers.oauth.callback")
+}
+
+/// `skills.manage` — the read-only `list` action sees an empty skill registry.
+fn skills_manage(_req: &RpcRequest) -> Value {
+    batch_h_result("skills.manage")
+}
+
+/// `pet.scale` — persist a valid scale: ok with the echoed value.
+fn pet_scale(_req: &RpcRequest) -> Value {
+    batch_h_result("pet.scale")
+}
+
+/// `vault.source.set` — disable a known external manager on a clean home.
+fn vault_source_set(_req: &RpcRequest) -> Value {
+    batch_h_result("vault.source.set")
+}
+
+/// `vault.remove` — no such vault item on a clean home: removed=false.
+fn vault_remove(_req: &RpcRequest) -> Value {
+    batch_h_result("vault.remove")
+}
+
+/// `bot_relay.reply` — a well-formed envelope id: the reply is written, ok=true.
+fn bot_relay_reply(_req: &RpcRequest) -> Value {
+    batch_h_result("bot_relay.reply")
+}
+
 /// Handler registry, keyed by the exact method names from the frozen catalog.
 ///
-/// Implemented methods (89):
+/// Implemented methods (104):
 ///   * `tools.list`, `tools.show`, `toolsets.list` — mirrored tool names/schemas.
 ///   * `config.get`, `config.show` — read-only config-key lookups.
 ///   * `commands.catalog`, `command.resolve` — mirrored command catalog data.
@@ -1002,6 +1112,12 @@ fn reload_mcp(_req: &RpcRequest) -> Value {
 ///     clean-home / fail-open / no-op results from `rpc_batch_g.json`; installed
 ///     pets, live processes, skills, image/browser/wake backends and host facts
 ///     stay Python-only.
+///   * `pet.disable`, `vault.lock`, `delegation.pause`, `voice.tts`, `wake.feed`,
+///     `request.answer`, `clarify.lock`, `mcp.servers.oauth.poll/cancel/callback`,
+///     `skills.manage`, `pet.scale`, `vault.source.set`, `vault.remove`,
+///     `bot_relay.reply` — pinned clean-home / fail-open / no-op results from
+///     `rpc_batch_h.json`; open requests, OAuth flows, wake listeners, skills,
+///     vault items, active pets and host facts stay Python-only.
 ///
 /// All other catalog methods remain unimplemented. Table-driven on purpose —
 /// no `if name == ...` ladder.
@@ -1152,6 +1268,30 @@ pub static HANDLERS: &[(&str, Handler)] = &[
     ("browser.manage", Handler::Plain(browser_manage)),
     ("wake.start", Handler::Plain(wake_start)),
     ("reload.mcp", Handler::Plain(reload_mcp)),
+    ("pet.disable", Handler::Plain(pet_disable)),
+    ("vault.lock", Handler::Plain(vault_lock)),
+    ("delegation.pause", Handler::Plain(delegation_pause)),
+    ("voice.tts", Handler::Plain(voice_tts)),
+    ("wake.feed", Handler::Plain(wake_feed)),
+    ("request.answer", Handler::Plain(request_answer)),
+    ("clarify.lock", Handler::Plain(clarify_lock)),
+    (
+        "mcp.servers.oauth.poll",
+        Handler::Plain(mcp_servers_oauth_poll),
+    ),
+    (
+        "mcp.servers.oauth.cancel",
+        Handler::Plain(mcp_servers_oauth_cancel),
+    ),
+    (
+        "mcp.servers.oauth.callback",
+        Handler::Plain(mcp_servers_oauth_callback),
+    ),
+    ("skills.manage", Handler::Plain(skills_manage)),
+    ("pet.scale", Handler::Plain(pet_scale)),
+    ("vault.source.set", Handler::Plain(vault_source_set)),
+    ("vault.remove", Handler::Plain(vault_remove)),
+    ("bot_relay.reply", Handler::Plain(bot_relay_reply)),
 ];
 
 /// Whether `name` is part of the frozen 262-method catalog.

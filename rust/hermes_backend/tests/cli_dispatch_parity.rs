@@ -138,7 +138,8 @@ fn help_lists_all_mirrored_subcommands_and_native_commands() {
          monitoring status, memory-graph stats, lsp status, egress status, security status, \
          auth status, backup list, bundles list, hooks list, skin list, vault list, \
          webhook list, pairing list, connectors list, cron list, mcp list, worktree list, \
-         curator status, memory pending, journey list, debug"
+         curator status, memory pending, journey list, debug, acp --check, \
+         approvals suggest, dump, fallback list, project list, skills list"
             .to_string(),
     );
     assert_eq!(out.lines, expected);
@@ -897,6 +898,120 @@ fn debug_renders_only_injected_facts() {
     assert!(upload.is_not_implemented());
     assert_eq!(upload.command, "debug upload");
     assert!(upload.lines.is_empty(), "no fabricated debug output");
+}
+
+// ── Next batch of read-only CLI commands (injected facts only) ─────────────
+
+/// (top-level command, served subcommand, one unserved subcommand). Each is a
+/// catalogued, read-only command whose state cannot be observed from the
+/// injected home, so it renders only caller-supplied facts. `acp` uses a
+/// flag-like subcommand (`--check`), which the dispatcher treats as the served
+/// argument exactly like the others.
+const NEW_FACT_SUB_COMMANDS: &[(&str, &str, &str)] = &[
+    ("fallback", "list", "add"),
+    ("skills", "list", "install"),
+    ("project", "list", "create"),
+    ("approvals", "suggest", "test"),
+    ("acp", "--check", "--setup"),
+];
+
+#[test]
+fn new_fact_sub_commands_are_catalogued() {
+    for (command, _, _) in NEW_FACT_SUB_COMMANDS {
+        assert!(
+            SUBCOMMANDS.contains(command),
+            "{command} must be in the mirrored 75"
+        );
+    }
+}
+
+#[test]
+fn new_fact_sub_commands_render_only_injected_lines() {
+    for (command, sub, _) in NEW_FACT_SUB_COMMANDS {
+        let args = vec![sub.to_string()];
+        let context = ctx_with_fact(command, &["alpha", "beta"]);
+        let out = cli::dispatch(command, &args, &context)
+            .unwrap_or_else(|err| panic!("{command} is served: {err:?}"));
+        assert_eq!(out.kind, OutcomeKind::Served, "{command}");
+        assert_eq!(out.command.as_str(), *command);
+        assert_eq!(out.render(), "alpha\nbeta\n", "{command}");
+    }
+}
+
+#[test]
+fn new_fact_sub_commands_without_facts_are_typed_errors() {
+    for (command, sub, _) in NEW_FACT_SUB_COMMANDS {
+        let args = vec![sub.to_string()];
+        let err = cli::dispatch(command, &args, &ctx()).expect_err("no facts is a typed error");
+        assert!(
+            matches!(&err, CliError::NoFacts(missing) if missing.as_str() == *command),
+            "got {err:?}"
+        );
+    }
+    // A facts map that exists but lacks the requested key also fails closed.
+    let context = ctx_with_fact("fallback", &["x"]);
+    let err = cli::dispatch("skills", &["list".into()], &context)
+        .expect_err("a missing key is a typed error");
+    assert!(
+        matches!(&err, CliError::NoFacts(key) if key.as_str() == "skills"),
+        "got {err:?}"
+    );
+}
+
+#[test]
+fn new_fact_sub_commands_reject_unserved_variants() {
+    for (command, _, unserved) in NEW_FACT_SUB_COMMANDS {
+        let label = format!("{command} {unserved}");
+        let args = vec![unserved.to_string()];
+        // No facts injected: an unserved variant must be NotImplemented —
+        // never a NoFacts error and never fabricated output.
+        let out = cli::dispatch(command, &args, &ctx())
+            .unwrap_or_else(|err| panic!("{label} is catalogued: {err:?}"));
+        assert_eq!(out.kind, OutcomeKind::NotImplemented, "{label}");
+        assert_eq!(out.command, label);
+        assert!(out.lines.is_empty(), "{label} must not fabricate output");
+
+        // Even with facts injected, an unserved variant stays unimplemented.
+        let context = ctx_with_fact(command, &["x"]);
+        let out = cli::dispatch(command, &args, &context)
+            .unwrap_or_else(|err| panic!("{label} is catalogued: {err:?}"));
+        assert_eq!(out.kind, OutcomeKind::NotImplemented, "{label}");
+        assert_eq!(out.command, label);
+        assert!(out.lines.is_empty(), "{label} must not fabricate output");
+    }
+}
+
+#[test]
+fn new_fact_sub_commands_reject_bare_invocation() {
+    for (command, _, _) in NEW_FACT_SUB_COMMANDS {
+        let out = cli::dispatch(command, &[], &ctx())
+            .unwrap_or_else(|err| panic!("{command} is catalogued: {err:?}"));
+        assert_eq!(out.kind, OutcomeKind::NotImplemented, "{command}");
+        assert_eq!(out.command.as_str(), *command);
+        assert!(out.lines.is_empty(), "{command} must not fabricate output");
+    }
+}
+
+#[test]
+fn dump_renders_only_injected_facts() {
+    assert!(SUBCOMMANDS.contains(&"dump"));
+    let context = ctx_with_fact("dump", &["version: 1", "plugins: 42"]);
+    let out = cli::dispatch("dump", &[], &context).expect("dump is served");
+    assert_eq!(out.kind, OutcomeKind::Served);
+    assert_eq!(out.command, "dump");
+    assert_eq!(out.render(), "version: 1\nplugins: 42\n");
+
+    let err = cli::dispatch("dump", &[], &ctx()).expect_err("no facts is a typed error");
+    assert!(
+        matches!(&err, CliError::NoFacts(key) if key == "dump"),
+        "got {err:?}"
+    );
+
+    let show_keys = cli::dispatch("dump", &["--show-keys".into()], &ctx())
+        .expect("catalogued dump variant is not an error");
+    assert!(show_keys.is_not_implemented());
+    assert_eq!(show_keys.command, "dump --show-keys");
+    assert!(show_keys.lines.is_empty(), "no fabricated dump output");
 }
 
 // ── F5 slash-command registry (contract only, no REPL / no execution) ──────

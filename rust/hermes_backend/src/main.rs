@@ -38,6 +38,12 @@
 //!   hermes_backend memory pending
 //!   hermes_backend journey list
 //!   hermes_backend debug
+//!   hermes_backend acp --check
+//!   hermes_backend approvals suggest
+//!   hermes_backend dump
+//!   hermes_backend fallback list
+//!   hermes_backend project list
+//!   hermes_backend skills list
 //!   hermes_backend slash <command> [args...]
 //!   hermes_backend help
 //!   hermes_backend run --prompt "hello"
@@ -233,6 +239,34 @@ enum Command {
     },
     /// Render caller-supplied debug report facts (no data is invented).
     Debug,
+    /// Render caller-supplied ACP dependency-check facts (read-only).
+    Acp {
+        /// Verify ACP dependencies and adapter imports, then exit.
+        #[arg(long)]
+        check: bool,
+    },
+    /// Render caller-supplied approval-suggestion facts (read-only; no writes).
+    Approvals {
+        #[command(subcommand)]
+        action: SuggestAction,
+    },
+    /// Render caller-supplied setup-summary facts (read-only).
+    Dump,
+    /// Render caller-supplied fallback-chain listing facts (read-only).
+    Fallback {
+        #[command(subcommand)]
+        action: ListAction,
+    },
+    /// Render caller-supplied project listing facts (read-only).
+    Project {
+        #[command(subcommand)]
+        action: ListAction,
+    },
+    /// Render caller-supplied installed-skills listing facts (read-only).
+    Skills {
+        #[command(subcommand)]
+        action: ListAction,
+    },
     /// Describe a mirrored slash command (contract only; never executed —
     /// the Rust backend has no REPL).
     Slash {
@@ -301,6 +335,13 @@ enum StatsAction {
 enum PendingAction {
     /// Show caller-supplied pending memory write facts.
     Pending,
+}
+
+/// The only read-only subcommand the native backend serves for approvals.
+#[derive(Debug, Subcommand)]
+enum SuggestAction {
+    /// Propose command allowlist entries from past approvals (no writes).
+    Suggest,
 }
 
 #[tokio::main]
@@ -458,6 +499,29 @@ async fn run() -> Result<()> {
             ListAction::List => emit(cli::dispatch("journey", &["list".into()], &cli_ctx)?),
         },
         Command::Debug => emit(cli::dispatch("debug", &[], &cli_ctx)?),
+        Command::Acp { check } => {
+            let args: Vec<String> = if check {
+                vec!["--check".into()]
+            } else {
+                Vec::new()
+            };
+            emit(cli::dispatch("acp", &args, &cli_ctx)?)
+        }
+        Command::Approvals { action } => match action {
+            SuggestAction::Suggest => {
+                emit(cli::dispatch("approvals", &["suggest".into()], &cli_ctx)?)
+            }
+        },
+        Command::Dump => emit(cli::dispatch("dump", &[], &cli_ctx)?),
+        Command::Fallback { action } => match action {
+            ListAction::List => emit(cli::dispatch("fallback", &["list".into()], &cli_ctx)?),
+        },
+        Command::Project { action } => match action {
+            ListAction::List => emit(cli::dispatch("project", &["list".into()], &cli_ctx)?),
+        },
+        Command::Skills { action } => match action {
+            ListAction::List => emit(cli::dispatch("skills", &["list".into()], &cli_ctx)?),
+        },
         Command::Slash { command, args } => {
             let mut forwarded = Vec::with_capacity(args.len() + 1);
             forwarded.push(command);

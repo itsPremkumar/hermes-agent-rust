@@ -37,6 +37,20 @@
 //! [`NormalizedInbound`] fields with recorded field names, and outbound builds a text
 //! payload with the injected chat id. Every delivery re-checks [`is_delivery_allowed`].
 //! No socket, credential or live Telegram API is used — this remains PARTIAL.
+//!
+//! ## Discord runtime slice (a SECOND real adapter over a fake transport)
+//!
+//! [`DiscordAdapter`] mirrors the Telegram slice for the `websocket` / `discord`
+//! contract row, over an injected [`DiscordTransport`] seam: `send_message` /
+//! `get_updates`. Production uses [`NoDiscordTransport`]; [`SinkDiscordTransport`]
+//! records sends for replay tests. [`Router::with_discord`] places this adapter in
+//! the table-driven selection while keeping the 8-adapter contract mirror and the
+//! Telegram path byte-identical. Inbound normalization reads the literal
+//! `message.id` / `message.channel_id` / `message.author` / `message.content` and
+//! maps the channel id onto [`NormalizedInbound`] through the pinned pure helper
+//! `_clean_discord_id`; outbound carries the content plus the injected channel id
+//! to the transport. Delivery re-checks [`is_delivery_allowed`]. No real Discord
+//! API — still PARTIAL.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -671,6 +685,236 @@ impl Adapter for TelegramAdapter {
     }
 }
 
+// --------------------------------------------------------------------------- #
+// Discord transport seam — the SECOND real adapter in this runtime slice
+// --------------------------------------------------------------------------- #
+
+/// Dotted path of the pinned pure helper used for Discord id normalization.
+pub const DISCORD_ID_HELPER: &str = "plugins.platforms.discord.adapter:_clean_discord_id";
+
+/// Fake websocket/REST transport seam for the Discord adapter. No implementation
+/// opens a socket or talks to a live Discord gateway.
+pub trait DiscordTransport {
+    /// Send one text message to a channel. The production implementation refuses.
+    fn send_message(&self, channel_id: &str, content: &str) -> Result<(), GatewayError>;
+    /// Poll gateway updates. The production implementation refuses.
+    fn get_updates(&self) -> Result<Vec<Value>, GatewayError>;
+}
+
+/// Production transport: there is no Discord client in this slice — never a fake success.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NoDiscordTransport;
+
+impl DiscordTransport for NoDiscordTransport {
+    fn send_message(&self, _channel_id: &str, _content: &str) -> Result<(), GatewayError> {
+        Err(GatewayError::NoDeliverySink)
+    }
+
+    fn get_updates(&self) -> Result<Vec<Value>, GatewayError> {
+        Err(GatewayError::NoDeliverySink)
+    }
+}
+
+/// Replay transport, used by parity tests to observe sends without network I/O.
+#[derive(Debug, Default)]
+pub struct SinkDiscordTransport {
+    sent: RefCell<Vec<(String, String)>>,
+    updates: RefCell<Vec<Value>>,
+}
+
+impl SinkDiscordTransport {
+    /// Build a replay transport that returns `updates` from `get_updates`.
+    pub fn with_updates(updates: Vec<Value>) -> Self {
+        Self {
+            sent: RefCell::new(Vec::new()),
+            updates: RefCell::new(updates),
+        }
+    }
+
+    /// Every `(channel_id, content)` pair handed to `send_message`, in order.
+    pub fn sent(&self) -> Vec<(String, String)> {
+        self.sent.borrow().clone()
+    }
+}
+
+impl DiscordTransport for SinkDiscordTransport {
+    fn send_message(&self, channel_id: &str, content: &str) -> Result<(), GatewayError> {
+        self.sent
+            .borrow_mut()
+            .push((channel_id.to_string(), content.to_string()));
+        Ok(())
+    }
+
+    fn get_updates(&self) -> Result<Vec<Value>, GatewayError> {
+        Ok(self.updates.borrow().clone())
+    }
+}
+
+/// Pure projection of `plugins.platforms.discord.adapter:_clean_discord_id`: trim
+/// surrounding whitespace, unwrap `<@...>` / `<@!...>` mentions, drop a leading
+/// `user:` prefix (case-insensitive), then trim again. Never fails; never panics.
+pub fn normalize_discord_id(raw: &Value) -> String {
+    let original = match raw {
+        Value::String(value) => value.to_string(),
+        _ => raw.to_string(),
+    };
+    let mut id = original.trim().to_string();
+    if id.starts_with("<@") && id.ends_with('>') {
+        id = id
+            .trim_start_matches(['<', '@', '!'])
+            .trim_end_matches('>')
+            .to_string();
+    }
+    if id.to_lowercase().starts_with("user:") {
+        // Skip five *characters*, matching Python's `entry[5:]` without byte slicing.
+        id = id.chars().skip(5).collect();
+    }
+    id.trim().to_string()
+}
+
+/// A real adapter implementation: Discord over an injected transport seam.
+pub struct DiscordAdapter {
+    transport: Rc<dyn DiscordTransport>,
+    profile_scope: String,
+    /// Target of the last built outbound, re-checked before every `deliver`.
+    pending_target: RefCell<String>,
+    /// Channel id injected from the outbound, handed to the transport at egress.
+    pending_channel_id: RefCell<String>,
+}
+
+impl std::fmt::Debug for DiscordAdapter {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DiscordAdapter")
+            .field("profile_scope", &self.profile_scope)
+            .finish_non_exhaustive()
+    }
+}
+
+impl DiscordAdapter {
+    pub fn new(transport: Rc<dyn DiscordTransport>, profile_scope: impl Into<String>) -> Self {
+        Self {
+            transport,
+            profile_scope: profile_scope.into(),
+            pending_target: RefCell::new(String::new()),
+            pending_channel_id: RefCell::new(String::new()),
+        }
+    }
+
+    /// End-to-end guarded egress: check scope, build the payload, then deliver.
+    pub fn dispatch(&self, message: &NormalizedOutbound) -> Result<Value, GatewayError> {
+        let payload = self.build_outbound(message);
+        self.deliver(&payload)?;
+        Ok(payload)
+    }
+
+    /// Active profile scope bound at construction (never read from the environment).
+    pub fn profile_scope(&self) -> &str {
+        &self.profile_scope
+    }
+}
+
+impl Adapter for DiscordAdapter {
+    fn name(&self) -> &str {
+        "discord"
+    }
+
+    fn transport(&self) -> TransportKind {
+        TransportKind::Websocket
+    }
+
+    /// Normalize a literal Discord MESSAGE_CREATE event. `message.id` → `message_id`,
+    /// `message.channel_id` → `probe_output` through the pinned pure helper, while
+    /// `message.author` and `message.content` are validated here. Field names come
+    /// from the mirrored contract row (no values fabricated).
+    fn normalize_inbound(&self, event: &Value) -> Result<NormalizedInbound, GatewayError> {
+        let message = event
+            .get("message")
+            .ok_or_else(|| GatewayError::InvalidEvent("discord event missing message".into()))?;
+        let message_id = message
+            .get("id")
+            .and_then(Value::as_str)
+            .ok_or_else(|| GatewayError::InvalidEvent("discord message missing id".into()))?
+            .to_string();
+        let channel_raw = message.get("channel_id").ok_or_else(|| {
+            GatewayError::InvalidEvent("discord message missing channel_id".into())
+        })?;
+        if message.get("content").and_then(Value::as_str).is_none() {
+            return Err(GatewayError::InvalidEvent(
+                "discord message missing content".into(),
+            ));
+        }
+        let author = message
+            .get("author")
+            .ok_or_else(|| GatewayError::InvalidEvent("discord message missing author".into()))?;
+        if author.get("id").and_then(Value::as_str).is_none()
+            || author.get("username").and_then(Value::as_str).is_none()
+        {
+            return Err(GatewayError::InvalidEvent(
+                "discord author missing id/username".into(),
+            ));
+        }
+        let field_names: Vec<String> = ADAPTER_TABLE
+            .iter()
+            .find(|entry| entry.name == "discord")
+            .map(|entry| {
+                entry
+                    .message_fields
+                    .iter()
+                    .map(|field| (*field).to_string())
+                    .collect()
+            })
+            .unwrap_or_default();
+        Ok(NormalizedInbound {
+            adapter: self.name().to_string(),
+            transport: self.transport().as_str().to_string(),
+            field_names,
+            probe_helper: DISCORD_ID_HELPER.to_string(),
+            probe_output: normalize_discord_id(channel_raw),
+            message_id,
+        })
+    }
+
+    /// Pure outbound builder: the contract's payload field names decide the shape;
+    /// the injected channel id is carried to the transport at `deliver` time (the
+    /// Discord contract payload has no chat-id key).
+    fn build_outbound(&self, message: &NormalizedOutbound) -> Value {
+        *self.pending_target.borrow_mut() = message.target_profile.clone();
+        *self.pending_channel_id.borrow_mut() = message.chat_id.clone();
+        let mut payload = Map::new();
+        for entry in ADAPTER_TABLE.iter().filter(|entry| entry.name == "discord") {
+            for key in entry.payload_fields {
+                let value = if CHAT_ID_KEYS.contains(key) {
+                    &message.chat_id
+                } else {
+                    &message.content
+                };
+                payload.insert((*key).to_string(), Value::String(value.clone()));
+            }
+        }
+        Value::Object(payload)
+    }
+
+    /// Re-check the injected profile scope before reaching the transport, so no
+    /// delivery path can bypass [`is_delivery_allowed`].
+    fn deliver(&self, payload: &Value) -> Result<(), GatewayError> {
+        let target = self.pending_target.borrow().clone();
+        if !is_delivery_allowed(self.name(), &target, &self.profile_scope) {
+            return Err(GatewayError::CrossProfileDelivery {
+                adapter: self.name().to_string(),
+                target,
+                active: self.profile_scope.clone(),
+            });
+        }
+        let content = payload
+            .get("content")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .ok_or_else(|| GatewayError::InvalidEvent("discord payload missing content".into()))?;
+        let channel_id = self.pending_channel_id.borrow().clone();
+        self.transport.send_message(&channel_id, &content)
+    }
+}
+
 /// Which concrete implementation a contract row maps to at runtime.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RuntimeSelection {
@@ -678,21 +922,31 @@ pub enum RuntimeSelection {
     Contract,
     /// The real Telegram adapter over its transport seam.
     Telegram,
+    /// The real Discord adapter over its transport seam.
+    Discord,
 }
 
-/// One row of the table-driven runtime selection. Telegram is first: it is the
-/// first adapter the router selects for `http` / `telegram`.
+/// One row of the table-driven runtime selection. Telegram is first (as in the
+/// original slice); Discord follows for `websocket` / `discord`. Order here also
+/// fixes the order in which real adapters are wired into the router.
 pub struct SelectionEntry {
     pub transport: &'static str,
     pub name: &'static str,
     pub selection: RuntimeSelection,
 }
 
-pub static RUNTIME_SELECTION: &[SelectionEntry] = &[SelectionEntry {
-    transport: "http",
-    name: "telegram",
-    selection: RuntimeSelection::Telegram,
-}];
+pub static RUNTIME_SELECTION: &[SelectionEntry] = &[
+    SelectionEntry {
+        transport: "http",
+        name: "telegram",
+        selection: RuntimeSelection::Telegram,
+    },
+    SelectionEntry {
+        transport: "websocket",
+        name: "discord",
+        selection: RuntimeSelection::Discord,
+    },
+];
 
 fn select_runtime(entry: &AdapterEntry) -> RuntimeSelection {
     for candidate in RUNTIME_SELECTION {
@@ -703,10 +957,11 @@ fn select_runtime(entry: &AdapterEntry) -> RuntimeSelection {
     RuntimeSelection::Contract
 }
 
-/// Either the generic contract mirror or the real Telegram adapter.
+/// The generic contract mirror or one of the two real transport adapters.
 pub enum RuntimeAdapter {
     Contract(ContractAdapter),
     Telegram(TelegramAdapter),
+    Discord(DiscordAdapter),
 }
 
 impl std::fmt::Debug for RuntimeAdapter {
@@ -714,6 +969,7 @@ impl std::fmt::Debug for RuntimeAdapter {
         match self {
             Self::Contract(adapter) => f.debug_tuple("Contract").field(adapter).finish(),
             Self::Telegram(adapter) => f.debug_tuple("Telegram").field(adapter).finish(),
+            Self::Discord(adapter) => f.debug_tuple("Discord").field(adapter).finish(),
         }
     }
 }
@@ -723,6 +979,7 @@ impl Adapter for RuntimeAdapter {
         match self {
             Self::Contract(adapter) => adapter.name(),
             Self::Telegram(adapter) => adapter.name(),
+            Self::Discord(adapter) => adapter.name(),
         }
     }
 
@@ -730,6 +987,7 @@ impl Adapter for RuntimeAdapter {
         match self {
             Self::Contract(adapter) => adapter.transport(),
             Self::Telegram(adapter) => adapter.transport(),
+            Self::Discord(adapter) => adapter.transport(),
         }
     }
 
@@ -737,6 +995,7 @@ impl Adapter for RuntimeAdapter {
         match self {
             Self::Contract(adapter) => adapter.normalize_inbound(event),
             Self::Telegram(adapter) => adapter.normalize_inbound(event),
+            Self::Discord(adapter) => adapter.normalize_inbound(event),
         }
     }
 
@@ -744,6 +1003,7 @@ impl Adapter for RuntimeAdapter {
         match self {
             Self::Contract(adapter) => adapter.build_outbound(message),
             Self::Telegram(adapter) => adapter.build_outbound(message),
+            Self::Discord(adapter) => adapter.build_outbound(message),
         }
     }
 
@@ -751,6 +1011,7 @@ impl Adapter for RuntimeAdapter {
         match self {
             Self::Contract(adapter) => adapter.deliver(payload),
             Self::Telegram(adapter) => adapter.deliver(payload),
+            Self::Discord(adapter) => adapter.deliver(payload),
         }
     }
 }
@@ -960,14 +1221,15 @@ impl Router {
         }
     }
 
-    /// Build a router whose first adapter is the real Telegram adapter over `transport`.
-    /// The 8-adapter contract mirror and its field-name table stay intact: the selected
-    /// `http` / `telegram` row is implemented by [`TelegramAdapter`], all other rows stay
-    /// generic contract adapters. Selection is table-driven via [`RUNTIME_SELECTION`].
-    pub fn with_telegram(
+    /// Build a router wiring whichever real transports are supplied. The 8-adapter
+    /// contract mirror and its field-name table stay intact: a selected row whose
+    /// transport is absent falls back to the generic contract adapter. Selection and
+    /// wiring order are table-driven via [`RUNTIME_SELECTION`] (Telegram, then Discord).
+    fn with_transports(
         profile_scope: impl Into<String>,
         sink: Rc<dyn DeliverySink>,
-        transport: Rc<dyn TelegramTransport>,
+        telegram: Option<Rc<dyn TelegramTransport>>,
+        discord: Option<Rc<dyn DiscordTransport>>,
     ) -> Self {
         let profile_scope = profile_scope.into();
         let adapters = ADAPTER_TABLE
@@ -976,13 +1238,34 @@ impl Router {
             .chain(
                 ADAPTER_TABLE
                     .iter()
+                    .filter(|entry| select_runtime(entry) == RuntimeSelection::Discord),
+            )
+            .chain(
+                ADAPTER_TABLE
+                    .iter()
                     .filter(|entry| select_runtime(entry) == RuntimeSelection::Contract),
             )
             .map(|entry| match select_runtime(entry) {
-                RuntimeSelection::Telegram => RuntimeAdapter::Telegram(TelegramAdapter::new(
-                    Rc::clone(&transport),
-                    profile_scope.clone(),
-                )),
+                RuntimeSelection::Telegram => match &telegram {
+                    Some(transport) => RuntimeAdapter::Telegram(TelegramAdapter::new(
+                        Rc::clone(transport),
+                        profile_scope.clone(),
+                    )),
+                    None => RuntimeAdapter::Contract(ContractAdapter {
+                        entry,
+                        sink: Rc::clone(&sink),
+                    }),
+                },
+                RuntimeSelection::Discord => match &discord {
+                    Some(transport) => RuntimeAdapter::Discord(DiscordAdapter::new(
+                        Rc::clone(transport),
+                        profile_scope.clone(),
+                    )),
+                    None => RuntimeAdapter::Contract(ContractAdapter {
+                        entry,
+                        sink: Rc::clone(&sink),
+                    }),
+                },
                 RuntimeSelection::Contract => RuntimeAdapter::Contract(ContractAdapter {
                     entry,
                     sink: Rc::clone(&sink),
@@ -993,6 +1276,43 @@ impl Router {
             adapters,
             profile_scope,
         }
+    }
+
+    /// Build a router whose first adapter is the real Telegram adapter over `transport`.
+    /// The 8-adapter contract mirror stays intact; the unselected Discord row remains
+    /// a generic contract adapter. Selection is table-driven via [`RUNTIME_SELECTION`].
+    pub fn with_telegram(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        transport: Rc<dyn TelegramTransport>,
+    ) -> Self {
+        Self::with_transports(profile_scope, sink, Some(transport), None)
+    }
+
+    /// Build a router wiring the real Discord adapter over `transport` for the
+    /// `websocket` / `discord` row. The 8-adapter contract mirror stays intact and the
+    /// Telegram path is unchanged (its row remains a generic contract adapter here).
+    pub fn with_discord(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        transport: Rc<dyn DiscordTransport>,
+    ) -> Self {
+        Self::with_transports(profile_scope, sink, None, Some(transport))
+    }
+
+    /// Wire both real adapters at once (Telegram first, then Discord).
+    pub fn with_telegram_and_discord(
+        profile_scope: impl Into<String>,
+        sink: Rc<dyn DeliverySink>,
+        telegram_transport: Rc<dyn TelegramTransport>,
+        discord_transport: Rc<dyn DiscordTransport>,
+    ) -> Self {
+        Self::with_transports(
+            profile_scope,
+            sink,
+            Some(telegram_transport),
+            Some(discord_transport),
+        )
     }
 
     /// Production router: no transport wired, so every delivery fails closed.
@@ -1049,8 +1369,8 @@ impl Router {
     }
 
     /// Guarded end-to-end egress through the router: scope check + payload build +
-    /// delivery in one call. With [`Router::with_telegram`] this reaches the Telegram
-    /// transport seam; no network I/O is performed.
+    /// delivery in one call. With [`Router::with_telegram`] / [`Router::with_discord`]
+    /// this reaches the wired transport seam; no network I/O is performed.
     pub fn dispatch_outbound(
         &self,
         adapter: &str,

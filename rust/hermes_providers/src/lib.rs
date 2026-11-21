@@ -14,6 +14,7 @@
 pub mod anthropic;
 pub mod auth;
 pub mod auth_flow;
+pub mod auxiliary;
 pub mod bedrock;
 pub mod classifier;
 pub mod codex;
@@ -53,6 +54,11 @@ pub use gemini::{
     translate_stream_event as translate_gemini_stream_event,
 };
 pub use transport::{ApiMode, RetryAction, Transport, TransportError, decide_retry};
+
+pub use auxiliary::{
+    AuxCompletion, AuxResponse, AuxRoute, AuxTask, AuxTransport, NoAuxTransport, RouteSource,
+    SinkAuxTransport, build_aux_request, parse_aux_completion, resolve_aux_route,
+};
 
 pub use classifier::{ClassifiedError, ErrorInput, FailoverReason, classify_api_error};
 pub mod registry;

@@ -8,7 +8,9 @@
 //! `security status`, `auth status`, `backup list`, `bundles list`,
 //! `hooks list`, `skin list`, `vault list`, `webhook list`, `pairing list`,
 //! `connectors list`, `cron list`, `mcp list`, `worktree list`,
-//! `curator status`, `memory pending`, `journey list` and `debug`.
+//! `curator status`, `memory pending`, `journey list`, `debug`,
+//! `acp --check`, `approvals suggest`, `dump`, `fallback list`,
+//! `project list` and `skills list`.
 //! Every other command is either reported as `NotImplemented` (when it appears
 //! in the mirrored CLI catalog) or rejected with a typed error (when unknown).
 //! We never fabricate output for a command we cannot actually run.
@@ -16,9 +18,10 @@
 //! Commands whose state lives outside the injected home (monitoring, security,
 //! LSP, egress, memory-graph, verify, auth, backup, bundles, hooks, skin,
 //! vault, webhook, pairing, connectors, cron, mcp, worktree, curator, memory,
-//! journey, debug) render only caller-supplied facts; absent facts are a typed
-//! error, never invented data. `checkpoints list` and `profile list` read real
-//! directory entries from the injected home only.
+//! journey, debug, acp, approvals, dump, fallback, project, skills) render only
+//! caller-supplied facts; absent facts are a typed error, never invented data.
+//! `checkpoints list` and `profile list` read real directory entries from the
+//! injected home only.
 //!
 //! Catalog data comes from the generated fixtures under `migration/fixtures`,
 //! embedded at compile time so the library and binary targets need no extra
@@ -342,9 +345,11 @@ pub struct CliContext {
     /// `auth status`, `backup list`, `bundles list`, `hooks list`, `skin list`,
     /// `vault list`, `webhook list`, `pairing list`, `connectors list`,
     /// `cron list`, `mcp list`, `worktree list`, `curator status`,
-    /// `memory pending`, `journey list`, `debug`), keyed by canonical command
-    /// name. A missing key refuses — the dispatcher never invents process,
-    /// monitoring, credential or listing state.
+    /// `memory pending`, `journey list`, `debug`, `acp --check`,
+    /// `approvals suggest`, `dump`, `fallback list`, `project list`,
+    /// `skills list`), keyed by canonical command name. A missing key refuses —
+    /// the dispatcher never invents process, monitoring, credential or listing
+    /// state.
     pub injected_facts: Option<BTreeMap<String, Vec<String>>>,
 }
 
@@ -390,6 +395,12 @@ pub fn dispatch(command: &str, args: &[String], ctx: &CliContext) -> Result<Comm
         "memory" => cmd_sub_fact("memory", "pending", args, ctx),
         "journey" => cmd_sub_fact("journey", "list", args, ctx),
         "debug" => cmd_bare_fact("debug", args, ctx),
+        "acp" => cmd_sub_fact("acp", "--check", args, ctx),
+        "approvals" => cmd_sub_fact("approvals", "suggest", args, ctx),
+        "dump" => cmd_bare_fact("dump", args, ctx),
+        "fallback" => cmd_sub_fact("fallback", "list", args, ctx),
+        "project" => cmd_sub_fact("project", "list", args, ctx),
+        "skills" => cmd_sub_fact("skills", "list", args, ctx),
         other if is_catalogued(other) => Ok(CommandOutcome::not_implemented(other)),
         other => Err(CliError::UnknownCommand(other.to_string())),
     }
@@ -544,7 +555,7 @@ fn cmd_help() -> CommandOutcome {
          monitoring status, memory-graph stats, lsp status, egress status, security status, \
          auth status, backup list, bundles list, hooks list, skin list, vault list, \
          webhook list, pairing list, connectors list, cron list, mcp list, worktree list, \
-         curator status, memory pending, journey list, debug"
+         curator status, memory pending, journey list, debug, acp --check, approvals suggest, dump, fallback list, project list, skills list"
             .to_string(),
     );
     CommandOutcome::served("help", lines)

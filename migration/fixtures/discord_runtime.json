@@ -1,0 +1,327 @@
+{
+  "generated_by": "migration/gen_discord_runtime_fixtures.py",
+  "note": "F7 Discord runtime slice: ONE real adapter over a fake websocket/REST transport seam. Literal MESSAGE_CREATE events are normalized by the pinned pure helper plugins.platforms.discord.adapter:_clean_discord_id; payload values are deterministic stand-ins from the contract's payload field names. No network, credential or live Discord API (PARTIAL).",
+  "default_scope": "default",
+  "id_helper": "plugins.platforms.discord.adapter:_clean_discord_id",
+  "counts": {
+    "inbound": 5,
+    "outbound": 5
+  },
+  "cases": [
+    {
+      "kind": "inbound",
+      "name": "message-m1",
+      "adapter": "discord",
+      "event": {
+        "type": "MESSAGE_CREATE",
+        "message": {
+          "id": "m1",
+          "channel_id": "chan-100",
+          "guild_id": "g1",
+          "content": "hello",
+          "author": {
+            "id": "u1",
+            "username": "alice",
+            "bot": false
+          }
+        }
+      },
+      "normalized": {
+        "adapter": "discord",
+        "transport": "websocket",
+        "field_names": [
+          "auto_skill",
+          "channel_context",
+          "channel_prompt",
+          "media_text_inlined",
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "raw_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp"
+        ],
+        "probe_helper": "plugins.platforms.discord.adapter:_clean_discord_id",
+        "probe_output": "chan-100",
+        "message_id": "m1"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "message-m2",
+      "adapter": "discord",
+      "event": {
+        "type": "MESSAGE_CREATE",
+        "message": {
+          "id": "m2",
+          "channel_id": "<@200>",
+          "guild_id": "g1",
+          "content": "ping",
+          "author": {
+            "id": "u2",
+            "username": "bob",
+            "bot": false
+          }
+        }
+      },
+      "normalized": {
+        "adapter": "discord",
+        "transport": "websocket",
+        "field_names": [
+          "auto_skill",
+          "channel_context",
+          "channel_prompt",
+          "media_text_inlined",
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "raw_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp"
+        ],
+        "probe_helper": "plugins.platforms.discord.adapter:_clean_discord_id",
+        "probe_output": "200",
+        "message_id": "m2"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "message-m3",
+      "adapter": "discord",
+      "event": {
+        "type": "MESSAGE_CREATE",
+        "message": {
+          "id": "m3",
+          "channel_id": "<@!300>",
+          "guild_id": "g1",
+          "content": "help",
+          "author": {
+            "id": "u3",
+            "username": "carol",
+            "bot": false
+          }
+        }
+      },
+      "normalized": {
+        "adapter": "discord",
+        "transport": "websocket",
+        "field_names": [
+          "auto_skill",
+          "channel_context",
+          "channel_prompt",
+          "media_text_inlined",
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "raw_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp"
+        ],
+        "probe_helper": "plugins.platforms.discord.adapter:_clean_discord_id",
+        "probe_output": "300",
+        "message_id": "m3"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "message-m4",
+      "adapter": "discord",
+      "event": {
+        "type": "MESSAGE_CREATE",
+        "message": {
+          "id": "m4",
+          "channel_id": "user:400",
+          "guild_id": "g1",
+          "content": "deploy",
+          "author": {
+            "id": "u4",
+            "username": "dave",
+            "bot": false
+          }
+        }
+      },
+      "normalized": {
+        "adapter": "discord",
+        "transport": "websocket",
+        "field_names": [
+          "auto_skill",
+          "channel_context",
+          "channel_prompt",
+          "media_text_inlined",
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "raw_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp"
+        ],
+        "probe_helper": "plugins.platforms.discord.adapter:_clean_discord_id",
+        "probe_output": "400",
+        "message_id": "m4"
+      }
+    },
+    {
+      "kind": "inbound",
+      "name": "message-m5",
+      "adapter": "discord",
+      "event": {
+        "type": "MESSAGE_CREATE",
+        "message": {
+          "id": "m5",
+          "channel_id": "  500  ",
+          "guild_id": "g1",
+          "content": "status",
+          "author": {
+            "id": "u5",
+            "username": "erin",
+            "bot": false
+          }
+        }
+      },
+      "normalized": {
+        "adapter": "discord",
+        "transport": "websocket",
+        "field_names": [
+          "auto_skill",
+          "channel_context",
+          "channel_prompt",
+          "media_text_inlined",
+          "media_types",
+          "media_urls",
+          "message_id",
+          "message_type",
+          "raw_message",
+          "reply_to_message_id",
+          "reply_to_text",
+          "source",
+          "text",
+          "timestamp"
+        ],
+        "probe_helper": "plugins.platforms.discord.adapter:_clean_discord_id",
+        "probe_output": "500",
+        "message_id": "m5"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "send-m1",
+      "adapter": "discord",
+      "message": {
+        "adapter": "discord",
+        "chat_id": "chan-100",
+        "content": "hello",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "content",
+        "message_ids",
+        "reference"
+      ],
+      "payload": {
+        "content": "hello",
+        "message_ids": "hello",
+        "reference": "hello"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "send-m2",
+      "adapter": "discord",
+      "message": {
+        "adapter": "discord",
+        "chat_id": "200",
+        "content": "ping",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "content",
+        "message_ids",
+        "reference"
+      ],
+      "payload": {
+        "content": "ping",
+        "message_ids": "ping",
+        "reference": "ping"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "send-m3",
+      "adapter": "discord",
+      "message": {
+        "adapter": "discord",
+        "chat_id": "300",
+        "content": "help",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "content",
+        "message_ids",
+        "reference"
+      ],
+      "payload": {
+        "content": "help",
+        "message_ids": "help",
+        "reference": "help"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "send-m4",
+      "adapter": "discord",
+      "message": {
+        "adapter": "discord",
+        "chat_id": "400",
+        "content": "deploy",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "content",
+        "message_ids",
+        "reference"
+      ],
+      "payload": {
+        "content": "deploy",
+        "message_ids": "deploy",
+        "reference": "deploy"
+      }
+    },
+    {
+      "kind": "outbound",
+      "name": "send-m5",
+      "adapter": "discord",
+      "message": {
+        "adapter": "discord",
+        "chat_id": "500",
+        "content": "status",
+        "target_profile": "default"
+      },
+      "payload_fields": [
+        "content",
+        "message_ids",
+        "reference"
+      ],
+      "payload": {
+        "content": "status",
+        "message_ids": "status",
+        "reference": "status"
+      }
+    }
+  ]
+}
