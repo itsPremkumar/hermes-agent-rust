@@ -21,6 +21,7 @@ pub mod gateway_runtime;
 pub mod llm;
 pub mod plugin_host;
 pub mod session;
+pub mod session_meta;
 pub mod time;
 pub mod tools;
 
@@ -53,4 +54,9 @@ pub use plugin_host::{
     resolve_install_state,
 };
 pub use session::{SessionStore, new_session_id, valid_session_id};
+pub use session_meta::{
+    DEFAULT_HEX_LEN, MAX_DERIVED_TITLE_CHARS, STAMP_LEN, SessionId, is_valid_profile_name,
+    profile_sessions_dir, session_file_name, session_id_from_facts, session_stamp,
+    title_from_first_message, validate_session_id,
+};
 pub use tools::{Registry, ToolContext};

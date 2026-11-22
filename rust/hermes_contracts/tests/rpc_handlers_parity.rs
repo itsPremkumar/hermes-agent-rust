@@ -234,6 +234,19 @@ fn implemented_methods_are_all_in_the_262_catalog() {
         "spawn_tree.load",
         "vault.unlock",
         "vault.add",
+        // F6-RPC-O: no-op / fail-open methods backed by the Python golden batch-O fixture.
+        "billing.step_up",
+        "model.disconnect",
+        "vault.preview.fill",
+        "session.foreign.preview",
+        "session.foreign.import",
+        "pet.select",
+        "pet.export",
+        "mcp.servers.oauth.start",
+        "handoff.request",
+        "onboarding.start",
+        "prompt.btw",
+        "shell.exec",
     ];
     assert_eq!(HANDLERS.len(), expected.len(), "handler set drifted");
 

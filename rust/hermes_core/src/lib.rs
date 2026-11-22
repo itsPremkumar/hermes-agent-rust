@@ -16,6 +16,7 @@ pub mod cron_model;
 pub mod cron_store;
 pub mod hooks_rules;
 pub mod memory_model;
+pub mod prompt_assembly;
 pub mod query_safety;
 pub mod skill_catalog;
 pub mod skill_curator;
@@ -41,6 +42,12 @@ pub use memory_model::{
     ENTRY_DELIMITER, FlushDecision, MEMORY_CHAR_LIMIT, MemoryEntry, MemoryOp, MergeError,
     MergeOutcome, USER_CHAR_LIMIT, classify_flush, format_injection, merge_entries, parse_sections,
     parse_sections_in,
+};
+pub use prompt_assembly::{
+    CONTEXT_FILE_MAX_CHARS, ContextFile, HINT_LABEL, MAX_HINT_CHARS, MergedToolResult,
+    PROJECT_CONTEXT_HEADER, apply_context_cap, compose_system_sections,
+    dynamic_context_file_max_chars, effective_context_cap, is_context_path_allowed,
+    merge_hint_into_tool_result,
 };
 pub use query_safety::{
     LikeQuery, compile_like_boolean_query, contains_cjk, count_cjk, escape_like,

@@ -11,7 +11,7 @@
 //! `rpc_batch_d.json` / `rpc_batch_e.json` / `rpc_batch_f.json` /
 //! `rpc_batch_g.json` / `rpc_batch_h.json` / `rpc_batch_i.json` /
 //! `rpc_batch_j.json` / `rpc_batch_k.json` / `rpc_batch_l.json` /
-//! `rpc_batch_m.json` / `rpc_batch_n.json` fixtures generated from the pinned
+//! `rpc_batch_m.json` / `rpc_batch_n.json` / `rpc_batch_o.json` fixtures generated from the pinned
 //! Python Pydantic result models, or from the caller-injected [`RpcContext`] session/agent facts —
 //! never from fabricated data. Every other catalog method resolves to
 //! [`DispatchOutcome::NotImplemented`]; unknown
@@ -1661,9 +1661,106 @@ fn vault_add(_req: &RpcRequest) -> Value {
     batch_n_result("vault.add")
 }
 
+// ── no-op / fail-open methods (F6-RPC-O) ────────────────────────────────────────────────────────
+// Catalog names: billing.step_up, model.disconnect, vault.preview.fill,
+// session.foreign.preview, session.foreign.import, pet.select, pet.export,
+// mcp.servers.oauth.start, handoff.request, onboarding.start, prompt.btw,
+// shell.exec.
+//
+// Each payload is pinned byte-for-byte by `rpc_batch_o.json`, generated from the
+// pinned Python Pydantic result models (`gen_rpc_batch_o_fixtures.py`) by calling
+// each method's documented clean-home / fail-open / no-op snapshot. The probe
+// inputs select the deterministic answer a fresh profile produces when there is
+// no live account, no stored project/foreign session, no configured provider or
+// OAuth flow, no pet and no host fact: a logged-out billing step-up, an absent
+// provider credential, an unfillable login, an unknown foreign session, no pet
+// to adopt/export, an unconfigured OAuth flow, an unqueued handoff, a fresh
+// onboarding start and a side task that never spawned. All real-system reads
+// (session keys, task/run ids, foreign-session id, wall clock, host account) are
+// pinned to fixed clean-home values. No install id, cwd, process epoch, live
+// account or host fact is invented. Stateful and host-dependent paths stay
+// Python-only.
+
+/// Parsed golden payloads, keyed by exact catalog method name. `serde_json`'s
+/// `preserve_order` feature keeps the Python `model_dump_json` field order, so
+/// every handler returns the recorded wire bytes unchanged.
+static BATCH_O_RESULTS: OnceLock<Value> = OnceLock::new();
+
+fn batch_o_result(method: &str) -> Value {
+    let results = BATCH_O_RESULTS.get_or_init(|| {
+        match serde_json::from_str::<Value>(include_str!(
+            "../../../migration/fixtures/contracts/rpc_batch_o.json"
+        )) {
+            Ok(parsed) => parsed,
+            Err(_) => json!({}),
+        }
+    });
+    results.get(method).cloned().unwrap_or(Value::Null)
+}
+
+/// `billing.step_up` — logged out: the fail-open `granted=false` envelope.
+fn billing_step_up(_req: &RpcRequest) -> Value {
+    batch_o_result("billing.step_up")
+}
+
+/// `model.disconnect` — no credentials for the probe provider: nothing removed.
+fn model_disconnect(_req: &RpcRequest) -> Value {
+    batch_o_result("model.disconnect")
+}
+
+/// `vault.preview.fill` — no saved login for the pinned handle: fill is a no-op.
+fn vault_preview_fill(_req: &RpcRequest) -> Value {
+    batch_o_result("vault.preview.fill")
+}
+
+/// `session.foreign.preview` — no stored foreign session: an empty preview.
+fn session_foreign_preview(_req: &RpcRequest) -> Value {
+    batch_o_result("session.foreign.preview")
+}
+
+/// `session.foreign.import` — import of a fixed absent foreign session id.
+fn session_foreign_import(_req: &RpcRequest) -> Value {
+    batch_o_result("session.foreign.import")
+}
+
+/// `pet.select` — no such pet in the petdex manifest: nothing adopted.
+fn pet_select(_req: &RpcRequest) -> Value {
+    batch_o_result("pet.select")
+}
+
+/// `pet.export` — no installed pet: an empty export snapshot.
+fn pet_export(_req: &RpcRequest) -> Value {
+    batch_o_result("pet.export")
+}
+
+/// `mcp.servers.oauth.start` — no configured server: no flow started.
+fn mcp_servers_oauth_start(_req: &RpcRequest) -> Value {
+    batch_o_result("mcp.servers.oauth.start")
+}
+
+/// `handoff.request` — no configured platform/home channel: not queued.
+fn handoff_request(_req: &RpcRequest) -> Value {
+    batch_o_result("handoff.request")
+}
+
+/// `onboarding.start` — a fresh onboarding start with no chat to resume.
+fn onboarding_start(_req: &RpcRequest) -> Value {
+    batch_o_result("onboarding.start")
+}
+
+/// `prompt.btw` — a side task that never spawned: pinned task id.
+fn prompt_btw(_req: &RpcRequest) -> Value {
+    batch_o_result("prompt.btw")
+}
+
+/// `shell.exec` — a blocked command: no output, non-zero exit.
+fn shell_exec(_req: &RpcRequest) -> Value {
+    batch_o_result("shell.exec")
+}
+
 /// Handler registry, keyed by the exact method names from the frozen catalog.
 ///
-/// Implemented methods (179):
+/// Implemented methods (191):
 ///   * `tools.list`, `tools.show`, `toolsets.list` — mirrored tool names/schemas.
 ///   * `config.get`, `config.show` — read-only config-key lookups.
 ///   * `commands.catalog`, `command.resolve` — mirrored command catalog data.
@@ -1763,6 +1860,17 @@ fn vault_add(_req: &RpcRequest) -> Value {
 ///     process registry, wall clock, vault inventory, MCP probe and spawn-tree
 ///     root are pinned to clean-home snapshots; live processes, displays,
 ///     accounts and host-dependent paths stay Python-only.
+///   * `billing.step_up`, `model.disconnect`, `vault.preview.fill`,
+///     `session.foreign.preview`, `session.foreign.import`, `pet.select`,
+///     `pet.export`, `mcp.servers.oauth.start`, `handoff.request`,
+///     `onboarding.start`, `prompt.btw`, `shell.exec` — pinned clean-home /
+///     fail-open / no-op results from `rpc_batch_o.json`; a logged-out billing
+///     step-up, an absent provider credential, an unfillable login, an unknown
+///     foreign session, no pet to adopt/export, an unconfigured OAuth flow, an
+///     unqueued handoff, a fresh onboarding start and a side task that never
+///     spawned. Session keys, task/run ids, foreign-session id and wall clock
+///     are pinned to clean-home snapshots; live accounts, sessions, providers,
+///     pets and host-dependent paths stay Python-only.
 ///
 /// All other catalog methods remain unimplemented. Table-driven on purpose —
 /// no `if name == ...` ladder.
@@ -2033,6 +2141,27 @@ pub static HANDLERS: &[(&str, Handler)] = &[
     ("spawn_tree.load", Handler::Plain(spawn_tree_load)),
     ("vault.unlock", Handler::Plain(vault_unlock)),
     ("vault.add", Handler::Plain(vault_add)),
+    ("billing.step_up", Handler::Plain(billing_step_up)),
+    ("model.disconnect", Handler::Plain(model_disconnect)),
+    ("vault.preview.fill", Handler::Plain(vault_preview_fill)),
+    (
+        "session.foreign.preview",
+        Handler::Plain(session_foreign_preview),
+    ),
+    (
+        "session.foreign.import",
+        Handler::Plain(session_foreign_import),
+    ),
+    ("pet.select", Handler::Plain(pet_select)),
+    ("pet.export", Handler::Plain(pet_export)),
+    (
+        "mcp.servers.oauth.start",
+        Handler::Plain(mcp_servers_oauth_start),
+    ),
+    ("handoff.request", Handler::Plain(handoff_request)),
+    ("onboarding.start", Handler::Plain(onboarding_start)),
+    ("prompt.btw", Handler::Plain(prompt_btw)),
+    ("shell.exec", Handler::Plain(shell_exec)),
 ];
 
 /// Whether `name` is part of the frozen 262-method catalog.

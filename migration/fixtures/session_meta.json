@@ -1,0 +1,155 @@
+{
+  "scope_notes": "pure session-metadata helpers with injected facts; no clock, FS, env or user state. Session-id validation shape is derived from the mint contract (Python has no canonical validator); title cases are plain prose so derive_title's LLM/attachment guards are not exercised.",
+  "constants": {
+    "hex_len": 6,
+    "stamp_pattern": "^\\d{8}_\\d{6}_",
+    "derived_title_chars": 48,
+    "transcript_suffix": ".jsonl"
+  },
+  "session_ids": [
+    {
+      "id": "midnight-default",
+      "now": [
+        2026,
+        1,
+        2,
+        0,
+        0,
+        0
+      ],
+      "hex": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+      "hex_len": 6,
+      "expected": "20260102_000000_a1b2c3"
+    },
+    {
+      "id": "afternoon",
+      "now": [
+        2026,
+        11,
+        22,
+        13,
+        45,
+        7
+      ],
+      "hex": "0123456789abcdef0123456789abcdef",
+      "hex_len": 6,
+      "expected": "20261122_134507_012345"
+    },
+    {
+      "id": "wide-hex-8",
+      "now": [
+        2025,
+        7,
+        9,
+        8,
+        6,
+        4
+      ],
+      "hex": "deadbeefcafebabe",
+      "hex_len": 8,
+      "expected": "20250709_080604_deadbeef"
+    }
+  ],
+  "validate_ids": [
+    {
+      "id": "canonical",
+      "value": "20260102_030405_abcdef",
+      "expected": true
+    },
+    {
+      "id": "uppercase-hex",
+      "value": "20260102_030405_ABCDEF",
+      "expected": false
+    },
+    {
+      "id": "cron-derived",
+      "value": "cron_ab12cd34ef56_20260102_030405",
+      "expected": false
+    }
+  ],
+  "file_names": [
+    {
+      "id": "canonical",
+      "session_id": "20260102_030405_a1b2c3",
+      "expected": "20260102_030405_a1b2c3.jsonl"
+    },
+    {
+      "id": "padded",
+      "session_id": "  spaced-id  ",
+      "expected": "spaced-id.jsonl"
+    }
+  ],
+  "titles": [
+    {
+      "id": "whitespace-collapse",
+      "text": "  Fix   the\n\nlogin   button  ",
+      "max_chars": 48,
+      "expected": "Fix the"
+    },
+    {
+      "id": "long-word-boundary",
+      "text": "Please investigate and fix the broken login button on the mobile app",
+      "max_chars": 48,
+      "expected": "Please investigate and fix the broken login…"
+    },
+    {
+      "id": "long-no-space",
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "max_chars": 20,
+      "expected": "xxxxxxxxxxxxxxxxxxxx…"
+    },
+    {
+      "id": "punctuation-trim",
+      "text": "Hello world, this is a test; here is more text after it",
+      "max_chars": 30,
+      "expected": "Hello world, this is a test…"
+    },
+    {
+      "id": "empty",
+      "text": "   \n\t ",
+      "max_chars": 48,
+      "expected": null
+    }
+  ],
+  "dirs": [
+    {
+      "id": "default",
+      "home": "/home/u/.hermes",
+      "profile": "default",
+      "expected": "/home/u/.hermes/sessions"
+    },
+    {
+      "id": "named",
+      "home": "/home/u/.hermes",
+      "profile": "work",
+      "expected": "/home/u/.hermes/profiles/work/sessions"
+    }
+  ],
+  "profile_names": [
+    {
+      "id": "default",
+      "name": "default",
+      "expected": true
+    },
+    {
+      "id": "simple",
+      "name": "work",
+      "expected": true
+    },
+    {
+      "id": "mixed-case",
+      "name": "Work",
+      "expected": false
+    },
+    {
+      "id": "reserved",
+      "name": "hermes",
+      "expected": false
+    },
+    {
+      "id": "empty",
+      "name": "",
+      "expected": false
+    }
+  ]
+}

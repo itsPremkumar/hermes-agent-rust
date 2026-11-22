@@ -22,6 +22,7 @@ pub mod credentials;
 pub mod device_flow;
 pub mod gemini;
 pub mod media;
+pub mod model_meta;
 pub mod policy;
 pub mod profile_helpers;
 pub mod relay;
@@ -102,6 +103,11 @@ pub use media::{
     SizeLimitError, cache_path, classify_redirect, content_type_extension,
     extension_from_url_suffix, is_redirect_status, normalize_content_type, resolve_extension,
     size_limit_check,
+};
+
+pub use model_meta::{
+    ModelFamily, context_length_for, estimate_tokens_rough, is_fast_mode_model, model_family,
+    reasoning_capable, vision_capable,
 };
 
 pub use registry::{ProviderProfile, Registry};

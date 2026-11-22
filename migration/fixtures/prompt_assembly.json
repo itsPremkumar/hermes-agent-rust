@@ -1,0 +1,540 @@
+[
+  {
+    "name": "empty_all",
+    "files": [],
+    "cap": 0,
+    "dynamic_cap": 0,
+    "sections": [],
+    "path_checks": [],
+    "result": "",
+    "hint": "",
+    "max_chars": 32000,
+    "expected": {
+      "effective_cap": 20000,
+      "capped_files": [],
+      "composed": "",
+      "path_allowed": [],
+      "merged": {
+        "text": "",
+        "hint_truncated": false
+      }
+    }
+  },
+  {
+    "name": "single_short_file_no_truncation",
+    "files": [
+      {
+        "path": "AGENTS.md",
+        "content": "# Rules\nBe concise.\n"
+      }
+    ],
+    "cap": 0,
+    "dynamic_cap": 0,
+    "sections": [
+      "## AGENTS.md\n\n# Rules\nBe concise.\n"
+    ],
+    "path_checks": [
+      {
+        "path": "AGENTS.md",
+        "cwd": "/proj",
+        "allowed": true
+      }
+    ],
+    "result": "ok",
+    "hint": "\n\n## AGENTS.md\n\nshort",
+    "max_chars": 32000,
+    "expected": {
+      "effective_cap": 20000,
+      "capped_files": [
+        {
+          "path": "AGENTS.md",
+          "content": "# Rules\nBe concise.\n"
+        }
+      ],
+      "composed": "# Project Context\n\nThe following project context files have been loaded and should be followed:\n\n## AGENTS.md\n\n# Rules\nBe concise.\n",
+      "path_allowed": [
+        true
+      ],
+      "merged": {
+        "text": "ok\n\n## AGENTS.md\n\nshort",
+        "hint_truncated": false
+      }
+    }
+  },
+  {
+    "name": "explicit_cap_truncates_with_headings",
+    "files": [
+      {
+        "path": "docs/AGENTS.md",
+        "content": "# Intro\nfirst line\n\n## Kept section\nbody\n\n## Omitted one\nsecret a\n\n## Omitted two\nsecret b\n\n### Tail heading\ntail body\n"
+      }
+    ],
+    "cap": 60,
+    "dynamic_cap": 0,
+    "sections": [
+      "## docs/AGENTS.md\n\n# Intro\nfirst line\n\n## Kept section\nbody\n\n## Omitted one\nsecret a\n\n## Omitted two\nsecret b\n\n### Tail heading\ntail body\n"
+    ],
+    "path_checks": [],
+    "result": "",
+    "hint": "",
+    "max_chars": 32000,
+    "expected": {
+      "effective_cap": 60,
+      "capped_files": [
+        {
+          "path": "docs/AGENTS.md",
+          "content": "# Intro\nfirst line\n\n## Kept section\nbody\n\n\n\n[...truncated docs/AGENTS.md: kept 42+12 of 119 chars. The middle is omitted. Omitted sections: Omitted one; Omitted two; Tail heading. If you need the full instructions, read the complete file with the read_file tool: docs/AGENTS.md]\n\ng\ntail body\n"
+        }
+      ],
+      "composed": "# Project Context\n\nThe following project context files have been loaded and should be followed:\n\n## docs/AGENTS.md\n\n# Intro\nfirst line\n\n## Kept section\nbody\n\n## Omitted one\nsecret a\n\n## Omitted two\nsecret b\n\n### Tail heading\ntail body\n",
+      "path_allowed": [],
+      "merged": {
+        "text": "",
+        "hint_truncated": false
+      }
+    }
+  },
+  {
+    "name": "tiny_cap_head_and_tail",
+    "files": [
+      {
+        "path": "CLAUDE.md",
+        "content": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+      }
+    ],
+    "cap": 10,
+    "dynamic_cap": 0,
+    "sections": [],
+    "path_checks": [],
+    "result": "",
+    "hint": "",
+    "max_chars": 32000,
+    "expected": {
+      "effective_cap": 10,
+      "capped_files": [
+        {
+          "path": "CLAUDE.md",
+          "content": "ABCDEFG\n\n[...truncated CLAUDE.md: kept 7+2 of 36 chars. The middle is omitted. If you need the full instructions, read the complete file with the read_file tool: CLAUDE.md]\n\n89"
+        }
+      ],
+      "composed": "",
+      "path_allowed": [],
+      "merged": {
+        "text": "",
+        "hint_truncated": false
+      }
+    }
+  },
+  {
+    "name": "exact_boundary_no_truncation",
+    "files": [
+      {
+        "path": "AGENTS.md",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    ],
+    "cap": 40,
+    "dynamic_cap": 0,
+    "sections": [],
+    "path_checks": [],
+    "result": "",
+    "hint": "",
+    "max_chars": 32000,
+    "expected": {
+      "effective_cap": 40,
+      "capped_files": [
+        {
+          "path": "AGENTS.md",
+          "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "composed": "",
+      "path_allowed": [],
+      "merged": {
+        "text": "",
+        "hint_truncated": false
+      }
+    }
+  },
+  {
+    "name": "dynamic_cap_from_window",
+    "files": [
+      {
+        "path": "AGENTS.md",
+        "content": "short"
+      }
+    ],
+    "cap": 0,
+    "dynamic_cap": 100000,
+    "sections": [],
+    "path_checks": [],
+    "result": "",
+    "hint": "",
+    "max_chars": 32000,
+    "expected": {
+      "effective_cap": 24000,
+      "capped_files": [
+        {
+          "path": "AGENTS.md",
+          "content": "short"
+        }
+      ],
+      "composed": "",
+      "path_allowed": [],
+      "merged": {
+        "text": "",
+        "hint_truncated": false
+      }
+    }
+  },
+  {
+    "name": "dynamic_cap_clamped_floor",
+    "files": [],
+    "cap": 0,
+    "dynamic_cap": 1000,
+    "sections": [],
+    "path_checks": [],
+    "result": "",
+    "hint": "",
+    "max_chars": 32000,
+    "expected": {
+      "effective_cap": 20000,
+      "capped_files": [],
+      "composed": "",
+      "path_allowed": [],
+      "merged": {
+        "text": "",
+        "hint_truncated": false
+      }
+    }
+  },
+  {
+    "name": "dynamic_cap_clamped_ceiling",
+    "files": [],
+    "cap": 0,
+    "dynamic_cap": 10000000,
+    "sections": [],
+    "path_checks": [],
+    "result": "",
+    "hint": "",
+    "max_chars": 32000,
+    "expected": {
+      "effective_cap": 500000,
+      "capped_files": [],
+      "composed": "",
+      "path_allowed": [],
+      "merged": {
+        "text": "",
+        "hint_truncated": false
+      }
+    }
+  },
+  {
+    "name": "fenced_code_heading_ignored",
+    "files": [
+      {
+        "path": "src/AGENTS.md",
+        "content": "## Real one\nbegin\n\n```md\n## Not a heading\n```\n\n## Real two\nend\n"
+      }
+    ],
+    "cap": 40,
+    "dynamic_cap": 0,
+    "sections": [],
+    "path_checks": [],
+    "result": "",
+    "hint": "",
+    "max_chars": 32000,
+    "expected": {
+      "effective_cap": 40,
+      "capped_files": [
+        {
+          "path": "src/AGENTS.md",
+          "content": "## Real one\nbegin\n\n```md\n## \n\n[...truncated src/AGENTS.md: kept 28+8 of 63 chars. The middle is omitted. Omitted sections: Real two. If you need the full instructions, read the complete file with the read_file tool: src/AGENTS.md]\n\ntwo\nend\n"
+        }
+      ],
+      "composed": "",
+      "path_allowed": [],
+      "merged": {
+        "text": "",
+        "hint_truncated": false
+      }
+    }
+  },
+  {
+    "name": "compose_two_sections_ordered",
+    "files": [],
+    "cap": 0,
+    "dynamic_cap": 0,
+    "sections": [
+      "## A\n\nalpha",
+      "## B\n\nbeta",
+      "## C\n\ngamma"
+    ],
+    "path_checks": [],
+    "result": "",
+    "hint": "",
+    "max_chars": 32000,
+    "expected": {
+      "effective_cap": 20000,
+      "capped_files": [],
+      "composed": "# Project Context\n\nThe following project context files have been loaded and should be followed:\n\n## A\n\nalpha\n## B\n\nbeta\n## C\n\ngamma",
+      "path_allowed": [],
+      "merged": {
+        "text": "",
+        "hint_truncated": false
+      }
+    }
+  },
+  {
+    "name": "compose_empty_sections",
+    "files": [],
+    "cap": 0,
+    "dynamic_cap": 0,
+    "sections": [],
+    "path_checks": [],
+    "result": "",
+    "hint": "",
+    "max_chars": 32000,
+    "expected": {
+      "effective_cap": 20000,
+      "capped_files": [],
+      "composed": "",
+      "path_allowed": [],
+      "merged": {
+        "text": "",
+        "hint_truncated": false
+      }
+    }
+  },
+  {
+    "name": "path_allowed_inside_working_dir",
+    "files": [],
+    "cap": 0,
+    "dynamic_cap": 0,
+    "sections": [],
+    "path_checks": [
+      {
+        "path": "src/AGENTS.md",
+        "cwd": "/proj",
+        "allowed": true
+      },
+      {
+        "path": "src/../docs/CLAUDE.md",
+        "cwd": "/proj",
+        "allowed": true
+      },
+      {
+        "path": "C:/proj/sub/agents.md",
+        "cwd": "C:/proj",
+        "allowed": true
+      }
+    ],
+    "result": "",
+    "hint": "",
+    "max_chars": 32000,
+    "expected": {
+      "effective_cap": 20000,
+      "capped_files": [],
+      "composed": "",
+      "path_allowed": [
+        true,
+        true,
+        true
+      ],
+      "merged": {
+        "text": "",
+        "hint_truncated": false
+      }
+    }
+  },
+  {
+    "name": "path_rejected_dotdot_escape",
+    "files": [],
+    "cap": 0,
+    "dynamic_cap": 0,
+    "sections": [],
+    "path_checks": [
+      {
+        "path": "../AGENTS.md",
+        "cwd": "/proj/src",
+        "allowed": false
+      },
+      {
+        "path": "C:/proj/../../secret.md",
+        "cwd": "C:/proj",
+        "allowed": false
+      }
+    ],
+    "result": "",
+    "hint": "",
+    "max_chars": 32000,
+    "expected": {
+      "effective_cap": 20000,
+      "capped_files": [],
+      "composed": "",
+      "path_allowed": [
+        false,
+        false
+      ],
+      "merged": {
+        "text": "",
+        "hint_truncated": false
+      }
+    }
+  },
+  {
+    "name": "path_rejected_home_and_install_tree",
+    "files": [],
+    "cap": 0,
+    "dynamic_cap": 0,
+    "sections": [],
+    "path_checks": [
+      {
+        "path": "~/.codex/AGENTS.md",
+        "cwd": "/proj",
+        "allowed": false
+      },
+      {
+        "path": "~/.claude/CLAUDE.md",
+        "cwd": "C:/proj",
+        "allowed": false
+      },
+      {
+        "path": "C:/repos/hermes-agent/AGENTS.md",
+        "cwd": "C:/repos/hermes-agent",
+        "allowed": false
+      },
+      {
+        "path": "/repos/hermes-agent/agents.md",
+        "cwd": "/repos/hermes-agent",
+        "allowed": false
+      }
+    ],
+    "result": "",
+    "hint": "",
+    "max_chars": 32000,
+    "expected": {
+      "effective_cap": 20000,
+      "capped_files": [],
+      "composed": "",
+      "path_allowed": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "merged": {
+        "text": "",
+        "hint_truncated": false
+      }
+    }
+  },
+  {
+    "name": "path_rejected_other_drive_and_absolute",
+    "files": [],
+    "cap": 0,
+    "dynamic_cap": 0,
+    "sections": [],
+    "path_checks": [
+      {
+        "path": "D:/AGENTS.md",
+        "cwd": "C:/proj",
+        "allowed": false
+      },
+      {
+        "path": "/etc/AGENTS.md",
+        "cwd": "/proj",
+        "allowed": false
+      }
+    ],
+    "result": "",
+    "hint": "",
+    "max_chars": 32000,
+    "expected": {
+      "effective_cap": 20000,
+      "capped_files": [],
+      "composed": "",
+      "path_allowed": [
+        false,
+        false
+      ],
+      "merged": {
+        "text": "",
+        "hint_truncated": false
+      }
+    }
+  },
+  {
+    "name": "merge_no_truncation",
+    "files": [],
+    "cap": 0,
+    "dynamic_cap": 0,
+    "sections": [],
+    "path_checks": [],
+    "result": "file content\n",
+    "hint": "\n\n## AGENTS.md\n\nbe careful\n",
+    "max_chars": 32000,
+    "expected": {
+      "effective_cap": 20000,
+      "capped_files": [],
+      "composed": "",
+      "path_allowed": [],
+      "merged": {
+        "text": "file content\n\n\n## AGENTS.md\n\nbe careful\n",
+        "hint_truncated": false
+      }
+    }
+  },
+  {
+    "name": "merge_truncation_logged_not_queued",
+    "files": [],
+    "cap": 0,
+    "dynamic_cap": 0,
+    "sections": [],
+    "path_checks": [],
+    "result": "file content\n",
+    "hint": "# Intro\nfirst line\n\n## Kept section\nbody\n\n## Omitted one\nsecret a\n\n## Omitted two\nsecret b\n\n### Tail heading\ntail body\n",
+    "max_chars": 60,
+    "expected": {
+      "effective_cap": 20000,
+      "capped_files": [],
+      "composed": "",
+      "path_allowed": [],
+      "merged": {
+        "text": "file content\n# Intro\nfirst line\n\n## Kept section\nbody\n\n\n\n[...truncated subdirectory hint: kept 42+12 of 119 chars. The middle is omitted. Omitted sections: Omitted one; Omitted two; Tail heading. If you need the full instructions, read the complete file with the read_file tool: subdirectory hint]\n\ng\ntail body\n",
+        "hint_truncated": true
+      }
+    }
+  },
+  {
+    "name": "unicode_head_tail_char_budget",
+    "files": [
+      {
+        "path": "AGENTS.md",
+        "content": "你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你AAAAA界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界"
+      }
+    ],
+    "cap": 40,
+    "dynamic_cap": 0,
+    "sections": [],
+    "path_checks": [],
+    "result": "",
+    "hint": "",
+    "max_chars": 32000,
+    "expected": {
+      "effective_cap": 40,
+      "capped_files": [
+        {
+          "path": "AGENTS.md",
+          "content": "你你你你你你你你你你你你你你你你你你你你你你你你你你你你\n\n[...truncated AGENTS.md: kept 28+8 of 65 chars. The middle is omitted. If you need the full instructions, read the complete file with the read_file tool: AGENTS.md]\n\n界界界界界界界界"
+        }
+      ],
+      "composed": "",
+      "path_allowed": [],
+      "merged": {
+        "text": "",
+        "hint_truncated": false
+      }
+    }
+  }
+]
