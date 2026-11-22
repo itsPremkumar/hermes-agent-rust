@@ -33,6 +33,17 @@
 //! are injected. We never open a browser, run a chat/REPL, install or launch a
 //! GUI, change credentials, run setup or pair a messaging channel from here.
 //!
+//! Slash commands (`hermes slash <name> ...`) are dispatched by `cmd_slash`.
+//! A curated set of read-only, status/help/catalog-style commands renders exact
+//! caller-supplied lines from `CliContext::injected_facts` under a `slash:<name>`
+//! key, and only in the bare `/name` form. A missing key, an extra argument or
+//! an unlisted command is honest `NotImplemented` with no output — we never
+//! fabricate a report or error merely because the caller supplied no facts.
+//! Genuinely stateful or interactive slash commands — `steer`, `compress`,
+//! `chat`, `login`, `browser`, `gui`, `setup` and the rest — stay status-only
+//! with or without injected facts: no REPL, prompt mutation, credential change
+//! or GUI launch is ever performed from here.
+//!
 //! Commands whose state lives outside the injected home (monitoring, security,
 //! LSP, egress, memory-graph, verify, auth, backup, bundles, hooks, skin,
 //! vault, webhook, pairing, connectors, cron, mcp, worktree, curator, memory,
@@ -392,7 +403,7 @@ pub fn dispatch(command: &str, args: &[String], ctx: &CliContext) -> Result<Comm
         "model" => Ok(cmd_model(args, ctx)),
         "doctor" => Ok(cmd_doctor(ctx)),
         "help" => Ok(cmd_help()),
-        "slash" => cmd_slash(args),
+        "slash" => cmd_slash(args, ctx),
         "config" => cmd_config(args, ctx),
         "logs" => cmd_logs(args, ctx),
         "plugins" => cmd_plugins(args),
@@ -472,22 +483,77 @@ pub fn is_catalogued(command: &str) -> bool {
     cat.subcommands.iter().any(|c| c == command) || cat.command_names.iter().any(|c| c == command)
 }
 
-/// Slash commands are contract-only: the Rust backend has no REPL, so a
-/// catalogued slash command is always `NotImplemented` with no output. A
-/// missing or unresolvable name is a typed error instead of a fabricated run.
-fn cmd_slash(args: &[String]) -> Result<CommandOutcome> {
+/// Read-only slash commands served from injected facts in their bare `/name`
+/// form. Each maps to a `slash:<name>` key in `CliContext::injected_facts`.
+/// Every other entry in the mirrored 105-command registry is status-only.
+const SLASH_FACT_COMMANDS: &[&str] = &[
+    "bundles",
+    "commands",
+    "config",
+    "context",
+    "debug",
+    "help",
+    "insights",
+    "memory",
+    "model",
+    "platforms",
+    "plugins",
+    "profile",
+    "sessions",
+    "skills",
+    "status",
+    "toolsets",
+    "tools",
+    "usage",
+    "version",
+    "whoami",
+];
+
+/// The injected-facts key for a read-only slash command, namespaced so a slash
+/// projection is never confused with a top-level command's facts.
+fn slash_facts_key(canonical: &str) -> Option<String> {
+    SLASH_FACT_COMMANDS
+        .contains(&canonical)
+        .then(|| format!("slash:{canonical}"))
+}
+
+/// Caller-supplied lines for a read-only slash command's bare invocation. An
+/// extra argument or a missing facts key yields `None`, which the caller turns
+/// into an honest status-only outcome — never an invented report.
+fn slash_fact_lines<'a>(
+    args: &[String],
+    canonical: &str,
+    ctx: &'a CliContext,
+) -> Option<&'a [String]> {
+    if args.len() != 1 {
+        return None;
+    }
+    let key = slash_facts_key(canonical)?;
+    ctx.injected_facts
+        .as_ref()
+        .and_then(|facts| facts.get(&key))
+        .map(Vec::as_slice)
+}
+
+/// Serve one catalogued slash command. The Rust backend has no REPL, so only a
+/// curated read-only subset is served, and only from caller-supplied facts in
+/// the bare `/name` form. Every other invocation is `NotImplemented` with no
+/// output; a missing or unresolvable name is a typed error.
+fn cmd_slash(args: &[String], ctx: &CliContext) -> Result<CommandOutcome> {
     let Some(name) = args.first() else {
         return Err(CliError::MissingArgument {
             command: "slash".to_string(),
             expected: "<command> [args...]".to_string(),
         });
     };
-    if resolve_slash(name).is_none() {
+    let Some(command) = resolve_slash(name) else {
         return Err(CliError::UnknownCommand(name.clone()));
+    };
+    let label = subcommand_label("slash", args);
+    match slash_fact_lines(args, &command.name, ctx) {
+        Some(lines) => Ok(CommandOutcome::served(&label, lines.to_vec())),
+        None => Ok(CommandOutcome::not_implemented(&label)),
     }
-    Ok(CommandOutcome::not_implemented(&subcommand_label(
-        "slash", args,
-    )))
 }
 
 fn cmd_version(ctx: &CliContext) -> CommandOutcome {

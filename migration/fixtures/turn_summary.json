@@ -1,0 +1,1375 @@
+[
+  {
+    "name": "empty_fast_suppressed",
+    "input": {
+      "events": [],
+      "elapsed": 1.0,
+      "max_segments": 4,
+      "arrow": "↓",
+      "tokens": 0
+    },
+    "expected": {
+      "tally": {
+        "verbs": [],
+        "other_tools": 0,
+        "lines_added": 0,
+        "lines_removed": 0,
+        "has_line_deltas": false
+      },
+      "total_tools": 0,
+      "format_elapsed": "1.0s",
+      "segments": [],
+      "verdict": "suppressed",
+      "summary": "",
+      "truncated": false,
+      "token_flow": ""
+    }
+  },
+  {
+    "name": "empty_slow_elapsed_only",
+    "input": {
+      "events": [],
+      "elapsed": 3.0,
+      "max_segments": 4,
+      "arrow": "↓",
+      "tokens": 0
+    },
+    "expected": {
+      "tally": {
+        "verbs": [],
+        "other_tools": 0,
+        "lines_added": 0,
+        "lines_removed": 0,
+        "has_line_deltas": false
+      },
+      "total_tools": 0,
+      "format_elapsed": "3.0s",
+      "segments": [],
+      "verdict": "rendered",
+      "summary": "⋯ 3.0s",
+      "truncated": false,
+      "token_flow": ""
+    }
+  },
+  {
+    "name": "write_file_diff_ignored",
+    "input": {
+      "events": [
+        {
+          "name": "write_file",
+          "result": {
+            "diff": "+1\n-2\n"
+          },
+          "is_error": false
+        }
+      ],
+      "elapsed": 12.4,
+      "max_segments": 4,
+      "arrow": "↓",
+      "tokens": 0
+    },
+    "expected": {
+      "tally": {
+        "verbs": [
+          [
+            "edited",
+            [
+              [
+                "files",
+                1
+              ]
+            ]
+          ]
+        ],
+        "other_tools": 0,
+        "lines_added": 0,
+        "lines_removed": 0,
+        "has_line_deltas": false
+      },
+      "total_tools": 1,
+      "format_elapsed": "12.4s",
+      "segments": [
+        "edited 1 file"
+      ],
+      "verdict": "rendered",
+      "summary": "⋯ 12.4s · edited 1 file",
+      "truncated": false,
+      "token_flow": ""
+    }
+  },
+  {
+    "name": "patch_dict_diff",
+    "input": {
+      "events": [
+        {
+          "name": "patch",
+          "result": {
+            "diff": "--- a\n+++ b\n+one\n+two\n-three\n"
+          },
+          "is_error": false
+        }
+      ],
+      "elapsed": 12.4,
+      "max_segments": 4,
+      "arrow": "↓",
+      "tokens": 0
+    },
+    "expected": {
+      "tally": {
+        "verbs": [
+          [
+            "edited",
+            [
+              [
+                "files",
+                1
+              ]
+            ]
+          ]
+        ],
+        "other_tools": 0,
+        "lines_added": 2,
+        "lines_removed": 1,
+        "has_line_deltas": true
+      },
+      "total_tools": 1,
+      "format_elapsed": "12.4s",
+      "segments": [
+        "edited 1 file +2 -1"
+      ],
+      "verdict": "rendered",
+      "summary": "⋯ 12.4s · edited 1 file +2 -1",
+      "truncated": false,
+      "token_flow": ""
+    }
+  },
+  {
+    "name": "patch_json_string_diff",
+    "input": {
+      "events": [
+        {
+          "name": "patch",
+          "result": "{\"diff\": \"+a\\n-b\"}",
+          "is_error": false
+        }
+      ],
+      "elapsed": 12.4,
+      "max_segments": 4,
+      "arrow": "↓",
+      "tokens": 0
+    },
+    "expected": {
+      "tally": {
+        "verbs": [
+          [
+            "edited",
+            [
+              [
+                "files",
+                1
+              ]
+            ]
+          ]
+        ],
+        "other_tools": 0,
+        "lines_added": 1,
+        "lines_removed": 1,
+        "has_line_deltas": true
+      },
+      "total_tools": 1,
+      "format_elapsed": "12.4s",
+      "segments": [
+        "edited 1 file +1 -1"
+      ],
+      "verdict": "rendered",
+      "summary": "⋯ 12.4s · edited 1 file +1 -1",
+      "truncated": false,
+      "token_flow": ""
+    }
+  },
+  {
+    "name": "patch_no_plus_minus_unknown",
+    "input": {
+      "events": [
+        {
+          "name": "patch",
+          "result": {
+            "diff": "+++ a\n--- b"
+          },
+          "is_error": false
+        }
+      ],
+      "elapsed": 12.4,
+      "max_segments": 4,
+      "arrow": "↓",
+      "tokens": 0
+    },
+    "expected": {
+      "tally": {
+        "verbs": [
+          [
+            "edited",
+            [
+              [
+                "files",
+                1
+              ]
+            ]
+          ]
+        ],
+        "other_tools": 0,
+        "lines_added": 0,
+        "lines_removed": 0,
+        "has_line_deltas": false
+      },
+      "total_tools": 1,
+      "format_elapsed": "12.4s",
+      "segments": [
+        "edited 1 file"
+      ],
+      "verdict": "rendered",
+      "summary": "⋯ 12.4s · edited 1 file",
+      "truncated": false,
+      "token_flow": ""
+    }
+  },
+  {
+    "name": "patch_invalid_json",
+    "input": {
+      "events": [
+        {
+          "name": "patch",
+          "result": "not json",
+          "is_error": false
+        }
+      ],
+      "elapsed": 12.4,
+      "max_segments": 4,
+      "arrow": "↓",
+      "tokens": 0
+    },
+    "expected": {
+      "tally": {
+        "verbs": [
+          [
+            "edited",
+            [
+              [
+                "files",
+                1
+              ]
+            ]
+          ]
+        ],
+        "other_tools": 0,
+        "lines_added": 0,
+        "lines_removed": 0,
+        "has_line_deltas": false
+      },
+      "total_tools": 1,
+      "format_elapsed": "12.4s",
+      "segments": [
+        "edited 1 file"
+      ],
+      "verdict": "rendered",
+      "summary": "⋯ 12.4s · edited 1 file",
+      "truncated": false,
+      "token_flow": ""
+    }
+  },
+  {
+    "name": "failed_edit_skipped",
+    "input": {
+      "events": [
+        {
+          "name": "write_file",
+          "result": null,
+          "is_error": true
+        },
+        {
+          "name": "read_file",
+          "result": null,
+          "is_error": false
+        }
+      ],
+      "elapsed": 12.4,
+      "max_segments": 4,
+      "arrow": "↓",
+      "tokens": 0
+    },
+    "expected": {
+      "tally": {
+        "verbs": [
+          [
+            "read",
+            [
+              [
+                "files",
+                1
+              ]
+            ]
+          ]
+        ],
+        "other_tools": 0,
+        "lines_added": 0,
+        "lines_removed": 0,
+        "has_line_deltas": false
+      },
+      "total_tools": 1,
+      "format_elapsed": "12.4s",
+      "segments": [
+        "read 1 file"
+      ],
+      "verdict": "rendered",
+      "summary": "⋯ 12.4s · read 1 file",
+      "truncated": false,
+      "token_flow": ""
+    }
+  },
+  {
+    "name": "internal_tool_skipped",
+    "input": {
+      "events": [
+        {
+          "name": "_thinking",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "terminal",
+          "result": null,
+          "is_error": false
+        }
+      ],
+      "elapsed": 12.4,
+      "max_segments": 4,
+      "arrow": "↓",
+      "tokens": 0
+    },
+    "expected": {
+      "tally": {
+        "verbs": [
+          [
+            "ran",
+            [
+              [
+                "commands",
+                1
+              ]
+            ]
+          ]
+        ],
+        "other_tools": 0,
+        "lines_added": 0,
+        "lines_removed": 0,
+        "has_line_deltas": false
+      },
+      "total_tools": 1,
+      "format_elapsed": "12.4s",
+      "segments": [
+        "ran 1 command"
+      ],
+      "verdict": "rendered",
+      "summary": "⋯ 12.4s · ran 1 command",
+      "truncated": false,
+      "token_flow": ""
+    }
+  },
+  {
+    "name": "unknown_plugin_bucket",
+    "input": {
+      "events": [
+        {
+          "name": "unknown_plugin",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "mcp_xyz",
+          "result": null,
+          "is_error": false
+        }
+      ],
+      "elapsed": 12.4,
+      "max_segments": 4,
+      "arrow": "↓",
+      "tokens": 0
+    },
+    "expected": {
+      "tally": {
+        "verbs": [],
+        "other_tools": 2,
+        "lines_added": 0,
+        "lines_removed": 0,
+        "has_line_deltas": false
+      },
+      "total_tools": 2,
+      "format_elapsed": "12.4s",
+      "segments": [
+        "called 2 tools"
+      ],
+      "verdict": "rendered",
+      "summary": "⋯ 12.4s · called 2 tools",
+      "truncated": false,
+      "token_flow": ""
+    }
+  },
+  {
+    "name": "singular_plurals",
+    "input": {
+      "events": [
+        {
+          "name": "read_file",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "web_extract",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "terminal",
+          "result": null,
+          "is_error": false
+        }
+      ],
+      "elapsed": 12.4,
+      "max_segments": 4,
+      "arrow": "↓",
+      "tokens": 0
+    },
+    "expected": {
+      "tally": {
+        "verbs": [
+          [
+            "read",
+            [
+              [
+                "files",
+                1
+              ],
+              [
+                "pages",
+                1
+              ]
+            ]
+          ],
+          [
+            "ran",
+            [
+              [
+                "commands",
+                1
+              ]
+            ]
+          ]
+        ],
+        "other_tools": 0,
+        "lines_added": 0,
+        "lines_removed": 0,
+        "has_line_deltas": false
+      },
+      "total_tools": 3,
+      "format_elapsed": "12.4s",
+      "segments": [
+        "read 1 file, 1 page",
+        "ran 1 command"
+      ],
+      "verdict": "rendered",
+      "summary": "⋯ 12.4s · read 1 file, 1 page · ran 1 command",
+      "truncated": false,
+      "token_flow": ""
+    }
+  },
+  {
+    "name": "priority_order_ignores_event_order",
+    "input": {
+      "events": [
+        {
+          "name": "terminal",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "web_extract",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "write_file",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "read_file",
+          "result": null,
+          "is_error": false
+        }
+      ],
+      "elapsed": 12.4,
+      "max_segments": 4,
+      "arrow": "↓",
+      "tokens": 0
+    },
+    "expected": {
+      "tally": {
+        "verbs": [
+          [
+            "ran",
+            [
+              [
+                "commands",
+                1
+              ]
+            ]
+          ],
+          [
+            "read",
+            [
+              [
+                "pages",
+                1
+              ],
+              [
+                "files",
+                1
+              ]
+            ]
+          ],
+          [
+            "edited",
+            [
+              [
+                "files",
+                1
+              ]
+            ]
+          ]
+        ],
+        "other_tools": 0,
+        "lines_added": 0,
+        "lines_removed": 0,
+        "has_line_deltas": false
+      },
+      "total_tools": 4,
+      "format_elapsed": "12.4s",
+      "segments": [
+        "edited 1 file",
+        "read 1 page, 1 file",
+        "ran 1 command"
+      ],
+      "verdict": "rendered",
+      "summary": "⋯ 12.4s · edited 1 file · read 1 page, 1 file · ran 1 command",
+      "truncated": false,
+      "token_flow": ""
+    }
+  },
+  {
+    "name": "first_seen_extra_verbs",
+    "input": {
+      "events": [
+        {
+          "name": "memory",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "skill_view",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "write_file",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "todo_list",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "delegate_task",
+          "result": null,
+          "is_error": false
+        }
+      ],
+      "elapsed": 12.4,
+      "max_segments": 4,
+      "arrow": "↓",
+      "tokens": 0
+    },
+    "expected": {
+      "tally": {
+        "verbs": [
+          [
+            "updated",
+            [
+              [
+                "memories",
+                1
+              ],
+              [
+                "task lists",
+                1
+              ]
+            ]
+          ],
+          [
+            "read",
+            [
+              [
+                "skills",
+                1
+              ]
+            ]
+          ],
+          [
+            "edited",
+            [
+              [
+                "files",
+                1
+              ]
+            ]
+          ],
+          [
+            "delegated",
+            [
+              [
+                "tasks",
+                1
+              ]
+            ]
+          ]
+        ],
+        "other_tools": 0,
+        "lines_added": 0,
+        "lines_removed": 0,
+        "has_line_deltas": false
+      },
+      "total_tools": 5,
+      "format_elapsed": "12.4s",
+      "segments": [
+        "edited 1 file",
+        "read 1 skill",
+        "updated 1 memory, 1 task list",
+        "delegated 1 task"
+      ],
+      "verdict": "rendered",
+      "summary": "⋯ 12.4s · edited 1 file · read 1 skill · updated 1 memory, 1 task list · delegated 1 task",
+      "truncated": false,
+      "token_flow": ""
+    }
+  },
+  {
+    "name": "multiple_nouns_same_verb",
+    "input": {
+      "events": [
+        {
+          "name": "read_file",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "read_file",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "read_file",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "web_extract",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "web_extract",
+          "result": null,
+          "is_error": false
+        }
+      ],
+      "elapsed": 12.4,
+      "max_segments": 4,
+      "arrow": "↓",
+      "tokens": 0
+    },
+    "expected": {
+      "tally": {
+        "verbs": [
+          [
+            "read",
+            [
+              [
+                "files",
+                3
+              ],
+              [
+                "pages",
+                2
+              ]
+            ]
+          ]
+        ],
+        "other_tools": 0,
+        "lines_added": 0,
+        "lines_removed": 0,
+        "has_line_deltas": false
+      },
+      "total_tools": 5,
+      "format_elapsed": "12.4s",
+      "segments": [
+        "read 3 files, 2 pages"
+      ],
+      "verdict": "rendered",
+      "summary": "⋯ 12.4s · read 3 files, 2 pages",
+      "truncated": false,
+      "token_flow": ""
+    }
+  },
+  {
+    "name": "truncate_max_two",
+    "input": {
+      "events": [
+        {
+          "name": "write_file",
+          "result": {
+            "diff": "+1"
+          },
+          "is_error": false
+        },
+        {
+          "name": "read_file",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "terminal",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "web_extract",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "unknown_plugin",
+          "result": null,
+          "is_error": false
+        }
+      ],
+      "elapsed": 12.4,
+      "max_segments": 2,
+      "arrow": "↓",
+      "tokens": 0
+    },
+    "expected": {
+      "tally": {
+        "verbs": [
+          [
+            "edited",
+            [
+              [
+                "files",
+                1
+              ]
+            ]
+          ],
+          [
+            "read",
+            [
+              [
+                "files",
+                1
+              ],
+              [
+                "pages",
+                1
+              ]
+            ]
+          ],
+          [
+            "ran",
+            [
+              [
+                "commands",
+                1
+              ]
+            ]
+          ]
+        ],
+        "other_tools": 1,
+        "lines_added": 0,
+        "lines_removed": 0,
+        "has_line_deltas": false
+      },
+      "total_tools": 5,
+      "format_elapsed": "12.4s",
+      "segments": [
+        "edited 1 file",
+        "read 1 file, 1 page",
+        "ran 1 command",
+        "called 1 tool"
+      ],
+      "verdict": "rendered",
+      "summary": "⋯ 12.4s · edited 1 file · read 1 file, 1 page · +2 more",
+      "truncated": true,
+      "token_flow": ""
+    }
+  },
+  {
+    "name": "truncate_max_one",
+    "input": {
+      "events": [
+        {
+          "name": "write_file",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "read_file",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "terminal",
+          "result": null,
+          "is_error": false
+        }
+      ],
+      "elapsed": 12.4,
+      "max_segments": 1,
+      "arrow": "↓",
+      "tokens": 0
+    },
+    "expected": {
+      "tally": {
+        "verbs": [
+          [
+            "edited",
+            [
+              [
+                "files",
+                1
+              ]
+            ]
+          ],
+          [
+            "read",
+            [
+              [
+                "files",
+                1
+              ]
+            ]
+          ],
+          [
+            "ran",
+            [
+              [
+                "commands",
+                1
+              ]
+            ]
+          ]
+        ],
+        "other_tools": 0,
+        "lines_added": 0,
+        "lines_removed": 0,
+        "has_line_deltas": false
+      },
+      "total_tools": 3,
+      "format_elapsed": "12.4s",
+      "segments": [
+        "edited 1 file",
+        "read 1 file",
+        "ran 1 command"
+      ],
+      "verdict": "rendered",
+      "summary": "⋯ 12.4s · edited 1 file · +2 more",
+      "truncated": true,
+      "token_flow": ""
+    }
+  },
+  {
+    "name": "truncate_zero_disabled",
+    "input": {
+      "events": [
+        {
+          "name": "write_file",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "read_file",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "terminal",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "web_extract",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "terminal",
+          "result": null,
+          "is_error": false
+        }
+      ],
+      "elapsed": 12.4,
+      "max_segments": 0,
+      "arrow": "↓",
+      "tokens": 0
+    },
+    "expected": {
+      "tally": {
+        "verbs": [
+          [
+            "edited",
+            [
+              [
+                "files",
+                1
+              ]
+            ]
+          ],
+          [
+            "read",
+            [
+              [
+                "files",
+                1
+              ],
+              [
+                "pages",
+                1
+              ]
+            ]
+          ],
+          [
+            "ran",
+            [
+              [
+                "commands",
+                2
+              ]
+            ]
+          ]
+        ],
+        "other_tools": 0,
+        "lines_added": 0,
+        "lines_removed": 0,
+        "has_line_deltas": false
+      },
+      "total_tools": 5,
+      "format_elapsed": "12.4s",
+      "segments": [
+        "edited 1 file",
+        "read 1 file, 1 page",
+        "ran 2 commands"
+      ],
+      "verdict": "rendered",
+      "summary": "⋯ 12.4s · edited 1 file · read 1 file, 1 page · ran 2 commands",
+      "truncated": false,
+      "token_flow": ""
+    }
+  },
+  {
+    "name": "exactly_at_limit",
+    "input": {
+      "events": [
+        {
+          "name": "write_file",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "read_file",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "terminal",
+          "result": null,
+          "is_error": false
+        },
+        {
+          "name": "unknown_plugin",
+          "result": null,
+          "is_error": false
+        }
+      ],
+      "elapsed": 12.4,
+      "max_segments": 4,
+      "arrow": "↓",
+      "tokens": 0
+    },
+    "expected": {
+      "tally": {
+        "verbs": [
+          [
+            "edited",
+            [
+              [
+                "files",
+                1
+              ]
+            ]
+          ],
+          [
+            "read",
+            [
+              [
+                "files",
+                1
+              ]
+            ]
+          ],
+          [
+            "ran",
+            [
+              [
+                "commands",
+                1
+              ]
+            ]
+          ]
+        ],
+        "other_tools": 1,
+        "lines_added": 0,
+        "lines_removed": 0,
+        "has_line_deltas": false
+      },
+      "total_tools": 4,
+      "format_elapsed": "12.4s",
+      "segments": [
+        "edited 1 file",
+        "read 1 file",
+        "ran 1 command",
+        "called 1 tool"
+      ],
+      "verdict": "rendered",
+      "summary": "⋯ 12.4s · edited 1 file · read 1 file · ran 1 command · called 1 tool",
+      "truncated": false,
+      "token_flow": ""
+    }
+  },
+  {
+    "name": "elapsed_bankers_rounding",
+    "input": {
+      "events": [
+        {
+          "name": "terminal",
+          "result": null,
+          "is_error": false
+        }
+      ],
+      "elapsed": 119.5,
+      "max_segments": 4,
+      "arrow": "↓",
+      "tokens": 0
+    },
+    "expected": {
+      "tally": {
+        "verbs": [
+          [
+            "ran",
+            [
+              [
+                "commands",
+                1
+              ]
+            ]
+          ]
+        ],
+        "other_tools": 0,
+        "lines_added": 0,
+        "lines_removed": 0,
+        "has_line_deltas": false
+      },
+      "total_tools": 1,
+      "format_elapsed": "2m00s",
+      "segments": [
+        "ran 1 command"
+      ],
+      "verdict": "rendered",
+      "summary": "⋯ 2m00s · ran 1 command",
+      "truncated": false,
+      "token_flow": ""
+    }
+  },
+  {
+    "name": "elapsed_subsecond_half_even",
+    "input": {
+      "events": [
+        {
+          "name": "terminal",
+          "result": null,
+          "is_error": false
+        }
+      ],
+      "elapsed": 1.25,
+      "max_segments": 4,
+      "arrow": "↓",
+      "tokens": 0
+    },
+    "expected": {
+      "tally": {
+        "verbs": [
+          [
+            "ran",
+            [
+              [
+                "commands",
+                1
+              ]
+            ]
+          ]
+        ],
+        "other_tools": 0,
+        "lines_added": 0,
+        "lines_removed": 0,
+        "has_line_deltas": false
+      },
+      "total_tools": 1,
+      "format_elapsed": "1.2s",
+      "segments": [
+        "ran 1 command"
+      ],
+      "verdict": "rendered",
+      "summary": "⋯ 1.2s · ran 1 command",
+      "truncated": false,
+      "token_flow": ""
+    }
+  },
+  {
+    "name": "token_flow_raw",
+    "input": {
+      "events": [
+        {
+          "name": "terminal",
+          "result": null,
+          "is_error": false
+        }
+      ],
+      "elapsed": 12.4,
+      "max_segments": 4,
+      "arrow": "↓",
+      "tokens": 999
+    },
+    "expected": {
+      "tally": {
+        "verbs": [
+          [
+            "ran",
+            [
+              [
+                "commands",
+                1
+              ]
+            ]
+          ]
+        ],
+        "other_tools": 0,
+        "lines_added": 0,
+        "lines_removed": 0,
+        "has_line_deltas": false
+      },
+      "total_tools": 1,
+      "format_elapsed": "12.4s",
+      "segments": [
+        "ran 1 command"
+      ],
+      "verdict": "rendered",
+      "summary": "⋯ 12.4s · ran 1 command",
+      "truncated": false,
+      "token_flow": "↓ 999 tok"
+    }
+  },
+  {
+    "name": "token_flow_k",
+    "input": {
+      "events": [
+        {
+          "name": "terminal",
+          "result": null,
+          "is_error": false
+        }
+      ],
+      "elapsed": 12.4,
+      "max_segments": 4,
+      "arrow": "↓",
+      "tokens": 1234
+    },
+    "expected": {
+      "tally": {
+        "verbs": [
+          [
+            "ran",
+            [
+              [
+                "commands",
+                1
+              ]
+            ]
+          ]
+        ],
+        "other_tools": 0,
+        "lines_added": 0,
+        "lines_removed": 0,
+        "has_line_deltas": false
+      },
+      "total_tools": 1,
+      "format_elapsed": "12.4s",
+      "segments": [
+        "ran 1 command"
+      ],
+      "verdict": "rendered",
+      "summary": "⋯ 12.4s · ran 1 command",
+      "truncated": false,
+      "token_flow": "↓ 1.2k tok"
+    }
+  },
+  {
+    "name": "token_flow_k_boundary",
+    "input": {
+      "events": [
+        {
+          "name": "terminal",
+          "result": null,
+          "is_error": false
+        }
+      ],
+      "elapsed": 12.4,
+      "max_segments": 4,
+      "arrow": "↓",
+      "tokens": 999999
+    },
+    "expected": {
+      "tally": {
+        "verbs": [
+          [
+            "ran",
+            [
+              [
+                "commands",
+                1
+              ]
+            ]
+          ]
+        ],
+        "other_tools": 0,
+        "lines_added": 0,
+        "lines_removed": 0,
+        "has_line_deltas": false
+      },
+      "total_tools": 1,
+      "format_elapsed": "12.4s",
+      "segments": [
+        "ran 1 command"
+      ],
+      "verdict": "rendered",
+      "summary": "⋯ 12.4s · ran 1 command",
+      "truncated": false,
+      "token_flow": "↓ 1000.0k tok"
+    }
+  },
+  {
+    "name": "token_flow_millions",
+    "input": {
+      "events": [
+        {
+          "name": "terminal",
+          "result": null,
+          "is_error": false
+        }
+      ],
+      "elapsed": 12.4,
+      "max_segments": 4,
+      "arrow": "↓",
+      "tokens": 2500000
+    },
+    "expected": {
+      "tally": {
+        "verbs": [
+          [
+            "ran",
+            [
+              [
+                "commands",
+                1
+              ]
+            ]
+          ]
+        ],
+        "other_tools": 0,
+        "lines_added": 0,
+        "lines_removed": 0,
+        "has_line_deltas": false
+      },
+      "total_tools": 1,
+      "format_elapsed": "12.4s",
+      "segments": [
+        "ran 1 command"
+      ],
+      "verdict": "rendered",
+      "summary": "⋯ 12.4s · ran 1 command",
+      "truncated": false,
+      "token_flow": "↓ 2.5M tok"
+    }
+  },
+  {
+    "name": "token_flow_custom_arrow",
+    "input": {
+      "events": [
+        {
+          "name": "terminal",
+          "result": null,
+          "is_error": false
+        }
+      ],
+      "elapsed": 12.4,
+      "max_segments": 4,
+      "arrow": "↑",
+      "tokens": " 1500 "
+    },
+    "expected": {
+      "tally": {
+        "verbs": [
+          [
+            "ran",
+            [
+              [
+                "commands",
+                1
+              ]
+            ]
+          ]
+        ],
+        "other_tools": 0,
+        "lines_added": 0,
+        "lines_removed": 0,
+        "has_line_deltas": false
+      },
+      "total_tools": 1,
+      "format_elapsed": "12.4s",
+      "segments": [
+        "ran 1 command"
+      ],
+      "verdict": "rendered",
+      "summary": "⋯ 12.4s · ran 1 command",
+      "truncated": false,
+      "token_flow": "↑ 1.5k tok"
+    }
+  }
+]

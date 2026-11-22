@@ -30,6 +30,7 @@ pub mod skill_frontmatter;
 pub mod tokens;
 pub mod tool_result_classification;
 pub mod tool_search;
+pub mod turn_summary;
 
 pub use autorecover_ladder::{
     AutoRecoveryDecision, LADDER_BASE_DELAY_S, LADDER_CAP_S, LadderWait, RETRY_AFTER_CAP_S,
@@ -132,4 +133,9 @@ pub use tool_result_classification::{
 pub use tool_search::{
     CatalogEntry, CorpusStats, bm25_score, corpus_stats, gate_token, required_term_coverage,
     search, search_with_scores, tokenize,
+};
+pub use turn_summary::{
+    EDIT_VERB, MAX_SEGMENTS, MIN_TOOLLESS_SECONDS, SUMMARY_PREFIX, SummaryFacts, SummaryVerdict,
+    TurnTally, VERB_PRIORITY, build_segments, extract_line_deltas, format_elapsed,
+    format_token_flow, format_turn_summary, pluralize, record_tool, tool_group,
 };

@@ -14,6 +14,7 @@
 pub mod anthropic;
 pub mod auth;
 pub mod auth_flow;
+pub mod aux_hooks;
 pub mod auxiliary;
 pub mod bedrock;
 pub mod classifier;
@@ -70,6 +71,14 @@ pub use transport::{ApiMode, RetryAction, Transport, TransportError, decide_retr
 pub use auxiliary::{
     AuxCompletion, AuxResponse, AuxRoute, AuxTask, AuxTransport, NoAuxTransport, RouteSource,
     SinkAuxTransport, build_aux_request, parse_aux_completion, resolve_aux_route,
+};
+
+pub use aux_hooks::{
+    AuxBase, AuxBaseFacts, AuxHookFacts, AuxHookVerdict, FireOutcome, POST_AUXILIARY_CALL,
+    PRE_AUXILIARY_CALL, PostFacts, PostOutcome, PostShape, PreMetrics, build_base, close_loop_aux,
+    dispatch, field, first_choice_message, loop_aux_decision, main_loop_api_request_allowed,
+    message_count, post_decision, post_payload, post_shape, pre_decision, pre_metrics,
+    start_decision, system_prompt,
 };
 
 pub use classifier::{ClassifiedError, ErrorInput, FailoverReason, classify_api_error};

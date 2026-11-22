@@ -1,0 +1,458 @@
+{
+  "start_decision": [
+    {
+      "name": "no_subscribers_suppress",
+      "facts": {
+        "pre_subscriber": false,
+        "post_subscriber": false
+      },
+      "expected": {
+        "verdict": "suppress",
+        "handle": false,
+        "fired": []
+      }
+    },
+    {
+      "name": "pre_only",
+      "facts": {
+        "pre_subscriber": true,
+        "post_subscriber": false
+      },
+      "expected": {
+        "verdict": "emit_pre",
+        "handle": true,
+        "fired": [
+          "pre_auxiliary_call"
+        ]
+      }
+    },
+    {
+      "name": "post_only",
+      "facts": {
+        "pre_subscriber": false,
+        "post_subscriber": true
+      },
+      "expected": {
+        "verdict": "emit_post",
+        "handle": true,
+        "fired": [
+          "post_auxiliary_call"
+        ]
+      }
+    },
+    {
+      "name": "pre_and_post",
+      "facts": {
+        "pre_subscriber": true,
+        "post_subscriber": true
+      },
+      "expected": {
+        "verdict": "emit_pre_and_post",
+        "handle": true,
+        "fired": [
+          "pre_auxiliary_call",
+          "post_auxiliary_call"
+        ]
+      }
+    }
+  ],
+  "pre_decision": [
+    {
+      "name": "no_pre_subscriber",
+      "facts": {
+        "pre_subscriber": false
+      },
+      "expected": {
+        "verdict": "suppress",
+        "fired": []
+      }
+    },
+    {
+      "name": "pre_subscriber",
+      "facts": {
+        "pre_subscriber": true
+      },
+      "expected": {
+        "verdict": "emit_pre",
+        "fired": [
+          "pre_auxiliary_call"
+        ]
+      }
+    }
+  ],
+  "post_decision": [
+    {
+      "name": "no_post_subscriber",
+      "facts": {
+        "post_subscriber": false
+      },
+      "expected": {
+        "verdict": "suppress",
+        "fired": []
+      }
+    },
+    {
+      "name": "post_subscriber",
+      "facts": {
+        "post_subscriber": true
+      },
+      "expected": {
+        "verdict": "emit_post",
+        "fired": [
+          "post_auxiliary_call"
+        ]
+      }
+    }
+  ],
+  "loop_aux_decision": [
+    {
+      "name": "loop_aux_task_present",
+      "facts": {
+        "loop_aux_task_present": true
+      },
+      "expected": {
+        "verdict": "loop_aux_suppress_main",
+        "main_loop_api_request_allowed": false
+      }
+    },
+    {
+      "name": "normal_agent",
+      "facts": {
+        "loop_aux_task_present": false
+      },
+      "expected": {
+        "verdict": "main_loop",
+        "main_loop_api_request_allowed": true
+      }
+    }
+  ],
+  "close_loop_aux": [
+    {
+      "name": "open_pair_closed",
+      "facts": {
+        "open_hooks": true
+      },
+      "expected": {
+        "closed": true
+      }
+    },
+    {
+      "name": "no_open_pair",
+      "facts": {
+        "open_hooks": false
+      },
+      "expected": {
+        "closed": false
+      }
+    }
+  ],
+  "dispatch_fail_open": [
+    {
+      "name": "observer_ok",
+      "facts": {
+        "verdict": "emit_pre",
+        "observer_raises": false
+      },
+      "expected": {
+        "propagated": false,
+        "warning_logged": false,
+        "call_proceeds": true
+      }
+    },
+    {
+      "name": "observer_raises",
+      "facts": {
+        "verdict": "emit_pre",
+        "observer_raises": true
+      },
+      "expected": {
+        "propagated": false,
+        "warning_logged": true,
+        "call_proceeds": true
+      }
+    },
+    {
+      "name": "no_dispatch_observer_raises",
+      "facts": {
+        "verdict": "suppress",
+        "observer_raises": true
+      },
+      "expected": {
+        "propagated": false,
+        "warning_logged": false,
+        "call_proceeds": true
+      }
+    }
+  ],
+  "system_prompt": [
+    {
+      "name": "system_kwarg",
+      "facts": {
+        "messages": [],
+        "kwargs": {
+          "system": "SYS"
+        }
+      },
+      "expected": {
+        "value": "SYS"
+      }
+    },
+    {
+      "name": "instructions_kwarg",
+      "facts": {
+        "messages": [],
+        "kwargs": {
+          "instructions": "INST"
+        }
+      },
+      "expected": {
+        "value": "INST"
+      }
+    },
+    {
+      "name": "first_message",
+      "facts": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "FIRST"
+          },
+          {
+            "role": "user",
+            "content": "u"
+          }
+        ],
+        "kwargs": {}
+      },
+      "expected": {
+        "value": "FIRST"
+      }
+    },
+    {
+      "name": "none",
+      "facts": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "u"
+          }
+        ],
+        "kwargs": {}
+      },
+      "expected": {
+        "value": ""
+      }
+    }
+  ],
+  "base_payload": [
+    {
+      "name": "plugin_initiated_call",
+      "facts": {
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "aux_task": "titling",
+        "metadata": {
+          "api_request_id": "req-9",
+          "retry_count": 2,
+          "plugin_id": "plug-7"
+        },
+        "kwargs": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "x"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "base": {
+          "aux_task": "titling",
+          "api_request_id": "req-9",
+          "retry_count": 2,
+          "api_call_count": 3,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 1,
+          "plugin_id": "plug-7"
+        }
+      }
+    },
+    {
+      "name": "default_metadata",
+      "facts": {
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "aux_task": "",
+        "metadata": {},
+        "kwargs": {
+          "input": [
+            {
+              "role": "user",
+              "content": "y"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "base": {
+          "aux_task": "",
+          "api_request_id": "",
+          "retry_count": 0,
+          "api_call_count": 1,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 1,
+          "plugin_id": null
+        }
+      }
+    }
+  ],
+  "pre_metrics": [
+    {
+      "name": "messages_and_tools",
+      "facts": {
+        "aux_task": "titling",
+        "metadata": {
+          "api_request_id": "req-1",
+          "retry_count": 0
+        },
+        "kwargs": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "abcd"
+            }
+          ],
+          "tools": [
+            {
+              "name": "a"
+            },
+            {
+              "name": "b"
+            }
+          ],
+          "max_tokens": 128
+        }
+      },
+      "expected": {
+        "total_chars": 7,
+        "approx_input_tokens": 1,
+        "tool_count": 2,
+        "max_tokens": 128,
+        "system_prompt": "sys"
+      }
+    },
+    {
+      "name": "input_fallback_max_completion_tokens",
+      "facts": {
+        "aux_task": "compression",
+        "metadata": {
+          "retry_count": 0
+        },
+        "kwargs": {
+          "input": [
+            {
+              "role": "user",
+              "content": "12345678"
+            }
+          ],
+          "max_completion_tokens": 64
+        }
+      },
+      "expected": {
+        "total_chars": 8,
+        "approx_input_tokens": 2,
+        "tool_count": 0,
+        "max_tokens": 64,
+        "system_prompt": ""
+      }
+    }
+  ],
+  "post_branch": [
+    {
+      "name": "streaming_zeroed",
+      "facts": {
+        "streaming": true,
+        "error_present": false,
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "normalize_from_response": false
+      },
+      "expected": {
+        "shape": "zeroed",
+        "finish_reason": null,
+        "response_model": null,
+        "assistant_content_chars": 0,
+        "assistant_tool_call_count": 0,
+        "usage_is_none": true,
+        "response_is_none": true
+      }
+    },
+    {
+      "name": "from_response",
+      "facts": {
+        "streaming": false,
+        "error_present": false,
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "normalize_from_response": true
+      },
+      "expected": {
+        "shape": "from_response",
+        "finish_reason": "stop",
+        "response_model": "aux-model",
+        "assistant_content_chars": 5,
+        "assistant_tool_call_count": 1,
+        "usage_is_none": false,
+        "response_is_none": false
+      }
+    }
+  ]
+}

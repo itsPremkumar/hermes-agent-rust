@@ -27,6 +27,7 @@ pub mod profile_identity;
 pub mod scheduler_policy;
 pub mod secret_scope;
 pub mod session;
+pub mod session_lifecycle;
 pub mod session_meta;
 pub mod time;
 pub mod tools;
@@ -92,6 +93,10 @@ pub use secret_scope::{
     set_multiplex_active,
 };
 pub use session::{SessionStore, new_session_id, valid_session_id};
+pub use session_lifecycle::{
+    LifecycleFacts, LifecycleVerdict, ScopeBinding, lifecycle_verdict, memory_flush_allowed,
+    release_scope_for, title_result_ok, title_source_valid, transcript_caught_up,
+};
 pub use session_meta::{
     DEFAULT_HEX_LEN, MAX_DERIVED_TITLE_CHARS, STAMP_LEN, SessionId, is_valid_profile_name,
     profile_sessions_dir, session_file_name, session_id_from_facts, session_stamp,
