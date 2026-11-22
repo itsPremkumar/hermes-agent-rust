@@ -1,0 +1,428 @@
+{
+  "parse": [
+    {
+      "name": "empty_store",
+      "section": "memory",
+      "raw": "",
+      "char_budget": 2200,
+      "expected_entries": [],
+      "expected_injection": ""
+    },
+    {
+      "name": "single_entry",
+      "section": "memory",
+      "raw": "User prefers dark mode",
+      "char_budget": 2200,
+      "expected_entries": [
+        {
+          "section": "memory",
+          "text": "User prefers dark mode",
+          "target": "memory"
+        }
+      ],
+      "expected_injection": "══════════════════════════════════════════════\nMEMORY (your personal notes) [1% — 22/2,200 chars]\n══════════════════════════════════════════════\nUser prefers dark mode"
+    },
+    {
+      "name": "bare_section_survives",
+      "section": "memory",
+      "raw": "alpha\n§\nbeta § gamma\n§\n  delta  ",
+      "char_budget": 2200,
+      "expected_entries": [
+        {
+          "section": "memory",
+          "text": "alpha",
+          "target": "memory"
+        },
+        {
+          "section": "memory",
+          "text": "beta § gamma",
+          "target": "memory"
+        },
+        {
+          "section": "memory",
+          "text": "delta",
+          "target": "memory"
+        }
+      ],
+      "expected_injection": "══════════════════════════════════════════════\nMEMORY (your personal notes) [1% — 28/2,200 chars]\n══════════════════════════════════════════════\nalpha\n§\nbeta § gamma\n§\ndelta"
+    },
+    {
+      "name": "user_profile_header",
+      "section": "user",
+      "raw": "Name: Ada\n§\nTimezone: UTC",
+      "char_budget": 1375,
+      "expected_entries": [
+        {
+          "section": "user",
+          "text": "Name: Ada",
+          "target": "user"
+        },
+        {
+          "section": "user",
+          "text": "Timezone: UTC",
+          "target": "user"
+        }
+      ],
+      "expected_injection": "══════════════════════════════════════════════\nUSER PROFILE (who the user is) [1% — 25/1,375 chars]\n══════════════════════════════════════════════\nName: Ada\n§\nTimezone: UTC"
+    },
+    {
+      "name": "unicode_and_padding",
+      "section": "memory",
+      "raw": "  café 🚀 — notes  \n§\n\t日本語\t",
+      "char_budget": 2200,
+      "expected_entries": [
+        {
+          "section": "memory",
+          "text": "café 🚀 — notes",
+          "target": "memory"
+        },
+        {
+          "section": "memory",
+          "text": "日本語",
+          "target": "memory"
+        }
+      ],
+      "expected_injection": "══════════════════════════════════════════════\nMEMORY (your personal notes) [0% — 20/2,200 chars]\n══════════════════════════════════════════════\ncafé 🚀 — notes\n§\n日本語"
+    },
+    {
+      "name": "oversize_not_truncated",
+      "section": "memory",
+      "raw": "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ",
+      "char_budget": 2200,
+      "expected_entries": [
+        {
+          "section": "memory",
+          "text": "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ",
+          "target": "memory"
+        }
+      ],
+      "expected_injection": "══════════════════════════════════════════════\nMEMORY (your personal notes) [100% — 2,250/2,200 chars]\n══════════════════════════════════════════════\nZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ"
+    }
+  ],
+  "flush": [
+    {
+      "name": "new_fact_adds",
+      "config": {
+        "memory_char_limit": 2200,
+        "user_char_limit": 1375
+      },
+      "candidates": [
+        "Prefers dark mode"
+      ],
+      "existing": [
+        "Uses Linux"
+      ],
+      "expected": [
+        "add"
+      ]
+    },
+    {
+      "name": "exact_duplicate",
+      "config": {
+        "memory_char_limit": 2200,
+        "user_char_limit": 1375
+      },
+      "candidates": [
+        "Uses Linux"
+      ],
+      "existing": [
+        "Uses Linux"
+      ],
+      "expected": [
+        "duplicate"
+      ]
+    },
+    {
+      "name": "unique_substring_replaces",
+      "config": {
+        "memory_char_limit": 2200,
+        "user_char_limit": 1375
+      },
+      "candidates": [
+        "dark mode"
+      ],
+      "existing": [
+        "Prefers dark mode",
+        "Uses Linux"
+      ],
+      "expected": [
+        {
+          "replace": {
+            "index": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "typography_fold_match",
+      "config": {
+        "memory_char_limit": 2200,
+        "user_char_limit": 1375
+      },
+      "candidates": [
+        "She said \"hello\" - often"
+      ],
+      "existing": [
+        "She said “hello” — often"
+      ],
+      "expected": [
+        {
+          "replace": {
+            "index": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "over_budget",
+      "config": {
+        "memory_char_limit": 2200,
+        "user_char_limit": 1375
+      },
+      "candidates": [
+        "new fact"
+      ],
+      "existing": [
+        "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ"
+      ],
+      "expected": [
+        {
+          "over_budget": {
+            "needed": 2201,
+            "limit": 2200
+          }
+        }
+      ]
+    },
+    {
+      "name": "ambiguous_and_invalid",
+      "config": {
+        "memory_char_limit": 2200,
+        "user_char_limit": 1375
+      },
+      "candidates": [
+        "fact",
+        "   "
+      ],
+      "existing": [
+        "one fact here",
+        "another fact there"
+      ],
+      "expected": [
+        "ambiguous",
+        "invalid"
+      ]
+    }
+  ],
+  "merge": [
+    {
+      "name": "add_only",
+      "config": {
+        "memory_char_limit": 2200,
+        "user_char_limit": 1375
+      },
+      "existing": [],
+      "ops": [
+        {
+          "action": "add",
+          "text": "first"
+        },
+        {
+          "action": "add",
+          "text": "second"
+        }
+      ],
+      "expected": {
+        "ok": {
+          "entries": [
+            {
+              "section": "memory",
+              "text": "first",
+              "target": "memory"
+            },
+            {
+              "section": "memory",
+              "text": "second",
+              "target": "memory"
+            }
+          ],
+          "used": 14,
+          "limit": 2200
+        }
+      }
+    },
+    {
+      "name": "replace_unique",
+      "config": {
+        "memory_char_limit": 2200,
+        "user_char_limit": 1375
+      },
+      "existing": [
+        "Prefers dark mode",
+        "Uses Linux"
+      ],
+      "ops": [
+        {
+          "action": "replace",
+          "old_text": "dark mode",
+          "text": "Prefers light mode"
+        }
+      ],
+      "expected": {
+        "ok": {
+          "entries": [
+            {
+              "section": "memory",
+              "text": "Prefers light mode",
+              "target": "memory"
+            },
+            {
+              "section": "memory",
+              "text": "Uses Linux",
+              "target": "memory"
+            }
+          ],
+          "used": 31,
+          "limit": 2200
+        }
+      }
+    },
+    {
+      "name": "patch_span",
+      "config": {
+        "memory_char_limit": 2200,
+        "user_char_limit": 1375
+      },
+      "existing": [
+        "Meet at 5pm on Friday"
+      ],
+      "ops": [
+        {
+          "action": "patch",
+          "old_text": "5pm",
+          "old_span": "5pm",
+          "new_span": "6pm"
+        }
+      ],
+      "expected": {
+        "ok": {
+          "entries": [
+            {
+              "section": "memory",
+              "text": "Meet at 6pm on Friday",
+              "target": "memory"
+            }
+          ],
+          "used": 21,
+          "limit": 2200
+        }
+      }
+    },
+    {
+      "name": "remove_then_add",
+      "config": {
+        "memory_char_limit": 40,
+        "user_char_limit": 40
+      },
+      "existing": [
+        "stale"
+      ],
+      "ops": [
+        {
+          "action": "remove",
+          "old_text": "stale"
+        },
+        {
+          "action": "add",
+          "text": "fresh"
+        }
+      ],
+      "expected": {
+        "ok": {
+          "entries": [
+            {
+              "section": "memory",
+              "text": "fresh",
+              "target": "memory"
+            }
+          ],
+          "used": 5,
+          "limit": 40
+        }
+      }
+    },
+    {
+      "name": "over_budget_abort",
+      "config": {
+        "memory_char_limit": 20,
+        "user_char_limit": 20
+      },
+      "existing": [
+        "one"
+      ],
+      "ops": [
+        {
+          "action": "add",
+          "text": "this is a very long new entry"
+        }
+      ],
+      "expected": {
+        "error": {
+          "over_budget": {
+            "used": 35,
+            "limit": 20
+          }
+        }
+      }
+    },
+    {
+      "name": "ambiguous_abort",
+      "config": {
+        "memory_char_limit": 2200,
+        "user_char_limit": 1375
+      },
+      "existing": [
+        "one fact",
+        "two fact"
+      ],
+      "ops": [
+        {
+          "action": "remove",
+          "old_text": "fact"
+        }
+      ],
+      "expected": {
+        "error": {
+          "ambiguous": "fact"
+        }
+      }
+    },
+    {
+      "name": "would_empty_abort",
+      "config": {
+        "memory_char_limit": 2200,
+        "user_char_limit": 1375
+      },
+      "existing": [
+        "alpha"
+      ],
+      "ops": [
+        {
+          "action": "remove",
+          "old_text": "alpha"
+        },
+        {
+          "action": "add",
+          "text": "beta"
+        },
+        {
+          "action": "remove",
+          "old_text": "beta"
+        }
+      ],
+      "expected": {
+        "error": "would_empty"
+      }
+    }
+  ]
+}

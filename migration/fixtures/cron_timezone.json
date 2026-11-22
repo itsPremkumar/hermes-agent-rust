@@ -1,0 +1,157 @@
+[
+  {
+    "name": "spring_normal_before",
+    "kind": "local_to_utc",
+    "local_wall_ms": 1772933400000,
+    "offset_before_seconds": -18000,
+    "offset_after_seconds": -14400,
+    "transition_utc_ms": 1772953200000,
+    "expected": "1772951400000"
+  },
+  {
+    "name": "spring_gap_fold0",
+    "kind": "local_to_utc",
+    "local_wall_ms": 1772937000000,
+    "offset_before_seconds": -18000,
+    "offset_after_seconds": -14400,
+    "transition_utc_ms": 1772953200000,
+    "expected": "1772955000000"
+  },
+  {
+    "name": "spring_normal_after",
+    "kind": "local_to_utc",
+    "local_wall_ms": 1772940600000,
+    "offset_before_seconds": -18000,
+    "offset_after_seconds": -14400,
+    "transition_utc_ms": 1772953200000,
+    "expected": "1772955000000"
+  },
+  {
+    "name": "fall_overlap_fold0",
+    "kind": "local_to_utc",
+    "local_wall_ms": 1793496600000,
+    "offset_before_seconds": -14400,
+    "offset_after_seconds": -18000,
+    "transition_utc_ms": 1793512800000,
+    "expected": "1793511000000"
+  },
+  {
+    "name": "fall_normal_before",
+    "kind": "local_to_utc",
+    "local_wall_ms": 1793493000000,
+    "offset_before_seconds": -14400,
+    "offset_after_seconds": -18000,
+    "transition_utc_ms": 1793512800000,
+    "expected": "1793507400000"
+  },
+  {
+    "name": "fall_normal_after",
+    "kind": "local_to_utc",
+    "local_wall_ms": 1793500200000,
+    "offset_before_seconds": -14400,
+    "offset_after_seconds": -18000,
+    "transition_utc_ms": 1793512800000,
+    "expected": "1793518200000"
+  },
+  {
+    "name": "fixed_offset",
+    "kind": "local_to_utc",
+    "local_wall_ms": 1781524800000,
+    "offset_before_seconds": 19800,
+    "offset_after_seconds": 19800,
+    "transition_utc_ms": 1772953200000,
+    "expected": "1781505000000"
+  },
+  {
+    "name": "utc_identity",
+    "kind": "utc_to_local",
+    "utc_ms": 1772953200000,
+    "offset_seconds": 0,
+    "expected": "1772953200000"
+  },
+  {
+    "name": "utc_positive_offset",
+    "kind": "utc_to_local",
+    "utc_ms": 1772953200000,
+    "offset_seconds": 19800,
+    "expected": "1772973000000"
+  },
+  {
+    "name": "utc_dst_offset",
+    "kind": "utc_to_local",
+    "utc_ms": 1793512800000,
+    "offset_seconds": -14400,
+    "expected": "1793498400000"
+  },
+  {
+    "name": "fall_repeat_hour",
+    "kind": "advance_past_dst",
+    "scheduled_ms": 1793511000000,
+    "transitions": [
+      {
+        "at_utc_ms": 1793512800000,
+        "offset_before_seconds": -14400,
+        "offset_after_seconds": -18000
+      }
+    ],
+    "expected": "1793514600000"
+  },
+  {
+    "name": "fall_before_overlap",
+    "kind": "advance_past_dst",
+    "scheduled_ms": 1793507400000,
+    "transitions": [
+      {
+        "at_utc_ms": 1793512800000,
+        "offset_before_seconds": -14400,
+        "offset_after_seconds": -18000
+      }
+    ],
+    "expected": "1793507400000"
+  },
+  {
+    "name": "spring_gap_unchanged",
+    "kind": "advance_past_dst",
+    "scheduled_ms": 1772955000000,
+    "transitions": [
+      {
+        "at_utc_ms": 1772953200000,
+        "offset_before_seconds": -18000,
+        "offset_after_seconds": -14400
+      }
+    ],
+    "expected": "1772955000000"
+  },
+  {
+    "name": "on_time_within_slack",
+    "kind": "classify_misfire",
+    "scheduled_ms": 1799999940000,
+    "now_ms": 1800000000000,
+    "grace_ms": 120000,
+    "expected": "\"on_time\""
+  },
+  {
+    "name": "late_within_grace",
+    "kind": "classify_misfire",
+    "scheduled_ms": 1799999640000,
+    "now_ms": 1800000000000,
+    "grace_ms": 600000,
+    "expected": "\"late\""
+  },
+  {
+    "name": "misfire_beyond_grace",
+    "kind": "classify_misfire",
+    "scheduled_ms": 1799999100000,
+    "now_ms": 1800000000000,
+    "grace_ms": 600000,
+    "expected": "\"catch_up\""
+  },
+  {
+    "name": "at_slack_boundary",
+    "kind": "classify_misfire",
+    "scheduled_ms": 1799999700000,
+    "now_ms": 1800000000000,
+    "grace_ms": 600000,
+    "expected": "\"on_time\""
+  }
+]

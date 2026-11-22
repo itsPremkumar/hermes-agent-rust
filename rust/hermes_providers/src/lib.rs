@@ -19,6 +19,7 @@ pub mod bedrock;
 pub mod classifier;
 pub mod codex;
 pub mod credentials;
+pub mod device_flow;
 pub mod gemini;
 pub mod media;
 pub mod policy;
@@ -77,6 +78,16 @@ pub use auth_flow::{
 pub use credentials::{
     endpoint_serves, exhausted_ttl, is_manual_source, next_priority, norm_url,
     normalize_custom_pool_name, normalize_pool_auth_type, pool_strategy, retain_sources,
+};
+
+// `DeviceCodeState` would collide with the auth_flow re-export above; the crate-root
+// alias keeps both state models addressable (module path stays unaliased).
+pub use device_flow::{
+    DeviceCodeFacts, DeviceCodeState as DeviceFlowState, DeviceTokenEndpoint, DeviceTokenRequest,
+    DeviceTokenResponse, INFERENCE_INVOKE_SCOPE, NoDeviceTokenEndpoint, POLL_INTERVAL_CAP_MS,
+    PollDecision, SLOW_DOWN_INTERVAL_CAP_MS, SLOW_DOWN_STEP_MS, SinkDeviceTokenEndpoint,
+    build_exchange_request, classify_poll, device_code_state_from_facts, refresh_decision,
+    slow_down_interval,
 };
 
 pub use rotation::{

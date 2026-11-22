@@ -15,6 +15,7 @@ pub mod compression_plan;
 pub mod cron_model;
 pub mod cron_store;
 pub mod hooks_rules;
+pub mod memory_model;
 pub mod query_safety;
 pub mod skill_catalog;
 pub mod skill_curator;
@@ -35,6 +36,11 @@ pub use compression_plan::{
 pub use hooks_rules::{
     HookAction, HookDecision, HookEvent, HookRule, evaluate_hooks, merge_hook_results,
     merge_reasons,
+};
+pub use memory_model::{
+    ENTRY_DELIMITER, FlushDecision, MEMORY_CHAR_LIMIT, MemoryEntry, MemoryOp, MergeError,
+    MergeOutcome, USER_CHAR_LIMIT, classify_flush, format_injection, merge_entries, parse_sections,
+    parse_sections_in,
 };
 pub use query_safety::{
     LikeQuery, compile_like_boolean_query, contains_cjk, count_cjk, escape_like,

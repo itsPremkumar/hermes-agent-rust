@@ -13,6 +13,7 @@ pub mod agent_loop;
 pub mod cli;
 pub mod config;
 pub mod cron_runtime;
+pub mod cron_timezone;
 pub mod delegation_runtime;
 pub mod dispatch;
 pub mod error;
@@ -32,6 +33,10 @@ pub use acp_runtime::{
 pub use agent_loop::{ChatClient, TurnOutcome, final_answer, run as run_turn};
 pub use cli::{CliContext, CliError, CommandOutcome, OutcomeKind};
 pub use config::Config;
+pub use cron_timezone::{
+    DstTransition, MisfireClass, TzOffset, advance_past_dst, classify_misfire, local_to_utc_ms,
+    utc_to_local_ms,
+};
 pub use delegation_runtime::{
     CompletionUnit, HEARTBEAT_MIN_MS, HeartbeatState, HeartbeatTick, SlotAllocator, SlotDecision,
     StopChild, StopFanout, TaskFact, heartbeat_tick, stop_fanout, units_of,

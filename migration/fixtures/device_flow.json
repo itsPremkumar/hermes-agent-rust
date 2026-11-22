@@ -1,0 +1,277 @@
+{
+  "device_code_state": [
+    {
+      "started_at_ms": 0,
+      "device_code": "dev_abc-123",
+      "user_code": "ABCD-EFGH",
+      "verification_uri": "https://portal.example.test/device",
+      "token_url": "https://portal.example.test/api/oauth/token",
+      "client_id": "nous-client-id",
+      "expires_in": 3600,
+      "interval": 5,
+      "expected": {
+        "device_code": "dev_abc-123",
+        "user_code": "ABCD-EFGH",
+        "verification_uri": "https://portal.example.test/device",
+        "expires_at_ms": 3600000,
+        "interval_ms": 1000,
+        "token_url": "https://portal.example.test/api/oauth/token",
+        "client_id": "nous-client-id"
+      }
+    }
+  ],
+  "classify_poll": [
+    {
+      "name": "success_full",
+      "response": {
+        "access_token": "tok",
+        "refresh_token": "rt",
+        "expires_in": 60
+      },
+      "now_ms": 1000000,
+      "state": {
+        "device_code": "dev_abc-123",
+        "user_code": "ABCD-EFGH",
+        "verification_uri": "https://portal.example.test/device",
+        "expires_at_ms": 3600000,
+        "interval_ms": 1000,
+        "token_url": "https://portal.example.test/api/oauth/token",
+        "client_id": "nous-client-id"
+      },
+      "expected": {
+        "kind": "success",
+        "access_token": "tok",
+        "refresh_token": "rt",
+        "expires_at_ms": 1060000
+      }
+    },
+    {
+      "name": "success_minimal",
+      "response": {
+        "access_token": "tok2"
+      },
+      "now_ms": 1000000,
+      "state": {
+        "device_code": "dev_abc-123",
+        "user_code": "ABCD-EFGH",
+        "verification_uri": "https://portal.example.test/device",
+        "expires_at_ms": 3600000,
+        "interval_ms": 1000,
+        "token_url": "https://portal.example.test/api/oauth/token",
+        "client_id": "nous-client-id"
+      },
+      "expected": {
+        "kind": "success",
+        "access_token": "tok2",
+        "refresh_token": null,
+        "expires_at_ms": null
+      }
+    },
+    {
+      "name": "pending",
+      "response": {
+        "error": "authorization_pending"
+      },
+      "now_ms": 1000000,
+      "state": {
+        "device_code": "dev_abc-123",
+        "user_code": "ABCD-EFGH",
+        "verification_uri": "https://portal.example.test/device",
+        "expires_at_ms": 3600000,
+        "interval_ms": 1000,
+        "token_url": "https://portal.example.test/api/oauth/token",
+        "client_id": "nous-client-id"
+      },
+      "expected": {
+        "kind": "pending"
+      }
+    },
+    {
+      "name": "slow_down",
+      "response": {
+        "error": "slow_down"
+      },
+      "now_ms": 1000000,
+      "state": {
+        "device_code": "dev_abc-123",
+        "user_code": "ABCD-EFGH",
+        "verification_uri": "https://portal.example.test/device",
+        "expires_at_ms": 3600000,
+        "interval_ms": 1000,
+        "token_url": "https://portal.example.test/api/oauth/token",
+        "client_id": "nous-client-id"
+      },
+      "expected": {
+        "kind": "pending"
+      }
+    },
+    {
+      "name": "expired_token",
+      "response": {
+        "error": "expired_token"
+      },
+      "now_ms": 1000000,
+      "state": {
+        "device_code": "dev_abc-123",
+        "user_code": "ABCD-EFGH",
+        "verification_uri": "https://portal.example.test/device",
+        "expires_at_ms": 3600000,
+        "interval_ms": 1000,
+        "token_url": "https://portal.example.test/api/oauth/token",
+        "client_id": "nous-client-id"
+      },
+      "expected": {
+        "kind": "expired"
+      }
+    },
+    {
+      "name": "device_code_timeout",
+      "response": {
+        "error": "device_code_timeout"
+      },
+      "now_ms": 1000000,
+      "state": {
+        "device_code": "dev_abc-123",
+        "user_code": "ABCD-EFGH",
+        "verification_uri": "https://portal.example.test/device",
+        "expires_at_ms": 3600000,
+        "interval_ms": 1000,
+        "token_url": "https://portal.example.test/api/oauth/token",
+        "client_id": "nous-client-id"
+      },
+      "expected": {
+        "kind": "expired"
+      }
+    },
+    {
+      "name": "access_denied",
+      "response": {
+        "error": "access_denied"
+      },
+      "now_ms": 1000000,
+      "state": {
+        "device_code": "dev_abc-123",
+        "user_code": "ABCD-EFGH",
+        "verification_uri": "https://portal.example.test/device",
+        "expires_at_ms": 3600000,
+        "interval_ms": 1000,
+        "token_url": "https://portal.example.test/api/oauth/token",
+        "client_id": "nous-client-id"
+      },
+      "expected": {
+        "kind": "denied",
+        "error": "access_denied"
+      }
+    },
+    {
+      "name": "deadline_reached",
+      "response": {
+        "error": "authorization_pending"
+      },
+      "now_ms": 3600000,
+      "state": {
+        "device_code": "dev_abc-123",
+        "user_code": "ABCD-EFGH",
+        "verification_uri": "https://portal.example.test/device",
+        "expires_at_ms": 3600000,
+        "interval_ms": 1000,
+        "token_url": "https://portal.example.test/api/oauth/token",
+        "client_id": "nous-client-id"
+      },
+      "expected": {
+        "kind": "expired"
+      }
+    }
+  ],
+  "slow_down_interval": [
+    {
+      "current_ms": 0,
+      "expected": 5000
+    },
+    {
+      "current_ms": 1000,
+      "expected": 6000
+    },
+    {
+      "current_ms": 5000,
+      "expected": 10000
+    },
+    {
+      "current_ms": 25000,
+      "expected": 30000
+    },
+    {
+      "current_ms": 60000,
+      "expected": 30000
+    }
+  ],
+  "build_exchange_request": [
+    {
+      "state": {
+        "device_code": "dev_abc-123",
+        "user_code": "ABCD-EFGH",
+        "verification_uri": "https://portal.example.test/device",
+        "expires_at_ms": 3600000,
+        "interval_ms": 1000,
+        "token_url": "https://portal.example.test/api/oauth/token",
+        "client_id": "nous-client-id"
+      },
+      "injected_code": "dev_abc-123",
+      "expected_url": "https://portal.example.test/api/oauth/token",
+      "expected_body": "{\"grant_type\":\"urn:ietf:params:oauth:grant-type:device_code\",\"client_id\":\"nous-client-id\",\"device_code\":\"dev_abc-123\"}"
+    },
+    {
+      "state": {
+        "device_code": "dev_abc-123",
+        "user_code": "ABCD-EFGH",
+        "verification_uri": "https://portal.example.test/device",
+        "expires_at_ms": 3600000,
+        "interval_ms": 1000,
+        "token_url": "https://portal.staging.test/api/oauth/token",
+        "client_id": "portal-client"
+      },
+      "injected_code": "dev_other_9",
+      "expected_url": "https://portal.staging.test/api/oauth/token",
+      "expected_body": "{\"grant_type\":\"urn:ietf:params:oauth:grant-type:device_code\",\"client_id\":\"portal-client\",\"device_code\":\"dev_other_9\"}"
+    }
+  ],
+  "refresh_decision": [
+    {
+      "expires_at_ms": 4600000,
+      "now_ms": 1000000,
+      "skew_ms": 0,
+      "scopes": [
+        "inference:invoke",
+        "profile"
+      ],
+      "expected": false
+    },
+    {
+      "expires_at_ms": 1030000,
+      "now_ms": 1000000,
+      "skew_ms": 60000,
+      "scopes": [
+        "inference:invoke"
+      ],
+      "expected": true
+    },
+    {
+      "expires_at_ms": 4600000,
+      "now_ms": 1000000,
+      "skew_ms": 0,
+      "scopes": [
+        "profile"
+      ],
+      "expected": true
+    },
+    {
+      "expires_at_ms": null,
+      "now_ms": 1000000,
+      "skew_ms": 0,
+      "scopes": [
+        "inference:invoke"
+      ],
+      "expected": true
+    }
+  ]
+}
