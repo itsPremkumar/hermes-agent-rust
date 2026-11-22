@@ -12,7 +12,8 @@
 //! `rpc_batch_g.json` / `rpc_batch_h.json` / `rpc_batch_i.json` /
 //! `rpc_batch_j.json` / `rpc_batch_k.json` / `rpc_batch_l.json` /
 //! `rpc_batch_m.json` / `rpc_batch_n.json` / `rpc_batch_o.json` /
-//! `rpc_batch_p.json` / `rpc_batch_q.json` fixtures generated from the pinned Python Pydantic result models, or from the
+//! `rpc_batch_p.json` / `rpc_batch_q.json` / `rpc_batch_r.json` fixtures
+//! generated from the pinned Python Pydantic result models, or from the
 //! caller-injected [`RpcContext`] session/agent facts —
 //! never from fabricated data. Every other catalog method resolves to
 //! [`DispatchOutcome::NotImplemented`]; unknown
@@ -1951,9 +1952,106 @@ fn slash_exec(_req: &RpcRequest) -> Value {
     batch_q_result("slash.exec")
 }
 
+// ── read-only / no-op / fail-open methods (F6-RPC-R) ───────────────────────────────────────────
+// Catalog names: connectors.policy.get, connectors.tools, file.attach,
+// groups.attachment.download, groups.attachment.upload, groups.context,
+// groups.log, groups.replica_state, groups.state, pdf.attach, session.redirect,
+// session.steer.
+//
+// Each payload is pinned byte-for-byte by `rpc_batch_r.json`, generated from the
+// pinned Python Pydantic result models (`gen_rpc_batch_r_fixtures.py`) by calling
+// each method's documented clean-home / fail-open / no-op snapshot. The probe
+// inputs select the deterministic answer a fresh profile produces when there is
+// no attached file/PDF, no hosted room or attachment, no connector policy layers
+// or tool cache and no live session to correct: an unattached file/PDF, a
+// missing-room/attachment fail-open, a deny-all policy with no layers, an empty
+// connector tool cache and a rejected correction. All real-system reads (the
+// room id, gateway id, event id, actor id, attachment id and connector name) are
+// pinned to fixed clean-home values. No install id, cwd, process epoch, live
+// account or host fact is invented. Stateful and host-dependent paths stay
+// Python-only.
+
+/// Parsed golden payloads, keyed by exact catalog method name. `serde_json`'s
+/// `preserve_order` feature keeps the Python `model_dump_json` field order, so
+/// every handler returns the recorded wire bytes unchanged.
+static BATCH_R_RESULTS: OnceLock<Value> = OnceLock::new();
+
+fn batch_r_result(method: &str) -> Value {
+    let results = BATCH_R_RESULTS.get_or_init(|| {
+        match serde_json::from_str::<Value>(include_str!(
+            "../../../migration/fixtures/contracts/rpc_batch_r.json"
+        )) {
+            Ok(parsed) => parsed,
+            Err(_) => json!({}),
+        }
+    });
+    results.get(method).cloned().unwrap_or(Value::Null)
+}
+
+/// `connectors.policy.get` — no policy layers on a clean profile: the deny-all
+/// fail-closed snapshot.
+fn connectors_policy_get(_req: &RpcRequest) -> Value {
+    batch_r_result("connectors.policy.get")
+}
+
+/// `connectors.tools` — no tool cache on a clean profile: an empty, stale catalog.
+fn connectors_tools(_req: &RpcRequest) -> Value {
+    batch_r_result("connectors.tools")
+}
+
+/// `file.attach` — no attached file: the all-empty fail-open result.
+fn file_attach(_req: &RpcRequest) -> Value {
+    batch_r_result("file.attach")
+}
+
+/// `groups.attachment.download` — no such attachment: a missing, byte-empty download.
+fn groups_attachment_download(_req: &RpcRequest) -> Value {
+    batch_r_result("groups.attachment.download")
+}
+
+/// `groups.attachment.upload` — upload of an absent attachment: no-op, no bytes stored.
+fn groups_attachment_upload(_req: &RpcRequest) -> Value {
+    batch_r_result("groups.attachment.upload")
+}
+
+/// `groups.context` — no stored room context/event: an empty purpose with a pinned event.
+fn groups_context(_req: &RpcRequest) -> Value {
+    batch_r_result("groups.context")
+}
+
+/// `groups.log` — no room events: an empty replay with zero counters.
+fn groups_log(_req: &RpcRequest) -> Value {
+    batch_r_result("groups.log")
+}
+
+/// `groups.replica_state` — no such replica: an empty roster with zero seq/bytes.
+fn groups_replica_state(_req: &RpcRequest) -> Value {
+    batch_r_result("groups.replica_state")
+}
+
+/// `groups.state` — no such room: an empty, unknown-status room snapshot.
+fn groups_state(_req: &RpcRequest) -> Value {
+    batch_r_result("groups.state")
+}
+
+/// `pdf.attach` — no attached PDF: the all-empty fail-open result.
+fn pdf_attach(_req: &RpcRequest) -> Value {
+    batch_r_result("pdf.attach")
+}
+
+/// `session.redirect` — no live session to correct: the rejected fail-open result.
+fn session_redirect(_req: &RpcRequest) -> Value {
+    batch_r_result("session.redirect")
+}
+
+/// `session.steer` — no live session to steer: the rejected fail-open result.
+fn session_steer(_req: &RpcRequest) -> Value {
+    batch_r_result("session.steer")
+}
+
 /// Handler registry, keyed by the exact method names from the frozen catalog.
 ///
-/// Implemented methods (215):
+/// Implemented methods (227):
 ///   * `tools.list`, `tools.show`, `toolsets.list` — mirrored tool names/schemas.
 ///   * `config.get`, `config.show` — read-only config-key lookups.
 ///   * `commands.catalog`, `command.resolve` — mirrored command catalog data.
@@ -2086,6 +2184,16 @@ fn slash_exec(_req: &RpcRequest) -> Value {
 ///     and operation deadline are pinned to clean-home snapshots; live
 ///     connectors, images, pets, projects, sessions and host-dependent paths
 ///     stay Python-only.
+///   * `connectors.policy.get`, `connectors.tools`, `file.attach`,
+///     `groups.attachment.download`, `groups.attachment.upload`, `groups.context`,
+///     `groups.log`, `groups.replica_state`, `groups.state`, `pdf.attach`,
+///     `session.redirect`, `session.steer` — pinned clean-home / fail-open /
+///     no-op results from `rpc_batch_r.json`; an unattached file/PDF, a
+///     missing-room/attachment fail-open, a deny-all connector policy with no
+///     layers, an empty tool cache and a rejected session correction. The room
+///     id, gateway id, event id, actor id, attachment id and connector name are
+///     pinned to clean-home snapshots; live rooms, attachments, connectors,
+///     files, sessions and host-dependent paths stay Python-only.
 ///
 /// All other catalog methods remain unimplemented. Table-driven on purpose —
 /// no `if name == ...` ladder.
@@ -2410,6 +2518,27 @@ pub static HANDLERS: &[(&str, Handler)] = &[
     ("session.compress", Handler::Plain(session_compress)),
     ("session.save", Handler::Plain(session_save)),
     ("slash.exec", Handler::Plain(slash_exec)),
+    (
+        "connectors.policy.get",
+        Handler::Plain(connectors_policy_get),
+    ),
+    ("connectors.tools", Handler::Plain(connectors_tools)),
+    ("file.attach", Handler::Plain(file_attach)),
+    (
+        "groups.attachment.download",
+        Handler::Plain(groups_attachment_download),
+    ),
+    (
+        "groups.attachment.upload",
+        Handler::Plain(groups_attachment_upload),
+    ),
+    ("groups.context", Handler::Plain(groups_context)),
+    ("groups.log", Handler::Plain(groups_log)),
+    ("groups.replica_state", Handler::Plain(groups_replica_state)),
+    ("groups.state", Handler::Plain(groups_state)),
+    ("pdf.attach", Handler::Plain(pdf_attach)),
+    ("session.redirect", Handler::Plain(session_redirect)),
+    ("session.steer", Handler::Plain(session_steer)),
 ];
 
 /// Whether `name` is part of the frozen 262-method catalog.

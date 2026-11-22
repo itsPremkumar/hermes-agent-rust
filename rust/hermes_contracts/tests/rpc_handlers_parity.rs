@@ -273,6 +273,19 @@ fn implemented_methods_are_all_in_the_262_catalog() {
         "session.compress",
         "session.save",
         "slash.exec",
+        // F6-RPC-R: read-only / no-op / fail-open methods backed by the Python golden batch-R fixture.
+        "connectors.policy.get",
+        "connectors.tools",
+        "file.attach",
+        "groups.attachment.download",
+        "groups.attachment.upload",
+        "groups.context",
+        "groups.log",
+        "groups.replica_state",
+        "groups.state",
+        "pdf.attach",
+        "session.redirect",
+        "session.steer",
     ];
     assert_eq!(HANDLERS.len(), expected.len(), "handler set drifted");
 

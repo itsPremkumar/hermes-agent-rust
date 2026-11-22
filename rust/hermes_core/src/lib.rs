@@ -15,6 +15,7 @@ pub mod compression_plan;
 pub mod cron_model;
 pub mod cron_store;
 pub mod hooks_rules;
+pub mod inline_tool_policy;
 pub mod memory_model;
 pub mod message_alternation;
 pub mod prompt_assembly;
@@ -39,6 +40,14 @@ pub use compression_plan::{
 pub use hooks_rules::{
     HookAction, HookDecision, HookEvent, HookRule, evaluate_hooks, merge_hook_results,
     merge_reasons,
+};
+pub use inline_tool_policy::{
+    DECLARED_DEADLINE_GRACE_MS, DeadlineVerdict, EMPTY_TOOL_NAME_ERROR, FINISH_REASON_LENGTH,
+    INLINE_TOOL_NAMES, InlineToolKind, InvokeToolRoute, SchemaFacts, ToolCallFacts,
+    ValidationAction, ValidationReason, ValidationVerdict, batch_deadline, deadline_verdict,
+    deadline_with_floor, declared_deadline_floor, inline_tool_for, invalid_tool_name_error_content,
+    invoke_tool_route, is_inline_tool, is_invoke_tool_pre_memory_manager, preview_name,
+    validate_tool_call,
 };
 pub use memory_model::{
     ENTRY_DELIMITER, FlushDecision, MEMORY_CHAR_LIMIT, MemoryEntry, MemoryOp, MergeError,

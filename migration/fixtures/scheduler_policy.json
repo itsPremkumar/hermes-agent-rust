@@ -1,0 +1,436 @@
+[
+  {
+    "kind": "preflight",
+    "name": "pf_all_clear",
+    "facts": {
+      "preflight_enabled": true,
+      "provider_key_reason": null,
+      "skills_reason": null,
+      "delivery_reason": null
+    },
+    "expected": {
+      "verdict": "allow",
+      "check": null,
+      "reason": null
+    }
+  },
+  {
+    "kind": "preflight",
+    "name": "pf_disabled_defers",
+    "facts": {
+      "preflight_enabled": false,
+      "provider_key_reason": "missing key",
+      "skills_reason": null,
+      "delivery_reason": null
+    },
+    "expected": {
+      "verdict": "defer",
+      "check": null,
+      "reason": null
+    }
+  },
+  {
+    "kind": "preflight",
+    "name": "pf_provider_key_blocks",
+    "facts": {
+      "preflight_enabled": true,
+      "provider_key_reason": "provider credential missing",
+      "skills_reason": null,
+      "delivery_reason": null
+    },
+    "expected": {
+      "verdict": "skip",
+      "check": "provider_key",
+      "reason": "provider credential missing"
+    }
+  },
+  {
+    "kind": "preflight",
+    "name": "pf_skills_blocks",
+    "facts": {
+      "preflight_enabled": true,
+      "provider_key_reason": null,
+      "skills_reason": "skill not ready",
+      "delivery_reason": null
+    },
+    "expected": {
+      "verdict": "skip",
+      "check": "skills",
+      "reason": "skill not ready"
+    }
+  },
+  {
+    "kind": "preflight",
+    "name": "pf_delivery_blocks",
+    "facts": {
+      "preflight_enabled": true,
+      "provider_key_reason": null,
+      "skills_reason": null,
+      "delivery_reason": "platform not connected"
+    },
+    "expected": {
+      "verdict": "skip",
+      "check": "delivery",
+      "reason": "platform not connected"
+    }
+  },
+  {
+    "kind": "preflight",
+    "name": "pf_gate_order_provider_wins",
+    "facts": {
+      "preflight_enabled": true,
+      "provider_key_reason": "provider credential missing",
+      "skills_reason": "skill not ready",
+      "delivery_reason": "platform not connected"
+    },
+    "expected": {
+      "verdict": "skip",
+      "check": "provider_key",
+      "reason": "provider credential missing"
+    }
+  },
+  {
+    "kind": "preflight",
+    "name": "pf_empty_reason_passes",
+    "facts": {
+      "preflight_enabled": true,
+      "provider_key_reason": "",
+      "skills_reason": "",
+      "delivery_reason": ""
+    },
+    "expected": {
+      "verdict": "allow",
+      "check": null,
+      "reason": null
+    }
+  },
+  {
+    "kind": "authority",
+    "name": "auth_no_journal_submits",
+    "facts": {
+      "journal_exists": false,
+      "journal_params_match": true,
+      "firer_owner_live": false,
+      "recovery_status": "no_journal",
+      "recorded_pause": null,
+      "job_state": "scheduled",
+      "job_paused_at": null,
+      "job_paused_reason": null
+    },
+    "expected": {
+      "verdict": "act",
+      "may_lift_pause": false
+    }
+  },
+  {
+    "kind": "authority",
+    "name": "auth_identity_conflict_unknown",
+    "facts": {
+      "journal_exists": true,
+      "journal_params_match": false,
+      "firer_owner_live": false,
+      "recovery_status": "terminal",
+      "recorded_pause": null,
+      "job_state": "scheduled",
+      "job_paused_at": null,
+      "job_paused_reason": null
+    },
+    "expected": {
+      "verdict": "unknown",
+      "may_lift_pause": false
+    }
+  },
+  {
+    "kind": "authority",
+    "name": "auth_live_firer_defers",
+    "facts": {
+      "journal_exists": true,
+      "journal_params_match": true,
+      "firer_owner_live": true,
+      "recovery_status": "queued",
+      "recorded_pause": null,
+      "job_state": "scheduled",
+      "job_paused_at": null,
+      "job_paused_reason": null
+    },
+    "expected": {
+      "verdict": "defer",
+      "may_lift_pause": false
+    }
+  },
+  {
+    "kind": "authority",
+    "name": "auth_missing_books_failure",
+    "facts": {
+      "journal_exists": true,
+      "journal_params_match": true,
+      "firer_owner_live": false,
+      "recovery_status": "missing",
+      "recorded_pause": null,
+      "job_state": "scheduled",
+      "job_paused_at": null,
+      "job_paused_reason": null
+    },
+    "expected": {
+      "verdict": "act",
+      "may_lift_pause": false
+    }
+  },
+  {
+    "kind": "authority",
+    "name": "auth_terminal_lifts_matching_pause",
+    "facts": {
+      "journal_exists": true,
+      "journal_params_match": true,
+      "firer_owner_live": false,
+      "recovery_status": "terminal",
+      "recorded_pause": {
+        "paused_at": "2026-06-15T12:00:00+00:00",
+        "reason": "canonical unknown"
+      },
+      "job_state": "paused",
+      "job_paused_at": "2026-06-15T12:00:00+00:00",
+      "job_paused_reason": "canonical unknown"
+    },
+    "expected": {
+      "verdict": "act",
+      "may_lift_pause": true
+    }
+  },
+  {
+    "kind": "authority",
+    "name": "auth_unknown_keeps_pause",
+    "facts": {
+      "journal_exists": true,
+      "journal_params_match": true,
+      "firer_owner_live": false,
+      "recovery_status": "unknown",
+      "recorded_pause": {
+        "paused_at": "2026-06-15T12:00:00+00:00",
+        "reason": "canonical unknown"
+      },
+      "job_state": "paused",
+      "job_paused_at": "2026-06-15T12:00:00+00:00",
+      "job_paused_reason": "canonical unknown"
+    },
+    "expected": {
+      "verdict": "unknown",
+      "may_lift_pause": true
+    }
+  },
+  {
+    "kind": "ownership",
+    "name": "own_host_gateway_ticks_home",
+    "facts": {
+      "is_host_gateway": true,
+      "serves_home": true,
+      "runtime_lock_active": true,
+      "holder_pid": 100,
+      "record_pid": 100,
+      "record_stale": false,
+      "record_home_matches_target": true,
+      "served_profiles": [],
+      "target_profile_label": "coder",
+      "claim_owner": null,
+      "this_host": "box",
+      "claim_owner_pid_live": false
+    },
+    "expected": {
+      "verdict": "own",
+      "record_serves_profile": true,
+      "claim_owner_is_dead": false
+    }
+  },
+  {
+    "kind": "ownership",
+    "name": "other_live_gateway_serves_profile",
+    "facts": {
+      "is_host_gateway": false,
+      "serves_home": false,
+      "runtime_lock_active": true,
+      "holder_pid": 200,
+      "record_pid": 200,
+      "record_stale": false,
+      "record_home_matches_target": false,
+      "served_profiles": [
+        "coder",
+        "writer"
+      ],
+      "target_profile_label": "coder",
+      "claim_owner": null,
+      "this_host": "box",
+      "claim_owner_pid_live": false
+    },
+    "expected": {
+      "verdict": "other_live",
+      "record_serves_profile": true,
+      "claim_owner_is_dead": false
+    }
+  },
+  {
+    "kind": "ownership",
+    "name": "steal_dead_local_claim",
+    "facts": {
+      "is_host_gateway": false,
+      "serves_home": false,
+      "runtime_lock_active": false,
+      "holder_pid": null,
+      "record_pid": null,
+      "record_stale": false,
+      "record_home_matches_target": false,
+      "served_profiles": [],
+      "target_profile_label": null,
+      "claim_owner": "box:4242:tok",
+      "this_host": "box",
+      "claim_owner_pid_live": false
+    },
+    "expected": {
+      "verdict": "steal",
+      "record_serves_profile": false,
+      "claim_owner_is_dead": true
+    }
+  },
+  {
+    "kind": "ownership",
+    "name": "wait_foreign_host_claim",
+    "facts": {
+      "is_host_gateway": false,
+      "serves_home": false,
+      "runtime_lock_active": false,
+      "holder_pid": null,
+      "record_pid": null,
+      "record_stale": false,
+      "record_home_matches_target": false,
+      "served_profiles": [],
+      "target_profile_label": null,
+      "claim_owner": "other:4242",
+      "this_host": "box",
+      "claim_owner_pid_live": false
+    },
+    "expected": {
+      "verdict": "wait",
+      "record_serves_profile": false,
+      "claim_owner_is_dead": false
+    }
+  },
+  {
+    "kind": "ownership",
+    "name": "wait_stale_status_record",
+    "facts": {
+      "is_host_gateway": false,
+      "serves_home": false,
+      "runtime_lock_active": true,
+      "holder_pid": 200,
+      "record_pid": 200,
+      "record_stale": true,
+      "record_home_matches_target": false,
+      "served_profiles": [
+        "coder"
+      ],
+      "target_profile_label": "coder",
+      "claim_owner": null,
+      "this_host": "box",
+      "claim_owner_pid_live": false
+    },
+    "expected": {
+      "verdict": "wait",
+      "record_serves_profile": true,
+      "claim_owner_is_dead": false
+    }
+  },
+  {
+    "kind": "ownership",
+    "name": "wait_served_set_does_not_cover_home",
+    "facts": {
+      "is_host_gateway": false,
+      "serves_home": false,
+      "runtime_lock_active": true,
+      "holder_pid": 200,
+      "record_pid": 200,
+      "record_stale": false,
+      "record_home_matches_target": false,
+      "served_profiles": [
+        "writer"
+      ],
+      "target_profile_label": "coder",
+      "claim_owner": null,
+      "this_host": "box",
+      "claim_owner_pid_live": false
+    },
+    "expected": {
+      "verdict": "wait",
+      "record_serves_profile": false,
+      "claim_owner_is_dead": false
+    }
+  },
+  {
+    "kind": "liveness",
+    "name": "lv_alive_below_cadence",
+    "facts": {
+      "measured_idle_s": 5.0,
+      "watchdog_limit_s": 600.0,
+      "stamp_every_s": 20.0,
+      "future_done": false,
+      "stopped": false
+    },
+    "expected": {
+      "class": "alive"
+    }
+  },
+  {
+    "kind": "liveness",
+    "name": "lv_stalled_above_cadence",
+    "facts": {
+      "measured_idle_s": 45.0,
+      "watchdog_limit_s": 600.0,
+      "stamp_every_s": 20.0,
+      "future_done": false,
+      "stopped": false
+    },
+    "expected": {
+      "class": "stalled"
+    }
+  },
+  {
+    "kind": "liveness",
+    "name": "lv_dead_above_watchdog",
+    "facts": {
+      "measured_idle_s": 650.0,
+      "watchdog_limit_s": 600.0,
+      "stamp_every_s": 20.0,
+      "future_done": false,
+      "stopped": false
+    },
+    "expected": {
+      "class": "dead"
+    }
+  },
+  {
+    "kind": "liveness",
+    "name": "lv_unlimited_watchdog_stalls",
+    "facts": {
+      "measured_idle_s": 650.0,
+      "watchdog_limit_s": 0.0,
+      "stamp_every_s": 20.0,
+      "future_done": false,
+      "stopped": false
+    },
+    "expected": {
+      "class": "stalled"
+    }
+  },
+  {
+    "kind": "liveness",
+    "name": "lv_finished_run_not_interrupted",
+    "facts": {
+      "measured_idle_s": 650.0,
+      "watchdog_limit_s": 600.0,
+      "stamp_every_s": 20.0,
+      "future_done": true,
+      "stopped": false
+    },
+    "expected": {
+      "class": "alive"
+    }
+  }
+]

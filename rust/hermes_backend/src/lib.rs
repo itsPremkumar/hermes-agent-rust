@@ -21,6 +21,7 @@ pub mod error;
 pub mod gateway_runtime;
 pub mod llm;
 pub mod plugin_host;
+pub mod scheduler_policy;
 pub mod secret_scope;
 pub mod session;
 pub mod session_meta;
@@ -61,6 +62,11 @@ pub use llm::{LlmClient, Message, ToolSpec};
 pub use plugin_host::{
     InstallState, PluginCatalogEntry, build_catalog, find_plugin, plugins_by_kind,
     resolve_install_state,
+};
+pub use scheduler_policy::{
+    AuthorityVerdict, LivenessClass, OwnershipVerdict, PauseIdentity, PreflightCheck,
+    PreflightVerdict, RecoveryStatus, SchedulerFacts, authority_verdict, claim_owner_is_dead,
+    liveness_classify, may_lift_pause, ownership_verdict, preflight_verdict, record_serves_profile,
 };
 pub use secret_scope::{
     ScopeFacts, ScopeVerdict, bind_profile, child_scope, resolve_key, resolve_scope, scope_has_key,

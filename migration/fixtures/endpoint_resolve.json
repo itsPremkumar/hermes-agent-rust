@@ -1,0 +1,188 @@
+{
+  "normalize_text": [
+    {
+      "name": "strips-keeps-trailing-slash",
+      "base_url": "  https://api.minimax.io/anthropic/  ",
+      "expected": "https://api.minimax.io/anthropic/"
+    },
+    {
+      "name": "falsy-empty",
+      "base_url": null,
+      "expected": ""
+    }
+  ],
+  "normalized_lower": [
+    {
+      "name": "rstrip-slash-lower",
+      "base_url": "https://API.KIMI.COM/coding/",
+      "expected": "https://api.kimi.com/coding"
+    },
+    {
+      "name": "empty",
+      "base_url": null,
+      "expected": ""
+    }
+  ],
+  "hostnames": [
+    {
+      "name": "userinfo-port-case-trailing-dot",
+      "base_url": "http://user:pw@Sub.OPENCODE.ai.:8080/v1",
+      "expected": "sub.opencode.ai"
+    },
+    {
+      "name": "bare-host-no-scheme",
+      "base_url": "api.deepseek.com",
+      "expected": "api.deepseek.com"
+    }
+  ],
+  "host_matches": [
+    {
+      "name": "subdomain",
+      "base_url": "https://api.kimi.com/coding",
+      "domain": "api.kimi.com",
+      "expected": true
+    },
+    {
+      "name": "lookalike-suffix",
+      "base_url": "https://api.kimi.com.evil.com/v1",
+      "domain": "api.kimi.com",
+      "expected": false
+    },
+    {
+      "name": "path-mention",
+      "base_url": "https://evil.com/api.kimi.com/v1",
+      "domain": "api.kimi.com",
+      "expected": false
+    }
+  ],
+  "predicates": [
+    {
+      "name": "third-party-anthropic",
+      "func": "_is_third_party_anthropic_endpoint",
+      "base_url": "https://api.anthropic.com/v1",
+      "model": null,
+      "nous_override": null,
+      "expected": false
+    },
+    {
+      "name": "kimi-coding",
+      "func": "_is_kimi_coding_endpoint",
+      "base_url": "https://api.kimi.com/coding/v1",
+      "model": null,
+      "nous_override": null,
+      "expected": true
+    },
+    {
+      "name": "opencode-host",
+      "func": "_is_opencode_endpoint",
+      "base_url": "https://api.opencode.ai/v1",
+      "model": null,
+      "nous_override": null,
+      "expected": true
+    },
+    {
+      "name": "kimi-model-vendor-prefix",
+      "func": "_model_name_is_kimi_family",
+      "base_url": null,
+      "model": "moonshotai/kimi-k2.5",
+      "nous_override": null,
+      "expected": true
+    },
+    {
+      "name": "kimi-family-private-gateway",
+      "func": "_is_kimi_family_endpoint",
+      "base_url": "https://gateway.private/v1",
+      "model": "k3",
+      "nous_override": null,
+      "expected": true
+    },
+    {
+      "name": "deepseek-thinking-model",
+      "func": "_model_name_is_deepseek_thinking",
+      "base_url": null,
+      "model": "deepseek-r1",
+      "nous_override": null,
+      "expected": true
+    },
+    {
+      "name": "deepseek-anthropic-path",
+      "func": "_is_deepseek_anthropic_endpoint",
+      "base_url": "https://api.deepseek.com/anthropic",
+      "model": null,
+      "nous_override": null,
+      "expected": true
+    },
+    {
+      "name": "nous-prod-host",
+      "func": "_is_nous_portal_endpoint",
+      "base_url": "https://inference-api.nousresearch.com/v1",
+      "model": null,
+      "nous_override": null,
+      "expected": true
+    },
+    {
+      "name": "nous-override-match",
+      "func": "_is_nous_portal_endpoint",
+      "base_url": "https://staging.nousresearch.com/v1",
+      "model": null,
+      "nous_override": "https://staging.nousresearch.com/v1",
+      "expected": true
+    },
+    {
+      "name": "bearer-palantir-subdomain",
+      "func": "_requires_bearer_auth",
+      "base_url": "https://demo.palantirfoundry.com/v1",
+      "model": null,
+      "nous_override": null,
+      "expected": true
+    },
+    {
+      "name": "ctx1m-azure",
+      "func": "_base_url_needs_context_1m_beta",
+      "base_url": "https://x.services.ai.azure.com/anthropic",
+      "model": null,
+      "nous_override": null,
+      "expected": true
+    },
+    {
+      "name": "minimax-anthropic",
+      "func": "_is_minimax_anthropic_endpoint",
+      "base_url": "https://api.minimaxi.com/anthropic/v1",
+      "model": null,
+      "nous_override": null,
+      "expected": true
+    },
+    {
+      "name": "azure-anthropic",
+      "func": "_is_azure_anthropic_endpoint",
+      "base_url": "https://foo.services.ai.azure.net/anthropic",
+      "model": null,
+      "nous_override": null,
+      "expected": true
+    },
+    {
+      "name": "bedrock-runtime",
+      "func": "_is_bedrock_runtime_endpoint",
+      "base_url": "https://bedrock-runtime.us-east-1.amazonaws.com",
+      "model": null,
+      "nous_override": null,
+      "expected": true
+    },
+    {
+      "name": "vertex-ai",
+      "func": "_is_vertex_ai_endpoint",
+      "base_url": "https://us-central1-aiplatform.googleapis.com",
+      "model": null,
+      "nous_override": null,
+      "expected": true
+    },
+    {
+      "name": "claude-platform-azure",
+      "func": "_is_claude_platform_endpoint",
+      "base_url": "https://foo.openai.azure.com/anthropic",
+      "model": null,
+      "nous_override": null,
+      "expected": true
+    }
+  ]
+}

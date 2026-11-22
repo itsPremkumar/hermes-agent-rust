@@ -20,6 +20,7 @@ pub mod classifier;
 pub mod codex;
 pub mod credentials;
 pub mod device_flow;
+pub mod endpoint_resolve;
 pub mod fallback_cooldown;
 pub mod gemini;
 pub mod media;
@@ -151,4 +152,13 @@ pub use usage_ledger::{
     Amount, AnchorDecision, PriceTable, PricedCall, Rate, TurnTotals, UsageAnchor, UsageFacts,
     aggregate_turn, anchor_decision, anchor_matches, capture_usage_anchor, format_cost_label,
     message_fingerprint, normalize_usage, normalize_usage_for, price_call,
+};
+
+pub use endpoint_resolve::{
+    EndpointFacts, base_url_host_matches, base_url_hostname, base_url_needs_context_1m_beta,
+    is_azure_anthropic_endpoint, is_bedrock_runtime_endpoint, is_claude_platform_endpoint,
+    is_deepseek_anthropic_endpoint, is_kimi_coding_endpoint, is_kimi_family_endpoint,
+    is_minimax_anthropic_endpoint, is_nous_portal_endpoint, is_opencode_endpoint,
+    is_third_party_anthropic_endpoint, is_vertex_ai_endpoint, model_name_is_deepseek_thinking,
+    model_name_is_kimi_family, normalize_base_url_text, normalized_lower, requires_bearer_auth,
 };
