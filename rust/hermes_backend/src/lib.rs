@@ -10,6 +10,7 @@
 
 pub mod acp_runtime;
 pub mod agent_loop;
+pub mod approval_policy;
 pub mod cli;
 pub mod config;
 pub mod cron_runtime;
@@ -32,6 +33,13 @@ pub use acp_runtime::{
     AcpSessionInfo, acp_method_names, dispatch_acp,
 };
 pub use agent_loop::{ChatClient, TurnOutcome, final_answer, run as run_turn};
+pub use approval_policy::{
+    ApprovalCall, ApprovalMode, BinaryApproval, CallFacts, Decision, DecisionAction, PolicyFacts,
+    PolicyProposal, ProposalKind, SuggestRecord, Verdict, batch_is_eligible, classify_call,
+    derive_glob, group_approval_batch, guard_key, has_allowlist_shell_operator, is_unsafe_class,
+    normalize_mode, normalize_mode_bool, parse_binary_mode, parse_mode, suggest_policy,
+    unsafe_root_binary, verdict_from_exit_code,
+};
 pub use cli::{CliContext, CliError, CommandOutcome, OutcomeKind};
 pub use config::Config;
 pub use cron_timezone::{

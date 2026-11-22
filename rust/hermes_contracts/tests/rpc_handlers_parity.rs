@@ -247,6 +247,19 @@ fn implemented_methods_are_all_in_the_262_catalog() {
         "onboarding.start",
         "prompt.btw",
         "shell.exec",
+        // F6-RPC-P: no-op / fail-open methods backed by the Python golden batch-P fixture.
+        "bot_relay.deliver",
+        "connection.respond",
+        "connectors.operation.wake",
+        "groups.approve",
+        "groups.peer.revoke",
+        "groups.stop",
+        "llm.oneshot",
+        "message.react",
+        "pet.rename",
+        "preview.restart",
+        "prompt.background",
+        "session.delete",
     ];
     assert_eq!(HANDLERS.len(), expected.len(), "handler set drifted");
 

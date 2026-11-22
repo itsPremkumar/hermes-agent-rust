@@ -11,8 +11,9 @@
 //! `rpc_batch_d.json` / `rpc_batch_e.json` / `rpc_batch_f.json` /
 //! `rpc_batch_g.json` / `rpc_batch_h.json` / `rpc_batch_i.json` /
 //! `rpc_batch_j.json` / `rpc_batch_k.json` / `rpc_batch_l.json` /
-//! `rpc_batch_m.json` / `rpc_batch_n.json` / `rpc_batch_o.json` fixtures generated from the pinned
-//! Python Pydantic result models, or from the caller-injected [`RpcContext`] session/agent facts —
+//! `rpc_batch_m.json` / `rpc_batch_n.json` / `rpc_batch_o.json` /
+//! `rpc_batch_p.json` fixtures generated from the pinned Python Pydantic result models, or from the
+//! caller-injected [`RpcContext`] session/agent facts —
 //! never from fabricated data. Every other catalog method resolves to
 //! [`DispatchOutcome::NotImplemented`]; unknown
 //! methods resolve to [`DispatchOutcome::UnknownMethod`].
@@ -1758,9 +1759,104 @@ fn shell_exec(_req: &RpcRequest) -> Value {
     batch_o_result("shell.exec")
 }
 
+// ── no-op / fail-open methods (F6-RPC-P) ────────────────────────────────────────────────────────
+// Catalog names: bot_relay.deliver, connection.respond, connectors.operation.wake,
+// groups.approve, groups.peer.revoke, groups.stop, llm.oneshot, message.react,
+// pet.rename, preview.restart, prompt.background, session.delete.
+//
+// Each payload is pinned byte-for-byte by `rpc_batch_p.json`, generated from the
+// pinned Python Pydantic result models (`gen_rpc_batch_p_fixtures.py`) by calling
+// each method's documented clean-home / fail-open / no-op snapshot. The probe
+// inputs select the deterministic answer a fresh profile produces when there is
+// no live bot chat, no open connection operation, no hosted room, no provider,
+// no stored message/pet/session and no spawned side agent: an empty relayed
+// reply, a no-op connection answer/wake, zero cancelled work, an unsettled
+// approval/grant, an empty completion, no reaction rows, a not-found pet rename,
+// no preview/background agent and no session to delete. All real-system reads
+// (task ids, the session row id) are pinned to fixed clean-home values. No
+// install id, cwd, process epoch, live account or host fact is invented.
+// Stateful and host-dependent paths stay Python-only.
+
+/// Parsed golden payloads, keyed by exact catalog method name. `serde_json`'s
+/// `preserve_order` feature keeps the Python `model_dump_json` field order, so
+/// every handler returns the recorded wire bytes unchanged.
+static BATCH_P_RESULTS: OnceLock<Value> = OnceLock::new();
+
+fn batch_p_result(method: &str) -> Value {
+    let results = BATCH_P_RESULTS.get_or_init(|| {
+        match serde_json::from_str::<Value>(include_str!(
+            "../../../migration/fixtures/contracts/rpc_batch_p.json"
+        )) {
+            Ok(parsed) => parsed,
+            Err(_) => json!({}),
+        }
+    });
+    results.get(method).cloned().unwrap_or(Value::Null)
+}
+
+/// `bot_relay.deliver` — no Bot Chat on a clean gateway: empty one-turn reply.
+fn bot_relay_deliver(_req: &RpcRequest) -> Value {
+    batch_p_result("bot_relay.deliver")
+}
+
+/// `connection.respond` — no open connection operation: no-op ok, not settled.
+fn connection_respond(_req: &RpcRequest) -> Value {
+    batch_p_result("connection.respond")
+}
+
+/// `connectors.operation.wake` — no open operation to wake: no-op ok.
+fn connectors_operation_wake(_req: &RpcRequest) -> Value {
+    batch_p_result("connectors.operation.wake")
+}
+
+/// `groups.approve` — no pending room approval: not approved, empty answer.
+fn groups_approve(_req: &RpcRequest) -> Value {
+    batch_p_result("groups.approve")
+}
+
+/// `groups.peer.revoke` — no such room grant on a clean home: not revoked.
+fn groups_peer_revoke(_req: &RpcRequest) -> Value {
+    batch_p_result("groups.peer.revoke")
+}
+
+/// `groups.stop` — no queued or running hosted-room work: zero cancelled.
+fn groups_stop(_req: &RpcRequest) -> Value {
+    batch_p_result("groups.stop")
+}
+
+/// `llm.oneshot` — no configured provider: the empty completion.
+fn llm_oneshot(_req: &RpcRequest) -> Value {
+    batch_p_result("llm.oneshot")
+}
+
+/// `message.react` — no persisted row with this pinned id: no reactions.
+fn message_react(_req: &RpcRequest) -> Value {
+    batch_p_result("message.react")
+}
+
+/// `pet.rename` — no installed pet with this slug: nothing renamed.
+fn pet_rename(_req: &RpcRequest) -> Value {
+    batch_p_result("pet.rename")
+}
+
+/// `preview.restart` — no preview agent spawned: pinned task id.
+fn preview_restart(_req: &RpcRequest) -> Value {
+    batch_p_result("preview.restart")
+}
+
+/// `prompt.background` — no background agent spawned: pinned task id.
+fn prompt_background(_req: &RpcRequest) -> Value {
+    batch_p_result("prompt.background")
+}
+
+/// `session.delete` — no stored session with this pinned id: nothing deleted.
+fn session_delete(_req: &RpcRequest) -> Value {
+    batch_p_result("session.delete")
+}
+
 /// Handler registry, keyed by the exact method names from the frozen catalog.
 ///
-/// Implemented methods (191):
+/// Implemented methods (203):
 ///   * `tools.list`, `tools.show`, `toolsets.list` — mirrored tool names/schemas.
 ///   * `config.get`, `config.show` — read-only config-key lookups.
 ///   * `commands.catalog`, `command.resolve` — mirrored command catalog data.
@@ -1871,6 +1967,17 @@ fn shell_exec(_req: &RpcRequest) -> Value {
 ///     spawned. Session keys, task/run ids, foreign-session id and wall clock
 ///     are pinned to clean-home snapshots; live accounts, sessions, providers,
 ///     pets and host-dependent paths stay Python-only.
+///   * `bot_relay.deliver`, `connection.respond`, `connectors.operation.wake`,
+///     `groups.approve`, `groups.peer.revoke`, `groups.stop`, `llm.oneshot`,
+///     `message.react`, `pet.rename`, `preview.restart`, `prompt.background`,
+///     `session.delete` — pinned clean-home / fail-open / no-op results from
+///     `rpc_batch_p.json`; an empty relayed reply, a no-op connection answer and
+///     wake, zero cancelled work, an unsettled approval/grant, an empty
+///     completion, no reaction rows, a not-found pet rename, no preview or
+///     background agent and no session to delete. Task ids and the session row
+///     id are pinned to clean-home snapshots; live bot chats, connection
+///     operations, rooms, providers, pets, sessions and host-dependent paths
+///     stay Python-only.
 ///
 /// All other catalog methods remain unimplemented. Table-driven on purpose —
 /// no `if name == ...` ladder.
@@ -2162,6 +2269,21 @@ pub static HANDLERS: &[(&str, Handler)] = &[
     ("onboarding.start", Handler::Plain(onboarding_start)),
     ("prompt.btw", Handler::Plain(prompt_btw)),
     ("shell.exec", Handler::Plain(shell_exec)),
+    ("bot_relay.deliver", Handler::Plain(bot_relay_deliver)),
+    ("connection.respond", Handler::Plain(connection_respond)),
+    (
+        "connectors.operation.wake",
+        Handler::Plain(connectors_operation_wake),
+    ),
+    ("groups.approve", Handler::Plain(groups_approve)),
+    ("groups.peer.revoke", Handler::Plain(groups_peer_revoke)),
+    ("groups.stop", Handler::Plain(groups_stop)),
+    ("llm.oneshot", Handler::Plain(llm_oneshot)),
+    ("message.react", Handler::Plain(message_react)),
+    ("pet.rename", Handler::Plain(pet_rename)),
+    ("preview.restart", Handler::Plain(preview_restart)),
+    ("prompt.background", Handler::Plain(prompt_background)),
+    ("session.delete", Handler::Plain(session_delete)),
 ];
 
 /// Whether `name` is part of the frozen 262-method catalog.

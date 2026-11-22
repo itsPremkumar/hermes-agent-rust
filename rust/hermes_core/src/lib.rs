@@ -17,6 +17,7 @@ pub mod cron_store;
 pub mod hooks_rules;
 pub mod memory_model;
 pub mod prompt_assembly;
+pub mod prompt_cache_boundary;
 pub mod query_safety;
 pub mod skill_catalog;
 pub mod skill_curator;
@@ -48,6 +49,15 @@ pub use prompt_assembly::{
     PROJECT_CONTEXT_HEADER, apply_context_cap, compose_system_sections,
     dynamic_context_file_max_chars, effective_context_cap, is_context_path_allowed,
     merge_hint_into_tool_result,
+};
+pub use prompt_cache_boundary::{
+    BoundsFacts, BudgetFacts, CacheBoundary, CacheFacts, DECLARED_SCOPE_PREFIX,
+    FORK_SCOPE_SEPARATOR, GROK_AGGREGATOR_MODEL_PREFIXES, InvalidationCause, MAX_PREFIX_CHARS,
+    MAX_PREFIX_ENTRIES, MessageFact, SIBLING_SCOPE_PREFIX, ScopeFacts, apply_fork_tag,
+    base_url_hostname, bound_from_budget, bound_prefixes, cache_boundary, cache_scope_key,
+    classify_cache_invalidation, declared_conversation_scope, evict_key_for, expired_keys,
+    find_stable_prefix, is_fork_cache_scope, is_sibling_cache_scope, is_slot_keyed_cache_route,
+    lru_evicted, sibling_cache_scope,
 };
 pub use query_safety::{
     LikeQuery, compile_like_boolean_query, contains_cjk, count_cjk, escape_like,

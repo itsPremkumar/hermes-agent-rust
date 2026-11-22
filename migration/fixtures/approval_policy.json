@@ -1,0 +1,730 @@
+{
+  "schema": "hermes-approval-policy-v1",
+  "sources": [
+    "hermes_cli/approval_mode.py",
+    "tools/approval_context.py::_normalize_approval_mode/_binary_approval_mode",
+    "hermes_cli/approvals_test.py::evaluate_command/_VERDICT_EXIT",
+    "agent/terminal_approval_batch.py::terminal_approval_runs",
+    "hermes_cli/approvals_suggest.py::build_proposals/derive_glob/is_unsafe_class"
+  ],
+  "cases": [
+    {
+      "kind": "mode",
+      "name": "mode_manual",
+      "raw": "manual",
+      "strict": "manual",
+      "lenient": "manual"
+    },
+    {
+      "kind": "mode",
+      "name": "mode_smart_normalized",
+      "raw": " SMART ",
+      "strict": "smart",
+      "lenient": "smart"
+    },
+    {
+      "kind": "mode",
+      "name": "mode_off",
+      "raw": "off",
+      "strict": "off",
+      "lenient": "off"
+    },
+    {
+      "kind": "mode",
+      "name": "mode_unknown_strict",
+      "raw": "auto",
+      "strict": null,
+      "lenient": "manual"
+    },
+    {
+      "kind": "mode",
+      "name": "mode_empty_strict",
+      "raw": "   ",
+      "strict": null,
+      "lenient": "manual"
+    },
+    {
+      "kind": "mode_bool",
+      "name": "mode_bool_aliases",
+      "probes": [
+        {
+          "value": false,
+          "expected": "off"
+        },
+        {
+          "value": true,
+          "expected": "manual"
+        }
+      ]
+    },
+    {
+      "kind": "binary_mode",
+      "name": "binary_mode_aliases",
+      "probes": [
+        {
+          "raw": " approve ",
+          "expected": "approve"
+        },
+        {
+          "raw": "OFF",
+          "expected": "approve"
+        },
+        {
+          "raw": "allow",
+          "expected": "approve"
+        },
+        {
+          "raw": "YES",
+          "expected": "approve"
+        },
+        {
+          "raw": "manual",
+          "expected": "deny"
+        },
+        {
+          "raw": "smart",
+          "expected": "deny"
+        },
+        {
+          "raw": "",
+          "expected": "deny"
+        },
+        {
+          "raw": "bogus",
+          "expected": "deny"
+        }
+      ]
+    },
+    {
+      "kind": "verdict_map",
+      "name": "verdict_exit_map",
+      "verdicts": [
+        {
+          "verdict": "allow",
+          "exit_code": 0
+        },
+        {
+          "verdict": "ask-approval",
+          "exit_code": 2
+        },
+        {
+          "verdict": "hardline-deny",
+          "exit_code": 3
+        },
+        {
+          "verdict": "user-deny",
+          "exit_code": 3
+        },
+        {
+          "verdict": "scan-incomplete-deny",
+          "exit_code": 3
+        },
+        {
+          "verdict": "usage",
+          "exit_code": 1
+        }
+      ]
+    },
+    {
+      "kind": "verdict_from_code",
+      "name": "verdict_from_exit_code",
+      "probes": [
+        {
+          "code": 0,
+          "expected": "allow"
+        },
+        {
+          "code": 1,
+          "expected": "usage"
+        },
+        {
+          "code": 2,
+          "expected": "ask-approval"
+        },
+        {
+          "code": 3,
+          "expected": "hardline-deny"
+        },
+        {
+          "code": 7,
+          "expected": null
+        }
+      ]
+    },
+    {
+      "kind": "classify",
+      "name": "classify_default_allow",
+      "tool_name": "terminal",
+      "call": {
+        "command": "echo hello",
+        "env_type": "local"
+      },
+      "policy": {
+        "container_guards_skipped": false,
+        "container_deny": null,
+        "hardline": null,
+        "sudo_stdin": null,
+        "user_deny": null,
+        "scan_incomplete": false,
+        "bypass": false,
+        "allowlisted": false,
+        "dangerous": null
+      },
+      "expected": {
+        "action": "allow",
+        "verdict": "allow",
+        "reason": "default",
+        "rule": null
+      }
+    },
+    {
+      "kind": "classify",
+      "name": "classify_non_terminal",
+      "tool_name": "read_file",
+      "call": {
+        "command": "echo hello",
+        "env_type": "local"
+      },
+      "policy": {
+        "container_guards_skipped": false,
+        "container_deny": null,
+        "hardline": null,
+        "sudo_stdin": null,
+        "user_deny": null,
+        "scan_incomplete": false,
+        "bypass": false,
+        "allowlisted": false,
+        "dangerous": "dangerous pattern"
+      },
+      "expected": {
+        "action": "allow",
+        "verdict": "allow",
+        "reason": "non-terminal",
+        "rule": null
+      }
+    },
+    {
+      "kind": "classify",
+      "name": "classify_container_skip",
+      "tool_name": "terminal",
+      "call": {
+        "command": "echo hello",
+        "env_type": "local"
+      },
+      "policy": {
+        "container_guards_skipped": true,
+        "container_deny": null,
+        "hardline": null,
+        "sudo_stdin": null,
+        "user_deny": null,
+        "scan_incomplete": false,
+        "bypass": false,
+        "allowlisted": false,
+        "dangerous": null
+      },
+      "expected": {
+        "action": "allow",
+        "verdict": "allow",
+        "reason": "container-skip",
+        "rule": null
+      }
+    },
+    {
+      "kind": "classify",
+      "name": "classify_container_user_deny",
+      "tool_name": "terminal",
+      "call": {
+        "command": "echo hello",
+        "env_type": "local"
+      },
+      "policy": {
+        "container_guards_skipped": true,
+        "container_deny": "deny-*",
+        "hardline": null,
+        "sudo_stdin": null,
+        "user_deny": null,
+        "scan_incomplete": false,
+        "bypass": false,
+        "allowlisted": false,
+        "dangerous": null
+      },
+      "expected": {
+        "action": "deny",
+        "verdict": "user-deny",
+        "reason": "user-deny|deny-*",
+        "rule": "deny-*"
+      }
+    },
+    {
+      "kind": "classify",
+      "name": "classify_hardline",
+      "tool_name": "terminal",
+      "call": {
+        "command": "rm -rf /",
+        "env_type": "local"
+      },
+      "policy": {
+        "container_guards_skipped": false,
+        "container_deny": null,
+        "hardline": "recursive delete",
+        "sudo_stdin": null,
+        "user_deny": null,
+        "scan_incomplete": false,
+        "bypass": true,
+        "allowlisted": false,
+        "dangerous": "dangerous pattern"
+      },
+      "expected": {
+        "action": "deny",
+        "verdict": "hardline-deny",
+        "reason": "hardline-deny|recursive delete",
+        "rule": "recursive delete"
+      }
+    },
+    {
+      "kind": "classify",
+      "name": "classify_sudo_stdin",
+      "tool_name": "terminal",
+      "call": {
+        "command": "sudo -i",
+        "env_type": "local"
+      },
+      "policy": {
+        "container_guards_skipped": false,
+        "container_deny": null,
+        "hardline": null,
+        "sudo_stdin": "sudo stdin guard",
+        "user_deny": null,
+        "scan_incomplete": false,
+        "bypass": false,
+        "allowlisted": false,
+        "dangerous": null
+      },
+      "expected": {
+        "action": "deny",
+        "verdict": "hardline-deny",
+        "reason": "sudo-stdin|sudo stdin guard",
+        "rule": "sudo stdin guard"
+      }
+    },
+    {
+      "kind": "classify",
+      "name": "classify_user_deny_before_bypass",
+      "tool_name": "terminal",
+      "call": {
+        "command": "echo hello",
+        "env_type": "local"
+      },
+      "policy": {
+        "container_guards_skipped": false,
+        "container_deny": null,
+        "hardline": null,
+        "sudo_stdin": null,
+        "user_deny": "echo*",
+        "scan_incomplete": false,
+        "bypass": true,
+        "allowlisted": false,
+        "dangerous": null
+      },
+      "expected": {
+        "action": "deny",
+        "verdict": "user-deny",
+        "reason": "user-deny|echo*",
+        "rule": "echo*"
+      }
+    },
+    {
+      "kind": "classify",
+      "name": "classify_bypass_scan_incomplete",
+      "tool_name": "terminal",
+      "call": {
+        "command": "echo hello",
+        "env_type": "local"
+      },
+      "policy": {
+        "container_guards_skipped": false,
+        "container_deny": null,
+        "hardline": null,
+        "sudo_stdin": null,
+        "user_deny": null,
+        "scan_incomplete": true,
+        "bypass": true,
+        "allowlisted": true,
+        "dangerous": null
+      },
+      "expected": {
+        "action": "deny",
+        "verdict": "scan-incomplete-deny",
+        "reason": "scan-incomplete-deny",
+        "rule": null
+      }
+    },
+    {
+      "kind": "classify",
+      "name": "classify_bypass_allow",
+      "tool_name": "terminal",
+      "call": {
+        "command": "echo hello",
+        "env_type": "local"
+      },
+      "policy": {
+        "container_guards_skipped": false,
+        "container_deny": null,
+        "hardline": null,
+        "sudo_stdin": null,
+        "user_deny": null,
+        "scan_incomplete": false,
+        "bypass": true,
+        "allowlisted": false,
+        "dangerous": "dangerous pattern"
+      },
+      "expected": {
+        "action": "allow",
+        "verdict": "allow",
+        "reason": "bypass",
+        "rule": null
+      }
+    },
+    {
+      "kind": "classify",
+      "name": "classify_allowlist",
+      "tool_name": "terminal",
+      "call": {
+        "command": "echo hello",
+        "env_type": "local"
+      },
+      "policy": {
+        "container_guards_skipped": false,
+        "container_deny": null,
+        "hardline": null,
+        "sudo_stdin": null,
+        "user_deny": null,
+        "scan_incomplete": false,
+        "bypass": false,
+        "allowlisted": true,
+        "dangerous": null
+      },
+      "expected": {
+        "action": "allow",
+        "verdict": "allow",
+        "reason": "allowlist",
+        "rule": null
+      }
+    },
+    {
+      "kind": "classify",
+      "name": "classify_dangerous_ask",
+      "tool_name": "terminal",
+      "call": {
+        "command": "git push --force",
+        "env_type": "local"
+      },
+      "policy": {
+        "container_guards_skipped": false,
+        "container_deny": null,
+        "hardline": null,
+        "sudo_stdin": null,
+        "user_deny": null,
+        "scan_incomplete": false,
+        "bypass": false,
+        "allowlisted": false,
+        "dangerous": "force push"
+      },
+      "expected": {
+        "action": "ask",
+        "verdict": "ask-approval",
+        "reason": "dangerous|force push",
+        "rule": "force push"
+      }
+    },
+    {
+      "kind": "batch",
+      "name": "batch_grouping",
+      "calls": [
+        {
+          "name": "terminal",
+          "parse_error": false,
+          "call_id": "a",
+          "command": "echo a",
+          "env_type": "local",
+          "has_host_access": false
+        },
+        {
+          "name": "terminal",
+          "parse_error": false,
+          "call_id": "b",
+          "command": "echo b",
+          "env_type": "local",
+          "has_host_access": false
+        },
+        {
+          "name": "read_file",
+          "parse_error": false,
+          "call_id": "c",
+          "command": "",
+          "env_type": "local",
+          "has_host_access": false
+        },
+        {
+          "name": "terminal",
+          "parse_error": false,
+          "call_id": "d",
+          "command": "echo d",
+          "env_type": "local",
+          "has_host_access": false
+        },
+        {
+          "name": "terminal",
+          "parse_error": true,
+          "call_id": "e",
+          "command": "echo e",
+          "env_type": "local",
+          "has_host_access": false
+        },
+        {
+          "name": "terminal",
+          "parse_error": false,
+          "call_id": "f",
+          "command": "echo f",
+          "env_type": "local",
+          "has_host_access": false
+        }
+      ],
+      "expected_groups": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          "c"
+        ],
+        [
+          "d"
+        ],
+        [
+          "e"
+        ],
+        [
+          "f"
+        ]
+      ]
+    },
+    {
+      "kind": "batch_eligible",
+      "name": "batch_eligibility",
+      "probes": [
+        {
+          "calls": [
+            {
+              "name": "terminal",
+              "parse_error": false,
+              "call_id": "a",
+              "command": "echo a",
+              "env_type": "local",
+              "has_host_access": false
+            },
+            {
+              "name": "terminal",
+              "parse_error": false,
+              "call_id": "b",
+              "command": "echo b",
+              "env_type": "local",
+              "has_host_access": false
+            }
+          ],
+          "expected": true
+        },
+        {
+          "calls": [
+            {
+              "name": "terminal",
+              "parse_error": false,
+              "call_id": "a",
+              "command": "echo a",
+              "env_type": "local",
+              "has_host_access": false
+            },
+            {
+              "name": "read_file",
+              "parse_error": false,
+              "call_id": "c",
+              "command": "",
+              "env_type": "local",
+              "has_host_access": false
+            }
+          ],
+          "expected": false
+        },
+        {
+          "calls": [
+            {
+              "name": "terminal",
+              "parse_error": false,
+              "call_id": "a",
+              "command": "echo a",
+              "env_type": "local",
+              "has_host_access": false
+            },
+            {
+              "name": "terminal",
+              "parse_error": false,
+              "call_id": "a",
+              "command": "echo a",
+              "env_type": "local",
+              "has_host_access": false
+            }
+          ],
+          "expected": false
+        },
+        {
+          "calls": [
+            {
+              "name": "terminal",
+              "parse_error": false,
+              "call_id": "a",
+              "command": "echo a",
+              "env_type": "local",
+              "has_host_access": false
+            }
+          ],
+          "expected": false
+        }
+      ]
+    },
+    {
+      "kind": "suggest",
+      "name": "suggest_glob_ranking",
+      "records": [
+        {
+          "command": "git push origin main",
+          "description": "push to remote"
+        },
+        {
+          "command": "git push origin develop",
+          "description": "push to remote"
+        },
+        {
+          "command": "git status",
+          "description": "show status"
+        },
+        {
+          "command": "npm install foo",
+          "description": "install package"
+        },
+        {
+          "command": "rm -rf tmp",
+          "description": "recursive delete"
+        },
+        {
+          "command": "git push && echo ok",
+          "description": "compound push"
+        }
+      ],
+      "existing": [],
+      "min_count": 2,
+      "limit": 20,
+      "expected": [
+        {
+          "pattern": "git push *",
+          "kind": "glob",
+          "count": 2,
+          "classes": [
+            "push to remote"
+          ],
+          "examples": [
+            "git push origin main",
+            "git push origin develop"
+          ]
+        }
+      ],
+      "derive_probes": [
+        {
+          "command": "git push origin main",
+          "expected": "git push *"
+        },
+        {
+          "command": "python -m pytest",
+          "expected": "python *"
+        },
+        {
+          "command": "git push && echo ok",
+          "expected": null
+        },
+        {
+          "command": "rm -rf tmp",
+          "expected": null
+        }
+      ],
+      "unsafe_class_probes": [
+        {
+          "description": "push to remote",
+          "expected": false
+        },
+        {
+          "description": "recursive delete",
+          "expected": true
+        },
+        {
+          "description": "kill all processes",
+          "expected": true
+        },
+        {
+          "description": "system config",
+          "expected": true
+        }
+      ]
+    },
+    {
+      "kind": "suggest",
+      "name": "suggest_class_and_exclusions",
+      "records": [
+        {
+          "command": "git push && echo ok",
+          "description": "compound push"
+        },
+        {
+          "command": "git push && echo done",
+          "description": "compound push"
+        },
+        {
+          "command": "dd if=/dev/zero of=disk",
+          "description": "writable disk"
+        },
+        {
+          "command": "git status",
+          "description": "show status"
+        }
+      ],
+      "existing": [
+        "show status"
+      ],
+      "min_count": 1,
+      "limit": 5,
+      "expected": [
+        {
+          "pattern": "compound push",
+          "kind": "class",
+          "count": 2,
+          "classes": [
+            "compound push"
+          ],
+          "examples": [
+            "git push && echo ok",
+            "git push && echo done"
+          ]
+        },
+        {
+          "pattern": "git status *",
+          "kind": "glob",
+          "count": 1,
+          "classes": [
+            "show status"
+          ],
+          "examples": [
+            "git status"
+          ]
+        }
+      ]
+    }
+  ]
+}

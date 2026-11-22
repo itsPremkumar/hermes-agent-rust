@@ -28,6 +28,7 @@ pub mod profile_helpers;
 pub mod relay;
 pub mod rotation;
 pub mod transport;
+pub mod usage_ledger;
 
 pub use anthropic::{
     BuildOptions, ThinkingRoute, build_kwargs as build_anthropic_kwargs,
@@ -131,4 +132,10 @@ pub use sse::{
     parse_provider_sse_events, payload_has_error_shape, provider_error_body,
     provider_stream_error_from_text, provider_stream_text_may_be_sse, status_code_from_payload,
     status_code_from_value,
+};
+
+pub use usage_ledger::{
+    Amount, AnchorDecision, PriceTable, PricedCall, Rate, TurnTotals, UsageAnchor, UsageFacts,
+    aggregate_turn, anchor_decision, anchor_matches, capture_usage_anchor, format_cost_label,
+    message_fingerprint, normalize_usage, normalize_usage_for, price_call,
 };
