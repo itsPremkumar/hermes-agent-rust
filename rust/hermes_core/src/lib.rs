@@ -27,6 +27,7 @@ pub mod skill_catalog;
 pub mod skill_curator;
 pub mod skill_frontmatter;
 pub mod tokens;
+pub mod tool_result_classification;
 pub mod tool_search;
 
 pub use compression::{
@@ -114,6 +115,12 @@ pub use skill_curator::{
 };
 pub use tokens::{
     CHARS_PER_TOKEN, estimate_tokens_from_json, listing_token_budget, should_activate,
+};
+pub use tool_result_classification::{
+    FAILED_STATUSES, FILE_MUTATING_TOOL_NAMES, GUARDRAIL_REFUSAL_KEY, NO_EFFECT_TOOL_NAMES,
+    RETRY_AFTER_KEYS, ToolResultClass, ToolResultFacts, classify_tool_result,
+    file_mutation_result_landed, has_failure_marker, is_guardrail_refusal, is_rate_limited,
+    shape_failure_error, tool_may_have_side_effect,
 };
 pub use tool_search::{
     CatalogEntry, CorpusStats, bm25_score, corpus_stats, gate_token, required_term_coverage,

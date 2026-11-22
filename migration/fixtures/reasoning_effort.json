@@ -1,0 +1,303 @@
+{
+  "normalize": [
+    {
+      "name": "spacey-mixed-case",
+      "value": "  HiGH  ",
+      "expected": "high"
+    },
+    {
+      "name": "empty-whitespace",
+      "value": "   ",
+      "expected": null
+    },
+    {
+      "name": "none-level",
+      "value": "none",
+      "expected": "none"
+    }
+  ],
+  "clamp": [
+    {
+      "name": "verbatim-supported",
+      "effort": "high",
+      "supported": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "overrides": {},
+      "expected": "high"
+    },
+    {
+      "name": "nearest-weaker",
+      "effort": "xhigh",
+      "supported": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "overrides": {},
+      "expected": "high"
+    },
+    {
+      "name": "floor-when-nothing-weaker",
+      "effort": "low",
+      "supported": [
+        "high",
+        "max"
+      ],
+      "overrides": {},
+      "expected": "high"
+    },
+    {
+      "name": "declared-override",
+      "effort": "medium",
+      "supported": [
+        "low",
+        "high",
+        "max"
+      ],
+      "overrides": {
+        "medium": "high"
+      },
+      "expected": "high"
+    },
+    {
+      "name": "none-not-a-target",
+      "effort": "minimal",
+      "supported": [
+        "none",
+        "low",
+        "medium"
+      ],
+      "overrides": {},
+      "expected": "low"
+    }
+  ],
+  "model_efforts": [
+    {
+      "name": "astra",
+      "kind": "codex",
+      "model": "gpt-6-astra",
+      "expected": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "name": "gpt56",
+      "kind": "codex",
+      "model": "gpt-5.6-luna",
+      "expected": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "name": "legacy",
+      "kind": "codex",
+      "model": "gpt-5",
+      "expected": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "name": "kimi-k3",
+      "kind": "kimi",
+      "model": "k3-256k",
+      "expected": [
+        "low",
+        "high",
+        "max"
+      ]
+    },
+    {
+      "name": "kimi-k2-era",
+      "kind": "kimi",
+      "model": "kimi-k2.6",
+      "expected": [
+        "low",
+        "medium",
+        "high"
+      ]
+    }
+  ],
+  "route": [
+    {
+      "name": "codex-app-server-adds-ultra",
+      "provider": "openai-codex",
+      "model": "gpt-6-sol",
+      "api_mode": "codex_app_server",
+      "managed_local": null,
+      "expected": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ]
+    },
+    {
+      "name": "managed-local-prefixes-none",
+      "provider": "custom",
+      "model": "local-qwen",
+      "api_mode": null,
+      "managed_local": [
+        "low",
+        "high"
+      ],
+      "expected": [
+        "none",
+        "low",
+        "high"
+      ]
+    }
+  ],
+  "supports": [
+    {
+      "name": "ultra-on-app-server",
+      "provider": "openai-codex",
+      "model": "gpt-6-sol",
+      "api_mode": "codex_app_server",
+      "managed_local": null,
+      "effort": "ultra",
+      "expected": true
+    },
+    {
+      "name": "none-not-on-astra",
+      "provider": "openai-codex",
+      "model": "gpt-6-astra",
+      "api_mode": null,
+      "managed_local": null,
+      "effort": "none",
+      "expected": false
+    }
+  ],
+  "requested": [
+    {
+      "name": "disabled",
+      "config": {
+        "enabled": false
+      },
+      "expected": null
+    }
+  ],
+  "tokenhub": [
+    {
+      "name": "unset-defaults-high",
+      "requested": null,
+      "expected": "high"
+    }
+  ],
+  "generic_nested": [
+    {
+      "name": "enabled-defaults-medium",
+      "config": {
+        "enabled": true
+      },
+      "expected": {
+        "reasoning": {
+          "enabled": true,
+          "effort": "medium"
+        }
+      }
+    }
+  ],
+  "clamp_config": [
+    {
+      "name": "ultra-clamps-to-max",
+      "config": {
+        "enabled": true,
+        "effort": "ultra"
+      },
+      "supported": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "expected": {
+        "enabled": true,
+        "effort": "max"
+      }
+    }
+  ],
+  "thinking_toggle": [
+    {
+      "name": "disabled",
+      "config": {
+        "enabled": false
+      },
+      "efforts": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "overrides": {},
+      "always_emit_toggle": false,
+      "extra_body": {
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "top_level": {}
+    },
+    {
+      "name": "effort-replaces-toggle",
+      "config": {
+        "enabled": true,
+        "effort": "medium"
+      },
+      "efforts": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "overrides": {},
+      "always_emit_toggle": false,
+      "extra_body": {},
+      "top_level": {
+        "reasoning_effort": "medium"
+      }
+    }
+  ],
+  "dashscope": [
+    {
+      "name": "kimi-k26-preserve",
+      "model": "moonshotai/kimi-k2.6",
+      "expected": {
+        "preserve_thinking": true
+      }
+    }
+  ],
+  "ox_alpha": [
+    {
+      "name": "xhigh-rounds-up",
+      "config": {
+        "enabled": true,
+        "effort": "xhigh"
+      },
+      "model": "opencode/x-preview-f-free",
+      "extra_body": {},
+      "top_level": {
+        "reasoning_effort": "max"
+      }
+    }
+  ]
+}

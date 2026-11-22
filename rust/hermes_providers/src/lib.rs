@@ -27,6 +27,7 @@ pub mod media;
 pub mod model_meta;
 pub mod policy;
 pub mod profile_helpers;
+pub mod reasoning_effort;
 pub mod relay;
 pub mod request_headers;
 pub mod rotation;
@@ -125,6 +126,23 @@ pub use media::{
 pub use model_meta::{
     ModelFamily, context_length_for, estimate_tokens_rough, is_fast_mode_model, model_family,
     reasoning_capable, vision_capable,
+};
+
+// Pure reasoning-effort helpers for provider request assembly. The name `normalize_effort`
+// here is distinct from `hermes_core::cron_store::normalize_reasoning_effort` (CRON job specs).
+pub use reasoning_effort::{
+    ACTUAL_RELAY_EFFORTS, ASTRA_MODEL_IDS, CODEX_ASTRA_EFFORTS, CODEX_GPT56_EFFORTS,
+    CODEX_LEGACY_EFFORTS, DASHSCOPE_PRESERVE_MODELS, DAYBREAK_MODEL_IDS, DEEPSEEK_V4_EFFORTS,
+    DEEPSEEK_V4_OVERRIDES, EFFORT_LADDER, GEMINI4_THINKING_LEVELS, GLM52_EFFORTS, GLM52_OVERRIDES,
+    GLM53_EFFORTS, GLM53_OVERRIDES, GPT6_TIER_PREFIXES, GPT62_MODEL_IDS, KIMI_K2_EFFORTS,
+    KIMI_K3_EFFORTS, KIMI_K3_OVERRIDES, META_AI_EFFORTS, NEBIUS_EFFORTS, NO_DISABLE_TIER_PREFIXES,
+    OLLAMA_CLOUD_EFFORTS, OLLAMA_CLOUD_OVERRIDES, OPENAI_COMPAT_WIRE_EFFORTS, OX_ALPHA_EFFORTS,
+    OX_ALPHA_OVERRIDES, ReasoningFacts, SOLAR_EFFORTS, TOKENHUB_EFFORTS, XAI_GROK46_EFFORTS,
+    XAI_LEGACY_EFFORTS, chat_endpoint_efforts, clamp_effort, clamp_reasoning_config,
+    codex_supported_efforts, dashscope_preserve_thinking_extras, effort_for_model,
+    generic_nested_reasoning, is_astra_model, kimi_supported_efforts, normalize_effort,
+    ox_alpha_reasoning_extras, requested_effort, supports_effort, thinking_toggle_extras,
+    tokenhub_effort,
 };
 
 pub use registry::{ProviderProfile, Registry};

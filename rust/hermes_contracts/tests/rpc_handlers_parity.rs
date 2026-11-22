@@ -312,6 +312,16 @@ fn implemented_methods_are_all_in_the_262_catalog() {
         "projects.update",
         "session.create",
         "session.cwd.set",
+        // F6-RPC-U: no-op / fail-open methods backed by the Python golden batch-U fixture.
+        "connectors.accounts.rename",
+        "display.switchSandboxImage",
+        "groups.peer.invite",
+        "profiles.create",
+        "session.activate",
+        "session.branch",
+        "session.branch_stored",
+        "session.branch_whole",
+        "session.resume",
     ];
     assert_eq!(HANDLERS.len(), expected.len(), "handler set drifted");
 

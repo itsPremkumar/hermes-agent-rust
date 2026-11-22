@@ -1,0 +1,375 @@
+[
+  {
+    "name": "read_file_no_effect",
+    "tool_name": "read_file",
+    "result": "{\"content\": \"ok\"}",
+    "expected": {
+      "tool_may_have_side_effect": false,
+      "is_guardrail_refusal": false,
+      "has_failure_marker": false,
+      "is_rate_limited": false,
+      "shape_failure_error": null,
+      "file_mutation_result_landed": false,
+      "classify_tool_result": "success"
+    }
+  },
+  {
+    "name": "write_file_side_effect_and_landed",
+    "tool_name": "write_file",
+    "result": "{\"bytes_written\": 12, \"lint\": {\"status\": \"error\", \"output\": \"SyntaxError\"}}",
+    "expected": {
+      "tool_may_have_side_effect": true,
+      "is_guardrail_refusal": false,
+      "has_failure_marker": true,
+      "is_rate_limited": false,
+      "shape_failure_error": null,
+      "file_mutation_result_landed": true,
+      "classify_tool_result": "mutation_landed"
+    }
+  },
+  {
+    "name": "memory_side_effect_success",
+    "tool_name": "memory",
+    "result": "{\"success\": true, \"message\": \"stored\"}",
+    "expected": {
+      "tool_may_have_side_effect": true,
+      "is_guardrail_refusal": false,
+      "has_failure_marker": false,
+      "is_rate_limited": false,
+      "shape_failure_error": null,
+      "file_mutation_result_landed": false,
+      "classify_tool_result": "success"
+    }
+  },
+  {
+    "name": "mcp_unknown_side_effect",
+    "tool_name": "mcp_unknown_tool",
+    "result": "{\"result\": \"ok\"}",
+    "expected": {
+      "tool_may_have_side_effect": true,
+      "is_guardrail_refusal": false,
+      "has_failure_marker": false,
+      "is_rate_limited": false,
+      "shape_failure_error": null,
+      "file_mutation_result_landed": false,
+      "classify_tool_result": "success"
+    }
+  },
+  {
+    "name": "guardrail_refusal_string",
+    "tool_name": "read_file",
+    "result": "{\"error\": \"Skipped: repeated identical read\", \"guardrail_refusal\": true}",
+    "expected": {
+      "tool_may_have_side_effect": false,
+      "is_guardrail_refusal": true,
+      "has_failure_marker": true,
+      "is_rate_limited": false,
+      "shape_failure_error": null,
+      "file_mutation_result_landed": false,
+      "classify_tool_result": "guardrail_refusal"
+    }
+  },
+  {
+    "name": "guardrail_refusal_dict",
+    "tool_name": "search_files",
+    "result": {
+      "error": "stop",
+      "guardrail_refusal": true
+    },
+    "expected": {
+      "tool_may_have_side_effect": false,
+      "is_guardrail_refusal": true,
+      "has_failure_marker": false,
+      "is_rate_limited": false,
+      "shape_failure_error": null,
+      "file_mutation_result_landed": false,
+      "classify_tool_result": "guardrail_refusal"
+    }
+  },
+  {
+    "name": "guardrail_refusal_int_not_true",
+    "tool_name": "read_file",
+    "result": "{\"guardrail_refusal\": 1, \"error\": \"x\"}",
+    "expected": {
+      "tool_may_have_side_effect": false,
+      "is_guardrail_refusal": false,
+      "has_failure_marker": true,
+      "is_rate_limited": false,
+      "shape_failure_error": null,
+      "file_mutation_result_landed": false,
+      "classify_tool_result": "failure"
+    }
+  },
+  {
+    "name": "guardrail_refusal_non_json",
+    "tool_name": "read_file",
+    "result": "guardrail_refusal true",
+    "expected": {
+      "tool_may_have_side_effect": false,
+      "is_guardrail_refusal": false,
+      "has_failure_marker": false,
+      "is_rate_limited": false,
+      "shape_failure_error": null,
+      "file_mutation_result_landed": false,
+      "classify_tool_result": "success"
+    }
+  },
+  {
+    "name": "error_null_not_marker",
+    "tool_name": "web_extract",
+    "result": "{\"error\": null, \"pages\": [{\"error\": null}]}",
+    "expected": {
+      "tool_may_have_side_effect": false,
+      "is_guardrail_refusal": false,
+      "has_failure_marker": false,
+      "is_rate_limited": false,
+      "shape_failure_error": null,
+      "file_mutation_result_landed": false,
+      "classify_tool_result": "success"
+    }
+  },
+  {
+    "name": "error_empty_string_not_marker",
+    "tool_name": "web_extract",
+    "result": "{\"error\": \"\"}",
+    "expected": {
+      "tool_may_have_side_effect": false,
+      "is_guardrail_refusal": false,
+      "has_failure_marker": false,
+      "is_rate_limited": false,
+      "shape_failure_error": null,
+      "file_mutation_result_landed": false,
+      "classify_tool_result": "success"
+    }
+  },
+  {
+    "name": "error_value_is_marker",
+    "tool_name": "web_search",
+    "result": "{\"error\": \"boom\"}",
+    "expected": {
+      "tool_may_have_side_effect": false,
+      "is_guardrail_refusal": false,
+      "has_failure_marker": true,
+      "is_rate_limited": false,
+      "shape_failure_error": null,
+      "file_mutation_result_landed": false,
+      "classify_tool_result": "failure"
+    }
+  },
+  {
+    "name": "failed_zero_count_not_marker",
+    "tool_name": "search_files",
+    "result": "{\"failed\": 0, \"results\": []}",
+    "expected": {
+      "tool_may_have_side_effect": false,
+      "is_guardrail_refusal": false,
+      "has_failure_marker": false,
+      "is_rate_limited": false,
+      "shape_failure_error": null,
+      "file_mutation_result_landed": false,
+      "classify_tool_result": "success"
+    }
+  },
+  {
+    "name": "failed_count_marker_dict_still_success",
+    "tool_name": "search_files",
+    "result": "{\"failed\": 2, \"results\": []}",
+    "expected": {
+      "tool_may_have_side_effect": false,
+      "is_guardrail_refusal": false,
+      "has_failure_marker": true,
+      "is_rate_limited": false,
+      "shape_failure_error": null,
+      "file_mutation_result_landed": false,
+      "classify_tool_result": "success"
+    }
+  },
+  {
+    "name": "error_prefix_plain_text",
+    "tool_name": "web_extract",
+    "result": "Error: connection refused",
+    "expected": {
+      "tool_may_have_side_effect": false,
+      "is_guardrail_refusal": false,
+      "has_failure_marker": true,
+      "is_rate_limited": false,
+      "shape_failure_error": null,
+      "file_mutation_result_landed": false,
+      "classify_tool_result": "failure"
+    }
+  },
+  {
+    "name": "marker_after_500_ignored",
+    "tool_name": "web_extract",
+    "result": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx{\"error\": \"boom\"}",
+    "expected": {
+      "tool_may_have_side_effect": false,
+      "is_guardrail_refusal": false,
+      "has_failure_marker": false,
+      "is_rate_limited": false,
+      "shape_failure_error": null,
+      "file_mutation_result_landed": false,
+      "classify_tool_result": "success"
+    }
+  },
+  {
+    "name": "rate_limited_retry_after",
+    "tool_name": "web_search",
+    "result": "{\"error\": \"slow down\", \"retry_after\": 5}",
+    "expected": {
+      "tool_may_have_side_effect": false,
+      "is_guardrail_refusal": false,
+      "has_failure_marker": true,
+      "is_rate_limited": true,
+      "shape_failure_error": null,
+      "file_mutation_result_landed": false,
+      "classify_tool_result": "rate_limited"
+    }
+  },
+  {
+    "name": "rate_limited_429_status_int",
+    "tool_name": "web_search",
+    "result": "{\"error\": {\"message\": \"too many\"}, \"status\": 429}",
+    "expected": {
+      "tool_may_have_side_effect": false,
+      "is_guardrail_refusal": false,
+      "has_failure_marker": true,
+      "is_rate_limited": true,
+      "shape_failure_error": null,
+      "file_mutation_result_landed": false,
+      "classify_tool_result": "rate_limited"
+    }
+  },
+  {
+    "name": "rate_limited_error_text_429",
+    "tool_name": "web_search",
+    "result": "{\"error\": \"HTTP 429 Too Many Requests\"}",
+    "expected": {
+      "tool_may_have_side_effect": false,
+      "is_guardrail_refusal": false,
+      "has_failure_marker": true,
+      "is_rate_limited": true,
+      "shape_failure_error": null,
+      "file_mutation_result_landed": false,
+      "classify_tool_result": "rate_limited"
+    }
+  },
+  {
+    "name": "status_429_string_not_limited",
+    "tool_name": "web_search",
+    "result": "{\"error\": \"bad\", \"status\": \"429\"}",
+    "expected": {
+      "tool_may_have_side_effect": false,
+      "is_guardrail_refusal": false,
+      "has_failure_marker": true,
+      "is_rate_limited": false,
+      "shape_failure_error": null,
+      "file_mutation_result_landed": false,
+      "classify_tool_result": "failure"
+    }
+  },
+  {
+    "name": "shape_status_failed",
+    "tool_name": "delegate_task",
+    "result": "{\"status\": \"FAILED\", \"detail\": \"x\"}",
+    "expected": {
+      "tool_may_have_side_effect": true,
+      "is_guardrail_refusal": false,
+      "has_failure_marker": true,
+      "is_rate_limited": false,
+      "shape_failure_error": "FAILED",
+      "file_mutation_result_landed": false,
+      "classify_tool_result": "failure"
+    }
+  },
+  {
+    "name": "shape_batch_all_errors",
+    "tool_name": "delegate_task",
+    "result": {
+      "results": [
+        {
+          "error": {
+            "message": "boom"
+          }
+        },
+        {
+          "error": "x"
+        }
+      ]
+    },
+    "expected": {
+      "tool_may_have_side_effect": true,
+      "is_guardrail_refusal": false,
+      "has_failure_marker": false,
+      "is_rate_limited": false,
+      "shape_failure_error": "boom",
+      "file_mutation_result_landed": false,
+      "classify_tool_result": "failure"
+    }
+  },
+  {
+    "name": "shape_batch_partial",
+    "tool_name": "delegate_task",
+    "result": {
+      "results": [
+        {
+          "error": "x"
+        },
+        {
+          "ok": 1
+        }
+      ]
+    },
+    "expected": {
+      "tool_may_have_side_effect": true,
+      "is_guardrail_refusal": false,
+      "has_failure_marker": false,
+      "is_rate_limited": false,
+      "shape_failure_error": null,
+      "file_mutation_result_landed": false,
+      "classify_tool_result": "success"
+    }
+  },
+  {
+    "name": "terminal_exit_nonzero",
+    "tool_name": "terminal",
+    "result": "{\"exit_code\": 1, \"error\": \"cmd failed\"}",
+    "expected": {
+      "tool_may_have_side_effect": true,
+      "is_guardrail_refusal": false,
+      "has_failure_marker": true,
+      "is_rate_limited": false,
+      "shape_failure_error": null,
+      "file_mutation_result_landed": false,
+      "classify_tool_result": "failure"
+    }
+  },
+  {
+    "name": "terminal_exit_zero_success",
+    "tool_name": "terminal",
+    "result": "{\"exit_code\": 0, \"output\": \"ok\"}",
+    "expected": {
+      "tool_may_have_side_effect": true,
+      "is_guardrail_refusal": false,
+      "has_failure_marker": false,
+      "is_rate_limited": false,
+      "shape_failure_error": null,
+      "file_mutation_result_landed": false,
+      "classify_tool_result": "success"
+    }
+  },
+  {
+    "name": "patch_success_false_not_landed",
+    "tool_name": "patch",
+    "result": "{\"success\": false, \"error\": \"bad patch\"}",
+    "expected": {
+      "tool_may_have_side_effect": true,
+      "is_guardrail_refusal": false,
+      "has_failure_marker": true,
+      "is_rate_limited": false,
+      "shape_failure_error": null,
+      "file_mutation_result_landed": false,
+      "classify_tool_result": "failure"
+    }
+  }
+]

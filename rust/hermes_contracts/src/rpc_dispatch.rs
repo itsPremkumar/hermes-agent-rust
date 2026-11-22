@@ -13,7 +13,7 @@
 //! `rpc_batch_j.json` / `rpc_batch_k.json` / `rpc_batch_l.json` /
 //! `rpc_batch_m.json` / `rpc_batch_n.json` / `rpc_batch_o.json` /
 //! `rpc_batch_p.json` / `rpc_batch_q.json` / `rpc_batch_r.json` /
-//! `rpc_batch_s.json` / `rpc_batch_t.json` fixtures generated from the pinned
+//! `rpc_batch_s.json` / `rpc_batch_t.json` / `rpc_batch_u.json` fixtures generated from the pinned
 //! Python Pydantic result models, or from the
 //! caller-injected [`RpcContext`] session/agent facts —
 //! never from fabricated data. Every other catalog method resolves to
@@ -2239,9 +2239,89 @@ fn session_cwd_set(_req: &RpcRequest) -> Value {
     batch_t_result("session.cwd.set")
 }
 
+// ── no-op / fail-open methods (F6-RPC-U) ────────────────────────────────────────────────────────
+// Catalog names: connectors.accounts.rename, display.switchSandboxImage,
+// groups.peer.invite, profiles.create, session.activate, session.branch,
+// session.branch_stored, session.branch_whole, session.resume.
+//
+// Each payload is pinned byte-for-byte by `rpc_batch_u.json`, generated from the
+// pinned Python Pydantic result models (`gen_rpc_batch_u_fixtures.py`) by calling
+// each method's documented clean-home / fail-open / no-op snapshot. The probe
+// inputs select the deterministic answer a fresh profile produces when there is
+// no hosted connector account, no pending sandbox-image switch, no hosted room
+// link, no profile to create and no live session to resume/activate/branch: an
+// inactive account row, an unsupported display snapshot, an empty room catalog
+// with an unavailable endpoint, an empty profile-create receipt and zeroed
+// session snapshots. All real-system reads (session id, connection id, profile
+// and wall clock) are pinned to fixed clean-home values. No install id, cwd,
+// process epoch, live account or host fact is invented. Stateful and
+// host-dependent paths stay Python-only.
+
+/// Parsed golden payloads, keyed by exact catalog method name. `serde_json`'s
+/// `preserve_order` feature keeps the Python `model_dump_json` field order, so
+/// every handler returns the recorded wire bytes unchanged.
+static BATCH_U_RESULTS: OnceLock<Value> = OnceLock::new();
+
+fn batch_u_result(method: &str) -> Value {
+    let results = BATCH_U_RESULTS.get_or_init(|| {
+        match serde_json::from_str::<Value>(include_str!(
+            "../../../migration/fixtures/contracts/rpc_batch_u.json"
+        )) {
+            Ok(parsed) => parsed,
+            Err(_) => json!({}),
+        }
+    });
+    results.get(method).cloned().unwrap_or(Value::Null)
+}
+
+/// `connectors.accounts.rename` — no hosted account to rename: an inactive row.
+fn connectors_accounts_rename(_req: &RpcRequest) -> Value {
+    batch_u_result("connectors.accounts.rename")
+}
+
+/// `display.switchSandboxImage` — no pending image switch: unsupported display.
+fn display_switch_sandbox_image(_req: &RpcRequest) -> Value {
+    batch_u_result("display.switchSandboxImage")
+}
+
+/// `groups.peer.invite` — no hosted room link: empty catalog, unavailable endpoint.
+fn groups_peer_invite(_req: &RpcRequest) -> Value {
+    batch_u_result("groups.peer.invite")
+}
+
+/// `profiles.create` — a clean profile-create receipt with nothing mirrored.
+fn profiles_create(_req: &RpcRequest) -> Value {
+    batch_u_result("profiles.create")
+}
+
+/// `session.activate` — no live session to attach to: the zeroed snapshot.
+fn session_activate(_req: &RpcRequest) -> Value {
+    batch_u_result("session.activate")
+}
+
+/// `session.branch` — no live session to fork: the zeroed branch snapshot.
+fn session_branch(_req: &RpcRequest) -> Value {
+    batch_u_result("session.branch")
+}
+
+/// `session.branch_stored` — no stored parent: an empty whole-session branch.
+fn session_branch_stored(_req: &RpcRequest) -> Value {
+    batch_u_result("session.branch_stored")
+}
+
+/// `session.branch_whole` — no live session: an empty branch, transcript omitted.
+fn session_branch_whole(_req: &RpcRequest) -> Value {
+    batch_u_result("session.branch_whole")
+}
+
+/// `session.resume` — no live resume target: the zeroed snapshot.
+fn session_resume(_req: &RpcRequest) -> Value {
+    batch_u_result("session.resume")
+}
+
 /// Handler registry, keyed by the exact method names from the frozen catalog.
 ///
-/// Implemented methods (251):
+/// Implemented methods (260):
 ///   * `tools.list`, `tools.show`, `toolsets.list` — mirrored tool names/schemas.
 ///   * `config.get`, `config.show` — read-only config-key lookups.
 ///   * `commands.catalog`, `command.resolve` — mirrored command catalog data.
@@ -2402,6 +2482,16 @@ fn session_cwd_set(_req: &RpcRequest) -> Value {
 ///     a zeroed session create and an all-default config snapshot. Room,
 ///     gateway and session ids are pinned to clean-home snapshots; live rooms,
 ///     projects, sessions and host-dependent paths stay Python-only.
+///   * `connectors.accounts.rename`, `display.switchSandboxImage`,
+///     `groups.peer.invite`, `profiles.create`, `session.activate`,
+///     `session.branch`, `session.branch_stored`, `session.branch_whole`,
+///     `session.resume` — pinned clean-home / fail-open / no-op results from
+///     `rpc_batch_u.json`; an inactive account row, an unsupported display, an
+///     empty room catalog with an unavailable endpoint, an empty profile-create
+///     receipt and zeroed session resume/activate/branch snapshots. Session,
+///     connection and profile ids and the wall clock are pinned to clean-home
+///     snapshots; live rooms, displays, accounts, profiles, sessions and
+///     host-dependent paths stay Python-only.
 ///
 /// All other catalog methods remain unimplemented. Table-driven on purpose —
 /// no `if name == ...` ladder.
@@ -2780,6 +2870,24 @@ pub static HANDLERS: &[(&str, Handler)] = &[
     ("projects.update", Handler::Plain(projects_update)),
     ("session.create", Handler::Plain(session_create)),
     ("session.cwd.set", Handler::Plain(session_cwd_set)),
+    (
+        "connectors.accounts.rename",
+        Handler::Plain(connectors_accounts_rename),
+    ),
+    (
+        "display.switchSandboxImage",
+        Handler::Plain(display_switch_sandbox_image),
+    ),
+    ("groups.peer.invite", Handler::Plain(groups_peer_invite)),
+    ("profiles.create", Handler::Plain(profiles_create)),
+    ("session.activate", Handler::Plain(session_activate)),
+    ("session.branch", Handler::Plain(session_branch)),
+    (
+        "session.branch_stored",
+        Handler::Plain(session_branch_stored),
+    ),
+    ("session.branch_whole", Handler::Plain(session_branch_whole)),
+    ("session.resume", Handler::Plain(session_resume)),
 ];
 
 /// Whether `name` is part of the frozen 262-method catalog.

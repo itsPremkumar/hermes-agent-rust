@@ -1,0 +1,1912 @@
+{
+  "schema": "hermes-profile-identity-v1",
+  "source": "hermes_cli/profiles.py::normalize_profile_name|validate_profile_name|_canon_valid|get_profile_dir; hermes_cli/cli_config_load.py::_merge_file_config; hermes_cli/backup_restore.py::_get_config_path_value; hermes_cli/profiles_config.py::_migrate_profile_config_if_outdated; hermes_cli/profile_identity.py::_control_answer_failure; gateway/profile_routing.py::parse_profile_routes|match_profile_route|ProfileRoute",
+  "partial": "pure decisions only; no env reads, no config/home/fs I/O, no control socket, no real secrets. home roots, config layers, control answers and WhatsApp alias groups are injected facts",
+  "cases": [
+    {
+      "id": "validate-valid",
+      "op": "validate",
+      "facts": {
+        "profile_name": "my-work",
+        "hermes_home": "/opaque/home",
+        "profiles_root": "/opaque/home/profiles",
+        "defaults": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "default": {
+                  "t": "str",
+                  "v": "base-model"
+                },
+                "base_url": {
+                  "t": "str",
+                  "v": "opaque://base"
+                }
+              }
+            },
+            "agent": {
+              "t": "map",
+              "v": {
+                "max_turns": {
+                  "t": "int",
+                  "v": 10
+                },
+                "keep": {
+                  "t": "str",
+                  "v": "yes"
+                }
+              }
+            },
+            "display": {
+              "t": "map",
+              "v": {
+                "skin": {
+                  "t": "str",
+                  "v": "default"
+                }
+              }
+            }
+          }
+        },
+        "file_config": {
+          "t": "map",
+          "v": {}
+        },
+        "supports_file_tooling": true,
+        "config_file_present": true,
+        "current_config_version": 3,
+        "latest_config_version": 3,
+        "control_answer": {
+          "kind": "absent"
+        },
+        "routes": [],
+        "alias_groups": [],
+        "message": {
+          "platform": "discord",
+          "guild_id": null,
+          "chat_id": null,
+          "thread_id": null,
+          "parent_chat_id": null,
+          "adapter_profile": null,
+          "user_id": null
+        }
+      },
+      "name": "my-work",
+      "expected": {
+        "verdict": "valid"
+      }
+    },
+    {
+      "id": "validate-default-alias",
+      "op": "validate",
+      "facts": {
+        "profile_name": "default",
+        "hermes_home": "/opaque/home",
+        "profiles_root": "/opaque/home/profiles",
+        "defaults": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "default": {
+                  "t": "str",
+                  "v": "base-model"
+                },
+                "base_url": {
+                  "t": "str",
+                  "v": "opaque://base"
+                }
+              }
+            },
+            "agent": {
+              "t": "map",
+              "v": {
+                "max_turns": {
+                  "t": "int",
+                  "v": 10
+                },
+                "keep": {
+                  "t": "str",
+                  "v": "yes"
+                }
+              }
+            },
+            "display": {
+              "t": "map",
+              "v": {
+                "skin": {
+                  "t": "str",
+                  "v": "default"
+                }
+              }
+            }
+          }
+        },
+        "file_config": {
+          "t": "map",
+          "v": {}
+        },
+        "supports_file_tooling": true,
+        "config_file_present": true,
+        "current_config_version": 3,
+        "latest_config_version": 3,
+        "control_answer": {
+          "kind": "absent"
+        },
+        "routes": [],
+        "alias_groups": [],
+        "message": {
+          "platform": "discord",
+          "guild_id": null,
+          "chat_id": null,
+          "thread_id": null,
+          "parent_chat_id": null,
+          "adapter_profile": null,
+          "user_id": null
+        }
+      },
+      "name": "default",
+      "expected": {
+        "verdict": "default"
+      }
+    },
+    {
+      "id": "validate-uppercase-strict",
+      "op": "validate",
+      "facts": {
+        "profile_name": "UPPER",
+        "hermes_home": "/opaque/home",
+        "profiles_root": "/opaque/home/profiles",
+        "defaults": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "default": {
+                  "t": "str",
+                  "v": "base-model"
+                },
+                "base_url": {
+                  "t": "str",
+                  "v": "opaque://base"
+                }
+              }
+            },
+            "agent": {
+              "t": "map",
+              "v": {
+                "max_turns": {
+                  "t": "int",
+                  "v": 10
+                },
+                "keep": {
+                  "t": "str",
+                  "v": "yes"
+                }
+              }
+            },
+            "display": {
+              "t": "map",
+              "v": {
+                "skin": {
+                  "t": "str",
+                  "v": "default"
+                }
+              }
+            }
+          }
+        },
+        "file_config": {
+          "t": "map",
+          "v": {}
+        },
+        "supports_file_tooling": true,
+        "config_file_present": true,
+        "current_config_version": 3,
+        "latest_config_version": 3,
+        "control_answer": {
+          "kind": "absent"
+        },
+        "routes": [],
+        "alias_groups": [],
+        "message": {
+          "platform": "discord",
+          "guild_id": null,
+          "chat_id": null,
+          "thread_id": null,
+          "parent_chat_id": null,
+          "adapter_profile": null,
+          "user_id": null
+        }
+      },
+      "name": "UPPER",
+      "expected": {
+        "verdict": "invalid_format"
+      }
+    },
+    {
+      "id": "validate-reserved-name",
+      "op": "validate",
+      "facts": {
+        "profile_name": "hermes",
+        "hermes_home": "/opaque/home",
+        "profiles_root": "/opaque/home/profiles",
+        "defaults": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "default": {
+                  "t": "str",
+                  "v": "base-model"
+                },
+                "base_url": {
+                  "t": "str",
+                  "v": "opaque://base"
+                }
+              }
+            },
+            "agent": {
+              "t": "map",
+              "v": {
+                "max_turns": {
+                  "t": "int",
+                  "v": 10
+                },
+                "keep": {
+                  "t": "str",
+                  "v": "yes"
+                }
+              }
+            },
+            "display": {
+              "t": "map",
+              "v": {
+                "skin": {
+                  "t": "str",
+                  "v": "default"
+                }
+              }
+            }
+          }
+        },
+        "file_config": {
+          "t": "map",
+          "v": {}
+        },
+        "supports_file_tooling": true,
+        "config_file_present": true,
+        "current_config_version": 3,
+        "latest_config_version": 3,
+        "control_answer": {
+          "kind": "absent"
+        },
+        "routes": [],
+        "alias_groups": [],
+        "message": {
+          "platform": "discord",
+          "guild_id": null,
+          "chat_id": null,
+          "thread_id": null,
+          "parent_chat_id": null,
+          "adapter_profile": null,
+          "user_id": null
+        }
+      },
+      "name": "hermes",
+      "expected": {
+        "verdict": "reserved"
+      }
+    },
+    {
+      "id": "derive-named-profile",
+      "op": "derive",
+      "facts": {
+        "profile_name": "My-Work",
+        "hermes_home": "/opaque/home",
+        "profiles_root": "/opaque/home/profiles",
+        "defaults": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "default": {
+                  "t": "str",
+                  "v": "base-model"
+                },
+                "base_url": {
+                  "t": "str",
+                  "v": "opaque://base"
+                }
+              }
+            },
+            "agent": {
+              "t": "map",
+              "v": {
+                "max_turns": {
+                  "t": "int",
+                  "v": 10
+                },
+                "keep": {
+                  "t": "str",
+                  "v": "yes"
+                }
+              }
+            },
+            "display": {
+              "t": "map",
+              "v": {
+                "skin": {
+                  "t": "str",
+                  "v": "default"
+                }
+              }
+            }
+          }
+        },
+        "file_config": {
+          "t": "map",
+          "v": {}
+        },
+        "supports_file_tooling": true,
+        "config_file_present": true,
+        "current_config_version": 3,
+        "latest_config_version": 3,
+        "control_answer": {
+          "kind": "absent"
+        },
+        "routes": [],
+        "alias_groups": [],
+        "message": {
+          "platform": "discord",
+          "guild_id": null,
+          "chat_id": null,
+          "thread_id": null,
+          "parent_chat_id": null,
+          "adapter_profile": null,
+          "user_id": null
+        }
+      },
+      "expected": {
+        "canonical": "my-work",
+        "home": "/opaque/home/profiles/my-work",
+        "id_verdict": "valid",
+        "home_verdict": "valid"
+      }
+    },
+    {
+      "id": "derive-default-profile",
+      "op": "derive",
+      "facts": {
+        "profile_name": "Default",
+        "hermes_home": "/opaque/home",
+        "profiles_root": "/opaque/home/profiles",
+        "defaults": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "default": {
+                  "t": "str",
+                  "v": "base-model"
+                },
+                "base_url": {
+                  "t": "str",
+                  "v": "opaque://base"
+                }
+              }
+            },
+            "agent": {
+              "t": "map",
+              "v": {
+                "max_turns": {
+                  "t": "int",
+                  "v": 10
+                },
+                "keep": {
+                  "t": "str",
+                  "v": "yes"
+                }
+              }
+            },
+            "display": {
+              "t": "map",
+              "v": {
+                "skin": {
+                  "t": "str",
+                  "v": "default"
+                }
+              }
+            }
+          }
+        },
+        "file_config": {
+          "t": "map",
+          "v": {}
+        },
+        "supports_file_tooling": true,
+        "config_file_present": true,
+        "current_config_version": 3,
+        "latest_config_version": 3,
+        "control_answer": {
+          "kind": "absent"
+        },
+        "routes": [],
+        "alias_groups": [],
+        "message": {
+          "platform": "discord",
+          "guild_id": null,
+          "chat_id": null,
+          "thread_id": null,
+          "parent_chat_id": null,
+          "adapter_profile": null,
+          "user_id": null
+        }
+      },
+      "expected": {
+        "canonical": "default",
+        "home": "/opaque/home",
+        "id_verdict": "default",
+        "home_verdict": "valid"
+      }
+    },
+    {
+      "id": "derive-reserved-home",
+      "op": "derive",
+      "facts": {
+        "profile_name": "hermes",
+        "hermes_home": "/opaque/home",
+        "profiles_root": "/opaque/home/profiles",
+        "defaults": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "default": {
+                  "t": "str",
+                  "v": "base-model"
+                },
+                "base_url": {
+                  "t": "str",
+                  "v": "opaque://base"
+                }
+              }
+            },
+            "agent": {
+              "t": "map",
+              "v": {
+                "max_turns": {
+                  "t": "int",
+                  "v": 10
+                },
+                "keep": {
+                  "t": "str",
+                  "v": "yes"
+                }
+              }
+            },
+            "display": {
+              "t": "map",
+              "v": {
+                "skin": {
+                  "t": "str",
+                  "v": "default"
+                }
+              }
+            }
+          }
+        },
+        "file_config": {
+          "t": "map",
+          "v": {}
+        },
+        "supports_file_tooling": true,
+        "config_file_present": true,
+        "current_config_version": 3,
+        "latest_config_version": 3,
+        "control_answer": {
+          "kind": "absent"
+        },
+        "routes": [],
+        "alias_groups": [],
+        "message": {
+          "platform": "discord",
+          "guild_id": null,
+          "chat_id": null,
+          "thread_id": null,
+          "parent_chat_id": null,
+          "adapter_profile": null,
+          "user_id": null
+        }
+      },
+      "expected": {
+        "canonical": null,
+        "home": "/opaque/home/profiles/hermes",
+        "id_verdict": "reserved",
+        "home_verdict": "valid"
+      }
+    },
+    {
+      "id": "config-default-value",
+      "op": "config",
+      "facts": {
+        "profile_name": "my-work",
+        "hermes_home": "/opaque/home",
+        "profiles_root": "/opaque/home/profiles",
+        "defaults": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "default": {
+                  "t": "str",
+                  "v": "base-model"
+                },
+                "base_url": {
+                  "t": "str",
+                  "v": "opaque://base"
+                }
+              }
+            },
+            "agent": {
+              "t": "map",
+              "v": {
+                "max_turns": {
+                  "t": "int",
+                  "v": 10
+                },
+                "keep": {
+                  "t": "str",
+                  "v": "yes"
+                }
+              }
+            },
+            "display": {
+              "t": "map",
+              "v": {
+                "skin": {
+                  "t": "str",
+                  "v": "default"
+                }
+              }
+            }
+          }
+        },
+        "file_config": {
+          "t": "map",
+          "v": {}
+        },
+        "supports_file_tooling": true,
+        "config_file_present": true,
+        "current_config_version": 3,
+        "latest_config_version": 3,
+        "control_answer": {
+          "kind": "absent"
+        },
+        "routes": [],
+        "alias_groups": [],
+        "message": {
+          "platform": "discord",
+          "guild_id": null,
+          "chat_id": null,
+          "thread_id": null,
+          "parent_chat_id": null,
+          "adapter_profile": null,
+          "user_id": null
+        }
+      },
+      "key": "display.skin",
+      "expected": {
+        "value": {
+          "t": "str",
+          "v": "default"
+        }
+      }
+    },
+    {
+      "id": "config-file-model-override",
+      "op": "config",
+      "facts": {
+        "profile_name": "my-work",
+        "hermes_home": "/opaque/home",
+        "profiles_root": "/opaque/home/profiles",
+        "defaults": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "default": {
+                  "t": "str",
+                  "v": "base-model"
+                },
+                "base_url": {
+                  "t": "str",
+                  "v": "opaque://base"
+                }
+              }
+            },
+            "agent": {
+              "t": "map",
+              "v": {
+                "max_turns": {
+                  "t": "int",
+                  "v": 10
+                },
+                "keep": {
+                  "t": "str",
+                  "v": "yes"
+                }
+              }
+            },
+            "display": {
+              "t": "map",
+              "v": {
+                "skin": {
+                  "t": "str",
+                  "v": "default"
+                }
+              }
+            }
+          }
+        },
+        "file_config": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "str",
+              "v": "fast"
+            }
+          }
+        },
+        "supports_file_tooling": true,
+        "config_file_present": true,
+        "current_config_version": 3,
+        "latest_config_version": 3,
+        "control_answer": {
+          "kind": "absent"
+        },
+        "routes": [],
+        "alias_groups": [],
+        "message": {
+          "platform": "discord",
+          "guild_id": null,
+          "chat_id": null,
+          "thread_id": null,
+          "parent_chat_id": null,
+          "adapter_profile": null,
+          "user_id": null
+        }
+      },
+      "key": "model.default",
+      "expected": {
+        "value": {
+          "t": "str",
+          "v": "fast"
+        }
+      }
+    },
+    {
+      "id": "config-legacy-model-promotion",
+      "op": "config",
+      "facts": {
+        "profile_name": "my-work",
+        "hermes_home": "/opaque/home",
+        "profiles_root": "/opaque/home/profiles",
+        "defaults": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "default": {
+                  "t": "str",
+                  "v": "base-model"
+                },
+                "base_url": {
+                  "t": "str",
+                  "v": "opaque://base"
+                }
+              }
+            },
+            "agent": {
+              "t": "map",
+              "v": {
+                "max_turns": {
+                  "t": "int",
+                  "v": 10
+                },
+                "keep": {
+                  "t": "str",
+                  "v": "yes"
+                }
+              }
+            },
+            "display": {
+              "t": "map",
+              "v": {
+                "skin": {
+                  "t": "str",
+                  "v": "default"
+                }
+              }
+            }
+          }
+        },
+        "file_config": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "model": {
+                  "t": "str",
+                  "v": "legacy"
+                }
+              }
+            }
+          }
+        },
+        "supports_file_tooling": true,
+        "config_file_present": true,
+        "current_config_version": 3,
+        "latest_config_version": 3,
+        "control_answer": {
+          "kind": "absent"
+        },
+        "routes": [],
+        "alias_groups": [],
+        "message": {
+          "platform": "discord",
+          "guild_id": null,
+          "chat_id": null,
+          "thread_id": null,
+          "parent_chat_id": null,
+          "adapter_profile": null,
+          "user_id": null
+        }
+      },
+      "key": "model.default",
+      "expected": {
+        "value": {
+          "t": "str",
+          "v": "legacy"
+        }
+      }
+    },
+    {
+      "id": "config-null-keeps-section",
+      "op": "config",
+      "facts": {
+        "profile_name": "my-work",
+        "hermes_home": "/opaque/home",
+        "profiles_root": "/opaque/home/profiles",
+        "defaults": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "default": {
+                  "t": "str",
+                  "v": "base-model"
+                },
+                "base_url": {
+                  "t": "str",
+                  "v": "opaque://base"
+                }
+              }
+            },
+            "agent": {
+              "t": "map",
+              "v": {
+                "max_turns": {
+                  "t": "int",
+                  "v": 10
+                },
+                "keep": {
+                  "t": "str",
+                  "v": "yes"
+                }
+              }
+            },
+            "display": {
+              "t": "map",
+              "v": {
+                "skin": {
+                  "t": "str",
+                  "v": "default"
+                }
+              }
+            }
+          }
+        },
+        "file_config": {
+          "t": "map",
+          "v": {
+            "agent": {
+              "t": "null"
+            }
+          }
+        },
+        "supports_file_tooling": true,
+        "config_file_present": true,
+        "current_config_version": 3,
+        "latest_config_version": 3,
+        "control_answer": {
+          "kind": "absent"
+        },
+        "routes": [],
+        "alias_groups": [],
+        "message": {
+          "platform": "discord",
+          "guild_id": null,
+          "chat_id": null,
+          "thread_id": null,
+          "parent_chat_id": null,
+          "adapter_profile": null,
+          "user_id": null
+        }
+      },
+      "key": "agent.max_turns",
+      "expected": {
+        "value": {
+          "t": "int",
+          "v": 10
+        }
+      }
+    },
+    {
+      "id": "config-legacy-max-turns",
+      "op": "config",
+      "facts": {
+        "profile_name": "my-work",
+        "hermes_home": "/opaque/home",
+        "profiles_root": "/opaque/home/profiles",
+        "defaults": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "default": {
+                  "t": "str",
+                  "v": "base-model"
+                },
+                "base_url": {
+                  "t": "str",
+                  "v": "opaque://base"
+                }
+              }
+            },
+            "agent": {
+              "t": "map",
+              "v": {
+                "max_turns": {
+                  "t": "int",
+                  "v": 10
+                },
+                "keep": {
+                  "t": "str",
+                  "v": "yes"
+                }
+              }
+            },
+            "display": {
+              "t": "map",
+              "v": {
+                "skin": {
+                  "t": "str",
+                  "v": "default"
+                }
+              }
+            }
+          }
+        },
+        "file_config": {
+          "t": "map",
+          "v": {
+            "max_turns": {
+              "t": "int",
+              "v": 99
+            }
+          }
+        },
+        "supports_file_tooling": true,
+        "config_file_present": true,
+        "current_config_version": 3,
+        "latest_config_version": 3,
+        "control_answer": {
+          "kind": "absent"
+        },
+        "routes": [],
+        "alias_groups": [],
+        "message": {
+          "platform": "discord",
+          "guild_id": null,
+          "chat_id": null,
+          "thread_id": null,
+          "parent_chat_id": null,
+          "adapter_profile": null,
+          "user_id": null
+        }
+      },
+      "key": "agent.max_turns",
+      "expected": {
+        "value": {
+          "t": "int",
+          "v": 99
+        }
+      }
+    },
+    {
+      "id": "config-missing-key",
+      "op": "config",
+      "facts": {
+        "profile_name": "my-work",
+        "hermes_home": "/opaque/home",
+        "profiles_root": "/opaque/home/profiles",
+        "defaults": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "default": {
+                  "t": "str",
+                  "v": "base-model"
+                },
+                "base_url": {
+                  "t": "str",
+                  "v": "opaque://base"
+                }
+              }
+            },
+            "agent": {
+              "t": "map",
+              "v": {
+                "max_turns": {
+                  "t": "int",
+                  "v": 10
+                },
+                "keep": {
+                  "t": "str",
+                  "v": "yes"
+                }
+              }
+            },
+            "display": {
+              "t": "map",
+              "v": {
+                "skin": {
+                  "t": "str",
+                  "v": "default"
+                }
+              }
+            }
+          }
+        },
+        "file_config": {
+          "t": "map",
+          "v": {}
+        },
+        "supports_file_tooling": true,
+        "config_file_present": true,
+        "current_config_version": 3,
+        "latest_config_version": 3,
+        "control_answer": {
+          "kind": "absent"
+        },
+        "routes": [],
+        "alias_groups": [],
+        "message": {
+          "platform": "discord",
+          "guild_id": null,
+          "chat_id": null,
+          "thread_id": null,
+          "parent_chat_id": null,
+          "adapter_profile": null,
+          "user_id": null
+        }
+      },
+      "key": "nope.deep",
+      "expected": {
+        "value": {
+          "t": "null"
+        }
+      }
+    },
+    {
+      "id": "config-decision-no-tooling",
+      "op": "config_decision",
+      "facts": {
+        "profile_name": "my-work",
+        "hermes_home": "/opaque/home",
+        "profiles_root": "/opaque/home/profiles",
+        "defaults": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "default": {
+                  "t": "str",
+                  "v": "base-model"
+                },
+                "base_url": {
+                  "t": "str",
+                  "v": "opaque://base"
+                }
+              }
+            },
+            "agent": {
+              "t": "map",
+              "v": {
+                "max_turns": {
+                  "t": "int",
+                  "v": 10
+                },
+                "keep": {
+                  "t": "str",
+                  "v": "yes"
+                }
+              }
+            },
+            "display": {
+              "t": "map",
+              "v": {
+                "skin": {
+                  "t": "str",
+                  "v": "default"
+                }
+              }
+            }
+          }
+        },
+        "file_config": {
+          "t": "map",
+          "v": {}
+        },
+        "supports_file_tooling": false,
+        "config_file_present": true,
+        "current_config_version": 1,
+        "latest_config_version": 5,
+        "control_answer": {
+          "kind": "absent"
+        },
+        "routes": [],
+        "alias_groups": [],
+        "message": {
+          "platform": "discord",
+          "guild_id": null,
+          "chat_id": null,
+          "thread_id": null,
+          "parent_chat_id": null,
+          "adapter_profile": null,
+          "user_id": null
+        }
+      },
+      "expected": {
+        "verdict": "no_file_tooling",
+        "migrate_calls": 0
+      }
+    },
+    {
+      "id": "config-decision-migrate",
+      "op": "config_decision",
+      "facts": {
+        "profile_name": "my-work",
+        "hermes_home": "/opaque/home",
+        "profiles_root": "/opaque/home/profiles",
+        "defaults": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "default": {
+                  "t": "str",
+                  "v": "base-model"
+                },
+                "base_url": {
+                  "t": "str",
+                  "v": "opaque://base"
+                }
+              }
+            },
+            "agent": {
+              "t": "map",
+              "v": {
+                "max_turns": {
+                  "t": "int",
+                  "v": 10
+                },
+                "keep": {
+                  "t": "str",
+                  "v": "yes"
+                }
+              }
+            },
+            "display": {
+              "t": "map",
+              "v": {
+                "skin": {
+                  "t": "str",
+                  "v": "default"
+                }
+              }
+            }
+          }
+        },
+        "file_config": {
+          "t": "map",
+          "v": {}
+        },
+        "supports_file_tooling": true,
+        "config_file_present": true,
+        "current_config_version": 3,
+        "latest_config_version": 4,
+        "control_answer": {
+          "kind": "absent"
+        },
+        "routes": [],
+        "alias_groups": [],
+        "message": {
+          "platform": "discord",
+          "guild_id": null,
+          "chat_id": null,
+          "thread_id": null,
+          "parent_chat_id": null,
+          "adapter_profile": null,
+          "user_id": null
+        }
+      },
+      "expected": {
+        "verdict": "migrate",
+        "migrate_calls": 1
+      }
+    },
+    {
+      "id": "control-answer-error-wins",
+      "op": "control_answer",
+      "facts": {
+        "profile_name": "my-work",
+        "hermes_home": "/opaque/home",
+        "profiles_root": "/opaque/home/profiles",
+        "defaults": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "default": {
+                  "t": "str",
+                  "v": "base-model"
+                },
+                "base_url": {
+                  "t": "str",
+                  "v": "opaque://base"
+                }
+              }
+            },
+            "agent": {
+              "t": "map",
+              "v": {
+                "max_turns": {
+                  "t": "int",
+                  "v": 10
+                },
+                "keep": {
+                  "t": "str",
+                  "v": "yes"
+                }
+              }
+            },
+            "display": {
+              "t": "map",
+              "v": {
+                "skin": {
+                  "t": "str",
+                  "v": "default"
+                }
+              }
+            }
+          }
+        },
+        "file_config": {
+          "t": "map",
+          "v": {}
+        },
+        "supports_file_tooling": true,
+        "config_file_present": true,
+        "current_config_version": 3,
+        "latest_config_version": 3,
+        "control_answer": {
+          "kind": "object",
+          "error": "boom",
+          "message": "ignored",
+          "detail": null,
+          "repr": "{'error': 'boom', 'message': 'ignored'}"
+        },
+        "routes": [],
+        "alias_groups": [],
+        "message": {
+          "platform": "discord",
+          "guild_id": null,
+          "chat_id": null,
+          "thread_id": null,
+          "parent_chat_id": null,
+          "adapter_profile": null,
+          "user_id": null
+        }
+      },
+      "expected": {
+        "reason": "boom"
+      }
+    },
+    {
+      "id": "control-answer-absent",
+      "op": "control_answer",
+      "facts": {
+        "profile_name": "my-work",
+        "hermes_home": "/opaque/home",
+        "profiles_root": "/opaque/home/profiles",
+        "defaults": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "default": {
+                  "t": "str",
+                  "v": "base-model"
+                },
+                "base_url": {
+                  "t": "str",
+                  "v": "opaque://base"
+                }
+              }
+            },
+            "agent": {
+              "t": "map",
+              "v": {
+                "max_turns": {
+                  "t": "int",
+                  "v": 10
+                },
+                "keep": {
+                  "t": "str",
+                  "v": "yes"
+                }
+              }
+            },
+            "display": {
+              "t": "map",
+              "v": {
+                "skin": {
+                  "t": "str",
+                  "v": "default"
+                }
+              }
+            }
+          }
+        },
+        "file_config": {
+          "t": "map",
+          "v": {}
+        },
+        "supports_file_tooling": true,
+        "config_file_present": true,
+        "current_config_version": 3,
+        "latest_config_version": 3,
+        "control_answer": {
+          "kind": "absent"
+        },
+        "routes": [],
+        "alias_groups": [],
+        "message": {
+          "platform": "discord",
+          "guild_id": null,
+          "chat_id": null,
+          "thread_id": null,
+          "parent_chat_id": null,
+          "adapter_profile": null,
+          "user_id": null
+        }
+      },
+      "expected": {
+        "reason": "no response from gateway control socket"
+      }
+    },
+    {
+      "id": "route-user-id-specificity",
+      "op": "route",
+      "facts": {
+        "profile_name": "my-work",
+        "hermes_home": "/opaque/home",
+        "profiles_root": "/opaque/home/profiles",
+        "defaults": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "default": {
+                  "t": "str",
+                  "v": "base-model"
+                },
+                "base_url": {
+                  "t": "str",
+                  "v": "opaque://base"
+                }
+              }
+            },
+            "agent": {
+              "t": "map",
+              "v": {
+                "max_turns": {
+                  "t": "int",
+                  "v": 10
+                },
+                "keep": {
+                  "t": "str",
+                  "v": "yes"
+                }
+              }
+            },
+            "display": {
+              "t": "map",
+              "v": {
+                "skin": {
+                  "t": "str",
+                  "v": "default"
+                }
+              }
+            }
+          }
+        },
+        "file_config": {
+          "t": "map",
+          "v": {}
+        },
+        "supports_file_tooling": true,
+        "config_file_present": true,
+        "current_config_version": 3,
+        "latest_config_version": 3,
+        "control_answer": {
+          "kind": "absent"
+        },
+        "routes": [
+          {
+            "name": "u",
+            "platform": "discord",
+            "profile": "beta",
+            "guild_id": null,
+            "chat_id": null,
+            "thread_id": null,
+            "enabled": true,
+            "bot_profile": null,
+            "user_id": "123"
+          }
+        ],
+        "alias_groups": [],
+        "message": {
+          "platform": "discord",
+          "user_id": "123"
+        }
+      },
+      "expected": {
+        "chosen": "beta",
+        "specificity": 16
+      }
+    },
+    {
+      "id": "route-chat-matches-thread-parent",
+      "op": "route",
+      "facts": {
+        "profile_name": "my-work",
+        "hermes_home": "/opaque/home",
+        "profiles_root": "/opaque/home/profiles",
+        "defaults": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "default": {
+                  "t": "str",
+                  "v": "base-model"
+                },
+                "base_url": {
+                  "t": "str",
+                  "v": "opaque://base"
+                }
+              }
+            },
+            "agent": {
+              "t": "map",
+              "v": {
+                "max_turns": {
+                  "t": "int",
+                  "v": 10
+                },
+                "keep": {
+                  "t": "str",
+                  "v": "yes"
+                }
+              }
+            },
+            "display": {
+              "t": "map",
+              "v": {
+                "skin": {
+                  "t": "str",
+                  "v": "default"
+                }
+              }
+            }
+          }
+        },
+        "file_config": {
+          "t": "map",
+          "v": {}
+        },
+        "supports_file_tooling": true,
+        "config_file_present": true,
+        "current_config_version": 3,
+        "latest_config_version": 3,
+        "control_answer": {
+          "kind": "absent"
+        },
+        "routes": [
+          {
+            "name": "c",
+            "platform": "discord",
+            "profile": "gamma",
+            "guild_id": null,
+            "chat_id": "chan",
+            "thread_id": null,
+            "enabled": true,
+            "bot_profile": null,
+            "user_id": null
+          }
+        ],
+        "alias_groups": [],
+        "message": {
+          "platform": "discord",
+          "thread_id": "t1",
+          "parent_chat_id": "chan"
+        }
+      },
+      "expected": {
+        "chosen": "gamma",
+        "specificity": 4
+      }
+    },
+    {
+      "id": "route-bot-profile-gate",
+      "op": "route",
+      "facts": {
+        "profile_name": "my-work",
+        "hermes_home": "/opaque/home",
+        "profiles_root": "/opaque/home/profiles",
+        "defaults": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "default": {
+                  "t": "str",
+                  "v": "base-model"
+                },
+                "base_url": {
+                  "t": "str",
+                  "v": "opaque://base"
+                }
+              }
+            },
+            "agent": {
+              "t": "map",
+              "v": {
+                "max_turns": {
+                  "t": "int",
+                  "v": 10
+                },
+                "keep": {
+                  "t": "str",
+                  "v": "yes"
+                }
+              }
+            },
+            "display": {
+              "t": "map",
+              "v": {
+                "skin": {
+                  "t": "str",
+                  "v": "default"
+                }
+              }
+            }
+          }
+        },
+        "file_config": {
+          "t": "map",
+          "v": {}
+        },
+        "supports_file_tooling": true,
+        "config_file_present": true,
+        "current_config_version": 3,
+        "latest_config_version": 3,
+        "control_answer": {
+          "kind": "absent"
+        },
+        "routes": [
+          {
+            "name": "b",
+            "platform": "telegram",
+            "profile": "alpha",
+            "guild_id": null,
+            "chat_id": null,
+            "thread_id": null,
+            "enabled": true,
+            "bot_profile": "beta",
+            "user_id": null
+          }
+        ],
+        "alias_groups": [],
+        "message": {
+          "platform": "telegram",
+          "adapter_profile": "beta",
+          "chat_id": "c"
+        }
+      },
+      "expected": {
+        "chosen": "alpha",
+        "specificity": 0
+      }
+    },
+    {
+      "id": "route-no-match-default",
+      "op": "route",
+      "facts": {
+        "profile_name": "my-work",
+        "hermes_home": "/opaque/home",
+        "profiles_root": "/opaque/home/profiles",
+        "defaults": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "default": {
+                  "t": "str",
+                  "v": "base-model"
+                },
+                "base_url": {
+                  "t": "str",
+                  "v": "opaque://base"
+                }
+              }
+            },
+            "agent": {
+              "t": "map",
+              "v": {
+                "max_turns": {
+                  "t": "int",
+                  "v": 10
+                },
+                "keep": {
+                  "t": "str",
+                  "v": "yes"
+                }
+              }
+            },
+            "display": {
+              "t": "map",
+              "v": {
+                "skin": {
+                  "t": "str",
+                  "v": "default"
+                }
+              }
+            }
+          }
+        },
+        "file_config": {
+          "t": "map",
+          "v": {}
+        },
+        "supports_file_tooling": true,
+        "config_file_present": true,
+        "current_config_version": 3,
+        "latest_config_version": 3,
+        "control_answer": {
+          "kind": "absent"
+        },
+        "routes": [
+          {
+            "name": "b",
+            "platform": "telegram",
+            "profile": "alpha",
+            "guild_id": null,
+            "chat_id": null,
+            "thread_id": null,
+            "enabled": true,
+            "bot_profile": "beta",
+            "user_id": null
+          }
+        ],
+        "alias_groups": [],
+        "message": {
+          "platform": "telegram",
+          "chat_id": "c"
+        }
+      },
+      "expected": {
+        "chosen": null,
+        "specificity": 0
+      }
+    },
+    {
+      "id": "route-disabled-ignored",
+      "op": "route",
+      "facts": {
+        "profile_name": "my-work",
+        "hermes_home": "/opaque/home",
+        "profiles_root": "/opaque/home/profiles",
+        "defaults": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "default": {
+                  "t": "str",
+                  "v": "base-model"
+                },
+                "base_url": {
+                  "t": "str",
+                  "v": "opaque://base"
+                }
+              }
+            },
+            "agent": {
+              "t": "map",
+              "v": {
+                "max_turns": {
+                  "t": "int",
+                  "v": 10
+                },
+                "keep": {
+                  "t": "str",
+                  "v": "yes"
+                }
+              }
+            },
+            "display": {
+              "t": "map",
+              "v": {
+                "skin": {
+                  "t": "str",
+                  "v": "default"
+                }
+              }
+            }
+          }
+        },
+        "file_config": {
+          "t": "map",
+          "v": {}
+        },
+        "supports_file_tooling": true,
+        "config_file_present": true,
+        "current_config_version": 3,
+        "latest_config_version": 3,
+        "control_answer": {
+          "kind": "absent"
+        },
+        "routes": [
+          {
+            "name": "off",
+            "platform": "discord",
+            "profile": "gamma",
+            "guild_id": null,
+            "chat_id": null,
+            "thread_id": null,
+            "enabled": false,
+            "bot_profile": null,
+            "user_id": null
+          }
+        ],
+        "alias_groups": [],
+        "message": {
+          "platform": "discord"
+        }
+      },
+      "expected": {
+        "chosen": null,
+        "specificity": 0
+      }
+    },
+    {
+      "id": "route-invalid-profile-name-skipped",
+      "op": "route",
+      "facts": {
+        "profile_name": "my-work",
+        "hermes_home": "/opaque/home",
+        "profiles_root": "/opaque/home/profiles",
+        "defaults": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "default": {
+                  "t": "str",
+                  "v": "base-model"
+                },
+                "base_url": {
+                  "t": "str",
+                  "v": "opaque://base"
+                }
+              }
+            },
+            "agent": {
+              "t": "map",
+              "v": {
+                "max_turns": {
+                  "t": "int",
+                  "v": 10
+                },
+                "keep": {
+                  "t": "str",
+                  "v": "yes"
+                }
+              }
+            },
+            "display": {
+              "t": "map",
+              "v": {
+                "skin": {
+                  "t": "str",
+                  "v": "default"
+                }
+              }
+            }
+          }
+        },
+        "file_config": {
+          "t": "map",
+          "v": {}
+        },
+        "supports_file_tooling": true,
+        "config_file_present": true,
+        "current_config_version": 3,
+        "latest_config_version": 3,
+        "control_answer": {
+          "kind": "absent"
+        },
+        "routes": [
+          {
+            "name": "ok",
+            "platform": "discord",
+            "profile": "delta",
+            "guild_id": null,
+            "chat_id": "c",
+            "thread_id": null,
+            "enabled": true,
+            "bot_profile": null,
+            "user_id": null
+          }
+        ],
+        "alias_groups": [],
+        "message": {
+          "platform": "discord",
+          "chat_id": "c"
+        }
+      },
+      "expected": {
+        "chosen": "delta",
+        "specificity": 4
+      }
+    },
+    {
+      "id": "route-whatsapp-alias",
+      "op": "route",
+      "facts": {
+        "profile_name": "my-work",
+        "hermes_home": "/opaque/home",
+        "profiles_root": "/opaque/home/profiles",
+        "defaults": {
+          "t": "map",
+          "v": {
+            "model": {
+              "t": "map",
+              "v": {
+                "default": {
+                  "t": "str",
+                  "v": "base-model"
+                },
+                "base_url": {
+                  "t": "str",
+                  "v": "opaque://base"
+                }
+              }
+            },
+            "agent": {
+              "t": "map",
+              "v": {
+                "max_turns": {
+                  "t": "int",
+                  "v": 10
+                },
+                "keep": {
+                  "t": "str",
+                  "v": "yes"
+                }
+              }
+            },
+            "display": {
+              "t": "map",
+              "v": {
+                "skin": {
+                  "t": "str",
+                  "v": "default"
+                }
+              }
+            }
+          }
+        },
+        "file_config": {
+          "t": "map",
+          "v": {}
+        },
+        "supports_file_tooling": true,
+        "config_file_present": true,
+        "current_config_version": 3,
+        "latest_config_version": 3,
+        "control_answer": {
+          "kind": "absent"
+        },
+        "routes": [
+          {
+            "name": "wa",
+            "platform": "whatsapp",
+            "profile": "wa-profile",
+            "guild_id": null,
+            "chat_id": "111",
+            "thread_id": null,
+            "enabled": true,
+            "bot_profile": null,
+            "user_id": null
+          }
+        ],
+        "alias_groups": [
+          [
+            "111",
+            "111@s.whatsapp.net",
+            "L1"
+          ]
+        ],
+        "message": {
+          "platform": "whatsapp",
+          "chat_id": "L1"
+        }
+      },
+      "expected": {
+        "chosen": "wa-profile",
+        "specificity": 4
+      }
+    }
+  ]
+}

@@ -22,6 +22,7 @@ pub mod gateway_runtime;
 pub mod handoff_policy;
 pub mod llm;
 pub mod plugin_host;
+pub mod profile_identity;
 pub mod scheduler_policy;
 pub mod secret_scope;
 pub mod session;
@@ -69,6 +70,13 @@ pub use llm::{LlmClient, Message, ToolSpec};
 pub use plugin_host::{
     InstallState, PluginCatalogEntry, build_catalog, find_plugin, plugins_by_kind,
     resolve_install_state,
+};
+pub use profile_identity::{
+    ConfigMigrationVerdict, ConfigValue, ControlAnswer, ProfileFacts, ProfileRoute, ProfileVerdict,
+    RouteId, RouteMessage, bot_profile_key, coerce_route_id, control_answer_failure,
+    derive_profile_home, derive_profile_id, is_whatsapp_non_user_chat, match_profile_route,
+    merged_config, normalize_profile_name, resolve_config_value, route_for_profile,
+    should_migrate_profile_config, validate_profile_name,
 };
 pub use scheduler_policy::{
     AuthorityVerdict, LivenessClass, OwnershipVerdict, PauseIdentity, PreflightCheck,
