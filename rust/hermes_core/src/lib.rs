@@ -22,6 +22,7 @@ pub mod message_alternation;
 pub mod prompt_assembly;
 pub mod prompt_cache_boundary;
 pub mod query_safety;
+pub mod response_check;
 pub mod skill_catalog;
 pub mod skill_curator;
 pub mod skill_frontmatter;
@@ -92,6 +93,15 @@ pub use query_safety::{
     has_short_cjk_token, is_cjk, like_params, non_operator_tokens, or_relaxed_query,
     quote_fts_tokens, sanitize_fts5_query, search_message_fields, strip_cjk_wildcards,
     trigram_eligible_tokens,
+};
+pub use response_check::{
+    ApiMode, ChoicesState, CodexFinishReason, CodexSoftError, EXIT_REASON_FAILURES, ExitFailure,
+    INVALID_RESPONSE_CODES, InvalidResponseFacts, MACHINERY_DISPLAY_KINDS, RefusalFacts,
+    ResponseFacts, ResponseVerdict, ShapeVerdict, codex_finish_reason, codex_soft_failure_error,
+    derive_finish_reason, exit_reason_failure, failure_hint_for,
+    handle_content_policy_refusal_action, invalid_response_failure_reason, is_machinery_turn,
+    latest_user_display_kind, response_action, retry_invalid_response_action,
+    validate_response_shape,
 };
 pub use skill_catalog::{
     SkillIndexEntry, build_index, filter_by_category, find_skill, is_valid_namespace,

@@ -28,6 +28,7 @@ pub mod session;
 pub mod session_meta;
 pub mod time;
 pub mod tools;
+pub mod turn_lease;
 
 pub use acp_runtime::{
     ACP_JSONRPC_VERSION, ACP_LIST_SESSIONS_PAGE_SIZE, ACP_METHOD_NOT_FOUND,
@@ -85,3 +86,8 @@ pub use session_meta::{
     title_from_first_message, validate_session_id,
 };
 pub use tools::{Registry, ToolContext};
+pub use turn_lease::{
+    LEASE_TTL_SECONDS, LEASE_WAIT_SECONDS, LeaseConfigFacts, LeaseFacts, LeaseOperation,
+    LeaseVerdict, REFRESH_EXPIRY_MARGIN_S, REFRESH_WRITE_PATIENCE_S, TTL_FLOOR_S,
+    TURN_LEASE_SWEEP_GRACE_SECONDS, is_lease_expired, lease_timeout_ms, lease_verdict,
+};

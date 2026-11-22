@@ -299,6 +299,19 @@ fn implemented_methods_are_all_in_the_262_catalog() {
         "pet.hatch",
         "profiles.configure",
         "session.workspace.move",
+        // F6-RPC-T: no-op / fail-open methods backed by the Python golden batch-T fixture.
+        "groups.continue",
+        "groups.create",
+        "groups.rename",
+        "groups.send",
+        "model.save_key",
+        "projects.add_folder",
+        "projects.get",
+        "projects.remove_folder",
+        "projects.set_primary",
+        "projects.update",
+        "session.create",
+        "session.cwd.set",
     ];
     assert_eq!(HANDLERS.len(), expected.len(), "handler set drifted");
 

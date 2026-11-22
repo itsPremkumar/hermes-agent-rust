@@ -1,0 +1,184 @@
+{
+  "construction": [
+    {
+      "name": "normalize-mixed",
+      "func": "normalize_extra_headers",
+      "input": {
+        "A": "b",
+        "N": null,
+        "Num": 1,
+        "Bool": true
+      },
+      "expected": {
+        "A": "b",
+        "Num": "1",
+        "Bool": "True"
+      }
+    },
+    {
+      "name": "normalize-non-dict",
+      "func": "normalize_extra_headers",
+      "input": "not a dict",
+      "expected": {}
+    },
+    {
+      "name": "merge-most-specific-wins",
+      "func": "merge_extra_headers",
+      "input": {
+        "existing": {
+          "A": "old",
+          "keep": 1,
+          "": "drop"
+        },
+        "additions": {
+          "A": "new",
+          "X": "y"
+        }
+      },
+      "expected": {
+        "A": "new",
+        "keep": "1",
+        "X": "y"
+      }
+    },
+    {
+      "name": "set-header-copy-on-write",
+      "func": "set_extra_header",
+      "input": {
+        "headers": {
+          "A": "old"
+        },
+        "key": "A",
+        "value": "new"
+      },
+      "expected": {
+        "A": "new"
+      }
+    },
+    {
+      "name": "beta-header-two",
+      "func": "beta_header",
+      "input": [
+        "a",
+        "b"
+      ],
+      "expected": {
+        "anthropic-beta": "a,b"
+      }
+    },
+    {
+      "name": "beta-header-empty",
+      "func": "beta_header",
+      "input": [],
+      "expected": {}
+    },
+    {
+      "name": "attribution-headers",
+      "func": "attribution_headers",
+      "input": "1.2.3",
+      "expected": {
+        "HTTP-Referer": "https://hermes-agent.nousresearch.com",
+        "X-Title": "Hermes Agent",
+        "User-Agent": "HermesAgent/1.2.3"
+      }
+    },
+    {
+      "name": "bearer-token",
+      "func": "bearer_auth_headers",
+      "input": "OPAQUE-TOKEN",
+      "expected": {
+        "Authorization": "Bearer OPAQUE-TOKEN"
+      }
+    },
+    {
+      "name": "bearer-empty",
+      "func": "bearer_auth_headers",
+      "input": "",
+      "expected": {}
+    }
+  ],
+  "redaction": [
+    {
+      "name": "raw-line-lower",
+      "input": "x-api-key: sk-SECRET123",
+      "expected": "x-api-key: ***"
+    },
+    {
+      "name": "raw-line-upper",
+      "input": "X-API-KEY: sk-SECRET123",
+      "expected": "X-API-KEY: ***"
+    },
+    {
+      "name": "raw-line-indented",
+      "input": "  x-api-key: sk-SECRET123",
+      "expected": "  x-api-key: ***"
+    },
+    {
+      "name": "inline-midline",
+      "input": "prefix x-api-key: sk-SECRET123 suffix",
+      "expected": "prefix x-api-key: *** suffix"
+    },
+    {
+      "name": "curl-double-quoted",
+      "input": "curl -H \"x-api-key: sk-SECRET123\" https://x",
+      "expected": "curl -H \"x-api-key: ***\" https://x"
+    },
+    {
+      "name": "curl-single-quoted",
+      "input": "curl -H 'x-auth-token: tok-SECRET' https://y",
+      "expected": "curl -H 'x-auth-token: ***' https://y"
+    },
+    {
+      "name": "curl-unquoted",
+      "input": "curl -H x-api-key:sk-SECRET123 https://x",
+      "expected": "curl -H x-api-key:*** https://x"
+    },
+    {
+      "name": "cookie-raw-line",
+      "input": "Cookie: sid=SESSION123; other=1",
+      "expected": "Cookie: ***"
+    },
+    {
+      "name": "cookie-inline-midline",
+      "input": "the cookie: sid=SESSION123 here",
+      "expected": "the cookie: *** here"
+    },
+    {
+      "name": "json-form-untouched",
+      "input": "\"x-api-key\": \"sk-SECRET123\"",
+      "expected": "\"x-api-key\": \"sk-SECRET123\""
+    },
+    {
+      "name": "already-masked-untouched",
+      "input": "x-api-key: *** see docs",
+      "expected": "x-api-key: *** see docs"
+    },
+    {
+      "name": "multiline-crlf",
+      "input": "line1\r\nx-api-key: sk-SECRET\r\nline3",
+      "expected": "line1\r\nx-api-key: ***\r\nline3"
+    },
+    {
+      "name": "lookalike-name-untouched",
+      "input": "my-x-api-key-extra: sk-SECRET",
+      "expected": "my-x-api-key-extra: sk-SECRET"
+    }
+  ],
+  "header_names": [
+    {
+      "name": "secret-lower",
+      "input": "x-api-key",
+      "expected": true
+    },
+    {
+      "name": "secret-upper",
+      "input": "X-API-KEY",
+      "expected": true
+    },
+    {
+      "name": "not-a-secret",
+      "input": "x-custom-key",
+      "expected": false
+    }
+  ]
+}

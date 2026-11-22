@@ -1,0 +1,359 @@
+{
+  "schema": {
+    "constants_seconds": {
+      "lease_ttl": 300.0,
+      "lease_wait": 1800.0,
+      "refresh_write_patience": 20.0,
+      "refresh_expiry_margin": 2.0,
+      "turn_lease_sweep_grace": 86400.0,
+      "ttl_floor": 0.1
+    },
+    "verdicts": [
+      "acquire",
+      "renew",
+      "release",
+      "stale",
+      "conflict"
+    ],
+    "operations": [
+      "acquire",
+      "renew",
+      "release"
+    ],
+    "note": "All facts injected (now_ms, row expiry/owner, PID liveness, TTL). Pure mirrors of pinned Python; no clock/env/DB/fs read."
+  },
+  "cases": [
+    {
+      "kind": "timeout",
+      "name": "timeout_default_ttl",
+      "input": {
+        "ttl_seconds": 300.0
+      },
+      "expected": 300000
+    },
+    {
+      "kind": "timeout",
+      "name": "timeout_short_ttl",
+      "input": {
+        "ttl_seconds": 60.0
+      },
+      "expected": 60000
+    },
+    {
+      "kind": "timeout",
+      "name": "timeout_floor_from_zero",
+      "input": {
+        "ttl_seconds": 0.0
+      },
+      "expected": 100
+    },
+    {
+      "kind": "timeout",
+      "name": "timeout_floor_from_negative",
+      "input": {
+        "ttl_seconds": -5.0
+      },
+      "expected": 100
+    },
+    {
+      "kind": "expired",
+      "name": "expired_before_now",
+      "input": {
+        "operation": "acquire",
+        "lease_id": "sess-conversation-root",
+        "owner": "pid=101:turn=t-1",
+        "expiry_ms": 999000,
+        "now_ms": 1000000,
+        "row_owner": null,
+        "row_owner_dead": false,
+        "config_timeout_ms": 300000
+      },
+      "expected": true
+    },
+    {
+      "kind": "expired",
+      "name": "expired_at_boundary",
+      "input": {
+        "operation": "acquire",
+        "lease_id": "sess-conversation-root",
+        "owner": "pid=101:turn=t-1",
+        "expiry_ms": 1000000,
+        "now_ms": 1000000,
+        "row_owner": null,
+        "row_owner_dead": false,
+        "config_timeout_ms": 300000
+      },
+      "expected": true
+    },
+    {
+      "kind": "expired",
+      "name": "expired_after_now",
+      "input": {
+        "operation": "acquire",
+        "lease_id": "sess-conversation-root",
+        "owner": "pid=101:turn=t-1",
+        "expiry_ms": 1000001,
+        "now_ms": 1000000,
+        "row_owner": null,
+        "row_owner_dead": false,
+        "config_timeout_ms": 300000
+      },
+      "expected": false
+    },
+    {
+      "kind": "expired",
+      "name": "expired_no_row",
+      "input": {
+        "operation": "acquire",
+        "lease_id": "sess-conversation-root",
+        "owner": "pid=101:turn=t-1",
+        "expiry_ms": null,
+        "now_ms": 1000000,
+        "row_owner": null,
+        "row_owner_dead": false,
+        "config_timeout_ms": 300000
+      },
+      "expected": false
+    },
+    {
+      "kind": "expired",
+      "name": "expired_dead_holder",
+      "input": {
+        "operation": "acquire",
+        "lease_id": "sess-conversation-root",
+        "owner": "pid=101:turn=t-1",
+        "expiry_ms": 2000000,
+        "now_ms": 1000000,
+        "row_owner": null,
+        "row_owner_dead": true,
+        "config_timeout_ms": 300000
+      },
+      "expected": true
+    },
+    {
+      "kind": "verdict",
+      "name": "acquire_empty_lease_id",
+      "input": {
+        "operation": "acquire",
+        "lease_id": "",
+        "owner": "pid=101:turn=t-1",
+        "expiry_ms": null,
+        "now_ms": 1000000,
+        "row_owner": null,
+        "row_owner_dead": false,
+        "config_timeout_ms": 300000
+      },
+      "expected": "conflict"
+    },
+    {
+      "kind": "verdict",
+      "name": "acquire_empty_owner",
+      "input": {
+        "operation": "acquire",
+        "lease_id": "sess-conversation-root",
+        "owner": "",
+        "expiry_ms": null,
+        "now_ms": 1000000,
+        "row_owner": null,
+        "row_owner_dead": false,
+        "config_timeout_ms": 300000
+      },
+      "expected": "conflict"
+    },
+    {
+      "kind": "verdict",
+      "name": "acquire_no_row",
+      "input": {
+        "operation": "acquire",
+        "lease_id": "sess-conversation-root",
+        "owner": "pid=101:turn=t-1",
+        "expiry_ms": null,
+        "now_ms": 1000000,
+        "row_owner": null,
+        "row_owner_dead": false,
+        "config_timeout_ms": 300000
+      },
+      "expected": "acquire"
+    },
+    {
+      "kind": "verdict",
+      "name": "acquire_other_live_holder",
+      "input": {
+        "operation": "acquire",
+        "lease_id": "sess-conversation-root",
+        "owner": "pid=101:turn=t-1",
+        "expiry_ms": 2000000,
+        "now_ms": 1000000,
+        "row_owner": "pid=202:turn=t-0",
+        "row_owner_dead": false,
+        "config_timeout_ms": 300000
+      },
+      "expected": "conflict"
+    },
+    {
+      "kind": "verdict",
+      "name": "acquire_other_expired_row",
+      "input": {
+        "operation": "acquire",
+        "lease_id": "sess-conversation-root",
+        "owner": "pid=101:turn=t-1",
+        "expiry_ms": 999000,
+        "now_ms": 1000000,
+        "row_owner": "pid=202:turn=t-0",
+        "row_owner_dead": false,
+        "config_timeout_ms": 300000
+      },
+      "expected": "stale"
+    },
+    {
+      "kind": "verdict",
+      "name": "acquire_other_dead_holder",
+      "input": {
+        "operation": "acquire",
+        "lease_id": "sess-conversation-root",
+        "owner": "pid=101:turn=t-1",
+        "expiry_ms": 2000000,
+        "now_ms": 1000000,
+        "row_owner": "pid=202:turn=t-0",
+        "row_owner_dead": true,
+        "config_timeout_ms": 300000
+      },
+      "expected": "stale"
+    },
+    {
+      "kind": "verdict",
+      "name": "acquire_same_holder_live",
+      "input": {
+        "operation": "acquire",
+        "lease_id": "sess-conversation-root",
+        "owner": "pid=101:turn=t-1",
+        "expiry_ms": 2000000,
+        "now_ms": 1000000,
+        "row_owner": "pid=101:turn=t-1",
+        "row_owner_dead": false,
+        "config_timeout_ms": 300000
+      },
+      "expected": "acquire"
+    },
+    {
+      "kind": "verdict",
+      "name": "renew_own_row",
+      "input": {
+        "operation": "renew",
+        "lease_id": "sess-conversation-root",
+        "owner": "pid=101:turn=t-1",
+        "expiry_ms": 2000000,
+        "now_ms": 1000000,
+        "row_owner": "pid=101:turn=t-1",
+        "row_owner_dead": false,
+        "config_timeout_ms": 300000
+      },
+      "expected": "renew"
+    },
+    {
+      "kind": "verdict",
+      "name": "renew_own_expired_row",
+      "input": {
+        "operation": "renew",
+        "lease_id": "sess-conversation-root",
+        "owner": "pid=101:turn=t-1",
+        "expiry_ms": 999000,
+        "now_ms": 1000000,
+        "row_owner": "pid=101:turn=t-1",
+        "row_owner_dead": false,
+        "config_timeout_ms": 300000
+      },
+      "expected": "renew"
+    },
+    {
+      "kind": "verdict",
+      "name": "renew_other_holder",
+      "input": {
+        "operation": "renew",
+        "lease_id": "sess-conversation-root",
+        "owner": "pid=101:turn=t-1",
+        "expiry_ms": 2000000,
+        "now_ms": 1000000,
+        "row_owner": "pid=202:turn=t-0",
+        "row_owner_dead": false,
+        "config_timeout_ms": 300000
+      },
+      "expected": "conflict"
+    },
+    {
+      "kind": "verdict",
+      "name": "renew_no_row",
+      "input": {
+        "operation": "renew",
+        "lease_id": "sess-conversation-root",
+        "owner": "pid=101:turn=t-1",
+        "expiry_ms": null,
+        "now_ms": 1000000,
+        "row_owner": null,
+        "row_owner_dead": false,
+        "config_timeout_ms": 300000
+      },
+      "expected": "conflict"
+    },
+    {
+      "kind": "verdict",
+      "name": "renew_empty_owner",
+      "input": {
+        "operation": "renew",
+        "lease_id": "sess-conversation-root",
+        "owner": "",
+        "expiry_ms": null,
+        "now_ms": 1000000,
+        "row_owner": null,
+        "row_owner_dead": false,
+        "config_timeout_ms": 300000
+      },
+      "expected": "conflict"
+    },
+    {
+      "kind": "verdict",
+      "name": "release_own_row",
+      "input": {
+        "operation": "release",
+        "lease_id": "sess-conversation-root",
+        "owner": "pid=101:turn=t-1",
+        "expiry_ms": 2000000,
+        "now_ms": 1000000,
+        "row_owner": "pid=101:turn=t-1",
+        "row_owner_dead": false,
+        "config_timeout_ms": 300000
+      },
+      "expected": "release"
+    },
+    {
+      "kind": "verdict",
+      "name": "release_no_row",
+      "input": {
+        "operation": "release",
+        "lease_id": "sess-conversation-root",
+        "owner": "pid=101:turn=t-1",
+        "expiry_ms": null,
+        "now_ms": 1000000,
+        "row_owner": null,
+        "row_owner_dead": false,
+        "config_timeout_ms": 300000
+      },
+      "expected": "release"
+    },
+    {
+      "kind": "verdict",
+      "name": "release_empty_lease_id",
+      "input": {
+        "operation": "release",
+        "lease_id": "",
+        "owner": "pid=101:turn=t-1",
+        "expiry_ms": null,
+        "now_ms": 1000000,
+        "row_owner": null,
+        "row_owner_dead": false,
+        "config_timeout_ms": 300000
+      },
+      "expected": "conflict"
+    }
+  ]
+}

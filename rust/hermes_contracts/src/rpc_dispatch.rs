@@ -13,8 +13,8 @@
 //! `rpc_batch_j.json` / `rpc_batch_k.json` / `rpc_batch_l.json` /
 //! `rpc_batch_m.json` / `rpc_batch_n.json` / `rpc_batch_o.json` /
 //! `rpc_batch_p.json` / `rpc_batch_q.json` / `rpc_batch_r.json` /
-//! `rpc_batch_s.json` fixtures generated from the pinned Python Pydantic result
-//! models, or from the
+//! `rpc_batch_s.json` / `rpc_batch_t.json` fixtures generated from the pinned
+//! Python Pydantic result models, or from the
 //! caller-injected [`RpcContext`] session/agent facts —
 //! never from fabricated data. Every other catalog method resolves to
 //! [`DispatchOutcome::NotImplemented`]; unknown
@@ -2146,9 +2146,102 @@ fn session_workspace_move(_req: &RpcRequest) -> Value {
     batch_s_result("session.workspace.move")
 }
 
+// ── no-op / fail-open methods (F6-RPC-T) ────────────────────────────────────────────────────────
+// Catalog names: groups.continue, groups.create, groups.rename, groups.send,
+// model.save_key, projects.add_folder, projects.get, projects.remove_folder,
+// projects.set_primary, projects.update, session.create, session.cwd.set.
+//
+// Each payload is pinned byte-for-byte by `rpc_batch_t.json`, generated from the
+// pinned Python Pydantic result models (`gen_rpc_batch_t_fixtures.py`) by calling
+// each method's documented clean-home / fail-open / no-op snapshot. The probe
+// inputs select the deterministic answer a fresh profile produces when there is
+// no stored project, saved model key, hosted room, room event, room authority
+// or session state: an all-default config snapshot, empty project/provider/room
+// rows and a zeroed session create. All real-system reads (room id, gateway id
+// and session id) are pinned to fixed clean-home values. No install id, cwd,
+// process epoch, live account or host fact is invented. Stateful and
+// host-dependent paths stay Python-only.
+
+/// Parsed golden payloads, keyed by exact catalog method name. `serde_json`'s
+/// `preserve_order` feature keeps the Python `model_dump_json` field order, so
+/// every handler returns the recorded wire bytes unchanged.
+static BATCH_T_RESULTS: OnceLock<Value> = OnceLock::new();
+
+fn batch_t_result(method: &str) -> Value {
+    let results = BATCH_T_RESULTS.get_or_init(|| {
+        match serde_json::from_str::<Value>(include_str!(
+            "../../../migration/fixtures/contracts/rpc_batch_t.json"
+        )) {
+            Ok(parsed) => parsed,
+            Err(_) => json!({}),
+        }
+    });
+    results.get(method).cloned().unwrap_or(Value::Null)
+}
+
+/// `groups.continue` — no hosted room to continue: not continued, empty event.
+fn groups_continue(_req: &RpcRequest) -> Value {
+    batch_t_result("groups.continue")
+}
+
+/// `groups.create` — no room to create: the empty room row.
+fn groups_create(_req: &RpcRequest) -> Value {
+    batch_t_result("groups.create")
+}
+
+/// `groups.rename` — no room to rename: the empty room row.
+fn groups_rename(_req: &RpcRequest) -> Value {
+    batch_t_result("groups.rename")
+}
+
+/// `groups.send` — no hosted room: not accepted, no driver started.
+fn groups_send(_req: &RpcRequest) -> Value {
+    batch_t_result("groups.send")
+}
+
+/// `model.save_key` — no saved model key: the empty provider row.
+fn model_save_key(_req: &RpcRequest) -> Value {
+    batch_t_result("model.save_key")
+}
+
+/// `projects.add_folder` — no stored project: the empty project row.
+fn projects_add_folder(_req: &RpcRequest) -> Value {
+    batch_t_result("projects.add_folder")
+}
+
+/// `projects.get` — no stored project on a clean home: the empty project row.
+fn projects_get(_req: &RpcRequest) -> Value {
+    batch_t_result("projects.get")
+}
+
+/// `projects.remove_folder` — no stored project: the empty project row.
+fn projects_remove_folder(_req: &RpcRequest) -> Value {
+    batch_t_result("projects.remove_folder")
+}
+
+/// `projects.set_primary` — no stored project: the empty project row.
+fn projects_set_primary(_req: &RpcRequest) -> Value {
+    batch_t_result("projects.set_primary")
+}
+
+/// `projects.update` — no stored project: the empty project row.
+fn projects_update(_req: &RpcRequest) -> Value {
+    batch_t_result("projects.update")
+}
+
+/// `session.create` — no live session: the zeroed session-create snapshot.
+fn session_create(_req: &RpcRequest) -> Value {
+    batch_t_result("session.create")
+}
+
+/// `session.cwd.set` — no live session cwd: the all-default config snapshot.
+fn session_cwd_set(_req: &RpcRequest) -> Value {
+    batch_t_result("session.cwd.set")
+}
+
 /// Handler registry, keyed by the exact method names from the frozen catalog.
 ///
-/// Implemented methods (239):
+/// Implemented methods (251):
 ///   * `tools.list`, `tools.show`, `toolsets.list` — mirrored tool names/schemas.
 ///   * `config.get`, `config.show` — read-only config-key lookups.
 ///   * `commands.catalog`, `command.resolve` — mirrored command catalog data.
@@ -2301,6 +2394,14 @@ fn session_workspace_move(_req: &RpcRequest) -> Value {
 ///     move. Room/gateway/task ids, the operation id and policy revision are
 ///     pinned to clean-home snapshots; live rooms, tasks, profiles, pets,
 ///     sessions and host-dependent paths stay Python-only.
+///   * `groups.continue`, `groups.create`, `groups.rename`, `groups.send`,
+///     `model.save_key`, `projects.add_folder`, `projects.get`,
+///     `projects.remove_folder`, `projects.set_primary`, `projects.update`,
+///     `session.create`, `session.cwd.set` — pinned clean-home / fail-open /
+///     no-op results from `rpc_batch_t.json`; empty project/provider/room rows,
+///     a zeroed session create and an all-default config snapshot. Room,
+///     gateway and session ids are pinned to clean-home snapshots; live rooms,
+///     projects, sessions and host-dependent paths stay Python-only.
 ///
 /// All other catalog methods remain unimplemented. Table-driven on purpose —
 /// no `if name == ...` ladder.
@@ -2664,6 +2765,21 @@ pub static HANDLERS: &[(&str, Handler)] = &[
         "session.workspace.move",
         Handler::Plain(session_workspace_move),
     ),
+    ("groups.continue", Handler::Plain(groups_continue)),
+    ("groups.create", Handler::Plain(groups_create)),
+    ("groups.rename", Handler::Plain(groups_rename)),
+    ("groups.send", Handler::Plain(groups_send)),
+    ("model.save_key", Handler::Plain(model_save_key)),
+    ("projects.add_folder", Handler::Plain(projects_add_folder)),
+    ("projects.get", Handler::Plain(projects_get)),
+    (
+        "projects.remove_folder",
+        Handler::Plain(projects_remove_folder),
+    ),
+    ("projects.set_primary", Handler::Plain(projects_set_primary)),
+    ("projects.update", Handler::Plain(projects_update)),
+    ("session.create", Handler::Plain(session_create)),
+    ("session.cwd.set", Handler::Plain(session_cwd_set)),
 ];
 
 /// Whether `name` is part of the frozen 262-method catalog.

@@ -28,6 +28,7 @@ pub mod model_meta;
 pub mod policy;
 pub mod profile_helpers;
 pub mod relay;
+pub mod request_headers;
 pub mod rotation;
 pub mod transport;
 pub mod usage_gauges;
@@ -139,6 +140,12 @@ pub use profile_helpers::{
     generic_model_id, normalize_model_id, normalized_model_id, reasoning_payload, request_headers,
     supports_health_check, supports_model_listing, supports_prompt_cache_key, supports_streaming,
     supports_vision,
+};
+
+pub use request_headers::{
+    HeaderFacts, SECRET_HEADER_NAME_LIST, attribution_headers, bearer_auth_headers, beta_header,
+    is_secret_header_name, merge_extra_headers, normalize_extra_headers, redact_header_credentials,
+    set_extra_header,
 };
 
 pub use sse::{
