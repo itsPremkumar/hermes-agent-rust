@@ -21,12 +21,25 @@
 //! in the mirrored CLI catalog) or rejected with a typed error (when unknown).
 //! We never fabricate output for a command we cannot actually run.
 //!
+//! The remaining catalogued top-level commands are served read-only or reported
+//! as status-only. `clipboard image`, `console`, `import`, `pause` and `resume`
+//! render caller-supplied facts for their read-only projection (never writing a
+//! clipboard file, extracting a backup or touching the ESTOP sentinel);
+//! `codex-runtime migrate --dry-run`, `computer-use status`, `memory-graph stats`
+//! and bare `prompt-size` keep their existing fact/computed forms. The genuinely
+//! live-only commands — `browser`, `chat`, `desktop`, `gui`, `login`, `logout`,
+//! `setup`, `whatsapp` and `whatsapp-cloud` — are status-only: every invocation
+//! returns `NotImplemented` with no output and no side effects, even when facts
+//! are injected. We never open a browser, run a chat/REPL, install or launch a
+//! GUI, change credentials, run setup or pair a messaging channel from here.
+//!
 //! Commands whose state lives outside the injected home (monitoring, security,
 //! LSP, egress, memory-graph, verify, auth, backup, bundles, hooks, skin,
 //! vault, webhook, pairing, connectors, cron, mcp, worktree, curator, memory,
 //! journey, debug, acp, approvals, dump, fallback, project, skills, gateway,
 //! proxy, computer-use, moa, dashboard, update, uninstall, migrate,
-//! codex-runtime, kanban, learning, peer, pets, portal, slack, serve, send,
+//! codex-runtime, clipboard image, console, import, pause, resume,
+//! kanban, learning, peer, pets, portal, slack, serve, send,
 //! secrets, checkpoints status, acp --version, profile show, sessions list)
 //! render only caller-supplied facts; absent facts are a typed error, never
 //! invented data. `checkpoints list`, `profile list` and `sessions list` read
@@ -362,7 +375,8 @@ pub struct CliContext {
     /// `codex-runtime migrate --dry-run`, `kanban list`, `learning list`,
     /// `peer list`, `pets list`, `portal info`, `slack manifest`,
     /// `serve --status`, `send --list`, `secrets bitwarden/onepassword status`,
-    /// `verify --detect-only`, `acp --version`, `profile show`), keyed by
+    /// `verify --detect-only`, `acp --version`, `profile show`,
+    /// `clipboard image`, `console`, `import`, `pause`, `resume`), keyed by
     /// canonical command name. A missing key refuses — the dispatcher never
     /// invents process, monitoring, credential or listing state.
     pub injected_facts: Option<BTreeMap<String, Vec<String>>>,
@@ -384,13 +398,14 @@ pub fn dispatch(command: &str, args: &[String], ctx: &CliContext) -> Result<Comm
         "plugins" => cmd_plugins(args),
         "usage" => cmd_usage(ctx),
         "insights" => cmd_insights(ctx),
-        "prompt-size" => Ok(cmd_prompt_size(ctx)),
+        "prompt-size" => cmd_prompt_size(args, ctx),
         "completion" => cmd_completion(args),
         "verify" => cmd_verify(args, ctx),
         "checkpoints" => cmd_checkpoints(args, ctx),
         "profile" => cmd_profile(args, ctx),
         "monitoring" => cmd_sub_fact("monitoring", "status", args, ctx),
         "memory-graph" => cmd_sub_fact("memory-graph", "stats", args, ctx),
+        "clipboard" => cmd_sub_fact("clipboard", "image", args, ctx),
         "lsp" => cmd_sub_fact("lsp", "status", args, ctx),
         "egress" => cmd_sub_fact("egress", "status", args, ctx),
         "security" => cmd_sub_fact("security", "status", args, ctx),
@@ -434,6 +449,17 @@ pub fn dispatch(command: &str, args: &[String], ctx: &CliContext) -> Result<Comm
         "serve" => cmd_sub_fact("serve", "--status", args, ctx),
         "send" => cmd_sub_fact("send", "--list", args, ctx),
         "secrets" => cmd_secrets(args, ctx),
+        // Read-only projections of commands whose real invocation writes state.
+        // A bare call renders caller-supplied facts; every argument variant is
+        // `NotImplemented`, so no clipboard file, backup archive or ESTOP
+        // sentinel is ever touched (see the module docs).
+        "console" | "import" | "pause" | "resume" => cmd_bare_fact(command, args, ctx),
+        // Live-only commands: login/logout auth flows, browser, chat/REPL,
+        // setup, GUI build/launch and messaging pairing. None is executed;
+        // every invocation is a status-only `NotImplemented`, with or without
+        // injected facts.
+        "browser" | "chat" | "desktop" | "gui" | "login" | "logout" | "setup" | "whatsapp"
+        | "whatsapp-cloud" => Ok(cmd_status_only(command, args)),
         other if is_catalogued(other) => Ok(CommandOutcome::not_implemented(other)),
         other => Err(CliError::UnknownCommand(other.to_string())),
     }
@@ -846,10 +872,19 @@ fn cmd_insights(ctx: &CliContext) -> Result<CommandOutcome> {
     Ok(CommandOutcome::served("insights", facts.clone()))
 }
 
-fn cmd_prompt_size(ctx: &CliContext) -> CommandOutcome {
+fn cmd_prompt_size(args: &[String], ctx: &CliContext) -> Result<CommandOutcome> {
+    // The native calculation only models the default CLI platform. The Python
+    // `--platform`/`--json` variants need data we do not mirror, so refuse them
+    // honestly instead of silently ignoring the flags.
+    if !args.is_empty() {
+        return Ok(CommandOutcome::not_implemented(&subcommand_label(
+            "prompt-size",
+            args,
+        )));
+    }
     let names: usize = ctx.tool_specs.iter().map(|(name, _)| name.len()).sum();
     let descriptions: usize = ctx.tool_specs.iter().map(|(_, desc)| desc.len()).sum();
-    CommandOutcome::served(
+    Ok(CommandOutcome::served(
         "prompt-size",
         vec![
             format!("tools: {}", ctx.tool_specs.len()),
@@ -859,7 +894,7 @@ fn cmd_prompt_size(ctx: &CliContext) -> CommandOutcome {
             "scope: tool schemas only (system prompt is not available to the dispatcher)"
                 .to_string(),
         ],
-    )
+    ))
 }
 
 fn cmd_completion(args: &[String]) -> Result<CommandOutcome> {
@@ -1000,6 +1035,16 @@ fn cmd_bare_fact(command: &str, args: &[String], ctx: &CliContext) -> Result<Com
     Ok(CommandOutcome::not_implemented(&subcommand_label(
         command, args,
     )))
+}
+
+/// A catalogued command whose real invocation is live-only: an auth flow, a
+/// browser/chat/console REPL, a GUI build/launch, interactive setup or messaging
+/// pairing. The native dispatcher exposes only its status — it never performs
+/// the action, so every invocation is `NotImplemented` with no output. Injected
+/// facts are deliberately ignored: rendering them here would claim a run that
+/// never happened.
+fn cmd_status_only(command: &str, args: &[String]) -> CommandOutcome {
+    CommandOutcome::not_implemented(&subcommand_label(command, args))
 }
 
 fn subcommand_label(command: &str, args: &[String]) -> String {

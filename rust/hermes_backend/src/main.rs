@@ -70,6 +70,13 @@
 //!   hermes_backend slash <command> [args...]
 //!   hermes_backend help
 //!   hermes_backend run --prompt "hello"
+//!
+//! The remaining catalogued commands are dispatcher-level surfaces only.
+//! `clipboard image`, `console`, `import`, `pause` and `resume` render injected
+//! facts for a read-only projection; `browser`, `chat`, `desktop`, `gui`,
+//! `login`, `logout`, `setup`, `whatsapp` and `whatsapp-cloud` are status-only
+//! (`NotImplemented`, no output, no side effects). They carry no clap flags
+//! because this binary never performs their live actions.
 
 use std::path::PathBuf;
 use std::process::ExitCode;

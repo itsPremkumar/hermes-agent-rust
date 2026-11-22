@@ -10,6 +10,7 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+pub mod autorecover_ladder;
 pub mod compression;
 pub mod compression_plan;
 pub mod cron_model;
@@ -30,6 +31,12 @@ pub mod tokens;
 pub mod tool_result_classification;
 pub mod tool_search;
 
+pub use autorecover_ladder::{
+    AutoRecoveryDecision, LADDER_BASE_DELAY_S, LADDER_CAP_S, LadderWait, RETRY_AFTER_CAP_S,
+    RecoveryFacts, RecoveryVerdict, WaitSource, auto_recover_decision, auto_recovery_cycles,
+    is_transient_reason, ladder_base_delay, ladder_eligible, ladder_exhausted, ladder_notice,
+    ladder_wait_seconds,
+};
 pub use compression::{
     bullets, dedupe_append, extract_pruned_skill_names, failure_suffix, is_summary_refusal,
     last_assistant_index, last_index_with_role, payload_failure_suffix,

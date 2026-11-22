@@ -21,6 +21,7 @@ pub mod error;
 pub mod gateway_runtime;
 pub mod handoff_policy;
 pub mod llm;
+pub mod mcp_security;
 pub mod plugin_host;
 pub mod profile_identity;
 pub mod scheduler_policy;
@@ -67,6 +68,9 @@ pub use handoff_policy::{
     handoff_eligible, normalize_fail_reason, normalize_platform, select_handoff_target,
 };
 pub use llm::{LlmClient, Message, ToolSpec};
+pub use mcp_security::{
+    EnvPolicy, McpFacts, McpVerdict, command_allowed, env_var_policy, trust_verdict,
+};
 pub use plugin_host::{
     InstallState, PluginCatalogEntry, build_catalog, find_plugin, plugins_by_kind,
     resolve_install_state,

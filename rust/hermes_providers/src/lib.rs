@@ -27,6 +27,7 @@ pub mod media;
 pub mod model_meta;
 pub mod policy;
 pub mod profile_helpers;
+pub mod prompt_cache_ttl;
 pub mod reasoning_effort;
 pub mod relay;
 pub mod request_headers;
@@ -151,6 +152,16 @@ pub use policy::{
     bedrock_floor, bound_codex_stale_timeout, cap_to_run_budget, codex_stale_timeout_floor,
     reasoning_floor, record_interrupted_provider_wait, scale_stale_timeout_for_context,
     stale_giveup_message,
+};
+
+pub use prompt_cache_ttl::{
+    CacheClockVerdict, CacheEvent, CacheWindow, ClockFacts, Confidence, CoverageFold, Ctx,
+    IN_MEMORY_MAX_SECONDS, InvalidReason, OPENAI_MAX_RETENTION_SECONDS, OPENAI_READ_FLOOR,
+    RouteClass, RouteKey, STORAGE_UNAVAILABLE, Verdict, cache_certainly_cold, cache_certainly_warm,
+    classify_route, confidence, duration, ends, fold_coverage, invalid_reason, is_gpt_56_plus,
+    refresh_openai, refresh_restart, rule_anthropic_gateway, rule_anthropic_native, rule_implicit,
+    rule_openai_retention, rule_openai_ttl, rule_openrouter_claude, rule_route_ceiling,
+    saved_route_changed, ttl_seconds, verdict_for, written_tiers,
 };
 
 pub use profile_helpers::{

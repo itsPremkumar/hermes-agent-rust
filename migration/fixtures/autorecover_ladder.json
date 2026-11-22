@@ -1,0 +1,578 @@
+[
+  {
+    "name": "cycles_zero_disabled",
+    "facts": {
+      "configured_cycles": 0,
+      "cycles_used": 0,
+      "classified_reason": "timeout",
+      "streamed_has_content": false,
+      "retry_after": null,
+      "platform": "cli",
+      "interrupted": false,
+      "redirect_pending": false
+    },
+    "expected": {
+      "auto_recovery_cycles": 0,
+      "is_transient_reason": true,
+      "ladder_eligible": false,
+      "ladder_exhausted": true,
+      "verdict": "not_applicable",
+      "cycle": null,
+      "wait_seconds": null,
+      "wait_source": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "cycles_negative_clamped",
+    "facts": {
+      "configured_cycles": -3,
+      "cycles_used": 0,
+      "classified_reason": "timeout",
+      "streamed_has_content": false,
+      "retry_after": null,
+      "platform": "cli",
+      "interrupted": false,
+      "redirect_pending": false
+    },
+    "expected": {
+      "auto_recovery_cycles": 0,
+      "is_transient_reason": true,
+      "ladder_eligible": false,
+      "ladder_exhausted": true,
+      "verdict": "not_applicable",
+      "cycle": null,
+      "wait_seconds": null,
+      "wait_source": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "non_transient_auth",
+    "facts": {
+      "configured_cycles": 5,
+      "cycles_used": 0,
+      "classified_reason": "auth",
+      "streamed_has_content": false,
+      "retry_after": null,
+      "platform": "cli",
+      "interrupted": false,
+      "redirect_pending": false
+    },
+    "expected": {
+      "auto_recovery_cycles": 5,
+      "is_transient_reason": false,
+      "ladder_eligible": false,
+      "ladder_exhausted": false,
+      "verdict": "not_applicable",
+      "cycle": null,
+      "wait_seconds": null,
+      "wait_source": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "non_transient_format_error",
+    "facts": {
+      "configured_cycles": 5,
+      "cycles_used": 0,
+      "classified_reason": "format_error",
+      "streamed_has_content": false,
+      "retry_after": null,
+      "platform": "cli",
+      "interrupted": false,
+      "redirect_pending": false
+    },
+    "expected": {
+      "auto_recovery_cycles": 5,
+      "is_transient_reason": false,
+      "ladder_eligible": false,
+      "ladder_exhausted": false,
+      "verdict": "not_applicable",
+      "cycle": null,
+      "wait_seconds": null,
+      "wait_source": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "non_transient_content_policy",
+    "facts": {
+      "configured_cycles": 5,
+      "cycles_used": 0,
+      "classified_reason": "content_policy_blocked",
+      "streamed_has_content": false,
+      "retry_after": null,
+      "platform": "cli",
+      "interrupted": false,
+      "redirect_pending": false
+    },
+    "expected": {
+      "auto_recovery_cycles": 5,
+      "is_transient_reason": false,
+      "ladder_eligible": false,
+      "ladder_exhausted": false,
+      "verdict": "not_applicable",
+      "cycle": null,
+      "wait_seconds": null,
+      "wait_source": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "non_transient_unknown",
+    "facts": {
+      "configured_cycles": 5,
+      "cycles_used": 0,
+      "classified_reason": "unknown",
+      "streamed_has_content": false,
+      "retry_after": null,
+      "platform": "cli",
+      "interrupted": false,
+      "redirect_pending": false
+    },
+    "expected": {
+      "auto_recovery_cycles": 5,
+      "is_transient_reason": false,
+      "ladder_eligible": false,
+      "ladder_exhausted": false,
+      "verdict": "not_applicable",
+      "cycle": null,
+      "wait_seconds": null,
+      "wait_source": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "transient_but_streamed_content",
+    "facts": {
+      "configured_cycles": 5,
+      "cycles_used": 0,
+      "classified_reason": "timeout",
+      "streamed_has_content": true,
+      "retry_after": null,
+      "platform": "cli",
+      "interrupted": false,
+      "redirect_pending": false
+    },
+    "expected": {
+      "auto_recovery_cycles": 5,
+      "is_transient_reason": true,
+      "ladder_eligible": false,
+      "ladder_exhausted": false,
+      "verdict": "not_applicable",
+      "cycle": null,
+      "wait_seconds": null,
+      "wait_source": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "timeout_cycle_1_schedule",
+    "facts": {
+      "configured_cycles": 5,
+      "cycles_used": 0,
+      "classified_reason": "timeout",
+      "streamed_has_content": false,
+      "retry_after": null,
+      "platform": "cli",
+      "interrupted": false,
+      "redirect_pending": false
+    },
+    "expected": {
+      "auto_recovery_cycles": 5,
+      "is_transient_reason": true,
+      "ladder_eligible": true,
+      "ladder_exhausted": false,
+      "verdict": "continue",
+      "cycle": 1,
+      "wait_seconds": 15.0,
+      "wait_source": "schedule",
+      "notice": "⏳ Provider temporarily unavailable — retrying automatically in 15s (cycle 1/5); press Esc to stop"
+    }
+  },
+  {
+    "name": "server_error_cycle_2_schedule",
+    "facts": {
+      "configured_cycles": 5,
+      "cycles_used": 1,
+      "classified_reason": "server_error",
+      "streamed_has_content": false,
+      "retry_after": null,
+      "platform": "cli",
+      "interrupted": false,
+      "redirect_pending": false
+    },
+    "expected": {
+      "auto_recovery_cycles": 5,
+      "is_transient_reason": true,
+      "ladder_eligible": true,
+      "ladder_exhausted": false,
+      "verdict": "continue",
+      "cycle": 2,
+      "wait_seconds": 30.0,
+      "wait_source": "schedule",
+      "notice": "⏳ Provider temporarily unavailable — retrying automatically in 30s (cycle 2/5); press Esc to stop"
+    }
+  },
+  {
+    "name": "overloaded_cycle_3_cap",
+    "facts": {
+      "configured_cycles": 5,
+      "cycles_used": 2,
+      "classified_reason": "overloaded",
+      "streamed_has_content": false,
+      "retry_after": null,
+      "platform": "cli",
+      "interrupted": false,
+      "redirect_pending": false
+    },
+    "expected": {
+      "auto_recovery_cycles": 5,
+      "is_transient_reason": true,
+      "ladder_eligible": true,
+      "ladder_exhausted": false,
+      "verdict": "continue",
+      "cycle": 3,
+      "wait_seconds": 60.0,
+      "wait_source": "schedule",
+      "notice": "⏳ Provider temporarily unavailable — retrying automatically in 60s (cycle 3/5); press Esc to stop"
+    }
+  },
+  {
+    "name": "timeout_cycle_4_cap",
+    "facts": {
+      "configured_cycles": 5,
+      "cycles_used": 3,
+      "classified_reason": "timeout",
+      "streamed_has_content": false,
+      "retry_after": null,
+      "platform": "cli",
+      "interrupted": false,
+      "redirect_pending": false
+    },
+    "expected": {
+      "auto_recovery_cycles": 5,
+      "is_transient_reason": true,
+      "ladder_eligible": true,
+      "ladder_exhausted": false,
+      "verdict": "continue",
+      "cycle": 4,
+      "wait_seconds": 60.0,
+      "wait_source": "schedule",
+      "notice": "⏳ Provider temporarily unavailable — retrying automatically in 60s (cycle 4/5); press Esc to stop"
+    }
+  },
+  {
+    "name": "timeout_cycle_5_last",
+    "facts": {
+      "configured_cycles": 5,
+      "cycles_used": 4,
+      "classified_reason": "timeout",
+      "streamed_has_content": false,
+      "retry_after": null,
+      "platform": "cli",
+      "interrupted": false,
+      "redirect_pending": false
+    },
+    "expected": {
+      "auto_recovery_cycles": 5,
+      "is_transient_reason": true,
+      "ladder_eligible": true,
+      "ladder_exhausted": false,
+      "verdict": "continue",
+      "cycle": 5,
+      "wait_seconds": 60.0,
+      "wait_source": "schedule",
+      "notice": "⏳ Provider temporarily unavailable — retrying automatically in 60s (cycle 5/5); press Esc to stop"
+    }
+  },
+  {
+    "name": "exhausted_at_total",
+    "facts": {
+      "configured_cycles": 5,
+      "cycles_used": 5,
+      "classified_reason": "timeout",
+      "streamed_has_content": false,
+      "retry_after": null,
+      "platform": "cli",
+      "interrupted": false,
+      "redirect_pending": false
+    },
+    "expected": {
+      "auto_recovery_cycles": 5,
+      "is_transient_reason": true,
+      "ladder_eligible": true,
+      "ladder_exhausted": true,
+      "verdict": "not_applicable",
+      "cycle": null,
+      "wait_seconds": null,
+      "wait_source": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "exhausted_over_total",
+    "facts": {
+      "configured_cycles": 5,
+      "cycles_used": 7,
+      "classified_reason": "timeout",
+      "streamed_has_content": false,
+      "retry_after": null,
+      "platform": "cli",
+      "interrupted": false,
+      "redirect_pending": false
+    },
+    "expected": {
+      "auto_recovery_cycles": 5,
+      "is_transient_reason": true,
+      "ladder_eligible": true,
+      "ladder_exhausted": true,
+      "verdict": "not_applicable",
+      "cycle": null,
+      "wait_seconds": null,
+      "wait_source": null,
+      "notice": null
+    }
+  },
+  {
+    "name": "retry_after_below_base",
+    "facts": {
+      "configured_cycles": 5,
+      "cycles_used": 0,
+      "classified_reason": "timeout",
+      "streamed_has_content": false,
+      "retry_after": 8.0,
+      "platform": "cli",
+      "interrupted": false,
+      "redirect_pending": false
+    },
+    "expected": {
+      "auto_recovery_cycles": 5,
+      "is_transient_reason": true,
+      "ladder_eligible": true,
+      "ladder_exhausted": false,
+      "verdict": "continue",
+      "cycle": 1,
+      "wait_seconds": 8.0,
+      "wait_source": "retry_after",
+      "notice": "⏳ Provider temporarily unavailable — retrying automatically in 8s (cycle 1/5); press Esc to stop"
+    }
+  },
+  {
+    "name": "retry_after_capped_at_120",
+    "facts": {
+      "configured_cycles": 5,
+      "cycles_used": 1,
+      "classified_reason": "server_error",
+      "streamed_has_content": false,
+      "retry_after": 200.0,
+      "platform": "cli",
+      "interrupted": false,
+      "redirect_pending": false
+    },
+    "expected": {
+      "auto_recovery_cycles": 5,
+      "is_transient_reason": true,
+      "ladder_eligible": true,
+      "ladder_exhausted": false,
+      "verdict": "continue",
+      "cycle": 2,
+      "wait_seconds": 120.0,
+      "wait_source": "retry_after",
+      "notice": "⏳ Provider temporarily unavailable — retrying automatically in 120s (cycle 2/5); press Esc to stop"
+    }
+  },
+  {
+    "name": "retry_after_exactly_cap",
+    "facts": {
+      "configured_cycles": 5,
+      "cycles_used": 2,
+      "classified_reason": "overloaded",
+      "streamed_has_content": false,
+      "retry_after": 120.0,
+      "platform": "cli",
+      "interrupted": false,
+      "redirect_pending": false
+    },
+    "expected": {
+      "auto_recovery_cycles": 5,
+      "is_transient_reason": true,
+      "ladder_eligible": true,
+      "ladder_exhausted": false,
+      "verdict": "continue",
+      "cycle": 3,
+      "wait_seconds": 120.0,
+      "wait_source": "retry_after",
+      "notice": "⏳ Provider temporarily unavailable — retrying automatically in 120s (cycle 3/5); press Esc to stop"
+    }
+  },
+  {
+    "name": "interrupted_returns",
+    "facts": {
+      "configured_cycles": 5,
+      "cycles_used": 1,
+      "classified_reason": "timeout",
+      "streamed_has_content": false,
+      "retry_after": null,
+      "platform": "cli",
+      "interrupted": true,
+      "redirect_pending": false
+    },
+    "expected": {
+      "auto_recovery_cycles": 5,
+      "is_transient_reason": true,
+      "ladder_eligible": true,
+      "ladder_exhausted": false,
+      "verdict": "return",
+      "cycle": 2,
+      "wait_seconds": 30.0,
+      "wait_source": "schedule",
+      "notice": "⏳ Provider temporarily unavailable — retrying automatically in 30s (cycle 2/5); press Esc to stop"
+    }
+  },
+  {
+    "name": "redirect_breaks",
+    "facts": {
+      "configured_cycles": 5,
+      "cycles_used": 1,
+      "classified_reason": "timeout",
+      "streamed_has_content": false,
+      "retry_after": null,
+      "platform": "cli",
+      "interrupted": false,
+      "redirect_pending": true
+    },
+    "expected": {
+      "auto_recovery_cycles": 5,
+      "is_transient_reason": true,
+      "ladder_eligible": true,
+      "ladder_exhausted": false,
+      "verdict": "break",
+      "cycle": 2,
+      "wait_seconds": 30.0,
+      "wait_source": "schedule",
+      "notice": "⏳ Provider temporarily unavailable — retrying automatically in 30s (cycle 2/5); press Esc to stop"
+    }
+  },
+  {
+    "name": "interrupt_wins_over_redirect",
+    "facts": {
+      "configured_cycles": 5,
+      "cycles_used": 1,
+      "classified_reason": "timeout",
+      "streamed_has_content": false,
+      "retry_after": null,
+      "platform": "cli",
+      "interrupted": true,
+      "redirect_pending": true
+    },
+    "expected": {
+      "auto_recovery_cycles": 5,
+      "is_transient_reason": true,
+      "ladder_eligible": true,
+      "ladder_exhausted": false,
+      "verdict": "return",
+      "cycle": 2,
+      "wait_seconds": 30.0,
+      "wait_source": "schedule",
+      "notice": "⏳ Provider temporarily unavailable — retrying automatically in 30s (cycle 2/5); press Esc to stop"
+    }
+  },
+  {
+    "name": "notice_platform_cli_upper",
+    "facts": {
+      "configured_cycles": 5,
+      "cycles_used": 0,
+      "classified_reason": "timeout",
+      "streamed_has_content": false,
+      "retry_after": null,
+      "platform": "CLI",
+      "interrupted": false,
+      "redirect_pending": false
+    },
+    "expected": {
+      "auto_recovery_cycles": 5,
+      "is_transient_reason": true,
+      "ladder_eligible": true,
+      "ladder_exhausted": false,
+      "verdict": "continue",
+      "cycle": 1,
+      "wait_seconds": 15.0,
+      "wait_source": "schedule",
+      "notice": "⏳ Provider temporarily unavailable — retrying automatically in 15s (cycle 1/5); press Esc to stop"
+    }
+  },
+  {
+    "name": "notice_platform_api_server",
+    "facts": {
+      "configured_cycles": 5,
+      "cycles_used": 0,
+      "classified_reason": "timeout",
+      "streamed_has_content": false,
+      "retry_after": null,
+      "platform": "api_server",
+      "interrupted": false,
+      "redirect_pending": false
+    },
+    "expected": {
+      "auto_recovery_cycles": 5,
+      "is_transient_reason": true,
+      "ladder_eligible": true,
+      "ladder_exhausted": false,
+      "verdict": "continue",
+      "cycle": 1,
+      "wait_seconds": 15.0,
+      "wait_source": "schedule",
+      "notice": "⏳ Provider temporarily unavailable — retrying automatically in 15s (cycle 1/5); cancel the request to stop"
+    }
+  },
+  {
+    "name": "notice_platform_cron_no_hint",
+    "facts": {
+      "configured_cycles": 5,
+      "cycles_used": 0,
+      "classified_reason": "timeout",
+      "streamed_has_content": false,
+      "retry_after": null,
+      "platform": "cron",
+      "interrupted": false,
+      "redirect_pending": false
+    },
+    "expected": {
+      "auto_recovery_cycles": 5,
+      "is_transient_reason": true,
+      "ladder_eligible": true,
+      "ladder_exhausted": false,
+      "verdict": "continue",
+      "cycle": 1,
+      "wait_seconds": 15.0,
+      "wait_source": "schedule",
+      "notice": "⏳ Provider temporarily unavailable — retrying automatically in 15s (cycle 1/5)"
+    }
+  },
+  {
+    "name": "notice_platform_unknown_default",
+    "facts": {
+      "configured_cycles": 5,
+      "cycles_used": 0,
+      "classified_reason": "timeout",
+      "streamed_has_content": false,
+      "retry_after": null,
+      "platform": "telegram",
+      "interrupted": false,
+      "redirect_pending": false
+    },
+    "expected": {
+      "auto_recovery_cycles": 5,
+      "is_transient_reason": true,
+      "ladder_eligible": true,
+      "ladder_exhausted": false,
+      "verdict": "continue",
+      "cycle": 1,
+      "wait_seconds": 15.0,
+      "wait_source": "schedule",
+      "notice": "⏳ Provider temporarily unavailable — retrying automatically in 15s (cycle 1/5); send /stop to cancel"
+    }
+  }
+]

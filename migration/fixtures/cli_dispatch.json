@@ -1,0 +1,198 @@
+{
+  "schema": "hermes-cli-dispatch-f5-v1",
+  "recorded_by": "migration/gen_cli_dispatch_fixtures.py",
+  "catalog_count": 75,
+  "case_count": 18,
+  "cases": [
+    {
+      "command": "browser",
+      "kind": "status_only",
+      "served_args": [],
+      "facts_key": null,
+      "probe_args": [
+        "close-profile"
+      ],
+      "note": "Live-only: closing the browser holding a real profile is destructive."
+    },
+    {
+      "command": "chat",
+      "kind": "status_only",
+      "served_args": [],
+      "facts_key": null,
+      "probe_args": [
+        "hello"
+      ],
+      "note": "Live-only: starts an interactive agent turn; the Rust backend has no REPL/LLM loop here."
+    },
+    {
+      "command": "clipboard",
+      "kind": "fact_backed",
+      "served_args": [
+        "image"
+      ],
+      "facts_key": "clipboard",
+      "probe_args": [
+        "image",
+        "--out",
+        "clip.png"
+      ],
+      "note": "Read-only clipboard-image projection; never writes a --out PNG file."
+    },
+    {
+      "command": "codex-runtime",
+      "kind": "fact_backed",
+      "served_args": [
+        "migrate",
+        "--dry-run"
+      ],
+      "facts_key": "codex-runtime",
+      "probe_args": [
+        "migrate"
+      ],
+      "note": "Read-only migration projection; never writes ~/.codex/config.toml."
+    },
+    {
+      "command": "computer-use",
+      "kind": "fact_backed",
+      "served_args": [
+        "status"
+      ],
+      "facts_key": "computer-use",
+      "probe_args": [
+        "install"
+      ],
+      "note": "Read-only cua-driver status; never installs or grants permissions."
+    },
+    {
+      "command": "console",
+      "kind": "fact_backed",
+      "served_args": [],
+      "facts_key": "console",
+      "probe_args": [
+        "--help"
+      ],
+      "note": "Read-only curated-command summary; never opens the console REPL."
+    },
+    {
+      "command": "desktop",
+      "kind": "status_only",
+      "served_args": [],
+      "facts_key": null,
+      "probe_args": [
+        "--build-only"
+      ],
+      "note": "Live-only: builds and launches the Electron desktop app."
+    },
+    {
+      "command": "gui",
+      "kind": "status_only",
+      "served_args": [],
+      "facts_key": null,
+      "probe_args": [
+        "--source"
+      ],
+      "note": "Live-only: deprecated alias of desktop; never builds or launches a GUI."
+    },
+    {
+      "command": "import",
+      "kind": "fact_backed",
+      "served_args": [],
+      "facts_key": "import",
+      "probe_args": [
+        "backup.zip"
+      ],
+      "note": "Read-only backup descriptor; never extracts a zip into the home."
+    },
+    {
+      "command": "login",
+      "kind": "status_only",
+      "served_args": [],
+      "facts_key": null,
+      "probe_args": [
+        "--provider",
+        "openai"
+      ],
+      "note": "Live-only/deprecated auth flow; never opens a browser or exchanges tokens."
+    },
+    {
+      "command": "logout",
+      "kind": "status_only",
+      "served_args": [],
+      "facts_key": null,
+      "probe_args": [],
+      "note": "Live-only: removes credentials; the Rust dispatcher never changes auth state."
+    },
+    {
+      "command": "memory-graph",
+      "kind": "fact_backed",
+      "served_args": [
+        "stats"
+      ],
+      "facts_key": "memory-graph",
+      "probe_args": [
+        "export"
+      ],
+      "note": "Read-only stats; never exports or mutates the memory graph."
+    },
+    {
+      "command": "pause",
+      "kind": "fact_backed",
+      "served_args": [],
+      "facts_key": "pause",
+      "probe_args": [
+        "--reason",
+        "maintenance"
+      ],
+      "note": "Read-only ESTOP state summary; never writes the ESTOP sentinel."
+    },
+    {
+      "command": "prompt-size",
+      "kind": "fact_backed",
+      "served_args": [],
+      "facts_key": null,
+      "probe_args": [
+        "--platform",
+        "telegram"
+      ],
+      "note": "Pure calculation over injected tool_specs; no facts key. Other flags are NotImplemented."
+    },
+    {
+      "command": "resume",
+      "kind": "fact_backed",
+      "served_args": [],
+      "facts_key": "resume",
+      "probe_args": [
+        "--force"
+      ],
+      "note": "Read-only ESTOP state summary; never removes the ESTOP sentinel."
+    },
+    {
+      "command": "setup",
+      "kind": "status_only",
+      "served_args": [],
+      "facts_key": null,
+      "probe_args": [
+        "model"
+      ],
+      "note": "Live-only interactive wizard; never writes config or env files."
+    },
+    {
+      "command": "whatsapp",
+      "kind": "status_only",
+      "served_args": [],
+      "facts_key": null,
+      "probe_args": [
+        "--passkey-browser"
+      ],
+      "note": "Live-only: Baileys QR/passkey pairing; no network or credential side effects."
+    },
+    {
+      "command": "whatsapp-cloud",
+      "kind": "status_only",
+      "served_args": [],
+      "facts_key": null,
+      "probe_args": [],
+      "note": "Live-only: Meta Cloud API setup; never configures a webhook or credentials."
+    }
+  ]
+}
