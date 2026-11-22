@@ -30,6 +30,7 @@ pub mod skill_frontmatter;
 pub mod tokens;
 pub mod tool_result_classification;
 pub mod tool_search;
+pub mod turn_liveness;
 pub mod turn_summary;
 
 pub use autorecover_ladder::{
@@ -133,6 +134,12 @@ pub use tool_result_classification::{
 pub use tool_search::{
     CatalogEntry, CorpusStats, bm25_score, corpus_stats, gate_token, required_term_coverage,
     search, search_with_scores, tokenize,
+};
+pub use turn_liveness::{
+    ActivitySnapshot, CONFIG_POLL_KEY, CONFIG_TIMEOUT_KEY, DEFAULT_TURN_LIVENESS_POLL_S,
+    DEFAULT_TURN_LIVENESS_TIMEOUT_S, LivenessFacts, LivenessSettings, LivenessVerdict,
+    MIN_TURN_LIVENESS_POLL_S, awake_idle_seconds, effective_poll_s, liveness_verdict,
+    resolve_finite_seconds, resolve_turn_liveness_settings, sample_activity, should_surface_stall,
 };
 pub use turn_summary::{
     EDIT_VERB, MAX_SEGMENTS, MIN_TOOLLESS_SECONDS, SUMMARY_PREFIX, SummaryFacts, SummaryVerdict,

@@ -1,0 +1,250 @@
+{
+  "resolve_stream_max_lifetime": [
+    {
+      "name": "configured_int_floored_by_stale",
+      "configured": {
+        "kind": "int",
+        "value": 60
+      },
+      "stale_timeout": 180.0,
+      "expected": 180.0
+    },
+    {
+      "name": "configured_int_ignores_infinite_stale",
+      "configured": {
+        "kind": "int",
+        "value": 60
+      },
+      "stale_timeout": "inf",
+      "expected": 60.0
+    },
+    {
+      "name": "configured_int_no_stale",
+      "configured": {
+        "kind": "int",
+        "value": 60
+      },
+      "stale_timeout": null,
+      "expected": 60.0
+    },
+    {
+      "name": "configured_int_larger_than_stale",
+      "configured": {
+        "kind": "int",
+        "value": 60
+      },
+      "stale_timeout": 30.0,
+      "expected": 60.0
+    },
+    {
+      "name": "configured_float",
+      "configured": {
+        "kind": "float",
+        "value": 45.5
+      },
+      "stale_timeout": null,
+      "expected": 45.5
+    },
+    {
+      "name": "bool_is_not_numeric",
+      "configured": {
+        "kind": "bool",
+        "value": true
+      },
+      "stale_timeout": 180.0,
+      "expected": 0.0
+    },
+    {
+      "name": "string_is_not_numeric",
+      "configured": {
+        "kind": "str"
+      },
+      "stale_timeout": 180.0,
+      "expected": 0.0
+    },
+    {
+      "name": "null_is_not_numeric",
+      "configured": {
+        "kind": "null"
+      },
+      "stale_timeout": 180.0,
+      "expected": 0.0
+    },
+    {
+      "name": "zero_is_off",
+      "configured": {
+        "kind": "int",
+        "value": 0
+      },
+      "stale_timeout": 180.0,
+      "expected": 0.0
+    },
+    {
+      "name": "negative_is_off",
+      "configured": {
+        "kind": "int",
+        "value": -5
+      },
+      "stale_timeout": 180.0,
+      "expected": 0.0
+    },
+    {
+      "name": "infinite_config_is_off",
+      "configured": {
+        "kind": "float",
+        "value": "inf"
+      },
+      "stale_timeout": 60.0,
+      "expected": 0.0
+    },
+    {
+      "name": "nan_config_is_off",
+      "configured": {
+        "kind": "float",
+        "value": "nan"
+      },
+      "stale_timeout": 60.0,
+      "expected": 0.0
+    },
+    {
+      "name": "nan_stale_is_ignored",
+      "configured": {
+        "kind": "int",
+        "value": 60
+      },
+      "stale_timeout": "nan",
+      "expected": 60.0
+    },
+    {
+      "name": "negative_infinite_stale_is_ignored",
+      "configured": {
+        "kind": "int",
+        "value": 60
+      },
+      "stale_timeout": "-inf",
+      "expected": 60.0
+    }
+  ],
+  "exceeded": [
+    {
+      "name": "cap_off",
+      "cap": 0.0,
+      "prev_attempt": null,
+      "started": 100.0,
+      "attempt": 1,
+      "now": 500.0,
+      "expected_elapsed": null,
+      "expected_verdict": "disabled",
+      "expected_attempt": null,
+      "expected_started": 100.0
+    },
+    {
+      "name": "new_attempt_from_none",
+      "cap": 60.0,
+      "prev_attempt": null,
+      "started": 100.0,
+      "attempt": 1,
+      "now": 110.0,
+      "expected_elapsed": null,
+      "expected_verdict": "new_attempt",
+      "expected_attempt": 1,
+      "expected_started": 110.0
+    },
+    {
+      "name": "attempt_changed",
+      "cap": 60.0,
+      "prev_attempt": 1,
+      "started": 100.0,
+      "attempt": 2,
+      "now": 130.0,
+      "expected_elapsed": null,
+      "expected_verdict": "new_attempt",
+      "expected_attempt": 2,
+      "expected_started": 130.0
+    },
+    {
+      "name": "within_cap",
+      "cap": 60.0,
+      "prev_attempt": 1,
+      "started": 100.0,
+      "attempt": 1,
+      "now": 150.0,
+      "expected_elapsed": null,
+      "expected_verdict": "within_cap",
+      "expected_attempt": 1,
+      "expected_started": 100.0
+    },
+    {
+      "name": "exactly_at_cap",
+      "cap": 60.0,
+      "prev_attempt": 1,
+      "started": 100.0,
+      "attempt": 1,
+      "now": 160.0,
+      "expected_elapsed": null,
+      "expected_verdict": "within_cap",
+      "expected_attempt": 1,
+      "expected_started": 100.0
+    },
+    {
+      "name": "cap_kill_rearms",
+      "cap": 60.0,
+      "prev_attempt": 1,
+      "started": 100.0,
+      "attempt": 1,
+      "now": 200.0,
+      "expected_elapsed": 100.0,
+      "expected_verdict": "exceeded",
+      "expected_attempt": 1,
+      "expected_started": 200.0
+    },
+    {
+      "name": "after_kill_within_cap",
+      "cap": 60.0,
+      "prev_attempt": 1,
+      "started": 200.0,
+      "attempt": 1,
+      "now": 210.0,
+      "expected_elapsed": null,
+      "expected_verdict": "within_cap",
+      "expected_attempt": 1,
+      "expected_started": 200.0
+    },
+    {
+      "name": "negative_cap_is_active",
+      "cap": -5.0,
+      "prev_attempt": 1,
+      "started": 100.0,
+      "attempt": 1,
+      "now": 101.0,
+      "expected_elapsed": 1.0,
+      "expected_verdict": "exceeded",
+      "expected_attempt": 1,
+      "expected_started": 101.0
+    },
+    {
+      "name": "fractional_within_cap",
+      "cap": 1.5,
+      "prev_attempt": 1,
+      "started": 0.5,
+      "attempt": 1,
+      "now": 2.0,
+      "expected_elapsed": null,
+      "expected_verdict": "within_cap",
+      "expected_attempt": 1,
+      "expected_started": 0.5
+    },
+    {
+      "name": "fractional_cap_kill",
+      "cap": 1.25,
+      "prev_attempt": 1,
+      "started": 0.5,
+      "attempt": 1,
+      "now": 2.0,
+      "expected_elapsed": 1.5,
+      "expected_verdict": "exceeded",
+      "expected_attempt": 1,
+      "expected_started": 2.0
+    }
+  ]
+}

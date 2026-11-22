@@ -19,6 +19,7 @@ pub mod delegation_runtime;
 pub mod dispatch;
 pub mod error;
 pub mod gateway_runtime;
+pub mod gateway_tickets;
 pub mod handoff_policy;
 pub mod llm;
 pub mod mcp_security;
@@ -62,6 +63,12 @@ pub use error::{BackendError, Result};
 pub use gateway_runtime::{
     Adapter, ContractAdapter, DeliverySink, FailClosedSink, GatewayError, NormalizedInbound,
     NormalizedOutbound, RecordingSink, Router, TransportKind, is_delivery_allowed,
+};
+pub use gateway_tickets::{
+    DiscoveryCheck, MAX_REQUEST_LINE_BYTES, MAX_TICKET_CHARS, MintOutcome, PROFILE_NOT_SERVED,
+    ProfileHomeResolution, TICKET_PURPOSES, TICKET_TTL_SECONDS, TICKETS_PROTOCOL, TicketFacts,
+    TicketMatchKind, TicketRequestId, TicketRequestShape, TicketScope, TicketVerdict,
+    discovery_verdict, ticket_matches, ticket_verdict,
 };
 pub use handoff_policy::{
     ClaimOutcome, ClaimVerdict, HandoffEligibility, HandoffFacts, HandoffTarget,

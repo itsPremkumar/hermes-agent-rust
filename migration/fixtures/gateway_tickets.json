@@ -1,0 +1,544 @@
+[
+  {
+    "kind": "ticket",
+    "name": "tk_ok_interactive",
+    "facts": {
+      "request_shape": "object",
+      "request_id": {
+        "kind": "int",
+        "value": 7
+      },
+      "purpose": "interactive",
+      "profile": {
+        "kind": "absent",
+        "home": null
+      },
+      "mint": {
+        "kind": "ok",
+        "ticket": "tk-1",
+        "reason": null,
+        "detail": null
+      }
+    },
+    "expected": {
+      "code": "ok",
+      "message": null,
+      "ticket": "tk-1",
+      "expires_in": 30
+    }
+  },
+  {
+    "kind": "ticket",
+    "name": "tk_line_too_long",
+    "facts": {
+      "request_shape": "line_too_long",
+      "request_id": {
+        "kind": "absent"
+      },
+      "purpose": null,
+      "profile": {
+        "kind": "absent",
+        "home": null
+      },
+      "mint": {
+        "kind": "ok",
+        "ticket": "unused",
+        "reason": null,
+        "detail": null
+      }
+    },
+    "expected": {
+      "code": "invalid_request",
+      "message": "request line is longer than 65536 bytes",
+      "ticket": null,
+      "expires_in": null
+    }
+  },
+  {
+    "kind": "ticket",
+    "name": "tk_not_json",
+    "facts": {
+      "request_shape": "not_json",
+      "request_id": {
+        "kind": "absent"
+      },
+      "purpose": null,
+      "profile": {
+        "kind": "absent",
+        "home": null
+      },
+      "mint": {
+        "kind": "ok",
+        "ticket": "unused",
+        "reason": null,
+        "detail": null
+      }
+    },
+    "expected": {
+      "code": "invalid_request",
+      "message": "request line is not JSON",
+      "ticket": null,
+      "expires_in": null
+    }
+  },
+  {
+    "kind": "ticket",
+    "name": "tk_not_object",
+    "facts": {
+      "request_shape": "not_object",
+      "request_id": {
+        "kind": "absent"
+      },
+      "purpose": null,
+      "profile": {
+        "kind": "absent",
+        "home": null
+      },
+      "mint": {
+        "kind": "ok",
+        "ticket": "unused",
+        "reason": null,
+        "detail": null
+      }
+    },
+    "expected": {
+      "code": "invalid_request",
+      "message": "request must be a JSON object",
+      "ticket": null,
+      "expires_in": null
+    }
+  },
+  {
+    "kind": "ticket",
+    "name": "tk_unsupported_purpose",
+    "facts": {
+      "request_shape": "object",
+      "request_id": {
+        "kind": "str",
+        "value": "req-1"
+      },
+      "purpose": "bogus",
+      "profile": {
+        "kind": "absent",
+        "home": null
+      },
+      "mint": {
+        "kind": "ok",
+        "ticket": "unused",
+        "reason": null,
+        "detail": null
+      }
+    },
+    "expected": {
+      "code": "unsupported_purpose",
+      "message": "purpose must be one of: native-http, native-profile-create, native-profile-registry, interactive",
+      "ticket": null,
+      "expires_in": null
+    }
+  },
+  {
+    "kind": "ticket",
+    "name": "tk_interactive_with_profile",
+    "facts": {
+      "request_shape": "object",
+      "request_id": {
+        "kind": "int",
+        "value": 2
+      },
+      "purpose": "interactive",
+      "profile": {
+        "kind": "resolved",
+        "home": "/homes/alice"
+      },
+      "mint": {
+        "kind": "ok",
+        "ticket": "unused",
+        "reason": null,
+        "detail": null
+      }
+    },
+    "expected": {
+      "code": "invalid_request",
+      "message": "an interactive ticket takes no profile: it serves every one",
+      "ticket": null,
+      "expires_in": null
+    }
+  },
+  {
+    "kind": "ticket",
+    "name": "tk_unknown_profile",
+    "facts": {
+      "request_shape": "object",
+      "request_id": {
+        "kind": "int",
+        "value": 3
+      },
+      "purpose": "native-http",
+      "profile": {
+        "kind": "missing",
+        "home": null
+      },
+      "mint": {
+        "kind": "ok",
+        "ticket": "unused",
+        "reason": null,
+        "detail": null
+      }
+    },
+    "expected": {
+      "code": "unknown_profile",
+      "message": "no such profile on this host",
+      "ticket": null,
+      "expires_in": null
+    }
+  },
+  {
+    "kind": "ticket",
+    "name": "tk_profile_not_served",
+    "facts": {
+      "request_shape": "object",
+      "request_id": {
+        "kind": "int",
+        "value": 4
+      },
+      "purpose": "native-http",
+      "profile": {
+        "kind": "resolved",
+        "home": "/homes/alice"
+      },
+      "mint": {
+        "kind": "unavailable",
+        "ticket": null,
+        "reason": "profile_not_served",
+        "detail": null
+      }
+    },
+    "expected": {
+      "code": "profile_not_served",
+      "message": "the running gateway does not serve this profile",
+      "ticket": null,
+      "expires_in": null
+    }
+  },
+  {
+    "kind": "ticket",
+    "name": "tk_ticket_unavailable_detail",
+    "facts": {
+      "request_shape": "object",
+      "request_id": {
+        "kind": "int",
+        "value": 5
+      },
+      "purpose": "native-http",
+      "profile": {
+        "kind": "absent",
+        "home": null
+      },
+      "mint": {
+        "kind": "unavailable",
+        "ticket": null,
+        "reason": "owner_gone",
+        "detail": "retry soon"
+      }
+    },
+    "expected": {
+      "code": "ticket_unavailable",
+      "message": "gateway refused the ticket: owner_gone (retry soon)",
+      "ticket": null,
+      "expires_in": null
+    }
+  },
+  {
+    "kind": "match",
+    "name": "mt_mint_ok",
+    "facts": {
+      "match_kind": "mint",
+      "served_profiles": [
+        "default",
+        "alice"
+      ],
+      "mint_profile_id": "alice",
+      "mint_purpose": "native-http",
+      "mint_subject_present": true,
+      "mint_scope": "profile",
+      "mint_capacity_available": true
+    },
+    "expected": {
+      "code": "accepted",
+      "expires_in": 30
+    }
+  },
+  {
+    "kind": "match",
+    "name": "mt_mint_host_scope_non_interactive",
+    "facts": {
+      "match_kind": "mint",
+      "served_profiles": [
+        "default",
+        "alice"
+      ],
+      "mint_profile_id": "alice",
+      "mint_purpose": "native-http",
+      "mint_subject_present": true,
+      "mint_scope": "host",
+      "mint_capacity_available": true
+    },
+    "expected": {
+      "code": "binding_rejected",
+      "expires_in": null
+    }
+  },
+  {
+    "kind": "match",
+    "name": "mt_mint_capacity_exhausted",
+    "facts": {
+      "match_kind": "mint",
+      "served_profiles": [
+        "default",
+        "alice"
+      ],
+      "mint_profile_id": "alice",
+      "mint_purpose": "native-http",
+      "mint_subject_present": true,
+      "mint_scope": "profile",
+      "mint_capacity_available": false
+    },
+    "expected": {
+      "code": "capacity_exhausted",
+      "expires_in": null
+    }
+  },
+  {
+    "kind": "match",
+    "name": "mt_redeem_ok_named",
+    "facts": {
+      "match_kind": "redeem",
+      "served_profiles": [
+        "default",
+        "alice"
+      ],
+      "redeem_ticket": "tk-redeem",
+      "redeem_entry_exists": true,
+      "redeem_expires_at": 130.0,
+      "redeem_now": 100.0,
+      "redeem_grant_profile": "alice",
+      "redeem_grant_purpose": "interactive",
+      "redeem_profile": "alice",
+      "redeem_purpose": "interactive"
+    },
+    "expected": {
+      "code": "accepted"
+    }
+  },
+  {
+    "kind": "match",
+    "name": "mt_redeem_ok_any_served",
+    "facts": {
+      "match_kind": "redeem",
+      "served_profiles": [
+        "default",
+        "alice"
+      ],
+      "redeem_ticket": "tk-redeem",
+      "redeem_entry_exists": true,
+      "redeem_expires_at": 130.0,
+      "redeem_now": 100.0,
+      "redeem_grant_profile": "alice",
+      "redeem_grant_purpose": "interactive",
+      "redeem_profile": null,
+      "redeem_purpose": "interactive"
+    },
+    "expected": {
+      "code": "accepted"
+    }
+  },
+  {
+    "kind": "match",
+    "name": "mt_redeem_invalid_ticket_too_long",
+    "facts": {
+      "match_kind": "redeem",
+      "served_profiles": [
+        "default",
+        "alice"
+      ],
+      "redeem_ticket": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "redeem_entry_exists": false,
+      "redeem_expires_at": 130.0,
+      "redeem_now": 100.0,
+      "redeem_grant_profile": "alice",
+      "redeem_grant_purpose": "interactive",
+      "redeem_profile": "alice",
+      "redeem_purpose": "interactive"
+    },
+    "expected": {
+      "code": "invalid_ticket"
+    }
+  },
+  {
+    "kind": "match",
+    "name": "mt_redeem_expired",
+    "facts": {
+      "match_kind": "redeem",
+      "served_profiles": [
+        "default",
+        "alice"
+      ],
+      "redeem_ticket": "tk-redeem",
+      "redeem_entry_exists": true,
+      "redeem_expires_at": 100.0,
+      "redeem_now": 100.0,
+      "redeem_grant_profile": "alice",
+      "redeem_grant_purpose": "interactive",
+      "redeem_profile": "alice",
+      "redeem_purpose": "interactive"
+    },
+    "expected": {
+      "code": "expired_ticket"
+    }
+  },
+  {
+    "kind": "match",
+    "name": "mt_redeem_purpose_mismatch",
+    "facts": {
+      "match_kind": "redeem",
+      "served_profiles": [
+        "default",
+        "alice"
+      ],
+      "redeem_ticket": "tk-redeem",
+      "redeem_entry_exists": true,
+      "redeem_expires_at": 130.0,
+      "redeem_now": 100.0,
+      "redeem_grant_profile": "alice",
+      "redeem_grant_purpose": "interactive",
+      "redeem_profile": "alice",
+      "redeem_purpose": "native-http"
+    },
+    "expected": {
+      "code": "binding_rejected"
+    }
+  },
+  {
+    "kind": "discovery",
+    "name": "dv_identify_valid",
+    "facts": {
+      "discovery_check": "identify_response",
+      "identify_is_object": true,
+      "identify_ok_true": true,
+      "identify_protocol_one": true,
+      "identify_id_one": true,
+      "identify_result_is_object": true
+    },
+    "expected": {
+      "code": "valid_identify"
+    }
+  },
+  {
+    "kind": "discovery",
+    "name": "dv_identify_invalid",
+    "facts": {
+      "discovery_check": "identify_response",
+      "identify_is_object": false,
+      "identify_ok_true": false,
+      "identify_protocol_one": false,
+      "identify_id_one": false,
+      "identify_result_is_object": false
+    },
+    "expected": {
+      "code": "invalid_control_response"
+    }
+  },
+  {
+    "kind": "discovery",
+    "name": "dv_gateway_lacks_true",
+    "facts": {
+      "discovery_check": "gateway_lacks",
+      "query_ok": true,
+      "identify_instance_matches": true,
+      "identify_state_ready": true,
+      "identify_served_is_list": true,
+      "identify_served_ids": [
+        "default",
+        "writer"
+      ],
+      "endpoint_profile_id": "default",
+      "requested_home": "/homes/alice"
+    },
+    "expected": {
+      "code": "gateway_lacks"
+    }
+  },
+  {
+    "kind": "discovery",
+    "name": "dv_gateway_lacks_instance_mismatch",
+    "facts": {
+      "discovery_check": "gateway_lacks",
+      "query_ok": true,
+      "identify_instance_matches": false,
+      "identify_state_ready": true,
+      "identify_served_is_list": true,
+      "identify_served_ids": [
+        "default",
+        "writer"
+      ],
+      "endpoint_profile_id": "default",
+      "requested_home": "/homes/alice"
+    },
+    "expected": {
+      "code": "gateway_serves"
+    }
+  },
+  {
+    "kind": "discovery",
+    "name": "dv_gateway_lacks_query_error",
+    "facts": {
+      "discovery_check": "gateway_lacks",
+      "query_ok": false,
+      "identify_instance_matches": false,
+      "identify_state_ready": false,
+      "identify_served_is_list": false,
+      "identify_served_ids": [],
+      "endpoint_profile_id": "default",
+      "requested_home": "/homes/alice"
+    },
+    "expected": {
+      "code": "gateway_serves"
+    }
+  },
+  {
+    "kind": "discovery",
+    "name": "dv_owner_starting",
+    "facts": {
+      "discovery_check": "missing_owner",
+      "lock_private_ok": true,
+      "lock_active": true
+    },
+    "expected": {
+      "code": "starting"
+    }
+  },
+  {
+    "kind": "discovery",
+    "name": "dv_owner_absent",
+    "facts": {
+      "discovery_check": "missing_owner",
+      "lock_private_ok": true,
+      "lock_active": false
+    },
+    "expected": {
+      "code": "absent"
+    }
+  },
+  {
+    "kind": "discovery",
+    "name": "dv_owner_inaccessible",
+    "facts": {
+      "discovery_check": "missing_owner",
+      "lock_private_ok": false,
+      "lock_active": false
+    },
+    "expected": {
+      "code": "inaccessible"
+    }
+  }
+]

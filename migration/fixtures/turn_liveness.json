@@ -1,0 +1,1021 @@
+[
+  {
+    "name": "defaults_no_config",
+    "config": null,
+    "finite_probes": [
+      {
+        "raw": null,
+        "default": 600.0
+      },
+      {
+        "raw": true,
+        "default": 600.0
+      },
+      {
+        "raw": false,
+        "default": 15.0
+      },
+      {
+        "raw": 45,
+        "default": 600.0
+      },
+      {
+        "raw": "45",
+        "default": 600.0
+      },
+      {
+        "raw": " 2.5 ",
+        "default": 15.0
+      },
+      {
+        "raw": "oops",
+        "default": 600.0
+      },
+      {
+        "raw": "nan",
+        "default": 600.0
+      },
+      {
+        "raw": "inf",
+        "default": 15.0
+      },
+      {
+        "raw": "-inf",
+        "default": 600.0
+      },
+      {
+        "raw": "1e3",
+        "default": 600.0
+      }
+    ],
+    "facts": {
+      "timeout_s": 600.0,
+      "poll_s": 15.0,
+      "stop_requested": false,
+      "turn_active": true,
+      "now": 1000.0,
+      "activity_ts": null,
+      "generation": 1,
+      "asleep_credit_s": 0.0,
+      "commit_abort_succeeds": true,
+      "last_surfaced_generation": null
+    },
+    "expected": {
+      "finite_seconds": [
+        600.0,
+        1.0,
+        0.0,
+        45.0,
+        45.0,
+        2.5,
+        600.0,
+        600.0,
+        15.0,
+        600.0,
+        1000.0
+      ],
+      "resolved_settings": [
+        600.0,
+        15.0
+      ],
+      "effective_poll_s": 15.0,
+      "snapshot": {
+        "generation": 1,
+        "activity_ts": null,
+        "idle_seconds": 0.0
+      },
+      "awake_idle_seconds": 0.0,
+      "should_surface_stall": true,
+      "verdict": "continuing",
+      "tick_continues": true
+    }
+  },
+  {
+    "name": "defaults_empty_section",
+    "config": {
+      "agent": {
+        "turn_liveness": {}
+      }
+    },
+    "finite_probes": [],
+    "facts": {
+      "timeout_s": 600.0,
+      "poll_s": 15.0,
+      "stop_requested": false,
+      "turn_active": true,
+      "now": 1000.0,
+      "activity_ts": null,
+      "generation": 1,
+      "asleep_credit_s": 0.0,
+      "commit_abort_succeeds": true,
+      "last_surfaced_generation": null
+    },
+    "expected": {
+      "finite_seconds": [],
+      "resolved_settings": [
+        600.0,
+        15.0
+      ],
+      "effective_poll_s": 15.0,
+      "snapshot": {
+        "generation": 1,
+        "activity_ts": null,
+        "idle_seconds": 0.0
+      },
+      "awake_idle_seconds": 0.0,
+      "should_surface_stall": true,
+      "verdict": "continuing",
+      "tick_continues": true
+    }
+  },
+  {
+    "name": "explicit_numbers",
+    "config": {
+      "agent": {
+        "turn_liveness": {
+          "timeout_s": 30,
+          "poll_s": 5
+        }
+      }
+    },
+    "finite_probes": [],
+    "facts": {
+      "timeout_s": 30.0,
+      "poll_s": 5.0,
+      "stop_requested": false,
+      "turn_active": true,
+      "now": 1000.0,
+      "activity_ts": null,
+      "generation": 1,
+      "asleep_credit_s": 0.0,
+      "commit_abort_succeeds": true,
+      "last_surfaced_generation": null
+    },
+    "expected": {
+      "finite_seconds": [],
+      "resolved_settings": [
+        30.0,
+        5.0
+      ],
+      "effective_poll_s": 5.0,
+      "snapshot": {
+        "generation": 1,
+        "activity_ts": null,
+        "idle_seconds": 0.0
+      },
+      "awake_idle_seconds": 0.0,
+      "should_surface_stall": true,
+      "verdict": "continuing",
+      "tick_continues": true
+    }
+  },
+  {
+    "name": "numeric_strings",
+    "config": {
+      "agent": {
+        "turn_liveness": {
+          "timeout_s": "45",
+          "poll_s": "2.5"
+        }
+      }
+    },
+    "finite_probes": [],
+    "facts": {
+      "timeout_s": 45.0,
+      "poll_s": 2.5,
+      "stop_requested": false,
+      "turn_active": true,
+      "now": 1000.0,
+      "activity_ts": null,
+      "generation": 1,
+      "asleep_credit_s": 0.0,
+      "commit_abort_succeeds": true,
+      "last_surfaced_generation": null
+    },
+    "expected": {
+      "finite_seconds": [],
+      "resolved_settings": [
+        45.0,
+        2.5
+      ],
+      "effective_poll_s": 2.5,
+      "snapshot": {
+        "generation": 1,
+        "activity_ts": null,
+        "idle_seconds": 0.0
+      },
+      "awake_idle_seconds": 0.0,
+      "should_surface_stall": true,
+      "verdict": "continuing",
+      "tick_continues": true
+    }
+  },
+  {
+    "name": "timeout_zero_opt_out",
+    "config": {
+      "agent": {
+        "turn_liveness": {
+          "timeout_s": 0,
+          "poll_s": 15
+        }
+      }
+    },
+    "finite_probes": [],
+    "facts": {
+      "timeout_s": null,
+      "poll_s": 15.0,
+      "stop_requested": false,
+      "turn_active": true,
+      "now": 1000.0,
+      "activity_ts": null,
+      "generation": 1,
+      "asleep_credit_s": 0.0,
+      "commit_abort_succeeds": true,
+      "last_surfaced_generation": null
+    },
+    "expected": {
+      "finite_seconds": [],
+      "resolved_settings": [
+        null,
+        15.0
+      ],
+      "effective_poll_s": 15.0,
+      "snapshot": {
+        "generation": 1,
+        "activity_ts": null,
+        "idle_seconds": 0.0
+      },
+      "awake_idle_seconds": 0.0,
+      "should_surface_stall": true,
+      "verdict": "disabled",
+      "tick_continues": false
+    }
+  },
+  {
+    "name": "typo_falls_back",
+    "config": {
+      "agent": {
+        "turn_liveness": {
+          "timeout_s": "oops",
+          "poll_s": "typo"
+        }
+      }
+    },
+    "finite_probes": [],
+    "facts": {
+      "timeout_s": 600.0,
+      "poll_s": 15.0,
+      "stop_requested": false,
+      "turn_active": true,
+      "now": 1000.0,
+      "activity_ts": null,
+      "generation": 1,
+      "asleep_credit_s": 0.0,
+      "commit_abort_succeeds": true,
+      "last_surfaced_generation": null
+    },
+    "expected": {
+      "finite_seconds": [],
+      "resolved_settings": [
+        600.0,
+        15.0
+      ],
+      "effective_poll_s": 15.0,
+      "snapshot": {
+        "generation": 1,
+        "activity_ts": null,
+        "idle_seconds": 0.0
+      },
+      "awake_idle_seconds": 0.0,
+      "should_surface_stall": true,
+      "verdict": "continuing",
+      "tick_continues": true
+    }
+  },
+  {
+    "name": "nan_timeout_falls_back",
+    "config": {
+      "agent": {
+        "turn_liveness": {
+          "timeout_s": "nan"
+        }
+      }
+    },
+    "finite_probes": [],
+    "facts": {
+      "timeout_s": 600.0,
+      "poll_s": 15.0,
+      "stop_requested": false,
+      "turn_active": true,
+      "now": 1000.0,
+      "activity_ts": null,
+      "generation": 1,
+      "asleep_credit_s": 0.0,
+      "commit_abort_succeeds": true,
+      "last_surfaced_generation": null
+    },
+    "expected": {
+      "finite_seconds": [],
+      "resolved_settings": [
+        600.0,
+        15.0
+      ],
+      "effective_poll_s": 15.0,
+      "snapshot": {
+        "generation": 1,
+        "activity_ts": null,
+        "idle_seconds": 0.0
+      },
+      "awake_idle_seconds": 0.0,
+      "should_surface_stall": true,
+      "verdict": "continuing",
+      "tick_continues": true
+    }
+  },
+  {
+    "name": "inf_poll_falls_back",
+    "config": {
+      "agent": {
+        "turn_liveness": {
+          "poll_s": "inf"
+        }
+      }
+    },
+    "finite_probes": [],
+    "facts": {
+      "timeout_s": 600.0,
+      "poll_s": 15.0,
+      "stop_requested": false,
+      "turn_active": true,
+      "now": 1000.0,
+      "activity_ts": null,
+      "generation": 1,
+      "asleep_credit_s": 0.0,
+      "commit_abort_succeeds": true,
+      "last_surfaced_generation": null
+    },
+    "expected": {
+      "finite_seconds": [],
+      "resolved_settings": [
+        600.0,
+        15.0
+      ],
+      "effective_poll_s": 15.0,
+      "snapshot": {
+        "generation": 1,
+        "activity_ts": null,
+        "idle_seconds": 0.0
+      },
+      "awake_idle_seconds": 0.0,
+      "should_surface_stall": true,
+      "verdict": "continuing",
+      "tick_continues": true
+    }
+  },
+  {
+    "name": "inf_timeout_falls_back",
+    "config": {
+      "agent": {
+        "turn_liveness": {
+          "timeout_s": "inf"
+        }
+      }
+    },
+    "finite_probes": [],
+    "facts": {
+      "timeout_s": 600.0,
+      "poll_s": 15.0,
+      "stop_requested": false,
+      "turn_active": true,
+      "now": 1000.0,
+      "activity_ts": null,
+      "generation": 1,
+      "asleep_credit_s": 0.0,
+      "commit_abort_succeeds": true,
+      "last_surfaced_generation": null
+    },
+    "expected": {
+      "finite_seconds": [],
+      "resolved_settings": [
+        600.0,
+        15.0
+      ],
+      "effective_poll_s": 15.0,
+      "snapshot": {
+        "generation": 1,
+        "activity_ts": null,
+        "idle_seconds": 0.0
+      },
+      "awake_idle_seconds": 0.0,
+      "should_surface_stall": true,
+      "verdict": "continuing",
+      "tick_continues": true
+    }
+  },
+  {
+    "name": "zero_poll_falls_back",
+    "config": {
+      "agent": {
+        "turn_liveness": {
+          "poll_s": 0
+        }
+      }
+    },
+    "finite_probes": [],
+    "facts": {
+      "timeout_s": 600.0,
+      "poll_s": 15.0,
+      "stop_requested": false,
+      "turn_active": true,
+      "now": 1000.0,
+      "activity_ts": null,
+      "generation": 1,
+      "asleep_credit_s": 0.0,
+      "commit_abort_succeeds": true,
+      "last_surfaced_generation": null
+    },
+    "expected": {
+      "finite_seconds": [],
+      "resolved_settings": [
+        600.0,
+        15.0
+      ],
+      "effective_poll_s": 15.0,
+      "snapshot": {
+        "generation": 1,
+        "activity_ts": null,
+        "idle_seconds": 0.0
+      },
+      "awake_idle_seconds": 0.0,
+      "should_surface_stall": true,
+      "verdict": "continuing",
+      "tick_continues": true
+    }
+  },
+  {
+    "name": "malformed_agent_section",
+    "config": {
+      "agent": "nonsense"
+    },
+    "finite_probes": [],
+    "facts": {
+      "timeout_s": 600.0,
+      "poll_s": 15.0,
+      "stop_requested": false,
+      "turn_active": true,
+      "now": 1000.0,
+      "activity_ts": null,
+      "generation": 1,
+      "asleep_credit_s": 0.0,
+      "commit_abort_succeeds": true,
+      "last_surfaced_generation": null
+    },
+    "expected": {
+      "finite_seconds": [],
+      "resolved_settings": [
+        600.0,
+        15.0
+      ],
+      "effective_poll_s": 15.0,
+      "snapshot": {
+        "generation": 1,
+        "activity_ts": null,
+        "idle_seconds": 0.0
+      },
+      "awake_idle_seconds": 0.0,
+      "should_surface_stall": true,
+      "verdict": "continuing",
+      "tick_continues": true
+    }
+  },
+  {
+    "name": "malformed_liveness_section",
+    "config": {
+      "agent": {
+        "turn_liveness": "nonsense"
+      }
+    },
+    "finite_probes": [],
+    "facts": {
+      "timeout_s": 600.0,
+      "poll_s": 15.0,
+      "stop_requested": false,
+      "turn_active": true,
+      "now": 1000.0,
+      "activity_ts": null,
+      "generation": 1,
+      "asleep_credit_s": 0.0,
+      "commit_abort_succeeds": true,
+      "last_surfaced_generation": null
+    },
+    "expected": {
+      "finite_seconds": [],
+      "resolved_settings": [
+        600.0,
+        15.0
+      ],
+      "effective_poll_s": 15.0,
+      "snapshot": {
+        "generation": 1,
+        "activity_ts": null,
+        "idle_seconds": 0.0
+      },
+      "awake_idle_seconds": 0.0,
+      "should_surface_stall": true,
+      "verdict": "continuing",
+      "tick_continues": true
+    }
+  },
+  {
+    "name": "bool_coercion",
+    "config": {
+      "agent": {
+        "turn_liveness": {
+          "timeout_s": true,
+          "poll_s": false
+        }
+      }
+    },
+    "finite_probes": [],
+    "facts": {
+      "timeout_s": 1.0,
+      "poll_s": 15.0,
+      "stop_requested": false,
+      "turn_active": true,
+      "now": 1000.0,
+      "activity_ts": null,
+      "generation": 1,
+      "asleep_credit_s": 0.0,
+      "commit_abort_succeeds": true,
+      "last_surfaced_generation": null
+    },
+    "expected": {
+      "finite_seconds": [],
+      "resolved_settings": [
+        1.0,
+        15.0
+      ],
+      "effective_poll_s": 15.0,
+      "snapshot": {
+        "generation": 1,
+        "activity_ts": null,
+        "idle_seconds": 0.0
+      },
+      "awake_idle_seconds": 0.0,
+      "should_surface_stall": true,
+      "verdict": "continuing",
+      "tick_continues": true
+    }
+  },
+  {
+    "name": "poll_below_min_clamped",
+    "config": {
+      "agent": {
+        "turn_liveness": {
+          "timeout_s": 60,
+          "poll_s": 0.001
+        }
+      }
+    },
+    "finite_probes": [],
+    "facts": {
+      "timeout_s": 60.0,
+      "poll_s": 0.001,
+      "stop_requested": false,
+      "turn_active": true,
+      "now": 1000.0,
+      "activity_ts": null,
+      "generation": 1,
+      "asleep_credit_s": 0.0,
+      "commit_abort_succeeds": true,
+      "last_surfaced_generation": null
+    },
+    "expected": {
+      "finite_seconds": [],
+      "resolved_settings": [
+        60.0,
+        0.001
+      ],
+      "effective_poll_s": 0.01,
+      "snapshot": {
+        "generation": 1,
+        "activity_ts": null,
+        "idle_seconds": 0.0
+      },
+      "awake_idle_seconds": 0.0,
+      "should_surface_stall": true,
+      "verdict": "continuing",
+      "tick_continues": true
+    }
+  },
+  {
+    "name": "fresh_turn_continues",
+    "config": {
+      "agent": {
+        "turn_liveness": {
+          "timeout_s": 60,
+          "poll_s": 5
+        }
+      }
+    },
+    "finite_probes": [],
+    "facts": {
+      "timeout_s": 60.0,
+      "poll_s": 5.0,
+      "stop_requested": false,
+      "turn_active": true,
+      "now": 1000.0,
+      "activity_ts": 997.0,
+      "generation": 1,
+      "asleep_credit_s": 0.0,
+      "commit_abort_succeeds": true,
+      "last_surfaced_generation": null
+    },
+    "expected": {
+      "finite_seconds": [],
+      "resolved_settings": [
+        60.0,
+        5.0
+      ],
+      "effective_poll_s": 5.0,
+      "snapshot": {
+        "generation": 1,
+        "activity_ts": 997.0,
+        "idle_seconds": 3.0
+      },
+      "awake_idle_seconds": 3.0,
+      "should_surface_stall": true,
+      "verdict": "continuing",
+      "tick_continues": true
+    }
+  },
+  {
+    "name": "stall_at_exact_timeout_aborts",
+    "config": {
+      "agent": {
+        "turn_liveness": {
+          "timeout_s": 60,
+          "poll_s": 5
+        }
+      }
+    },
+    "finite_probes": [],
+    "facts": {
+      "timeout_s": 60.0,
+      "poll_s": 5.0,
+      "stop_requested": false,
+      "turn_active": true,
+      "now": 1000.0,
+      "activity_ts": 940.0,
+      "generation": 1,
+      "asleep_credit_s": 0.0,
+      "commit_abort_succeeds": true,
+      "last_surfaced_generation": null
+    },
+    "expected": {
+      "finite_seconds": [],
+      "resolved_settings": [
+        60.0,
+        5.0
+      ],
+      "effective_poll_s": 5.0,
+      "snapshot": {
+        "generation": 1,
+        "activity_ts": 940.0,
+        "idle_seconds": 60.0
+      },
+      "awake_idle_seconds": 60.0,
+      "should_surface_stall": true,
+      "verdict": "aborted",
+      "tick_continues": false
+    }
+  },
+  {
+    "name": "sleep_credit_excuses_idle",
+    "config": {
+      "agent": {
+        "turn_liveness": {
+          "timeout_s": 60,
+          "poll_s": 5
+        }
+      }
+    },
+    "finite_probes": [],
+    "facts": {
+      "timeout_s": 60.0,
+      "poll_s": 5.0,
+      "stop_requested": false,
+      "turn_active": true,
+      "now": 1000.0,
+      "activity_ts": 700.0,
+      "generation": 1,
+      "asleep_credit_s": 290.0,
+      "commit_abort_succeeds": true,
+      "last_surfaced_generation": null
+    },
+    "expected": {
+      "finite_seconds": [],
+      "resolved_settings": [
+        60.0,
+        5.0
+      ],
+      "effective_poll_s": 5.0,
+      "snapshot": {
+        "generation": 1,
+        "activity_ts": 700.0,
+        "idle_seconds": 300.0
+      },
+      "awake_idle_seconds": 10.0,
+      "should_surface_stall": true,
+      "verdict": "continuing",
+      "tick_continues": true
+    }
+  },
+  {
+    "name": "no_activity_stamp_is_fresh",
+    "config": {
+      "agent": {
+        "turn_liveness": {
+          "timeout_s": 60,
+          "poll_s": 5
+        }
+      }
+    },
+    "finite_probes": [],
+    "facts": {
+      "timeout_s": 60.0,
+      "poll_s": 5.0,
+      "stop_requested": false,
+      "turn_active": true,
+      "now": 1000.0,
+      "activity_ts": null,
+      "generation": 1,
+      "asleep_credit_s": 0.0,
+      "commit_abort_succeeds": true,
+      "last_surfaced_generation": null
+    },
+    "expected": {
+      "finite_seconds": [],
+      "resolved_settings": [
+        60.0,
+        5.0
+      ],
+      "effective_poll_s": 5.0,
+      "snapshot": {
+        "generation": 1,
+        "activity_ts": null,
+        "idle_seconds": 0.0
+      },
+      "awake_idle_seconds": 0.0,
+      "should_surface_stall": true,
+      "verdict": "continuing",
+      "tick_continues": true
+    }
+  },
+  {
+    "name": "clock_regression_clamped",
+    "config": {
+      "agent": {
+        "turn_liveness": {
+          "timeout_s": 60,
+          "poll_s": 5
+        }
+      }
+    },
+    "finite_probes": [],
+    "facts": {
+      "timeout_s": 60.0,
+      "poll_s": 5.0,
+      "stop_requested": false,
+      "turn_active": true,
+      "now": 100.0,
+      "activity_ts": 500.0,
+      "generation": 1,
+      "asleep_credit_s": 0.0,
+      "commit_abort_succeeds": true,
+      "last_surfaced_generation": null
+    },
+    "expected": {
+      "finite_seconds": [],
+      "resolved_settings": [
+        60.0,
+        5.0
+      ],
+      "effective_poll_s": 5.0,
+      "snapshot": {
+        "generation": 1,
+        "activity_ts": 500.0,
+        "idle_seconds": 0.0
+      },
+      "awake_idle_seconds": 0.0,
+      "should_surface_stall": true,
+      "verdict": "continuing",
+      "tick_continues": true
+    }
+  },
+  {
+    "name": "stop_requested_finishes_watchdog",
+    "config": {
+      "agent": {
+        "turn_liveness": {
+          "timeout_s": 60,
+          "poll_s": 5
+        }
+      }
+    },
+    "finite_probes": [],
+    "facts": {
+      "timeout_s": 60.0,
+      "poll_s": 5.0,
+      "stop_requested": true,
+      "turn_active": true,
+      "now": 1000.0,
+      "activity_ts": 0.0,
+      "generation": 1,
+      "asleep_credit_s": 0.0,
+      "commit_abort_succeeds": true,
+      "last_surfaced_generation": null
+    },
+    "expected": {
+      "finite_seconds": [],
+      "resolved_settings": [
+        60.0,
+        5.0
+      ],
+      "effective_poll_s": 5.0,
+      "snapshot": {
+        "generation": 1,
+        "activity_ts": 0.0,
+        "idle_seconds": 1000.0
+      },
+      "awake_idle_seconds": 1000.0,
+      "should_surface_stall": true,
+      "verdict": "stopped",
+      "tick_continues": false
+    }
+  },
+  {
+    "name": "turn_inactive_finishes_watchdog",
+    "config": {
+      "agent": {
+        "turn_liveness": {
+          "timeout_s": 60,
+          "poll_s": 5
+        }
+      }
+    },
+    "finite_probes": [],
+    "facts": {
+      "timeout_s": 60.0,
+      "poll_s": 5.0,
+      "stop_requested": false,
+      "turn_active": false,
+      "now": 1000.0,
+      "activity_ts": null,
+      "generation": 1,
+      "asleep_credit_s": 0.0,
+      "commit_abort_succeeds": true,
+      "last_surfaced_generation": null
+    },
+    "expected": {
+      "finite_seconds": [],
+      "resolved_settings": [
+        60.0,
+        5.0
+      ],
+      "effective_poll_s": 5.0,
+      "snapshot": {
+        "generation": 1,
+        "activity_ts": null,
+        "idle_seconds": 0.0
+      },
+      "awake_idle_seconds": 0.0,
+      "should_surface_stall": true,
+      "verdict": "inactive",
+      "tick_continues": false
+    }
+  },
+  {
+    "name": "abort_declined_keeps_polling",
+    "config": {
+      "agent": {
+        "turn_liveness": {
+          "timeout_s": 60,
+          "poll_s": 5
+        }
+      }
+    },
+    "finite_probes": [],
+    "facts": {
+      "timeout_s": 60.0,
+      "poll_s": 5.0,
+      "stop_requested": false,
+      "turn_active": true,
+      "now": 1000.0,
+      "activity_ts": 880.0,
+      "generation": 1,
+      "asleep_credit_s": 0.0,
+      "commit_abort_succeeds": false,
+      "last_surfaced_generation": null
+    },
+    "expected": {
+      "finite_seconds": [],
+      "resolved_settings": [
+        60.0,
+        5.0
+      ],
+      "effective_poll_s": 5.0,
+      "snapshot": {
+        "generation": 1,
+        "activity_ts": 880.0,
+        "idle_seconds": 120.0
+      },
+      "awake_idle_seconds": 120.0,
+      "should_surface_stall": true,
+      "verdict": "vetoed",
+      "tick_continues": true
+    }
+  },
+  {
+    "name": "same_generation_no_resurface",
+    "config": {
+      "agent": {
+        "turn_liveness": {
+          "timeout_s": 60,
+          "poll_s": 5
+        }
+      }
+    },
+    "finite_probes": [],
+    "facts": {
+      "timeout_s": 60.0,
+      "poll_s": 5.0,
+      "stop_requested": false,
+      "turn_active": true,
+      "now": 1000.0,
+      "activity_ts": null,
+      "generation": 1,
+      "asleep_credit_s": 0.0,
+      "commit_abort_succeeds": true,
+      "last_surfaced_generation": 1
+    },
+    "expected": {
+      "finite_seconds": [],
+      "resolved_settings": [
+        60.0,
+        5.0
+      ],
+      "effective_poll_s": 5.0,
+      "snapshot": {
+        "generation": 1,
+        "activity_ts": null,
+        "idle_seconds": 0.0
+      },
+      "awake_idle_seconds": 0.0,
+      "should_surface_stall": false,
+      "verdict": "continuing",
+      "tick_continues": true
+    }
+  },
+  {
+    "name": "generation_changed_resurface",
+    "config": {
+      "agent": {
+        "turn_liveness": {
+          "timeout_s": 60,
+          "poll_s": 5
+        }
+      }
+    },
+    "finite_probes": [],
+    "facts": {
+      "timeout_s": 60.0,
+      "poll_s": 5.0,
+      "stop_requested": false,
+      "turn_active": true,
+      "now": 1000.0,
+      "activity_ts": null,
+      "generation": 2,
+      "asleep_credit_s": 0.0,
+      "commit_abort_succeeds": true,
+      "last_surfaced_generation": 1
+    },
+    "expected": {
+      "finite_seconds": [],
+      "resolved_settings": [
+        60.0,
+        5.0
+      ],
+      "effective_poll_s": 5.0,
+      "snapshot": {
+        "generation": 2,
+        "activity_ts": null,
+        "idle_seconds": 0.0
+      },
+      "awake_idle_seconds": 0.0,
+      "should_surface_stall": true,
+      "verdict": "continuing",
+      "tick_continues": true
+    }
+  }
+]

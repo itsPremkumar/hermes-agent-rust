@@ -66,6 +66,11 @@ pub use gemini::{
     prompt_feedback_blocked as gemini_prompt_feedback_blocked,
     translate_stream_event as translate_gemini_stream_event,
 };
+pub use stream_lifetime::{
+    ConfigValue, LifetimeVerdict, StreamLifetimeFacts, StreamLifetimeState, exceeded,
+    resolve_stream_max_lifetime,
+};
+
 pub use transport::{ApiMode, RetryAction, Transport, TransportError, decide_retry};
 
 pub use auxiliary::{
@@ -84,6 +89,7 @@ pub use aux_hooks::{
 pub use classifier::{ClassifiedError, ErrorInput, FailoverReason, classify_api_error};
 pub mod registry;
 pub mod sse;
+pub mod stream_lifetime;
 
 pub use auth_flow::{
     AuthMode, CredentialEntry, CredentialSource, DEVICE_CODE_GRANT_TYPE, DeviceCodeFlow,
