@@ -1,0 +1,376 @@
+{
+  "provider_reset_delay": [
+    {
+      "name": "epoch_seconds_future",
+      "reset_at": 1799971245.0,
+      "now": 1799971200.0,
+      "expected": 45.0
+    },
+    {
+      "name": "epoch_millis_future",
+      "reset_at": 1799971290000,
+      "now": 1799971200.0,
+      "expected": 90.0
+    },
+    {
+      "name": "iso_z_future",
+      "reset_at": "2027-01-15T00:00:12Z",
+      "now": 1799971200.0,
+      "expected": 12.0
+    },
+    {
+      "name": "nan_string",
+      "reset_at": "NaN",
+      "now": 1799971200.0,
+      "expected": null
+    },
+    {
+      "name": "expired_number",
+      "reset_at": 1799971190.0,
+      "now": 1799971200.0,
+      "expected": null
+    },
+    {
+      "name": "missing",
+      "reset_at": null,
+      "now": 1799971200.0,
+      "expected": null
+    }
+  ],
+  "arm_cooldown": [
+    {
+      "name": "wrong_reason_not_armed",
+      "reason": "timeout",
+      "fallback_activated": false,
+      "on_primary_route": true,
+      "backoff_count": 0,
+      "reset": {
+        "reset_at": null,
+        "now": 1799971200.0
+      },
+      "now_monotonic_ms": 100000.0,
+      "expected": {
+        "armed": false,
+        "backoff_seconds": null,
+        "backoff_count_after": 0,
+        "rate_limited_until_ms": null,
+        "source": null
+      }
+    },
+    {
+      "name": "fallback_not_on_primary_not_armed",
+      "reason": "rate_limit",
+      "fallback_activated": true,
+      "on_primary_route": false,
+      "backoff_count": 1,
+      "reset": {
+        "reset_at": null,
+        "now": 1799971200.0
+      },
+      "now_monotonic_ms": 100000.0,
+      "expected": {
+        "armed": false,
+        "backoff_seconds": null,
+        "backoff_count_after": 1,
+        "rate_limited_until_ms": null,
+        "source": null
+      }
+    },
+    {
+      "name": "exponential_level_two",
+      "reason": "upstream_rate_limit",
+      "fallback_activated": false,
+      "on_primary_route": true,
+      "backoff_count": 2,
+      "reset": {
+        "reset_at": null,
+        "now": 1799971200.0
+      },
+      "now_monotonic_ms": 100000.0,
+      "expected": {
+        "armed": true,
+        "backoff_seconds": 240.0,
+        "backoff_count_after": 3,
+        "rate_limited_until_ms": 340000.0,
+        "source": "exponential fallback"
+      }
+    },
+    {
+      "name": "provider_reset_armed",
+      "reason": "rate_limit",
+      "fallback_activated": false,
+      "on_primary_route": true,
+      "backoff_count": 1,
+      "reset": {
+        "reset_at": 1799971275.0,
+        "now": 1799971200.0
+      },
+      "now_monotonic_ms": 100000.0,
+      "expected": {
+        "armed": true,
+        "backoff_seconds": 75.0,
+        "backoff_count_after": 2,
+        "rate_limited_until_ms": 175000.0,
+        "source": "provider reset"
+      }
+    }
+  ],
+  "cooldown_allows": [
+    {
+      "name": "inside_cooldown",
+      "until_ms": 160000.0,
+      "now_ms": 150000.0,
+      "quota_reopened_early": false,
+      "expected": false
+    },
+    {
+      "name": "cooldown_expired",
+      "until_ms": 160000.0,
+      "now_ms": 170000.0,
+      "quota_reopened_early": false,
+      "expected": true
+    },
+    {
+      "name": "quota_reopened_early",
+      "until_ms": 160000.0,
+      "now_ms": 150000.0,
+      "quota_reopened_early": true,
+      "expected": true
+    }
+  ],
+  "retry_decision": [
+    {
+      "name": "ordinary_default_wait",
+      "attempt": 1,
+      "error": {
+        "status_code": 500,
+        "message": "upstream exploded",
+        "base_url": "https://api.example.test",
+        "model": "gpt-x"
+      },
+      "policy": {
+        "default_wait": 2.0,
+        "short_attempts": 3,
+        "jitter_seconds": 0.0
+      },
+      "expected": {
+        "delay_ms": 2000.0,
+        "label": null
+      }
+    },
+    {
+      "name": "zai_short_attempt",
+      "attempt": 2,
+      "error": {
+        "status_code": 429,
+        "message": "code 1305: service temporarily overloaded",
+        "base_url": "https://api.z.ai/api/coding/paas/v4/chat/completions",
+        "model": "GLM-5.2"
+      },
+      "policy": {
+        "default_wait": 2.0,
+        "short_attempts": 3,
+        "jitter_seconds": 0.0
+      },
+      "expected": {
+        "delay_ms": 2000.0,
+        "label": "zai_coding_overload_short"
+      }
+    },
+    {
+      "name": "zai_long_first",
+      "attempt": 4,
+      "error": {
+        "status_code": 429,
+        "message": "code 1305: service temporarily overloaded",
+        "base_url": "https://api.z.ai/api/coding/paas/v4/chat/completions",
+        "model": "GLM-5.2"
+      },
+      "policy": {
+        "default_wait": 2.0,
+        "short_attempts": 3,
+        "jitter_seconds": 3.1
+      },
+      "expected": {
+        "delay_ms": 33100.0,
+        "label": "zai_coding_overload_long"
+      }
+    },
+    {
+      "name": "zai_long_capped",
+      "attempt": 99,
+      "error": {
+        "status_code": 429,
+        "message": "code 1305: service temporarily overloaded",
+        "base_url": "https://api.z.ai/api/coding/paas/v4/chat/completions",
+        "model": "GLM-5.2"
+      },
+      "policy": {
+        "default_wait": 2.0,
+        "short_attempts": 3,
+        "jitter_seconds": 7.5
+      },
+      "expected": {
+        "delay_ms": 127500.0,
+        "label": "zai_coding_overload_long"
+      }
+    }
+  ],
+  "retry_ceiling": [
+    {
+      "short_attempts": 3,
+      "expected": 8
+    }
+  ],
+  "fallback_notice": [
+    {
+      "name": "unlisted_reason_no_stash",
+      "facts": {
+        "reason": "guardrail_blocked",
+        "old_model": "old-m",
+        "old_provider": "prov-a",
+        "new_model": "new-m",
+        "new_provider": "prov-b",
+        "stashed": null,
+        "cooldown": null,
+        "display_kind": "cli"
+      },
+      "expected": {
+        "text": "\u26a0\ufe0f Model fallback: old-m via prov-a could not respond (guardrail blocked); using new-m via prov-b.",
+        "hidden": false,
+        "announce": true,
+        "held_notice": null,
+        "detail_used": false
+      }
+    },
+    {
+      "name": "stashed_detail_truncated",
+      "facts": {
+        "reason": "auth",
+        "old_model": "old-m",
+        "old_provider": "prov-a",
+        "new_model": "new-m",
+        "new_provider": "prov-b",
+        "stashed": {
+          "reason": "auth",
+          "detail": "   provider  said   xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx   "
+        },
+        "cooldown": null,
+        "display_kind": "cli"
+      },
+      "expected": {
+        "text": "\u26a0\ufe0f Model fallback: old-m via prov-a could not respond (authentication failed: provider said xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u2026); using new-m via prov-b.",
+        "hidden": false,
+        "announce": true,
+        "held_notice": null,
+        "detail_used": true
+      }
+    },
+    {
+      "name": "hidden_wake_turn_with_cooldown",
+      "facts": {
+        "reason": "rate_limit",
+        "old_model": "old-m",
+        "old_provider": "prov-a",
+        "new_model": "new-m",
+        "new_provider": "prov-b",
+        "stashed": null,
+        "cooldown": {
+          "until_ms": 175000.0,
+          "now_ms": 170000.0
+        },
+        "display_kind": "internal_notification"
+      },
+      "expected": {
+        "text": "\u26a0\ufe0f Model fallback: old-m via prov-a could not respond (rate limit); using new-m via prov-b. Primary retry eligible in ~5 s; recovery is not guaranteed.",
+        "hidden": true,
+        "announce": false,
+        "held_notice": "\u26a0\ufe0f Model fallback: old-m via prov-a could not respond (rate limit); using new-m via prov-b. Primary retry eligible in ~5 s; recovery is not guaranteed.",
+        "detail_used": false
+      }
+    }
+  ],
+  "surface_hidden_fallback": [
+    {
+      "name": "wake_turn_holds",
+      "held_notice": "\u26a0\ufe0f held notice",
+      "display_kind": "internal_notification",
+      "fallback_active": true,
+      "expected": {
+        "announce": false,
+        "message": null,
+        "held_notice": "\u26a0\ufe0f held notice"
+      }
+    },
+    {
+      "name": "human_turn_announces_held",
+      "held_notice": "\u26a0\ufe0f held notice",
+      "display_kind": "cli",
+      "fallback_active": true,
+      "expected": {
+        "announce": true,
+        "message": "\u26a0\ufe0f held notice",
+        "held_notice": null
+      }
+    }
+  ],
+  "entitlement_rejection": [
+    {
+      "name": "entitlement_400_marks_pair",
+      "facts": {
+        "status_code": 400,
+        "message": "Error: model is not supported when using codex with a chatgpt account",
+        "provider": " Codex ",
+        "model": " gpt-5 ",
+        "pool_has_available": false,
+        "rejected": [],
+        "normalized_model": "gpt-5"
+      },
+      "expected": {
+        "marked": true,
+        "provider": "codex",
+        "model": "gpt-5",
+        "is_rejected_after": true
+      }
+    },
+    {
+      "name": "pool_entry_still_available",
+      "facts": {
+        "status_code": 400,
+        "message": "MODEL IS NOT SUPPORTED WHEN USING CODEX WITH A CHATGPT ACCOUNT",
+        "provider": "codex",
+        "model": "gpt-5",
+        "pool_has_available": true,
+        "rejected": [],
+        "normalized_model": "gpt-5"
+      },
+      "expected": {
+        "marked": false,
+        "provider": "codex",
+        "model": "gpt-5",
+        "is_rejected_after": false
+      }
+    }
+  ],
+  "_meta": {
+    "source_python": [
+      "agent/fallback_cooldown.py:_provider_reset_delay",
+      "agent/fallback_cooldown.py:_arm_rate_limit_cooldown",
+      "agent/fallback_cooldown.py:_mark_entitlement_rejected_model",
+      "agent/fallback_cooldown.py:_is_entitlement_rejected",
+      "agent/credential_pool_timestamps.py:_parse_absolute_timestamp",
+      "agent/retry_utils.py:is_zai_coding_overload_error",
+      "agent/retry_utils.py:adaptive_rate_limit_backoff",
+      "agent/retry_utils.py:zai_coding_overload_retry_ceiling",
+      "agent/fallback_notice.py:fallback_reason_text",
+      "agent/fallback_notice.py:fallback_trigger_text",
+      "agent/chat_completion_helpers.py:fallback switch notice",
+      "gateway/response_filters.py:is_machinery_display_kind"
+    ],
+    "machinery_display_kinds": [
+      "async_delegation_complete",
+      "internal_notification",
+      "process_complete"
+    ]
+  }
+}

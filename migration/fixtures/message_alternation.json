@@ -1,0 +1,1286 @@
+[
+  {
+    "name": "empty_messages_clean",
+    "messages": [],
+    "steer_context": [],
+    "metadata": {
+      "role": "assistant",
+      "content": "ok"
+    },
+    "expected": {
+      "validate_alternation": [],
+      "pair_tool_results": {
+        "paired": [],
+        "orphan_results": [],
+        "missing_calls": []
+      },
+      "is_legal_steer_injection": false,
+      "sanitize_metadata": {
+        "stripped_keys": [],
+        "remaining_keys": [
+          "content",
+          "role"
+        ],
+        "needed_copy": false,
+        "display_kind": null,
+        "typed_ask": null,
+        "withheld_prompt_present": false,
+        "data_use": [],
+        "reasoning_tokens": 0,
+        "coerced_tool_names": [],
+        "normalized_finish_reason": null,
+        "content_surrogates_repaired": false
+      }
+    }
+  },
+  {
+    "name": "simple_user_assistant_clean",
+    "messages": [
+      {
+        "role": "user"
+      },
+      {
+        "role": "assistant"
+      }
+    ],
+    "steer_context": [],
+    "metadata": {
+      "role": "assistant",
+      "content": "ok"
+    },
+    "expected": {
+      "validate_alternation": [],
+      "pair_tool_results": {
+        "paired": [],
+        "orphan_results": [],
+        "missing_calls": []
+      },
+      "is_legal_steer_injection": false,
+      "sanitize_metadata": {
+        "stripped_keys": [],
+        "remaining_keys": [
+          "content",
+          "role"
+        ],
+        "needed_copy": false,
+        "display_kind": null,
+        "typed_ask": null,
+        "withheld_prompt_present": false,
+        "data_use": [],
+        "reasoning_tokens": 0,
+        "coerced_tool_names": [],
+        "normalized_finish_reason": null,
+        "content_surrogates_repaired": false
+      }
+    }
+  },
+  {
+    "name": "full_tool_round_clean",
+    "messages": [
+      {
+        "role": "user"
+      },
+      {
+        "role": "assistant",
+        "tool_calls": [
+          "call_1"
+        ]
+      },
+      {
+        "role": "tool",
+        "call_id": "call_1"
+      },
+      {
+        "role": "user"
+      }
+    ],
+    "steer_context": [
+      "assistant",
+      "tool"
+    ],
+    "metadata": {
+      "role": "assistant",
+      "content": "ok"
+    },
+    "expected": {
+      "validate_alternation": [],
+      "pair_tool_results": {
+        "paired": [
+          [
+            "call_1",
+            2
+          ]
+        ],
+        "orphan_results": [],
+        "missing_calls": []
+      },
+      "is_legal_steer_injection": true,
+      "sanitize_metadata": {
+        "stripped_keys": [],
+        "remaining_keys": [
+          "content",
+          "role"
+        ],
+        "needed_copy": false,
+        "display_kind": null,
+        "typed_ask": null,
+        "withheld_prompt_present": false,
+        "data_use": [],
+        "reasoning_tokens": 0,
+        "coerced_tool_names": [],
+        "normalized_finish_reason": null,
+        "content_surrogates_repaired": false
+      }
+    }
+  },
+  {
+    "name": "consecutive_user_violation",
+    "messages": [
+      {
+        "role": "user"
+      },
+      {
+        "role": "user"
+      },
+      {
+        "role": "assistant"
+      }
+    ],
+    "steer_context": [],
+    "metadata": {
+      "role": "assistant",
+      "content": "ok"
+    },
+    "expected": {
+      "validate_alternation": [
+        {
+          "code": "consecutive_user",
+          "index": 1
+        }
+      ],
+      "pair_tool_results": {
+        "paired": [],
+        "orphan_results": [],
+        "missing_calls": []
+      },
+      "is_legal_steer_injection": false,
+      "sanitize_metadata": {
+        "stripped_keys": [],
+        "remaining_keys": [
+          "content",
+          "role"
+        ],
+        "needed_copy": false,
+        "display_kind": null,
+        "typed_ask": null,
+        "withheld_prompt_present": false,
+        "data_use": [],
+        "reasoning_tokens": 0,
+        "coerced_tool_names": [],
+        "normalized_finish_reason": null,
+        "content_surrogates_repaired": false
+      }
+    }
+  },
+  {
+    "name": "consecutive_assistant_violation",
+    "messages": [
+      {
+        "role": "user"
+      },
+      {
+        "role": "assistant"
+      },
+      {
+        "role": "assistant"
+      }
+    ],
+    "steer_context": [],
+    "metadata": {
+      "role": "assistant",
+      "content": "ok"
+    },
+    "expected": {
+      "validate_alternation": [
+        {
+          "code": "consecutive_assistant",
+          "index": 2
+        }
+      ],
+      "pair_tool_results": {
+        "paired": [],
+        "orphan_results": [],
+        "missing_calls": []
+      },
+      "is_legal_steer_injection": false,
+      "sanitize_metadata": {
+        "stripped_keys": [],
+        "remaining_keys": [
+          "content",
+          "role"
+        ],
+        "needed_copy": false,
+        "display_kind": null,
+        "typed_ask": null,
+        "withheld_prompt_present": false,
+        "data_use": [],
+        "reasoning_tokens": 0,
+        "coerced_tool_names": [],
+        "normalized_finish_reason": null,
+        "content_surrogates_repaired": false
+      }
+    }
+  },
+  {
+    "name": "steer_after_tool_legal",
+    "messages": [
+      {
+        "role": "user"
+      },
+      {
+        "role": "assistant",
+        "tool_calls": [
+          "call_2"
+        ]
+      },
+      {
+        "role": "tool",
+        "call_id": "call_2"
+      },
+      {
+        "role": "user",
+        "is_steer": true
+      }
+    ],
+    "steer_context": [
+      "assistant",
+      "tool"
+    ],
+    "metadata": {
+      "role": "assistant",
+      "content": "ok",
+      "display_kind": "steer"
+    },
+    "expected": {
+      "validate_alternation": [],
+      "pair_tool_results": {
+        "paired": [
+          [
+            "call_2",
+            2
+          ]
+        ],
+        "orphan_results": [],
+        "missing_calls": []
+      },
+      "is_legal_steer_injection": true,
+      "sanitize_metadata": {
+        "stripped_keys": [
+          "display_kind"
+        ],
+        "remaining_keys": [
+          "content",
+          "role"
+        ],
+        "needed_copy": true,
+        "display_kind": "steer",
+        "typed_ask": null,
+        "withheld_prompt_present": false,
+        "data_use": [],
+        "reasoning_tokens": 0,
+        "coerced_tool_names": [],
+        "normalized_finish_reason": null,
+        "content_surrogates_repaired": false
+      }
+    }
+  },
+  {
+    "name": "steer_mid_loop_rejected",
+    "messages": [
+      {
+        "role": "user"
+      },
+      {
+        "role": "assistant"
+      },
+      {
+        "role": "user",
+        "is_steer": true
+      }
+    ],
+    "steer_context": [
+      "assistant"
+    ],
+    "metadata": {
+      "role": "assistant",
+      "content": "ok"
+    },
+    "expected": {
+      "validate_alternation": [
+        {
+          "code": "synthetic_user_mid_loop",
+          "index": 2
+        }
+      ],
+      "pair_tool_results": {
+        "paired": [],
+        "orphan_results": [],
+        "missing_calls": []
+      },
+      "is_legal_steer_injection": false,
+      "sanitize_metadata": {
+        "stripped_keys": [],
+        "remaining_keys": [
+          "content",
+          "role"
+        ],
+        "needed_copy": false,
+        "display_kind": null,
+        "typed_ask": null,
+        "withheld_prompt_present": false,
+        "data_use": [],
+        "reasoning_tokens": 0,
+        "coerced_tool_names": [],
+        "normalized_finish_reason": null,
+        "content_surrogates_repaired": false
+      }
+    }
+  },
+  {
+    "name": "steer_context_all_tools_rejected",
+    "messages": [],
+    "steer_context": [
+      "tool",
+      "tool"
+    ],
+    "metadata": {
+      "role": "assistant",
+      "content": "ok"
+    },
+    "expected": {
+      "validate_alternation": [],
+      "pair_tool_results": {
+        "paired": [],
+        "orphan_results": [],
+        "missing_calls": []
+      },
+      "is_legal_steer_injection": false,
+      "sanitize_metadata": {
+        "stripped_keys": [],
+        "remaining_keys": [
+          "content",
+          "role"
+        ],
+        "needed_copy": false,
+        "display_kind": null,
+        "typed_ask": null,
+        "withheld_prompt_present": false,
+        "data_use": [],
+        "reasoning_tokens": 0,
+        "coerced_tool_names": [],
+        "normalized_finish_reason": null,
+        "content_surrogates_repaired": false
+      }
+    }
+  },
+  {
+    "name": "orphan_tool_result",
+    "messages": [
+      {
+        "role": "user"
+      },
+      {
+        "role": "tool",
+        "call_id": "call_x"
+      },
+      {
+        "role": "assistant"
+      }
+    ],
+    "steer_context": [],
+    "metadata": {
+      "role": "assistant",
+      "content": "ok"
+    },
+    "expected": {
+      "validate_alternation": [
+        {
+          "code": "orphan_tool_result",
+          "index": 1
+        }
+      ],
+      "pair_tool_results": {
+        "paired": [],
+        "orphan_results": [
+          1
+        ],
+        "missing_calls": []
+      },
+      "is_legal_steer_injection": false,
+      "sanitize_metadata": {
+        "stripped_keys": [],
+        "remaining_keys": [
+          "content",
+          "role"
+        ],
+        "needed_copy": false,
+        "display_kind": null,
+        "typed_ask": null,
+        "withheld_prompt_present": false,
+        "data_use": [],
+        "reasoning_tokens": 0,
+        "coerced_tool_names": [],
+        "normalized_finish_reason": null,
+        "content_surrogates_repaired": false
+      }
+    }
+  },
+  {
+    "name": "unanswered_tool_call",
+    "messages": [
+      {
+        "role": "user"
+      },
+      {
+        "role": "assistant",
+        "tool_calls": [
+          "call_3"
+        ]
+      },
+      {
+        "role": "user"
+      }
+    ],
+    "steer_context": [],
+    "metadata": {
+      "role": "assistant",
+      "content": "ok"
+    },
+    "expected": {
+      "validate_alternation": [
+        {
+          "code": "unanswered_tool_call",
+          "index": 1
+        }
+      ],
+      "pair_tool_results": {
+        "paired": [],
+        "orphan_results": [],
+        "missing_calls": [
+          "call_3"
+        ]
+      },
+      "is_legal_steer_injection": false,
+      "sanitize_metadata": {
+        "stripped_keys": [],
+        "remaining_keys": [
+          "content",
+          "role"
+        ],
+        "needed_copy": false,
+        "display_kind": null,
+        "typed_ask": null,
+        "withheld_prompt_present": false,
+        "data_use": [],
+        "reasoning_tokens": 0,
+        "coerced_tool_names": [],
+        "normalized_finish_reason": null,
+        "content_surrogates_repaired": false
+      }
+    }
+  },
+  {
+    "name": "partial_answer_two_calls",
+    "messages": [
+      {
+        "role": "user"
+      },
+      {
+        "role": "assistant",
+        "tool_calls": [
+          "call_a",
+          "call_b"
+        ]
+      },
+      {
+        "role": "tool",
+        "call_id": "call_a"
+      },
+      {
+        "role": "user"
+      }
+    ],
+    "steer_context": [],
+    "metadata": {
+      "role": "assistant",
+      "content": "ok"
+    },
+    "expected": {
+      "validate_alternation": [
+        {
+          "code": "unanswered_tool_call",
+          "index": 1
+        }
+      ],
+      "pair_tool_results": {
+        "paired": [
+          [
+            "call_a",
+            2
+          ]
+        ],
+        "orphan_results": [],
+        "missing_calls": [
+          "call_b"
+        ]
+      },
+      "is_legal_steer_injection": false,
+      "sanitize_metadata": {
+        "stripped_keys": [],
+        "remaining_keys": [
+          "content",
+          "role"
+        ],
+        "needed_copy": false,
+        "display_kind": null,
+        "typed_ask": null,
+        "withheld_prompt_present": false,
+        "data_use": [],
+        "reasoning_tokens": 0,
+        "coerced_tool_names": [],
+        "normalized_finish_reason": null,
+        "content_surrogates_repaired": false
+      }
+    }
+  },
+  {
+    "name": "parallel_tool_results_clean",
+    "messages": [
+      {
+        "role": "user"
+      },
+      {
+        "role": "assistant",
+        "tool_calls": [
+          "call_a",
+          "call_b"
+        ]
+      },
+      {
+        "role": "tool",
+        "call_id": "call_a"
+      },
+      {
+        "role": "tool",
+        "call_id": "call_b"
+      },
+      {
+        "role": "user"
+      }
+    ],
+    "steer_context": [
+      "assistant",
+      "tool",
+      "tool"
+    ],
+    "metadata": {
+      "role": "assistant",
+      "content": "ok"
+    },
+    "expected": {
+      "validate_alternation": [],
+      "pair_tool_results": {
+        "paired": [
+          [
+            "call_a",
+            2
+          ],
+          [
+            "call_b",
+            3
+          ]
+        ],
+        "orphan_results": [],
+        "missing_calls": []
+      },
+      "is_legal_steer_injection": true,
+      "sanitize_metadata": {
+        "stripped_keys": [],
+        "remaining_keys": [
+          "content",
+          "role"
+        ],
+        "needed_copy": false,
+        "display_kind": null,
+        "typed_ask": null,
+        "withheld_prompt_present": false,
+        "data_use": [],
+        "reasoning_tokens": 0,
+        "coerced_tool_names": [],
+        "normalized_finish_reason": null,
+        "content_surrogates_repaired": false
+      }
+    }
+  },
+  {
+    "name": "composite_id_pairing",
+    "messages": [
+      {
+        "role": "user"
+      },
+      {
+        "role": "assistant",
+        "tool_calls": [
+          "call_abc|fc_1"
+        ]
+      },
+      {
+        "role": "tool",
+        "call_id": "call_abc"
+      },
+      {
+        "role": "user"
+      }
+    ],
+    "steer_context": [
+      "assistant",
+      "tool"
+    ],
+    "metadata": {
+      "role": "assistant",
+      "content": "ok"
+    },
+    "expected": {
+      "validate_alternation": [],
+      "pair_tool_results": {
+        "paired": [
+          [
+            "call_abc",
+            2
+          ]
+        ],
+        "orphan_results": [],
+        "missing_calls": []
+      },
+      "is_legal_steer_injection": true,
+      "sanitize_metadata": {
+        "stripped_keys": [],
+        "remaining_keys": [
+          "content",
+          "role"
+        ],
+        "needed_copy": false,
+        "display_kind": null,
+        "typed_ask": null,
+        "withheld_prompt_present": false,
+        "data_use": [],
+        "reasoning_tokens": 0,
+        "coerced_tool_names": [],
+        "normalized_finish_reason": null,
+        "content_surrogates_repaired": false
+      }
+    }
+  },
+  {
+    "name": "stray_result_after_user",
+    "messages": [
+      {
+        "role": "user"
+      },
+      {
+        "role": "assistant",
+        "tool_calls": [
+          "call_4"
+        ]
+      },
+      {
+        "role": "tool",
+        "call_id": "call_4"
+      },
+      {
+        "role": "user"
+      },
+      {
+        "role": "tool",
+        "call_id": "call_5"
+      }
+    ],
+    "steer_context": [],
+    "metadata": {
+      "role": "assistant",
+      "content": "ok"
+    },
+    "expected": {
+      "validate_alternation": [
+        {
+          "code": "orphan_tool_result",
+          "index": 4
+        }
+      ],
+      "pair_tool_results": {
+        "paired": [
+          [
+            "call_4",
+            2
+          ]
+        ],
+        "orphan_results": [
+          4
+        ],
+        "missing_calls": []
+      },
+      "is_legal_steer_injection": false,
+      "sanitize_metadata": {
+        "stripped_keys": [],
+        "remaining_keys": [
+          "content",
+          "role"
+        ],
+        "needed_copy": false,
+        "display_kind": null,
+        "typed_ask": null,
+        "withheld_prompt_present": false,
+        "data_use": [],
+        "reasoning_tokens": 0,
+        "coerced_tool_names": [],
+        "normalized_finish_reason": null,
+        "content_surrogates_repaired": false
+      }
+    }
+  },
+  {
+    "name": "normal_user_then_steer_rejected",
+    "messages": [
+      {
+        "role": "user"
+      },
+      {
+        "role": "assistant"
+      },
+      {
+        "role": "user"
+      },
+      {
+        "role": "user",
+        "is_steer": true
+      }
+    ],
+    "steer_context": [
+      "assistant",
+      "user"
+    ],
+    "metadata": {
+      "role": "assistant",
+      "content": "ok"
+    },
+    "expected": {
+      "validate_alternation": [
+        {
+          "code": "synthetic_user_mid_loop",
+          "index": 3
+        }
+      ],
+      "pair_tool_results": {
+        "paired": [],
+        "orphan_results": [],
+        "missing_calls": []
+      },
+      "is_legal_steer_injection": false,
+      "sanitize_metadata": {
+        "stripped_keys": [],
+        "remaining_keys": [
+          "content",
+          "role"
+        ],
+        "needed_copy": false,
+        "display_kind": null,
+        "typed_ask": null,
+        "withheld_prompt_present": false,
+        "data_use": [],
+        "reasoning_tokens": 0,
+        "coerced_tool_names": [],
+        "normalized_finish_reason": null,
+        "content_surrogates_repaired": false
+      }
+    }
+  },
+  {
+    "name": "steer_then_normal_user_clean",
+    "messages": [
+      {
+        "role": "user"
+      },
+      {
+        "role": "assistant",
+        "tool_calls": [
+          "call_6"
+        ]
+      },
+      {
+        "role": "tool",
+        "call_id": "call_6"
+      },
+      {
+        "role": "user",
+        "is_steer": true
+      },
+      {
+        "role": "user"
+      }
+    ],
+    "steer_context": [
+      "assistant",
+      "tool"
+    ],
+    "metadata": {
+      "role": "assistant",
+      "content": "ok"
+    },
+    "expected": {
+      "validate_alternation": [],
+      "pair_tool_results": {
+        "paired": [
+          [
+            "call_6",
+            2
+          ]
+        ],
+        "orphan_results": [],
+        "missing_calls": []
+      },
+      "is_legal_steer_injection": true,
+      "sanitize_metadata": {
+        "stripped_keys": [],
+        "remaining_keys": [
+          "content",
+          "role"
+        ],
+        "needed_copy": false,
+        "display_kind": null,
+        "typed_ask": null,
+        "withheld_prompt_present": false,
+        "data_use": [],
+        "reasoning_tokens": 0,
+        "coerced_tool_names": [],
+        "normalized_finish_reason": null,
+        "content_surrogates_repaired": false
+      }
+    }
+  },
+  {
+    "name": "system_rows_skipped",
+    "messages": [
+      {
+        "role": "system"
+      },
+      {
+        "role": "user"
+      },
+      {
+        "role": "assistant"
+      },
+      {
+        "role": "system"
+      },
+      {
+        "role": "user"
+      }
+    ],
+    "steer_context": [],
+    "metadata": {
+      "role": "assistant",
+      "content": "ok"
+    },
+    "expected": {
+      "validate_alternation": [],
+      "pair_tool_results": {
+        "paired": [],
+        "orphan_results": [],
+        "missing_calls": []
+      },
+      "is_legal_steer_injection": false,
+      "sanitize_metadata": {
+        "stripped_keys": [],
+        "remaining_keys": [
+          "content",
+          "role"
+        ],
+        "needed_copy": false,
+        "display_kind": null,
+        "typed_ask": null,
+        "withheld_prompt_present": false,
+        "data_use": [],
+        "reasoning_tokens": 0,
+        "coerced_tool_names": [],
+        "normalized_finish_reason": null,
+        "content_surrogates_repaired": false
+      }
+    }
+  },
+  {
+    "name": "unknown_role_skipped",
+    "messages": [
+      {
+        "role": "user"
+      },
+      {
+        "role": "custom_role"
+      },
+      {
+        "role": "assistant"
+      }
+    ],
+    "steer_context": [],
+    "metadata": {
+      "role": "assistant",
+      "content": "ok"
+    },
+    "expected": {
+      "validate_alternation": [],
+      "pair_tool_results": {
+        "paired": [],
+        "orphan_results": [],
+        "missing_calls": []
+      },
+      "is_legal_steer_injection": false,
+      "sanitize_metadata": {
+        "stripped_keys": [],
+        "remaining_keys": [
+          "content",
+          "role"
+        ],
+        "needed_copy": false,
+        "display_kind": null,
+        "typed_ask": null,
+        "withheld_prompt_present": false,
+        "data_use": [],
+        "reasoning_tokens": 0,
+        "coerced_tool_names": [],
+        "normalized_finish_reason": null,
+        "content_surrogates_repaired": false
+      }
+    }
+  },
+  {
+    "name": "duplicate_result_dropped",
+    "messages": [
+      {
+        "role": "user"
+      },
+      {
+        "role": "assistant",
+        "tool_calls": [
+          "call_7"
+        ]
+      },
+      {
+        "role": "tool",
+        "call_id": "call_7"
+      },
+      {
+        "role": "tool",
+        "call_id": "call_7"
+      }
+    ],
+    "steer_context": [
+      "assistant",
+      "tool"
+    ],
+    "metadata": {
+      "role": "assistant",
+      "content": "ok"
+    },
+    "expected": {
+      "validate_alternation": [],
+      "pair_tool_results": {
+        "paired": [
+          [
+            "call_7",
+            2
+          ]
+        ],
+        "orphan_results": [
+          3
+        ],
+        "missing_calls": []
+      },
+      "is_legal_steer_injection": true,
+      "sanitize_metadata": {
+        "stripped_keys": [],
+        "remaining_keys": [
+          "content",
+          "role"
+        ],
+        "needed_copy": false,
+        "display_kind": null,
+        "typed_ask": null,
+        "withheld_prompt_present": false,
+        "data_use": [],
+        "reasoning_tokens": 0,
+        "coerced_tool_names": [],
+        "normalized_finish_reason": null,
+        "content_surrogates_repaired": false
+      }
+    }
+  },
+  {
+    "name": "metadata_persistence_strip",
+    "messages": [],
+    "steer_context": [],
+    "metadata": {
+      "role": "user",
+      "content": "ok",
+      "display_kind": "steer",
+      "timestamp": 12.5,
+      "message_uid": "uid-1",
+      "_row_id": 3,
+      "_db_row_snapshot": "snap",
+      "_canonical_row": {
+        "role": "user"
+      },
+      "_restored_from_store": true,
+      "_merged_durable_rows": 2,
+      "display_metadata": {
+        "typed_ask": "my ask",
+        "withheld_prompt": "vetoed",
+        "reasoning_tokens": 64
+      }
+    },
+    "expected": {
+      "validate_alternation": [],
+      "pair_tool_results": {
+        "paired": [],
+        "orphan_results": [],
+        "missing_calls": []
+      },
+      "is_legal_steer_injection": false,
+      "sanitize_metadata": {
+        "stripped_keys": [
+          "_canonical_row",
+          "_db_row_snapshot",
+          "_merged_durable_rows",
+          "_restored_from_store",
+          "_row_id",
+          "display_kind",
+          "display_metadata",
+          "message_uid",
+          "timestamp"
+        ],
+        "remaining_keys": [
+          "content",
+          "role"
+        ],
+        "needed_copy": true,
+        "display_kind": "steer",
+        "typed_ask": "my ask",
+        "withheld_prompt_present": true,
+        "data_use": [],
+        "reasoning_tokens": 64,
+        "coerced_tool_names": [],
+        "normalized_finish_reason": null,
+        "content_surrogates_repaired": false
+      }
+    }
+  },
+  {
+    "name": "metadata_coerce_tool_names",
+    "messages": [],
+    "steer_context": [],
+    "metadata": {
+      "role": "assistant",
+      "content": "ok",
+      "tool_calls": [
+        {
+          "function": {
+            "name": "read_file"
+          }
+        },
+        {
+          "function": {
+            "name": "multi tool..call//// bubble"
+          }
+        },
+        {
+          "function": {
+            "name": "!!!unknown!!!tool"
+          }
+        },
+        {
+          "function": {
+            "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        },
+        {
+          "function": {
+            "name": "bad\u0000name"
+          }
+        },
+        {}
+      ]
+    },
+    "expected": {
+      "validate_alternation": [],
+      "pair_tool_results": {
+        "paired": [],
+        "orphan_results": [],
+        "missing_calls": []
+      },
+      "is_legal_steer_injection": false,
+      "sanitize_metadata": {
+        "stripped_keys": [],
+        "remaining_keys": [
+          "content",
+          "role",
+          "tool_calls"
+        ],
+        "needed_copy": false,
+        "display_kind": null,
+        "typed_ask": null,
+        "withheld_prompt_present": false,
+        "data_use": [],
+        "reasoning_tokens": 0,
+        "coerced_tool_names": [
+          "read_file",
+          "multi_tool_call_bubble",
+          "unknown_tool",
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "bad_name"
+        ],
+        "normalized_finish_reason": null,
+        "content_surrogates_repaired": false
+      }
+    }
+  },
+  {
+    "name": "metadata_finish_reason_aliases",
+    "messages": [],
+    "steer_context": [],
+    "metadata": {
+      "role": "assistant",
+      "content": "ok",
+      "finish_reason": "MAX_TOKENS"
+    },
+    "expected": {
+      "validate_alternation": [],
+      "pair_tool_results": {
+        "paired": [],
+        "orphan_results": [],
+        "missing_calls": []
+      },
+      "is_legal_steer_injection": false,
+      "sanitize_metadata": {
+        "stripped_keys": [],
+        "remaining_keys": [
+          "content",
+          "finish_reason",
+          "role"
+        ],
+        "needed_copy": false,
+        "display_kind": null,
+        "typed_ask": null,
+        "withheld_prompt_present": false,
+        "data_use": [],
+        "reasoning_tokens": 0,
+        "coerced_tool_names": [],
+        "normalized_finish_reason": "length",
+        "content_surrogates_repaired": false
+      }
+    }
+  },
+  {
+    "name": "metadata_reasoning_and_data_use",
+    "messages": [],
+    "steer_context": [],
+    "metadata": {
+      "role": "assistant",
+      "content": "ok",
+      "data_use": [
+        "b",
+        "a",
+        "b",
+        "c"
+      ],
+      "_replayed_reasoning_tokens": 0,
+      "display_metadata": {
+        "reasoning_tokens": 128,
+        "unused": "ignored"
+      },
+      "finish_reason": "function_call"
+    },
+    "expected": {
+      "validate_alternation": [],
+      "pair_tool_results": {
+        "paired": [],
+        "orphan_results": [],
+        "missing_calls": []
+      },
+      "is_legal_steer_injection": false,
+      "sanitize_metadata": {
+        "stripped_keys": [
+          "display_metadata"
+        ],
+        "remaining_keys": [
+          "_replayed_reasoning_tokens",
+          "content",
+          "data_use",
+          "finish_reason",
+          "role"
+        ],
+        "needed_copy": true,
+        "display_kind": null,
+        "typed_ask": null,
+        "withheld_prompt_present": false,
+        "data_use": [
+          "a",
+          "b",
+          "c"
+        ],
+        "reasoning_tokens": 128,
+        "coerced_tool_names": [],
+        "normalized_finish_reason": "tool_calls",
+        "content_surrogates_repaired": false
+      }
+    }
+  },
+  {
+    "name": "metadata_no_persistence_keys",
+    "messages": [],
+    "steer_context": [],
+    "metadata": {
+      "role": "user",
+      "content": "ok",
+      "display_metadata": {
+        "typed_ask": "plain ask"
+      },
+      "finish_reason": "STOP"
+    },
+    "expected": {
+      "validate_alternation": [],
+      "pair_tool_results": {
+        "paired": [],
+        "orphan_results": [],
+        "missing_calls": []
+      },
+      "is_legal_steer_injection": false,
+      "sanitize_metadata": {
+        "stripped_keys": [
+          "display_metadata"
+        ],
+        "remaining_keys": [
+          "content",
+          "finish_reason",
+          "role"
+        ],
+        "needed_copy": true,
+        "display_kind": null,
+        "typed_ask": "plain ask",
+        "withheld_prompt_present": false,
+        "data_use": [],
+        "reasoning_tokens": 0,
+        "coerced_tool_names": [],
+        "normalized_finish_reason": "stop",
+        "content_surrogates_repaired": false
+      }
+    }
+  }
+]

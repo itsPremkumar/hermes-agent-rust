@@ -20,6 +20,7 @@ pub mod classifier;
 pub mod codex;
 pub mod credentials;
 pub mod device_flow;
+pub mod fallback_cooldown;
 pub mod gemini;
 pub mod media;
 pub mod model_meta;
@@ -75,6 +76,18 @@ pub use auth_flow::{
     DeviceCodeState, NoTokenEndpoint, PkceFlow, PkceState, SinkTokenEndpoint, TokenEndpoint,
     TokenOutcome, TokenRequest, TokenResponse, build_authorize_url, credential_precedence,
     is_device_code_expired, parse_token_response, pkce_challenge, refresh_needed,
+};
+
+pub use fallback_cooldown::{
+    CODEX_ACCOUNT_MODEL_ENTITLEMENT_MARKER, CooldownDecision, CooldownFacts, CooldownSource,
+    EligibilityFacts, FallbackNotice, NoticeCooldown, NoticeFacts, RejectionFacts, RejectionMarker,
+    ResetAtFacts, ResetAtValue, RetryDecision, RetryErrorFacts, RetryLabel, RetryPolicyFacts,
+    StashedTrigger, SurfaceDecision, adaptive_delay, arm_cooldown, cooldown_allows,
+    cooldown_remaining_seconds, failover_reason_from_str, fallback_notice, fallback_reason_text,
+    fallback_trigger_text, is_entitlement_rejected, is_machinery_display_kind,
+    is_rate_limit_reason, is_zai_coding_overload_error, mark_entitlement_rejected,
+    parse_absolute_timestamp, provider_reset_delay, retry_allowed, retry_decision,
+    surface_hidden_fallback, zai_coding_overload_retry_ceiling,
 };
 
 pub use credentials::{

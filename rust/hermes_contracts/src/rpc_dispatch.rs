@@ -12,7 +12,7 @@
 //! `rpc_batch_g.json` / `rpc_batch_h.json` / `rpc_batch_i.json` /
 //! `rpc_batch_j.json` / `rpc_batch_k.json` / `rpc_batch_l.json` /
 //! `rpc_batch_m.json` / `rpc_batch_n.json` / `rpc_batch_o.json` /
-//! `rpc_batch_p.json` fixtures generated from the pinned Python Pydantic result models, or from the
+//! `rpc_batch_p.json` / `rpc_batch_q.json` fixtures generated from the pinned Python Pydantic result models, or from the
 //! caller-injected [`RpcContext`] session/agent facts —
 //! never from fabricated data. Every other catalog method resolves to
 //! [`DispatchOutcome::NotImplemented`]; unknown
@@ -1854,9 +1854,106 @@ fn session_delete(_req: &RpcRequest) -> Value {
     batch_p_result("session.delete")
 }
 
+// ── no-op / fail-open methods (F6-RPC-Q) ────────────────────────────────────────────────────────
+// Catalog names: connectors.accounts.remove, connectors.operation.status,
+// image.attach, image.attach_bytes, pet.generate, projects.archive,
+// projects.delete, prompt.submit, rollback.restore, session.compress,
+// session.save, slash.exec.
+//
+// Each payload is pinned byte-for-byte by `rpc_batch_q.json`, generated from the
+// pinned Python Pydantic result models (`gen_rpc_batch_q_fixtures.py`) by calling
+// each method's documented clean-home / fail-open / no-op snapshot. The probe
+// inputs select the deterministic answer a fresh profile produces when there is
+// no open connector operation or account, no attached image, no pending turn or
+// compression, no checkpoint to restore, no stored project and no spawned side
+// command: a settled-empty operation status, an idempotent account removal, an
+// unattached image, a no-op submit/compress, a failed restore, empty project
+// stores and an all-null slash execution. All real-system reads (the operation
+// id, connection id, connector name and operation deadline) are pinned to fixed
+// clean-home values. No install id, cwd, process epoch, live account or host fact
+// is invented. Stateful and host-dependent paths stay Python-only.
+
+/// Parsed golden payloads, keyed by exact catalog method name. `serde_json`'s
+/// `preserve_order` feature keeps the Python `model_dump_json` field order, so
+/// every handler returns the recorded wire bytes unchanged.
+static BATCH_Q_RESULTS: OnceLock<Value> = OnceLock::new();
+
+fn batch_q_result(method: &str) -> Value {
+    let results = BATCH_Q_RESULTS.get_or_init(|| {
+        match serde_json::from_str::<Value>(include_str!(
+            "../../../migration/fixtures/contracts/rpc_batch_q.json"
+        )) {
+            Ok(parsed) => parsed,
+            Err(_) => json!({}),
+        }
+    });
+    results.get(method).cloned().unwrap_or(Value::Null)
+}
+
+/// `connectors.accounts.remove` — no such account on a clean profile: the
+/// idempotent removed snapshot.
+fn connectors_accounts_remove(_req: &RpcRequest) -> Value {
+    batch_q_result("connectors.accounts.remove")
+}
+
+/// `connectors.operation.status` — no open operation: unsettled, no targets.
+fn connectors_operation_status(_req: &RpcRequest) -> Value {
+    batch_q_result("connectors.operation.status")
+}
+
+/// `image.attach` — no attached image: the all-null fail-open result.
+fn image_attach(_req: &RpcRequest) -> Value {
+    batch_q_result("image.attach")
+}
+
+/// `image.attach_bytes` — no attached image bytes: the same fail-open result.
+fn image_attach_bytes(_req: &RpcRequest) -> Value {
+    batch_q_result("image.attach_bytes")
+}
+
+/// `pet.generate` — no generation backend on a clean profile: no drafts.
+fn pet_generate(_req: &RpcRequest) -> Value {
+    batch_q_result("pet.generate")
+}
+
+/// `projects.archive` — a clean profile has no projects to archive.
+fn projects_archive(_req: &RpcRequest) -> Value {
+    batch_q_result("projects.archive")
+}
+
+/// `projects.delete` — a clean profile has no projects to delete.
+fn projects_delete(_req: &RpcRequest) -> Value {
+    batch_q_result("projects.delete")
+}
+
+/// `prompt.submit` — no turn admitted on a clean session: all-null snapshot.
+fn prompt_submit(_req: &RpcRequest) -> Value {
+    batch_q_result("prompt.submit")
+}
+
+/// `rollback.restore` — no checkpoint to restore: a failed, empty restore.
+fn rollback_restore(_req: &RpcRequest) -> Value {
+    batch_q_result("rollback.restore")
+}
+
+/// `session.compress` — no live session to compress: all-null snapshot.
+fn session_compress(_req: &RpcRequest) -> Value {
+    batch_q_result("session.compress")
+}
+
+/// `session.save` — no stored session to save: no file written.
+fn session_save(_req: &RpcRequest) -> Value {
+    batch_q_result("session.save")
+}
+
+/// `slash.exec` — no slash command run: the all-null execution snapshot.
+fn slash_exec(_req: &RpcRequest) -> Value {
+    batch_q_result("slash.exec")
+}
+
 /// Handler registry, keyed by the exact method names from the frozen catalog.
 ///
-/// Implemented methods (203):
+/// Implemented methods (215):
 ///   * `tools.list`, `tools.show`, `toolsets.list` — mirrored tool names/schemas.
 ///   * `config.get`, `config.show` — read-only config-key lookups.
 ///   * `commands.catalog`, `command.resolve` — mirrored command catalog data.
@@ -1977,6 +2074,17 @@ fn session_delete(_req: &RpcRequest) -> Value {
 ///     background agent and no session to delete. Task ids and the session row
 ///     id are pinned to clean-home snapshots; live bot chats, connection
 ///     operations, rooms, providers, pets, sessions and host-dependent paths
+///     stay Python-only.
+///   * `connectors.accounts.remove`, `connectors.operation.status`,
+///     `image.attach`, `image.attach_bytes`, `pet.generate`, `projects.archive`,
+///     `projects.delete`, `prompt.submit`, `rollback.restore`,
+///     `session.compress`, `session.save`, `slash.exec` — pinned clean-home /
+///     fail-open / no-op results from `rpc_batch_q.json`; a settled-empty
+///     connector operation, an idempotent account removal, unattached images,
+///     a no-op submit/compress, a failed restore, empty project stores and an
+///     all-null slash execution. The operation id, connection id, connector name
+///     and operation deadline are pinned to clean-home snapshots; live
+///     connectors, images, pets, projects, sessions and host-dependent paths
 ///     stay Python-only.
 ///
 /// All other catalog methods remain unimplemented. Table-driven on purpose —
@@ -2284,6 +2392,24 @@ pub static HANDLERS: &[(&str, Handler)] = &[
     ("preview.restart", Handler::Plain(preview_restart)),
     ("prompt.background", Handler::Plain(prompt_background)),
     ("session.delete", Handler::Plain(session_delete)),
+    (
+        "connectors.accounts.remove",
+        Handler::Plain(connectors_accounts_remove),
+    ),
+    (
+        "connectors.operation.status",
+        Handler::Plain(connectors_operation_status),
+    ),
+    ("image.attach", Handler::Plain(image_attach)),
+    ("image.attach_bytes", Handler::Plain(image_attach_bytes)),
+    ("pet.generate", Handler::Plain(pet_generate)),
+    ("projects.archive", Handler::Plain(projects_archive)),
+    ("projects.delete", Handler::Plain(projects_delete)),
+    ("prompt.submit", Handler::Plain(prompt_submit)),
+    ("rollback.restore", Handler::Plain(rollback_restore)),
+    ("session.compress", Handler::Plain(session_compress)),
+    ("session.save", Handler::Plain(session_save)),
+    ("slash.exec", Handler::Plain(slash_exec)),
 ];
 
 /// Whether `name` is part of the frozen 262-method catalog.

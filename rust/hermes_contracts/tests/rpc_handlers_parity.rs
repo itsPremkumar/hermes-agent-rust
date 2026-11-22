@@ -260,6 +260,19 @@ fn implemented_methods_are_all_in_the_262_catalog() {
         "preview.restart",
         "prompt.background",
         "session.delete",
+        // F6-RPC-Q: no-op / fail-open methods backed by the Python golden batch-Q fixture.
+        "connectors.accounts.remove",
+        "connectors.operation.status",
+        "image.attach",
+        "image.attach_bytes",
+        "pet.generate",
+        "projects.archive",
+        "projects.delete",
+        "prompt.submit",
+        "rollback.restore",
+        "session.compress",
+        "session.save",
+        "slash.exec",
     ];
     assert_eq!(HANDLERS.len(), expected.len(), "handler set drifted");
 

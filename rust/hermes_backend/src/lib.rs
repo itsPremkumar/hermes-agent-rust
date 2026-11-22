@@ -21,6 +21,7 @@ pub mod error;
 pub mod gateway_runtime;
 pub mod llm;
 pub mod plugin_host;
+pub mod secret_scope;
 pub mod session;
 pub mod session_meta;
 pub mod time;
@@ -60,6 +61,10 @@ pub use llm::{LlmClient, Message, ToolSpec};
 pub use plugin_host::{
     InstallState, PluginCatalogEntry, build_catalog, find_plugin, plugins_by_kind,
     resolve_install_state,
+};
+pub use secret_scope::{
+    ScopeFacts, ScopeVerdict, bind_profile, child_scope, resolve_key, resolve_scope, scope_has_key,
+    set_multiplex_active,
 };
 pub use session::{SessionStore, new_session_id, valid_session_id};
 pub use session_meta::{

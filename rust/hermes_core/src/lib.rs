@@ -16,6 +16,7 @@ pub mod cron_model;
 pub mod cron_store;
 pub mod hooks_rules;
 pub mod memory_model;
+pub mod message_alternation;
 pub mod prompt_assembly;
 pub mod prompt_cache_boundary;
 pub mod query_safety;
@@ -43,6 +44,14 @@ pub use memory_model::{
     ENTRY_DELIMITER, FlushDecision, MEMORY_CHAR_LIMIT, MemoryEntry, MemoryOp, MergeError,
     MergeOutcome, USER_CHAR_LIMIT, classify_flush, format_injection, merge_entries, parse_sections,
     parse_sections_in,
+};
+// `MessageFact` / `MessageRole` are already re-exported from prompt_cache_boundary /
+// compression_plan; alias this module's injected-fact types at the crate root.
+pub use message_alternation::{
+    MessageFact as AlternationMessageFact, MessageRole as AlternationRole, PERSISTENCE_ONLY_FIELDS,
+    SanitizedMetadata, ToolPairing, Violation, ViolationCode, coerce_tool_name,
+    is_legal_steer_injection, normalize_finish_reason, pair_tool_results, sanitize_metadata,
+    validate_alternation,
 };
 pub use prompt_assembly::{
     CONTEXT_FILE_MAX_CHARS, ContextFile, HINT_LABEL, MAX_HINT_CHARS, MergedToolResult,
