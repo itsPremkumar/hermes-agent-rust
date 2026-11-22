@@ -1,0 +1,520 @@
+{
+  "paused": [
+    {
+      "name": "payment_past_due",
+      "reason": "payment_past_due",
+      "expected": true
+    },
+    {
+      "name": "near_miss_reason",
+      "reason": "payment_past due",
+      "expected": false
+    },
+    {
+      "name": "unknown_reason",
+      "reason": "unknown",
+      "expected": false
+    },
+    {
+      "name": "no_reason",
+      "reason": null,
+      "expected": false
+    },
+    {
+      "name": "bool_reason",
+      "reason": true,
+      "expected": false
+    }
+  ],
+  "gauge": [
+    {
+      "name": "day_half",
+      "gauge": {
+        "id": "day",
+        "scope": "all",
+        "label": "Daily",
+        "used_bp": 5000,
+        "resets_at_ms": null
+      },
+      "expected": {
+        "full": false,
+        "used_fraction": 0.5,
+        "title": "Today",
+        "limit_name": "daily",
+        "short": "today"
+      }
+    },
+    {
+      "name": "day_full",
+      "gauge": {
+        "id": "day",
+        "scope": "all",
+        "label": "Daily",
+        "used_bp": 10000,
+        "resets_at_ms": 1000
+      },
+      "expected": {
+        "full": true,
+        "used_fraction": 1.0,
+        "title": "Today",
+        "limit_name": "daily",
+        "short": "today"
+      }
+    },
+    {
+      "name": "week_over_full",
+      "gauge": {
+        "id": "week",
+        "scope": "all",
+        "label": "Weekly",
+        "used_bp": 10002,
+        "resets_at_ms": 2000
+      },
+      "expected": {
+        "full": true,
+        "used_fraction": 1.0,
+        "title": "This week",
+        "limit_name": "weekly",
+        "short": "week"
+      }
+    },
+    {
+      "name": "unknown_id_falls_back_to_label",
+      "gauge": {
+        "id": "promo",
+        "scope": "all",
+        "label": "Promo allowance",
+        "used_bp": 2500,
+        "resets_at_ms": null
+      },
+      "expected": {
+        "full": false,
+        "used_fraction": 0.25,
+        "title": "Promo allowance",
+        "limit_name": "Promo allowance",
+        "short": "Promo allowance"
+      }
+    },
+    {
+      "name": "top_tier_known_words",
+      "gauge": {
+        "id": "top_tier",
+        "scope": "top_tier",
+        "label": "Server label",
+        "used_bp": 9999,
+        "resets_at_ms": null
+      },
+      "expected": {
+        "full": false,
+        "used_fraction": 0.9999,
+        "title": "Large models (monthly)",
+        "limit_name": "monthly large-model",
+        "short": "large models (monthly)"
+      }
+    },
+    {
+      "name": "negative_clamps_low",
+      "gauge": {
+        "id": "month",
+        "scope": "all",
+        "label": "Monthly",
+        "used_bp": -100,
+        "resets_at_ms": null
+      },
+      "expected": {
+        "full": false,
+        "used_fraction": 0.0,
+        "title": "This month",
+        "limit_name": "monthly",
+        "short": "month"
+      }
+    }
+  ],
+  "parse": [
+    {
+      "name": "array_valid",
+      "value": [
+        {
+          "id": "day",
+          "scope": "all",
+          "label": "Daily",
+          "used_bp": 5000,
+          "resets_at_ms": 1700000000100
+        },
+        {
+          "id": "top_tier",
+          "scope": "top_tier",
+          "label": "  Big models  ",
+          "used_bp": 9000,
+          "resets_at_ms": null
+        }
+      ],
+      "now_ms": 1700000000000,
+      "expected": [
+        {
+          "id": "day",
+          "scope": "all",
+          "label": "Daily",
+          "used_bp": 5000,
+          "resets_at_ms": 1700000000100
+        },
+        {
+          "id": "top_tier",
+          "scope": "top_tier",
+          "label": "Big models",
+          "used_bp": 9000,
+          "resets_at_ms": null
+        }
+      ]
+    },
+    {
+      "name": "header_string",
+      "value": "[{\"id\": \"day\", \"scope\": \"all\", \"label\": \"Daily\", \"used_bp\": 1234, \"resets_at_ms\": null}]",
+      "now_ms": 1700000000000,
+      "expected": [
+        {
+          "id": "day",
+          "scope": "all",
+          "label": "Daily",
+          "used_bp": 1234,
+          "resets_at_ms": null
+        }
+      ]
+    },
+    {
+      "name": "empty_list",
+      "value": [],
+      "now_ms": 1700000000000,
+      "expected": null
+    },
+    {
+      "name": "bad_json_string",
+      "value": "not json",
+      "now_ms": 1700000000000,
+      "expected": null
+    },
+    {
+      "name": "not_a_list",
+      "value": {
+        "id": "day",
+        "scope": "all",
+        "used_bp": 5000
+      },
+      "now_ms": 1700000000000,
+      "expected": null
+    },
+    {
+      "name": "drop_invalid_entries",
+      "value": [
+        42,
+        {
+          "scope": "all",
+          "used_bp": 1
+        },
+        {
+          "id": "",
+          "scope": "all",
+          "used_bp": 1
+        },
+        {
+          "id": "bad_scope",
+          "scope": "regional",
+          "used_bp": 1
+        },
+        {
+          "id": "bool_bp",
+          "scope": "all",
+          "used_bp": true
+        },
+        {
+          "id": "float_bp",
+          "scope": "all",
+          "used_bp": 1.0
+        },
+        {
+          "id": "negative_bp",
+          "scope": "all",
+          "used_bp": -1
+        },
+        {
+          "id": "over_bp",
+          "scope": "all",
+          "used_bp": 10001
+        },
+        {
+          "id": "good",
+          "scope": "all",
+          "label": "Good",
+          "used_bp": 1,
+          "resets_at_ms": null
+        },
+        {
+          "id": "good",
+          "scope": "top_tier",
+          "label": "Duplicate",
+          "used_bp": 5000,
+          "resets_at_ms": null
+        }
+      ],
+      "now_ms": 1700000000000,
+      "expected": [
+        {
+          "id": "good",
+          "scope": "all",
+          "label": "Good",
+          "used_bp": 1,
+          "resets_at_ms": null
+        }
+      ]
+    },
+    {
+      "name": "label_fallback",
+      "value": [
+        {
+          "id": "day",
+          "scope": "all",
+          "used_bp": 10
+        },
+        {
+          "id": "week",
+          "scope": "all",
+          "used_bp": 20,
+          "label": "   "
+        },
+        {
+          "id": "month",
+          "scope": "all",
+          "used_bp": 30,
+          "label": "  Monthly plan  "
+        }
+      ],
+      "now_ms": 1700000000000,
+      "expected": [
+        {
+          "id": "day",
+          "scope": "all",
+          "label": "day",
+          "used_bp": 10,
+          "resets_at_ms": null
+        },
+        {
+          "id": "week",
+          "scope": "all",
+          "label": "week",
+          "used_bp": 20,
+          "resets_at_ms": null
+        },
+        {
+          "id": "month",
+          "scope": "all",
+          "label": "Monthly plan",
+          "used_bp": 30,
+          "resets_at_ms": null
+        }
+      ]
+    },
+    {
+      "name": "reset_boundaries",
+      "value": [
+        {
+          "id": "at_cap",
+          "scope": "all",
+          "label": "At cap",
+          "used_bp": 1,
+          "resets_at_ms": 1731622400000
+        },
+        {
+          "id": "in_the_past",
+          "scope": "all",
+          "label": "Past",
+          "used_bp": 1,
+          "resets_at_ms": 1000
+        },
+        {
+          "id": "zero",
+          "scope": "all",
+          "label": "Zero",
+          "used_bp": 1,
+          "resets_at_ms": 0
+        },
+        {
+          "id": "too_far_ahead",
+          "scope": "all",
+          "label": "Ahead",
+          "used_bp": 1,
+          "resets_at_ms": 1731622400001
+        },
+        {
+          "id": "bool_reset",
+          "scope": "all",
+          "used_bp": 1,
+          "resets_at_ms": true
+        }
+      ],
+      "now_ms": 1700000000000,
+      "expected": [
+        {
+          "id": "at_cap",
+          "scope": "all",
+          "label": "At cap",
+          "used_bp": 1,
+          "resets_at_ms": 1731622400000
+        },
+        {
+          "id": "in_the_past",
+          "scope": "all",
+          "label": "Past",
+          "used_bp": 1,
+          "resets_at_ms": 1000
+        },
+        {
+          "id": "zero",
+          "scope": "all",
+          "label": "Zero",
+          "used_bp": 1,
+          "resets_at_ms": null
+        },
+        {
+          "id": "too_far_ahead",
+          "scope": "all",
+          "label": "Ahead",
+          "used_bp": 1,
+          "resets_at_ms": null
+        },
+        {
+          "id": "bool_reset",
+          "scope": "all",
+          "label": "bool_reset",
+          "used_bp": 1,
+          "resets_at_ms": null
+        }
+      ]
+    }
+  ],
+  "select": [
+    {
+      "name": "full_day_and_week",
+      "gauges": [
+        {
+          "id": "day",
+          "scope": "all",
+          "label": "Day",
+          "used_bp": 10000,
+          "resets_at_ms": 1000
+        },
+        {
+          "id": "week",
+          "scope": "all",
+          "label": "Week",
+          "used_bp": 10000,
+          "resets_at_ms": 5000
+        }
+      ],
+      "expected": {
+        "all_scope": [
+          "day",
+          "week"
+        ],
+        "top_tier": null,
+        "binding": "week"
+      }
+    },
+    {
+      "name": "none_full",
+      "gauges": [
+        {
+          "id": "day",
+          "scope": "all",
+          "label": "Day",
+          "used_bp": 3000,
+          "resets_at_ms": null
+        },
+        {
+          "id": "week",
+          "scope": "all",
+          "label": "Week",
+          "used_bp": 8000,
+          "resets_at_ms": null
+        }
+      ],
+      "expected": {
+        "all_scope": [
+          "day",
+          "week"
+        ],
+        "top_tier": null,
+        "binding": "week"
+      }
+    },
+    {
+      "name": "tie_on_fullest",
+      "gauges": [
+        {
+          "id": "day",
+          "scope": "all",
+          "label": "Day",
+          "used_bp": 5000,
+          "resets_at_ms": null
+        },
+        {
+          "id": "week",
+          "scope": "all",
+          "label": "Week",
+          "used_bp": 5000,
+          "resets_at_ms": null
+        }
+      ],
+      "expected": {
+        "all_scope": [
+          "day",
+          "week"
+        ],
+        "top_tier": null,
+        "binding": "day"
+      }
+    },
+    {
+      "name": "with_top_tier",
+      "gauges": [
+        {
+          "id": "day",
+          "scope": "all",
+          "label": "Day",
+          "used_bp": 2000,
+          "resets_at_ms": null
+        },
+        {
+          "id": "top_tier",
+          "scope": "top_tier",
+          "label": "Top tier",
+          "used_bp": 10000,
+          "resets_at_ms": null
+        }
+      ],
+      "expected": {
+        "all_scope": [
+          "day"
+        ],
+        "top_tier": "top_tier",
+        "binding": "day"
+      }
+    },
+    {
+      "name": "no_all_scope",
+      "gauges": [
+        {
+          "id": "top_tier",
+          "scope": "top_tier",
+          "label": "Top tier",
+          "used_bp": 10000,
+          "resets_at_ms": null
+        }
+      ],
+      "expected": {
+        "all_scope": [],
+        "top_tier": "top_tier",
+        "binding": null
+      }
+    }
+  ]
+}

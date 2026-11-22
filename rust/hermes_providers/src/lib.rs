@@ -30,6 +30,7 @@ pub mod profile_helpers;
 pub mod relay;
 pub mod rotation;
 pub mod transport;
+pub mod usage_gauges;
 pub mod usage_ledger;
 
 pub use anthropic::{
@@ -152,6 +153,12 @@ pub use usage_ledger::{
     Amount, AnchorDecision, PriceTable, PricedCall, Rate, TurnTotals, UsageAnchor, UsageFacts,
     aggregate_turn, anchor_decision, anchor_matches, capture_usage_anchor, format_cost_label,
     message_fingerprint, normalize_usage, normalize_usage_for, price_call,
+};
+
+pub use usage_gauges::{
+    BP_FULL, GaugeFacts, PAYMENT_PAUSE_REASONS, RESET_MAX_AHEAD_MS, SCOPE_ALL, SCOPE_TOP_TIER,
+    WindowGauge, all_scope, binding_gauge, gauge_limit_name, gauge_short, gauge_title,
+    parse_gauges, paused_for_payment, plausible_reset_ms, top_tier_gauge,
 };
 
 pub use endpoint_resolve::{

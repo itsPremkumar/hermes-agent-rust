@@ -16,6 +16,7 @@ pub mod cron_model;
 pub mod cron_store;
 pub mod hooks_rules;
 pub mod inline_tool_policy;
+pub mod iteration_budget;
 pub mod memory_model;
 pub mod message_alternation;
 pub mod prompt_assembly;
@@ -48,6 +49,15 @@ pub use inline_tool_policy::{
     deadline_with_floor, declared_deadline_floor, inline_tool_for, invalid_tool_name_error_content,
     invoke_tool_route, is_inline_tool, is_invoke_tool_pre_memory_manager, preview_name,
     validate_tool_call,
+};
+// `BudgetFacts` is already re-exported from prompt_cache_boundary; alias this module's
+// injected-fact bundle at the crate root (same pattern as AlternationMessageFact).
+pub use iteration_budget::{
+    BudgetFacts as IterationBudgetFacts, BudgetVerdict, ExhaustionReason,
+    ITERATION_BUDGET_WARNING_TEMPLATE, KANBAN_FALLBACK_RATIO, KANBAN_WARNING_SUFFIX,
+    PY_SYS_MAXSIZE, arm_grace_call, budget_verdict, budget_warning_needed, consume,
+    effective_warning_ratio, exhaustion_reason, loop_continues, normalize_budget_warning_ratio,
+    refund, remaining, warning_notice,
 };
 pub use memory_model::{
     ENTRY_DELIMITER, FlushDecision, MEMORY_CHAR_LIMIT, MemoryEntry, MemoryOp, MergeError,

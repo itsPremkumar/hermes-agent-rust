@@ -12,8 +12,9 @@
 //! `rpc_batch_g.json` / `rpc_batch_h.json` / `rpc_batch_i.json` /
 //! `rpc_batch_j.json` / `rpc_batch_k.json` / `rpc_batch_l.json` /
 //! `rpc_batch_m.json` / `rpc_batch_n.json` / `rpc_batch_o.json` /
-//! `rpc_batch_p.json` / `rpc_batch_q.json` / `rpc_batch_r.json` fixtures
-//! generated from the pinned Python Pydantic result models, or from the
+//! `rpc_batch_p.json` / `rpc_batch_q.json` / `rpc_batch_r.json` /
+//! `rpc_batch_s.json` fixtures generated from the pinned Python Pydantic result
+//! models, or from the
 //! caller-injected [`RpcContext`] session/agent facts —
 //! never from fabricated data. Every other catalog method resolves to
 //! [`DispatchOutcome::NotImplemented`]; unknown
@@ -2049,9 +2050,105 @@ fn session_steer(_req: &RpcRequest) -> Value {
     batch_r_result("session.steer")
 }
 
+// ── no-op / fail-open methods (F6-RPC-S) ────────────────────────────────────────────────────────
+// Catalog names: connectors.connect, connectors.policy.set, groups.demote,
+// groups.disband, groups.discard, groups.peer.register, groups.promote,
+// groups.replicate, groups.retry, pet.hatch, profiles.configure,
+// session.workspace.move.
+//
+// Each payload is pinned byte-for-byte by `rpc_batch_s.json`, generated from the
+// pinned Python Pydantic result models (`gen_rpc_batch_s_fixtures.py`) by calling
+// each method's documented clean-home / fail-open / no-op snapshot. The probe
+// inputs select the deterministic answer a fresh profile produces when there is
+// no hosted room/task, no configured provider or connector account, no profile
+// to reconfigure, no hatchable pet, no session workspace and no room authority
+// to change: empty/scalar fail-open receipts, a deny-all policy, an all-null
+// configure/hatch snapshot and an empty settled connect operation. All real
+// system reads (room id, gateway id, task/thread/turn id, operation id and
+// revision) are pinned to fixed clean-home values. No install id, cwd, process
+// epoch, live account or host fact is invented. Stateful and host-dependent
+// paths stay Python-only.
+
+/// Parsed golden payloads, keyed by exact catalog method name. `serde_json`'s
+/// `preserve_order` feature keeps the Python `model_dump_json` field order, so
+/// every handler returns the recorded wire bytes unchanged.
+static BATCH_S_RESULTS: OnceLock<Value> = OnceLock::new();
+
+fn batch_s_result(method: &str) -> Value {
+    let results = BATCH_S_RESULTS.get_or_init(|| {
+        match serde_json::from_str::<Value>(include_str!(
+            "../../../migration/fixtures/contracts/rpc_batch_s.json"
+        )) {
+            Ok(parsed) => parsed,
+            Err(_) => json!({}),
+        }
+    });
+    results.get(method).cloned().unwrap_or(Value::Null)
+}
+
+/// `connectors.connect` — no hosted connector: a settled operation with no targets.
+fn connectors_connect(_req: &RpcRequest) -> Value {
+    batch_s_result("connectors.connect")
+}
+
+/// `connectors.policy.set` — no layers set: the deny-all fail-closed policy.
+fn connectors_policy_set(_req: &RpcRequest) -> Value {
+    batch_s_result("connectors.policy.set")
+}
+
+/// `groups.demote` — no such room: a fail-open authority snapshot.
+fn groups_demote(_req: &RpcRequest) -> Value {
+    batch_s_result("groups.demote")
+}
+
+/// `groups.disband` — no such room: an empty tombstone.
+fn groups_disband(_req: &RpcRequest) -> Value {
+    batch_s_result("groups.disband")
+}
+
+/// `groups.discard` — no task to discard: nothing discarded, empty receipt.
+fn groups_discard(_req: &RpcRequest) -> Value {
+    batch_s_result("groups.discard")
+}
+
+/// `groups.peer.register` — no peer to register: fail-open registration.
+fn groups_peer_register(_req: &RpcRequest) -> Value {
+    batch_s_result("groups.peer.register")
+}
+
+/// `groups.promote` — no such room: a fail-open authority snapshot.
+fn groups_promote(_req: &RpcRequest) -> Value {
+    batch_s_result("groups.promote")
+}
+
+/// `groups.replicate` — no such room: an empty roster with zero seq/bytes.
+fn groups_replicate(_req: &RpcRequest) -> Value {
+    batch_s_result("groups.replicate")
+}
+
+/// `groups.retry` — no task to retry: nothing retried, empty receipt.
+fn groups_retry(_req: &RpcRequest) -> Value {
+    batch_s_result("groups.retry")
+}
+
+/// `pet.hatch` — no pet in the manifest: no-op with an all-null sprite.
+fn pet_hatch(_req: &RpcRequest) -> Value {
+    batch_s_result("pet.hatch")
+}
+
+/// `profiles.configure` — no profile settings to apply: nothing applied.
+fn profiles_configure(_req: &RpcRequest) -> Value {
+    batch_s_result("profiles.configure")
+}
+
+/// `session.workspace.move` — no live session workspace: empty-cwd fail-open.
+fn session_workspace_move(_req: &RpcRequest) -> Value {
+    batch_s_result("session.workspace.move")
+}
+
 /// Handler registry, keyed by the exact method names from the frozen catalog.
 ///
-/// Implemented methods (227):
+/// Implemented methods (239):
 ///   * `tools.list`, `tools.show`, `toolsets.list` — mirrored tool names/schemas.
 ///   * `config.get`, `config.show` — read-only config-key lookups.
 ///   * `commands.catalog`, `command.resolve` — mirrored command catalog data.
@@ -2194,6 +2291,16 @@ fn session_steer(_req: &RpcRequest) -> Value {
 ///     id, gateway id, event id, actor id, attachment id and connector name are
 ///     pinned to clean-home snapshots; live rooms, attachments, connectors,
 ///     files, sessions and host-dependent paths stay Python-only.
+///   * `connectors.connect`, `connectors.policy.set`, `groups.demote`,
+///     `groups.disband`, `groups.discard`, `groups.peer.register`,
+///     `groups.promote`, `groups.replicate`, `groups.retry`, `pet.hatch`,
+///     `profiles.configure`, `session.workspace.move` — pinned clean-home /
+///     fail-open / no-op results from `rpc_batch_s.json`; an empty settled
+///     connect operation, a deny-all policy, fail-open room authority/receipt
+///     snapshots, an all-null configure/hatch result and an empty-cwd workspace
+///     move. Room/gateway/task ids, the operation id and policy revision are
+///     pinned to clean-home snapshots; live rooms, tasks, profiles, pets,
+///     sessions and host-dependent paths stay Python-only.
 ///
 /// All other catalog methods remain unimplemented. Table-driven on purpose —
 /// no `if name == ...` ladder.
@@ -2539,6 +2646,24 @@ pub static HANDLERS: &[(&str, Handler)] = &[
     ("pdf.attach", Handler::Plain(pdf_attach)),
     ("session.redirect", Handler::Plain(session_redirect)),
     ("session.steer", Handler::Plain(session_steer)),
+    ("connectors.connect", Handler::Plain(connectors_connect)),
+    (
+        "connectors.policy.set",
+        Handler::Plain(connectors_policy_set),
+    ),
+    ("groups.demote", Handler::Plain(groups_demote)),
+    ("groups.disband", Handler::Plain(groups_disband)),
+    ("groups.discard", Handler::Plain(groups_discard)),
+    ("groups.peer.register", Handler::Plain(groups_peer_register)),
+    ("groups.promote", Handler::Plain(groups_promote)),
+    ("groups.replicate", Handler::Plain(groups_replicate)),
+    ("groups.retry", Handler::Plain(groups_retry)),
+    ("pet.hatch", Handler::Plain(pet_hatch)),
+    ("profiles.configure", Handler::Plain(profiles_configure)),
+    (
+        "session.workspace.move",
+        Handler::Plain(session_workspace_move),
+    ),
 ];
 
 /// Whether `name` is part of the frozen 262-method catalog.

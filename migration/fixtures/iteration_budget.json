@@ -1,0 +1,891 @@
+[
+  {
+    "name": "zero_budget_refused",
+    "ratio_values": [
+      null,
+      true
+    ],
+    "facts": {
+      "max_total": 0,
+      "used": 0,
+      "grace_call": false,
+      "api_call_count": 0,
+      "max_iterations": 10,
+      "warning_ratio": null,
+      "warning_injected": false,
+      "kanban_worker": false,
+      "interrupt_requested": false
+    },
+    "expected": {
+      "normalized_ratios": [
+        null,
+        null
+      ],
+      "remaining": 0,
+      "consume": false,
+      "used_after_consume": 0,
+      "used_after_refund": 0,
+      "budget_verdict": {
+        "kind": "exhausted",
+        "used": 0
+      },
+      "loop_continues": false,
+      "arm_grace_call": true,
+      "exhaustion_reason": "budget_exhausted",
+      "budget_warning_needed": false,
+      "warning_notice": null
+    }
+  },
+  {
+    "name": "consume_one_of_three",
+    "ratio_values": [
+      0.5,
+      "0.5",
+      "inf",
+      1
+    ],
+    "facts": {
+      "max_total": 3,
+      "used": 0,
+      "grace_call": false,
+      "api_call_count": 0,
+      "max_iterations": 10,
+      "warning_ratio": 0.5,
+      "warning_injected": false,
+      "kanban_worker": false,
+      "interrupt_requested": false
+    },
+    "expected": {
+      "normalized_ratios": [
+        0.5,
+        0.5,
+        null,
+        null
+      ],
+      "remaining": 3,
+      "consume": true,
+      "used_after_consume": 1,
+      "used_after_refund": 0,
+      "budget_verdict": {
+        "kind": "allowed",
+        "used": 1
+      },
+      "loop_continues": true,
+      "arm_grace_call": false,
+      "exhaustion_reason": null,
+      "budget_warning_needed": false,
+      "warning_notice": null
+    }
+  },
+  {
+    "name": "consume_last_unit",
+    "ratio_values": [
+      0.25
+    ],
+    "facts": {
+      "max_total": 3,
+      "used": 2,
+      "grace_call": false,
+      "api_call_count": 0,
+      "max_iterations": 10,
+      "warning_ratio": 0.25,
+      "warning_injected": false,
+      "kanban_worker": false,
+      "interrupt_requested": false
+    },
+    "expected": {
+      "normalized_ratios": [
+        0.25
+      ],
+      "remaining": 1,
+      "consume": true,
+      "used_after_consume": 3,
+      "used_after_refund": 1,
+      "budget_verdict": {
+        "kind": "allowed",
+        "used": 3
+      },
+      "loop_continues": true,
+      "arm_grace_call": false,
+      "exhaustion_reason": null,
+      "budget_warning_needed": true,
+      "warning_notice": "[SYSTEM NOTICE — iteration budget checkpoint] You have used 2 of 3 iterations. Checkpoint durable progress now, then continue the task; do not stop solely because of this warning."
+    }
+  },
+  {
+    "name": "exhausted_at_cap",
+    "ratio_values": [
+      0.9
+    ],
+    "facts": {
+      "max_total": 3,
+      "used": 3,
+      "grace_call": false,
+      "api_call_count": 0,
+      "max_iterations": 10,
+      "warning_ratio": 0.9,
+      "warning_injected": false,
+      "kanban_worker": false,
+      "interrupt_requested": false
+    },
+    "expected": {
+      "normalized_ratios": [
+        0.9
+      ],
+      "remaining": 0,
+      "consume": false,
+      "used_after_consume": 3,
+      "used_after_refund": 2,
+      "budget_verdict": {
+        "kind": "exhausted",
+        "used": 3
+      },
+      "loop_continues": false,
+      "arm_grace_call": true,
+      "exhaustion_reason": "budget_exhausted",
+      "budget_warning_needed": true,
+      "warning_notice": "[SYSTEM NOTICE — iteration budget checkpoint] You have used 3 of 3 iterations. Checkpoint durable progress now, then continue the task; do not stop solely because of this warning."
+    }
+  },
+  {
+    "name": "over_consumed_state",
+    "ratio_values": [
+      0.5
+    ],
+    "facts": {
+      "max_total": 3,
+      "used": 5,
+      "grace_call": false,
+      "api_call_count": 0,
+      "max_iterations": 10,
+      "warning_ratio": 0.5,
+      "warning_injected": false,
+      "kanban_worker": false,
+      "interrupt_requested": false
+    },
+    "expected": {
+      "normalized_ratios": [
+        0.5
+      ],
+      "remaining": 0,
+      "consume": false,
+      "used_after_consume": 5,
+      "used_after_refund": 4,
+      "budget_verdict": {
+        "kind": "exhausted",
+        "used": 5
+      },
+      "loop_continues": false,
+      "arm_grace_call": true,
+      "exhaustion_reason": "budget_exhausted",
+      "budget_warning_needed": true,
+      "warning_notice": "[SYSTEM NOTICE — iteration budget checkpoint] You have used 5 of 3 iterations. Checkpoint durable progress now, then continue the task; do not stop solely because of this warning."
+    }
+  },
+  {
+    "name": "grace_at_exhaustion",
+    "ratio_values": [
+      0.5
+    ],
+    "facts": {
+      "max_total": 3,
+      "used": 3,
+      "grace_call": true,
+      "api_call_count": 3,
+      "max_iterations": 3,
+      "warning_ratio": 0.5,
+      "warning_injected": false,
+      "kanban_worker": false,
+      "interrupt_requested": false
+    },
+    "expected": {
+      "normalized_ratios": [
+        0.5
+      ],
+      "remaining": 0,
+      "consume": false,
+      "used_after_consume": 3,
+      "used_after_refund": 2,
+      "budget_verdict": {
+        "kind": "grace_allowed",
+        "used": 3
+      },
+      "loop_continues": true,
+      "arm_grace_call": true,
+      "exhaustion_reason": "max_iterations_reached(3/3)",
+      "budget_warning_needed": true,
+      "warning_notice": "[SYSTEM NOTICE — iteration budget checkpoint] You have used 3 of 3 iterations. Checkpoint durable progress now, then continue the task; do not stop solely because of this warning."
+    }
+  },
+  {
+    "name": "grace_with_budget_left",
+    "ratio_values": [
+      0.5
+    ],
+    "facts": {
+      "max_total": 3,
+      "used": 1,
+      "grace_call": true,
+      "api_call_count": 1,
+      "max_iterations": 10,
+      "warning_ratio": 0.5,
+      "warning_injected": false,
+      "kanban_worker": false,
+      "interrupt_requested": false
+    },
+    "expected": {
+      "normalized_ratios": [
+        0.5
+      ],
+      "remaining": 2,
+      "consume": true,
+      "used_after_consume": 2,
+      "used_after_refund": 0,
+      "budget_verdict": {
+        "kind": "grace_allowed",
+        "used": 1
+      },
+      "loop_continues": true,
+      "arm_grace_call": false,
+      "exhaustion_reason": null,
+      "budget_warning_needed": false,
+      "warning_notice": null
+    }
+  },
+  {
+    "name": "refund_from_zero",
+    "ratio_values": [
+      null
+    ],
+    "facts": {
+      "max_total": 5,
+      "used": 0,
+      "grace_call": false,
+      "api_call_count": 0,
+      "max_iterations": 10,
+      "warning_ratio": null,
+      "warning_injected": false,
+      "kanban_worker": false,
+      "interrupt_requested": false
+    },
+    "expected": {
+      "normalized_ratios": [
+        null
+      ],
+      "remaining": 5,
+      "consume": true,
+      "used_after_consume": 1,
+      "used_after_refund": 0,
+      "budget_verdict": {
+        "kind": "allowed",
+        "used": 1
+      },
+      "loop_continues": true,
+      "arm_grace_call": false,
+      "exhaustion_reason": null,
+      "budget_warning_needed": false,
+      "warning_notice": null
+    }
+  },
+  {
+    "name": "refund_from_one",
+    "ratio_values": [
+      null
+    ],
+    "facts": {
+      "max_total": 5,
+      "used": 1,
+      "grace_call": false,
+      "api_call_count": 0,
+      "max_iterations": 10,
+      "warning_ratio": null,
+      "warning_injected": false,
+      "kanban_worker": false,
+      "interrupt_requested": false
+    },
+    "expected": {
+      "normalized_ratios": [
+        null
+      ],
+      "remaining": 4,
+      "consume": true,
+      "used_after_consume": 2,
+      "used_after_refund": 0,
+      "budget_verdict": {
+        "kind": "allowed",
+        "used": 2
+      },
+      "loop_continues": true,
+      "arm_grace_call": false,
+      "exhaustion_reason": null,
+      "budget_warning_needed": false,
+      "warning_notice": null
+    }
+  },
+  {
+    "name": "refund_from_cap",
+    "ratio_values": [
+      null
+    ],
+    "facts": {
+      "max_total": 5,
+      "used": 5,
+      "grace_call": false,
+      "api_call_count": 0,
+      "max_iterations": 10,
+      "warning_ratio": null,
+      "warning_injected": false,
+      "kanban_worker": false,
+      "interrupt_requested": false
+    },
+    "expected": {
+      "normalized_ratios": [
+        null
+      ],
+      "remaining": 0,
+      "consume": false,
+      "used_after_consume": 5,
+      "used_after_refund": 4,
+      "budget_verdict": {
+        "kind": "exhausted",
+        "used": 5
+      },
+      "loop_continues": false,
+      "arm_grace_call": true,
+      "exhaustion_reason": "budget_exhausted",
+      "budget_warning_needed": false,
+      "warning_notice": null
+    }
+  },
+  {
+    "name": "loop_within_both_limits",
+    "ratio_values": [
+      null
+    ],
+    "facts": {
+      "max_total": 5,
+      "used": 2,
+      "grace_call": false,
+      "api_call_count": 2,
+      "max_iterations": 10,
+      "warning_ratio": null,
+      "warning_injected": false,
+      "kanban_worker": false,
+      "interrupt_requested": false
+    },
+    "expected": {
+      "normalized_ratios": [
+        null
+      ],
+      "remaining": 3,
+      "consume": true,
+      "used_after_consume": 3,
+      "used_after_refund": 1,
+      "budget_verdict": {
+        "kind": "allowed",
+        "used": 3
+      },
+      "loop_continues": true,
+      "arm_grace_call": false,
+      "exhaustion_reason": null,
+      "budget_warning_needed": false,
+      "warning_notice": null
+    }
+  },
+  {
+    "name": "loop_api_call_limit",
+    "ratio_values": [
+      null
+    ],
+    "facts": {
+      "max_total": 5,
+      "used": 2,
+      "grace_call": false,
+      "api_call_count": 5,
+      "max_iterations": 10,
+      "warning_ratio": null,
+      "warning_injected": false,
+      "kanban_worker": false,
+      "interrupt_requested": false
+    },
+    "expected": {
+      "normalized_ratios": [
+        null
+      ],
+      "remaining": 3,
+      "consume": true,
+      "used_after_consume": 3,
+      "used_after_refund": 1,
+      "budget_verdict": {
+        "kind": "allowed",
+        "used": 3
+      },
+      "loop_continues": true,
+      "arm_grace_call": false,
+      "exhaustion_reason": null,
+      "budget_warning_needed": false,
+      "warning_notice": null
+    }
+  },
+  {
+    "name": "loop_budget_limit",
+    "ratio_values": [
+      null
+    ],
+    "facts": {
+      "max_total": 5,
+      "used": 5,
+      "grace_call": false,
+      "api_call_count": 2,
+      "max_iterations": 10,
+      "warning_ratio": null,
+      "warning_injected": false,
+      "kanban_worker": false,
+      "interrupt_requested": false
+    },
+    "expected": {
+      "normalized_ratios": [
+        null
+      ],
+      "remaining": 0,
+      "consume": false,
+      "used_after_consume": 5,
+      "used_after_refund": 4,
+      "budget_verdict": {
+        "kind": "exhausted",
+        "used": 5
+      },
+      "loop_continues": false,
+      "arm_grace_call": true,
+      "exhaustion_reason": "budget_exhausted",
+      "budget_warning_needed": false,
+      "warning_notice": null
+    }
+  },
+  {
+    "name": "loop_both_limits_grace_pending",
+    "ratio_values": [
+      null
+    ],
+    "facts": {
+      "max_total": 5,
+      "used": 5,
+      "grace_call": true,
+      "api_call_count": 5,
+      "max_iterations": 10,
+      "warning_ratio": null,
+      "warning_injected": false,
+      "kanban_worker": false,
+      "interrupt_requested": false
+    },
+    "expected": {
+      "normalized_ratios": [
+        null
+      ],
+      "remaining": 0,
+      "consume": false,
+      "used_after_consume": 5,
+      "used_after_refund": 4,
+      "budget_verdict": {
+        "kind": "grace_allowed",
+        "used": 5
+      },
+      "loop_continues": true,
+      "arm_grace_call": true,
+      "exhaustion_reason": "budget_exhausted",
+      "budget_warning_needed": false,
+      "warning_notice": null
+    }
+  },
+  {
+    "name": "arm_grace_neither",
+    "ratio_values": [
+      null
+    ],
+    "facts": {
+      "max_total": 5,
+      "used": 2,
+      "grace_call": false,
+      "api_call_count": 1,
+      "max_iterations": 10,
+      "warning_ratio": null,
+      "warning_injected": false,
+      "kanban_worker": false,
+      "interrupt_requested": false
+    },
+    "expected": {
+      "normalized_ratios": [
+        null
+      ],
+      "remaining": 3,
+      "consume": true,
+      "used_after_consume": 3,
+      "used_after_refund": 1,
+      "budget_verdict": {
+        "kind": "allowed",
+        "used": 3
+      },
+      "loop_continues": true,
+      "arm_grace_call": false,
+      "exhaustion_reason": null,
+      "budget_warning_needed": false,
+      "warning_notice": null
+    }
+  },
+  {
+    "name": "arm_grace_api_limit_only",
+    "ratio_values": [
+      null
+    ],
+    "facts": {
+      "max_total": 5,
+      "used": 2,
+      "grace_call": false,
+      "api_call_count": 5,
+      "max_iterations": 10,
+      "warning_ratio": null,
+      "warning_injected": false,
+      "kanban_worker": false,
+      "interrupt_requested": false
+    },
+    "expected": {
+      "normalized_ratios": [
+        null
+      ],
+      "remaining": 3,
+      "consume": true,
+      "used_after_consume": 3,
+      "used_after_refund": 1,
+      "budget_verdict": {
+        "kind": "allowed",
+        "used": 3
+      },
+      "loop_continues": true,
+      "arm_grace_call": false,
+      "exhaustion_reason": null,
+      "budget_warning_needed": false,
+      "warning_notice": null
+    }
+  },
+  {
+    "name": "arm_grace_budget_only",
+    "ratio_values": [
+      null
+    ],
+    "facts": {
+      "max_total": 5,
+      "used": 5,
+      "grace_call": false,
+      "api_call_count": 1,
+      "max_iterations": 10,
+      "warning_ratio": null,
+      "warning_injected": false,
+      "kanban_worker": false,
+      "interrupt_requested": false
+    },
+    "expected": {
+      "normalized_ratios": [
+        null
+      ],
+      "remaining": 0,
+      "consume": false,
+      "used_after_consume": 5,
+      "used_after_refund": 4,
+      "budget_verdict": {
+        "kind": "exhausted",
+        "used": 5
+      },
+      "loop_continues": false,
+      "arm_grace_call": true,
+      "exhaustion_reason": "budget_exhausted",
+      "budget_warning_needed": false,
+      "warning_notice": null
+    }
+  },
+  {
+    "name": "reason_both_limits",
+    "ratio_values": [
+      null
+    ],
+    "facts": {
+      "max_total": 5,
+      "used": 5,
+      "grace_call": false,
+      "api_call_count": 7,
+      "max_iterations": 6,
+      "warning_ratio": null,
+      "warning_injected": false,
+      "kanban_worker": false,
+      "interrupt_requested": false
+    },
+    "expected": {
+      "normalized_ratios": [
+        null
+      ],
+      "remaining": 0,
+      "consume": false,
+      "used_after_consume": 5,
+      "used_after_refund": 4,
+      "budget_verdict": {
+        "kind": "exhausted",
+        "used": 5
+      },
+      "loop_continues": false,
+      "arm_grace_call": true,
+      "exhaustion_reason": "max_iterations_reached(7/6)",
+      "budget_warning_needed": false,
+      "warning_notice": null
+    }
+  },
+  {
+    "name": "ratio_below_threshold",
+    "ratio_values": [
+      0.5
+    ],
+    "facts": {
+      "max_total": 10,
+      "used": 4,
+      "grace_call": false,
+      "api_call_count": 0,
+      "max_iterations": 10,
+      "warning_ratio": 0.5,
+      "warning_injected": false,
+      "kanban_worker": false,
+      "interrupt_requested": false
+    },
+    "expected": {
+      "normalized_ratios": [
+        0.5
+      ],
+      "remaining": 6,
+      "consume": true,
+      "used_after_consume": 5,
+      "used_after_refund": 3,
+      "budget_verdict": {
+        "kind": "allowed",
+        "used": 5
+      },
+      "loop_continues": true,
+      "arm_grace_call": false,
+      "exhaustion_reason": null,
+      "budget_warning_needed": false,
+      "warning_notice": null
+    }
+  },
+  {
+    "name": "ratio_at_threshold",
+    "ratio_values": [
+      0.5
+    ],
+    "facts": {
+      "max_total": 10,
+      "used": 5,
+      "grace_call": false,
+      "api_call_count": 0,
+      "max_iterations": 10,
+      "warning_ratio": 0.5,
+      "warning_injected": false,
+      "kanban_worker": false,
+      "interrupt_requested": false
+    },
+    "expected": {
+      "normalized_ratios": [
+        0.5
+      ],
+      "remaining": 5,
+      "consume": true,
+      "used_after_consume": 6,
+      "used_after_refund": 4,
+      "budget_verdict": {
+        "kind": "allowed",
+        "used": 6
+      },
+      "loop_continues": true,
+      "arm_grace_call": false,
+      "exhaustion_reason": null,
+      "budget_warning_needed": true,
+      "warning_notice": "[SYSTEM NOTICE — iteration budget checkpoint] You have used 5 of 10 iterations. Checkpoint durable progress now, then continue the task; do not stop solely because of this warning."
+    }
+  },
+  {
+    "name": "ratio_bounds_and_strings",
+    "ratio_values": [
+      1,
+      0.999,
+      0.0001,
+      "0,5"
+    ],
+    "facts": {
+      "max_total": 1000,
+      "used": 999,
+      "grace_call": false,
+      "api_call_count": 0,
+      "max_iterations": 10,
+      "warning_ratio": 0.999,
+      "warning_injected": false,
+      "kanban_worker": false,
+      "interrupt_requested": false
+    },
+    "expected": {
+      "normalized_ratios": [
+        null,
+        0.999,
+        0.0001,
+        null
+      ],
+      "remaining": 1,
+      "consume": true,
+      "used_after_consume": 1000,
+      "used_after_refund": 998,
+      "budget_verdict": {
+        "kind": "allowed",
+        "used": 1000
+      },
+      "loop_continues": true,
+      "arm_grace_call": false,
+      "exhaustion_reason": null,
+      "budget_warning_needed": true,
+      "warning_notice": "[SYSTEM NOTICE — iteration budget checkpoint] You have used 999 of 1000 iterations. Checkpoint durable progress now, then continue the task; do not stop solely because of this warning."
+    }
+  },
+  {
+    "name": "warning_kanban_fallback",
+    "ratio_values": [
+      null
+    ],
+    "facts": {
+      "max_total": 10,
+      "used": 9,
+      "grace_call": false,
+      "api_call_count": 0,
+      "max_iterations": 10,
+      "warning_ratio": null,
+      "warning_injected": false,
+      "kanban_worker": true,
+      "interrupt_requested": false
+    },
+    "expected": {
+      "normalized_ratios": [
+        null
+      ],
+      "remaining": 1,
+      "consume": true,
+      "used_after_consume": 10,
+      "used_after_refund": 8,
+      "budget_verdict": {
+        "kind": "allowed",
+        "used": 10
+      },
+      "loop_continues": true,
+      "arm_grace_call": false,
+      "exhaustion_reason": null,
+      "budget_warning_needed": true,
+      "warning_notice": "[SYSTEM NOTICE — iteration budget checkpoint] You have used 9 of 10 iterations. Checkpoint durable progress now, then continue the task; do not stop solely because of this warning. While tools are still available, call kanban_complete only if all task requirements are verified, or kanban_request_review if it is ready for review; otherwise persist a kanban_comment handoff and continue. A diff or commit alone is not completion evidence."
+    }
+  },
+  {
+    "name": "warning_interrupt_suppressed",
+    "ratio_values": [
+      0.5
+    ],
+    "facts": {
+      "max_total": 10,
+      "used": 9,
+      "grace_call": false,
+      "api_call_count": 0,
+      "max_iterations": 10,
+      "warning_ratio": 0.5,
+      "warning_injected": false,
+      "kanban_worker": false,
+      "interrupt_requested": true
+    },
+    "expected": {
+      "normalized_ratios": [
+        0.5
+      ],
+      "remaining": 1,
+      "consume": true,
+      "used_after_consume": 10,
+      "used_after_refund": 8,
+      "budget_verdict": {
+        "kind": "allowed",
+        "used": 10
+      },
+      "loop_continues": true,
+      "arm_grace_call": false,
+      "exhaustion_reason": null,
+      "budget_warning_needed": false,
+      "warning_notice": null
+    }
+  },
+  {
+    "name": "warning_already_injected",
+    "ratio_values": [
+      0.5
+    ],
+    "facts": {
+      "max_total": 10,
+      "used": 9,
+      "grace_call": false,
+      "api_call_count": 0,
+      "max_iterations": 10,
+      "warning_ratio": 0.5,
+      "warning_injected": true,
+      "kanban_worker": false,
+      "interrupt_requested": false
+    },
+    "expected": {
+      "normalized_ratios": [
+        0.5
+      ],
+      "remaining": 1,
+      "consume": true,
+      "used_after_consume": 10,
+      "used_after_refund": 8,
+      "budget_verdict": {
+        "kind": "allowed",
+        "used": 10
+      },
+      "loop_continues": true,
+      "arm_grace_call": false,
+      "exhaustion_reason": null,
+      "budget_warning_needed": false,
+      "warning_notice": null
+    }
+  },
+  {
+    "name": "warning_sys_maxsize_guard",
+    "ratio_values": [
+      0.9
+    ],
+    "facts": {
+      "max_total": 9223372036854775807,
+      "used": 9223372036854775807,
+      "grace_call": false,
+      "api_call_count": 0,
+      "max_iterations": 10,
+      "warning_ratio": 0.9,
+      "warning_injected": false,
+      "kanban_worker": false,
+      "interrupt_requested": false
+    },
+    "expected": {
+      "normalized_ratios": [
+        0.9
+      ],
+      "remaining": 0,
+      "consume": false,
+      "used_after_consume": 9223372036854775807,
+      "used_after_refund": 9223372036854775806,
+      "budget_verdict": {
+        "kind": "exhausted",
+        "used": 9223372036854775807
+      },
+      "loop_continues": false,
+      "arm_grace_call": true,
+      "exhaustion_reason": "budget_exhausted",
+      "budget_warning_needed": false,
+      "warning_notice": null
+    }
+  }
+]

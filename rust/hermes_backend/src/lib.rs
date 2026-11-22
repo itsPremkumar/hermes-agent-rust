@@ -19,6 +19,7 @@ pub mod delegation_runtime;
 pub mod dispatch;
 pub mod error;
 pub mod gateway_runtime;
+pub mod handoff_policy;
 pub mod llm;
 pub mod plugin_host;
 pub mod scheduler_policy;
@@ -57,6 +58,11 @@ pub use error::{BackendError, Result};
 pub use gateway_runtime::{
     Adapter, ContractAdapter, DeliverySink, FailClosedSink, GatewayError, NormalizedInbound,
     NormalizedOutbound, RecordingSink, Router, TransportKind, is_delivery_allowed,
+};
+pub use handoff_policy::{
+    ClaimOutcome, ClaimVerdict, HandoffEligibility, HandoffFacts, HandoffTarget,
+    HandoffTargetSelection, HandoffVerdict, build_handoff_payload, claim_due, classify_claim,
+    handoff_eligible, normalize_fail_reason, normalize_platform, select_handoff_target,
 };
 pub use llm::{LlmClient, Message, ToolSpec};
 pub use plugin_host::{

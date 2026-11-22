@@ -286,6 +286,19 @@ fn implemented_methods_are_all_in_the_262_catalog() {
         "pdf.attach",
         "session.redirect",
         "session.steer",
+        // F6-RPC-S: no-op / fail-open methods backed by the Python golden batch-S fixture.
+        "connectors.connect",
+        "connectors.policy.set",
+        "groups.demote",
+        "groups.disband",
+        "groups.discard",
+        "groups.peer.register",
+        "groups.promote",
+        "groups.replicate",
+        "groups.retry",
+        "pet.hatch",
+        "profiles.configure",
+        "session.workspace.move",
     ];
     assert_eq!(HANDLERS.len(), expected.len(), "handler set drifted");
 
