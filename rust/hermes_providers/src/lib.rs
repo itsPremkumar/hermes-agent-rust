@@ -21,6 +21,7 @@ pub mod classifier;
 pub mod codex;
 pub mod credentials;
 pub mod device_flow;
+pub mod empty_response_guard;
 pub mod endpoint_resolve;
 pub mod fallback_cooldown;
 pub mod gemini;
@@ -124,6 +125,13 @@ pub use device_flow::{
     PollDecision, SLOW_DOWN_INTERVAL_CAP_MS, SLOW_DOWN_STEP_MS, SinkDeviceTokenEndpoint,
     build_exchange_request, classify_poll, device_code_state_from_facts, refresh_decision,
     slow_down_interval,
+};
+
+pub use empty_response_guard::{
+    CanonicalUsage, DEFAULT_COST_THRESHOLD_TEXT, DEFAULT_EMPTY_RETRY_BUDGET, DEFAULT_GUARD_ENABLED,
+    EmptyAttempt, GuardFacts, GuardSettings, GuardVerdict, REDUCED_EMPTY_RETRY_BUDGET,
+    UsageEvidence, Usd, cost_threshold, deterministic_empty, empty_retry_budget, guard_enabled,
+    record_attempt, resolve_guard_settings, retry_verdict, streak_cost_usd, zero_output,
 };
 
 pub use rotation::{

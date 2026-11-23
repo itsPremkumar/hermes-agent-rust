@@ -1,0 +1,967 @@
+{
+  "scope_notes": "pure decisions of agent/empty_response_guard.py (settings, enabled/threshold fallbacks, _zero_output, record_empty_attempt state fold, deterministic_empty, empty_retry_budget, streak_cost_usd) plus the retry/abort gate transcribed from agent/turn_empty_response.py::_retry_empty; normalize_usage/estimate_usage_cost and all side effects stay Python-owned; JSON null = absent-or-None",
+  "cases": [
+    {
+      "name": "defaults_absent",
+      "section": null,
+      "enabled_attr": null,
+      "threshold_attr": null,
+      "attempts": [],
+      "reset_after": null,
+      "retries": 0,
+      "attempt_cost": null,
+      "zero_usage": null,
+      "empty_candidate": true,
+      "expected": {
+        "settings": {
+          "enabled": true,
+          "threshold": "0.25"
+        },
+        "guard_enabled": true,
+        "cost_threshold": "0.25",
+        "zero_output": [
+          false,
+          false
+        ],
+        "deterministic_empty": false,
+        "retry_budget": 3,
+        "streak_cost": null,
+        "verdict": "retry_full",
+        "verdict_budget": 3
+      }
+    },
+    {
+      "name": "non_dict_section",
+      "section": "nope",
+      "enabled_attr": null,
+      "threshold_attr": null,
+      "attempts": [],
+      "reset_after": null,
+      "retries": 0,
+      "attempt_cost": null,
+      "zero_usage": null,
+      "empty_candidate": true,
+      "expected": {
+        "settings": {
+          "enabled": true,
+          "threshold": "0.25"
+        },
+        "guard_enabled": true,
+        "cost_threshold": "0.25",
+        "zero_output": [
+          false,
+          false
+        ],
+        "deterministic_empty": false,
+        "retry_budget": 3,
+        "streak_cost": null,
+        "verdict": "retry_full",
+        "verdict_budget": 3
+      }
+    },
+    {
+      "name": "section_enabled_false_bool",
+      "section": {
+        "enabled": false
+      },
+      "enabled_attr": null,
+      "threshold_attr": null,
+      "attempts": [],
+      "reset_after": null,
+      "retries": 0,
+      "attempt_cost": null,
+      "zero_usage": null,
+      "empty_candidate": true,
+      "expected": {
+        "settings": {
+          "enabled": false,
+          "threshold": "0.25"
+        },
+        "guard_enabled": true,
+        "cost_threshold": "0.25",
+        "zero_output": [
+          false,
+          false
+        ],
+        "deterministic_empty": false,
+        "retry_budget": 3,
+        "streak_cost": null,
+        "verdict": "retry_full",
+        "verdict_budget": 3
+      }
+    },
+    {
+      "name": "section_enabled_yaml_string_false",
+      "section": {
+        "enabled": "false"
+      },
+      "enabled_attr": null,
+      "threshold_attr": null,
+      "attempts": [],
+      "reset_after": null,
+      "retries": 0,
+      "attempt_cost": null,
+      "zero_usage": null,
+      "empty_candidate": true,
+      "expected": {
+        "settings": {
+          "enabled": false,
+          "threshold": "0.25"
+        },
+        "guard_enabled": true,
+        "cost_threshold": "0.25",
+        "zero_output": [
+          false,
+          false
+        ],
+        "deterministic_empty": false,
+        "retry_budget": 3,
+        "streak_cost": null,
+        "verdict": "retry_full",
+        "verdict_budget": 3
+      }
+    },
+    {
+      "name": "section_threshold_number",
+      "section": {
+        "cost_threshold_usd": 5
+      },
+      "enabled_attr": null,
+      "threshold_attr": null,
+      "attempts": [],
+      "reset_after": null,
+      "retries": 0,
+      "attempt_cost": null,
+      "zero_usage": null,
+      "empty_candidate": true,
+      "expected": {
+        "settings": {
+          "enabled": true,
+          "threshold": "5"
+        },
+        "guard_enabled": true,
+        "cost_threshold": "0.25",
+        "zero_output": [
+          false,
+          false
+        ],
+        "deterministic_empty": false,
+        "retry_budget": 3,
+        "streak_cost": null,
+        "verdict": "retry_full",
+        "verdict_budget": 3
+      }
+    },
+    {
+      "name": "section_threshold_string",
+      "section": {
+        "cost_threshold_usd": "1.50"
+      },
+      "enabled_attr": null,
+      "threshold_attr": null,
+      "attempts": [],
+      "reset_after": null,
+      "retries": 0,
+      "attempt_cost": null,
+      "zero_usage": null,
+      "empty_candidate": true,
+      "expected": {
+        "settings": {
+          "enabled": true,
+          "threshold": "1.50"
+        },
+        "guard_enabled": true,
+        "cost_threshold": "0.25",
+        "zero_output": [
+          false,
+          false
+        ],
+        "deterministic_empty": false,
+        "retry_budget": 3,
+        "streak_cost": null,
+        "verdict": "retry_full",
+        "verdict_budget": 3
+      }
+    },
+    {
+      "name": "section_threshold_garbage",
+      "section": {
+        "cost_threshold_usd": "banana"
+      },
+      "enabled_attr": null,
+      "threshold_attr": null,
+      "attempts": [],
+      "reset_after": null,
+      "retries": 0,
+      "attempt_cost": null,
+      "zero_usage": null,
+      "empty_candidate": true,
+      "expected": {
+        "settings": {
+          "enabled": true,
+          "threshold": "0.25"
+        },
+        "guard_enabled": true,
+        "cost_threshold": "0.25",
+        "zero_output": [
+          false,
+          false
+        ],
+        "deterministic_empty": false,
+        "retry_budget": 3,
+        "streak_cost": null,
+        "verdict": "retry_full",
+        "verdict_budget": 3
+      }
+    },
+    {
+      "name": "enabled_attr_bool_false",
+      "section": null,
+      "enabled_attr": false,
+      "threshold_attr": null,
+      "attempts": [
+        {
+          "model": "anthropic/claude-fable-5",
+          "provider": "nous",
+          "finish_reason": "stop",
+          "usage_present": true,
+          "zero_output": true,
+          "observed_generation": false,
+          "cost": null
+        },
+        {
+          "model": "anthropic/claude-fable-5",
+          "provider": "nous",
+          "finish_reason": "stop",
+          "usage_present": true,
+          "zero_output": true,
+          "observed_generation": false,
+          "cost": null
+        }
+      ],
+      "reset_after": null,
+      "retries": 2,
+      "attempt_cost": null,
+      "zero_usage": null,
+      "empty_candidate": true,
+      "expected": {
+        "settings": {
+          "enabled": true,
+          "threshold": "0.25"
+        },
+        "guard_enabled": false,
+        "cost_threshold": "0.25",
+        "zero_output": [
+          false,
+          false
+        ],
+        "deterministic_empty": false,
+        "retry_budget": 3,
+        "streak_cost": null,
+        "verdict": "retry_full",
+        "verdict_budget": 3
+      }
+    },
+    {
+      "name": "enabled_attr_string_not_bool",
+      "section": null,
+      "enabled_attr": {
+        "other": "false"
+      },
+      "threshold_attr": null,
+      "attempts": [
+        {
+          "model": "anthropic/claude-fable-5",
+          "provider": "nous",
+          "finish_reason": "stop",
+          "usage_present": true,
+          "zero_output": true,
+          "observed_generation": false,
+          "cost": null
+        },
+        {
+          "model": "anthropic/claude-fable-5",
+          "provider": "nous",
+          "finish_reason": "stop",
+          "usage_present": true,
+          "zero_output": true,
+          "observed_generation": false,
+          "cost": null
+        }
+      ],
+      "reset_after": null,
+      "retries": 2,
+      "attempt_cost": null,
+      "zero_usage": null,
+      "empty_candidate": true,
+      "expected": {
+        "settings": {
+          "enabled": true,
+          "threshold": "0.25"
+        },
+        "guard_enabled": true,
+        "cost_threshold": "0.25",
+        "zero_output": [
+          false,
+          false
+        ],
+        "deterministic_empty": true,
+        "retry_budget": 3,
+        "streak_cost": null,
+        "verdict": "abort_deterministic",
+        "verdict_budget": 3
+      }
+    },
+    {
+      "name": "threshold_attr_decimal",
+      "section": null,
+      "enabled_attr": null,
+      "threshold_attr": {
+        "decimal": "0.10"
+      },
+      "attempts": [],
+      "reset_after": null,
+      "retries": 0,
+      "attempt_cost": "0.50",
+      "zero_usage": null,
+      "empty_candidate": true,
+      "expected": {
+        "settings": {
+          "enabled": true,
+          "threshold": "0.25"
+        },
+        "guard_enabled": true,
+        "cost_threshold": "0.10",
+        "zero_output": [
+          false,
+          false
+        ],
+        "deterministic_empty": false,
+        "retry_budget": 1,
+        "streak_cost": null,
+        "verdict": "retry_reduced",
+        "verdict_budget": 1
+      }
+    },
+    {
+      "name": "threshold_attr_nonpositive",
+      "section": null,
+      "enabled_attr": null,
+      "threshold_attr": {
+        "decimal": "-1"
+      },
+      "attempts": [],
+      "reset_after": null,
+      "retries": 0,
+      "attempt_cost": "0.20",
+      "zero_usage": null,
+      "empty_candidate": true,
+      "expected": {
+        "settings": {
+          "enabled": true,
+          "threshold": "0.25"
+        },
+        "guard_enabled": true,
+        "cost_threshold": "0.25",
+        "zero_output": [
+          false,
+          false
+        ],
+        "deterministic_empty": false,
+        "retry_budget": 3,
+        "streak_cost": null,
+        "verdict": "retry_full",
+        "verdict_budget": 3
+      }
+    },
+    {
+      "name": "threshold_attr_wrong_type",
+      "section": null,
+      "enabled_attr": null,
+      "threshold_attr": {
+        "other": "banana"
+      },
+      "attempts": [],
+      "reset_after": null,
+      "retries": 0,
+      "attempt_cost": "0.80",
+      "zero_usage": null,
+      "empty_candidate": true,
+      "expected": {
+        "settings": {
+          "enabled": true,
+          "threshold": "0.25"
+        },
+        "guard_enabled": true,
+        "cost_threshold": "0.25",
+        "zero_output": [
+          false,
+          false
+        ],
+        "deterministic_empty": false,
+        "retry_budget": 1,
+        "streak_cost": null,
+        "verdict": "retry_reduced",
+        "verdict_budget": 1
+      }
+    },
+    {
+      "name": "zero_usage_absent_with_missing_usage_streak",
+      "section": null,
+      "enabled_attr": null,
+      "threshold_attr": null,
+      "attempts": [
+        {
+          "model": "anthropic/claude-fable-5",
+          "provider": "nous",
+          "finish_reason": "stop",
+          "usage_present": false,
+          "zero_output": false,
+          "observed_generation": false,
+          "cost": null
+        },
+        {
+          "model": "anthropic/claude-fable-5",
+          "provider": "nous",
+          "finish_reason": "stop",
+          "usage_present": false,
+          "zero_output": false,
+          "observed_generation": false,
+          "cost": null
+        }
+      ],
+      "reset_after": null,
+      "retries": 2,
+      "attempt_cost": null,
+      "zero_usage": {},
+      "empty_candidate": true,
+      "expected": {
+        "settings": {
+          "enabled": true,
+          "threshold": "0.25"
+        },
+        "guard_enabled": true,
+        "cost_threshold": "0.25",
+        "zero_output": [
+          false,
+          false
+        ],
+        "deterministic_empty": true,
+        "retry_budget": 3,
+        "streak_cost": null,
+        "verdict": "abort_deterministic",
+        "verdict_budget": 3
+      }
+    },
+    {
+      "name": "zero_usage_zero_output_streak",
+      "section": null,
+      "enabled_attr": null,
+      "threshold_attr": null,
+      "attempts": [
+        {
+          "model": "anthropic/claude-fable-5",
+          "provider": "nous",
+          "finish_reason": "stop",
+          "usage_present": true,
+          "zero_output": true,
+          "observed_generation": false,
+          "cost": null
+        },
+        {
+          "model": "anthropic/claude-fable-5",
+          "provider": "nous",
+          "finish_reason": "stop",
+          "usage_present": true,
+          "zero_output": true,
+          "observed_generation": false,
+          "cost": null
+        }
+      ],
+      "reset_after": null,
+      "retries": 2,
+      "attempt_cost": null,
+      "zero_usage": {
+        "output_tokens": 0,
+        "prompt_tokens": 25900
+      },
+      "empty_candidate": true,
+      "expected": {
+        "settings": {
+          "enabled": true,
+          "threshold": "0.25"
+        },
+        "guard_enabled": true,
+        "cost_threshold": "0.25",
+        "zero_output": [
+          true,
+          true
+        ],
+        "deterministic_empty": true,
+        "retry_budget": 3,
+        "streak_cost": null,
+        "verdict": "abort_deterministic",
+        "verdict_budget": 3
+      }
+    },
+    {
+      "name": "zero_usage_nonzero_output",
+      "section": null,
+      "enabled_attr": null,
+      "threshold_attr": null,
+      "attempts": [
+        {
+          "model": "anthropic/claude-fable-5",
+          "provider": "nous",
+          "finish_reason": "stop",
+          "usage_present": true,
+          "zero_output": false,
+          "observed_generation": false,
+          "cost": null
+        },
+        {
+          "model": "anthropic/claude-fable-5",
+          "provider": "nous",
+          "finish_reason": "stop",
+          "usage_present": true,
+          "zero_output": false,
+          "observed_generation": false,
+          "cost": null
+        }
+      ],
+      "reset_after": null,
+      "retries": 2,
+      "attempt_cost": null,
+      "zero_usage": {
+        "output_tokens": 42,
+        "prompt_tokens": 25900
+      },
+      "empty_candidate": true,
+      "expected": {
+        "settings": {
+          "enabled": true,
+          "threshold": "0.25"
+        },
+        "guard_enabled": true,
+        "cost_threshold": "0.25",
+        "zero_output": [
+          true,
+          false
+        ],
+        "deterministic_empty": false,
+        "retry_budget": 3,
+        "streak_cost": null,
+        "verdict": "retry_full",
+        "verdict_budget": 3
+      }
+    },
+    {
+      "name": "zero_usage_reasoning_only",
+      "section": null,
+      "enabled_attr": null,
+      "threshold_attr": null,
+      "attempts": [],
+      "reset_after": null,
+      "retries": 0,
+      "attempt_cost": null,
+      "zero_usage": {
+        "output_tokens": 0,
+        "prompt_tokens": 25900,
+        "reasoning_tokens": 128
+      },
+      "empty_candidate": true,
+      "expected": {
+        "settings": {
+          "enabled": true,
+          "threshold": "0.25"
+        },
+        "guard_enabled": true,
+        "cost_threshold": "0.25",
+        "zero_output": [
+          true,
+          false
+        ],
+        "deterministic_empty": false,
+        "retry_budget": 3,
+        "streak_cost": null,
+        "verdict": "retry_full",
+        "verdict_budget": 3
+      }
+    },
+    {
+      "name": "single_attempt_never_deterministic",
+      "section": null,
+      "enabled_attr": null,
+      "threshold_attr": null,
+      "attempts": [
+        {
+          "model": "anthropic/claude-fable-5",
+          "provider": "nous",
+          "finish_reason": "stop",
+          "usage_present": true,
+          "zero_output": true,
+          "observed_generation": false,
+          "cost": null
+        }
+      ],
+      "reset_after": null,
+      "retries": 1,
+      "attempt_cost": null,
+      "zero_usage": null,
+      "empty_candidate": true,
+      "expected": {
+        "settings": {
+          "enabled": true,
+          "threshold": "0.25"
+        },
+        "guard_enabled": true,
+        "cost_threshold": "0.25",
+        "zero_output": [
+          false,
+          false
+        ],
+        "deterministic_empty": false,
+        "retry_budget": 3,
+        "streak_cost": null,
+        "verdict": "retry_full",
+        "verdict_budget": 3
+      }
+    },
+    {
+      "name": "missing_usage_with_observed_generation",
+      "section": null,
+      "enabled_attr": null,
+      "threshold_attr": null,
+      "attempts": [
+        {
+          "model": "anthropic/claude-fable-5",
+          "provider": "nous",
+          "finish_reason": "stop",
+          "usage_present": false,
+          "zero_output": false,
+          "observed_generation": true,
+          "cost": null
+        },
+        {
+          "model": "anthropic/claude-fable-5",
+          "provider": "nous",
+          "finish_reason": "stop",
+          "usage_present": false,
+          "zero_output": false,
+          "observed_generation": true,
+          "cost": null
+        }
+      ],
+      "reset_after": null,
+      "retries": 2,
+      "attempt_cost": null,
+      "zero_usage": null,
+      "empty_candidate": true,
+      "expected": {
+        "settings": {
+          "enabled": true,
+          "threshold": "0.25"
+        },
+        "guard_enabled": true,
+        "cost_threshold": "0.25",
+        "zero_output": [
+          false,
+          false
+        ],
+        "deterministic_empty": false,
+        "retry_budget": 3,
+        "streak_cost": null,
+        "verdict": "retry_full",
+        "verdict_budget": 3
+      }
+    },
+    {
+      "name": "mixed_usage_presence",
+      "section": null,
+      "enabled_attr": null,
+      "threshold_attr": null,
+      "attempts": [
+        {
+          "model": "anthropic/claude-fable-5",
+          "provider": "nous",
+          "finish_reason": "stop",
+          "usage_present": true,
+          "zero_output": true,
+          "observed_generation": false,
+          "cost": null
+        },
+        {
+          "model": "anthropic/claude-fable-5",
+          "provider": "nous",
+          "finish_reason": "stop",
+          "usage_present": false,
+          "zero_output": false,
+          "observed_generation": false,
+          "cost": null
+        }
+      ],
+      "reset_after": null,
+      "retries": 2,
+      "attempt_cost": null,
+      "zero_usage": null,
+      "empty_candidate": true,
+      "expected": {
+        "settings": {
+          "enabled": true,
+          "threshold": "0.25"
+        },
+        "guard_enabled": true,
+        "cost_threshold": "0.25",
+        "zero_output": [
+          false,
+          false
+        ],
+        "deterministic_empty": false,
+        "retry_budget": 3,
+        "streak_cost": null,
+        "verdict": "retry_full",
+        "verdict_budget": 3
+      }
+    },
+    {
+      "name": "model_signature_change",
+      "section": null,
+      "enabled_attr": null,
+      "threshold_attr": null,
+      "attempts": [
+        {
+          "model": "anthropic/claude-fable-5",
+          "provider": "nous",
+          "finish_reason": "stop",
+          "usage_present": true,
+          "zero_output": true,
+          "observed_generation": false,
+          "cost": null
+        },
+        {
+          "model": "other/model",
+          "provider": "nous",
+          "finish_reason": "stop",
+          "usage_present": true,
+          "zero_output": true,
+          "observed_generation": false,
+          "cost": null
+        }
+      ],
+      "reset_after": null,
+      "retries": 2,
+      "attempt_cost": null,
+      "zero_usage": null,
+      "empty_candidate": true,
+      "expected": {
+        "settings": {
+          "enabled": true,
+          "threshold": "0.25"
+        },
+        "guard_enabled": true,
+        "cost_threshold": "0.25",
+        "zero_output": [
+          false,
+          false
+        ],
+        "deterministic_empty": false,
+        "retry_budget": 3,
+        "streak_cost": null,
+        "verdict": "retry_full",
+        "verdict_budget": 3
+      }
+    },
+    {
+      "name": "finish_reason_change",
+      "section": null,
+      "enabled_attr": null,
+      "threshold_attr": null,
+      "attempts": [
+        {
+          "model": "anthropic/claude-fable-5",
+          "provider": "nous",
+          "finish_reason": "stop",
+          "usage_present": true,
+          "zero_output": true,
+          "observed_generation": false,
+          "cost": null
+        },
+        {
+          "model": "anthropic/claude-fable-5",
+          "provider": "nous",
+          "finish_reason": "length",
+          "usage_present": true,
+          "zero_output": true,
+          "observed_generation": false,
+          "cost": null
+        }
+      ],
+      "reset_after": null,
+      "retries": 2,
+      "attempt_cost": null,
+      "zero_usage": null,
+      "empty_candidate": true,
+      "expected": {
+        "settings": {
+          "enabled": true,
+          "threshold": "0.25"
+        },
+        "guard_enabled": true,
+        "cost_threshold": "0.25",
+        "zero_output": [
+          false,
+          false
+        ],
+        "deterministic_empty": false,
+        "retry_budget": 3,
+        "streak_cost": null,
+        "verdict": "retry_full",
+        "verdict_budget": 3
+      }
+    },
+    {
+      "name": "streak_reset_clears_history",
+      "section": null,
+      "enabled_attr": null,
+      "threshold_attr": null,
+      "attempts": [
+        {
+          "model": "anthropic/claude-fable-5",
+          "provider": "nous",
+          "finish_reason": "stop",
+          "usage_present": true,
+          "zero_output": true,
+          "observed_generation": false,
+          "cost": "1.00"
+        },
+        {
+          "model": "anthropic/claude-fable-5",
+          "provider": "nous",
+          "finish_reason": "stop",
+          "usage_present": true,
+          "zero_output": true,
+          "observed_generation": false,
+          "cost": "1.00"
+        },
+        {
+          "model": "anthropic/claude-fable-5",
+          "provider": "nous",
+          "finish_reason": "stop",
+          "usage_present": true,
+          "zero_output": true,
+          "observed_generation": false,
+          "cost": "1.00"
+        }
+      ],
+      "reset_after": 2,
+      "retries": 1,
+      "attempt_cost": null,
+      "zero_usage": null,
+      "empty_candidate": true,
+      "expected": {
+        "settings": {
+          "enabled": true,
+          "threshold": "0.25"
+        },
+        "guard_enabled": true,
+        "cost_threshold": "0.25",
+        "zero_output": [
+          false,
+          false
+        ],
+        "deterministic_empty": false,
+        "retry_budget": 3,
+        "streak_cost": "1.00",
+        "verdict": "retry_full",
+        "verdict_budget": 3
+      }
+    },
+    {
+      "name": "budget_exhausted_full",
+      "section": null,
+      "enabled_attr": null,
+      "threshold_attr": null,
+      "attempts": [],
+      "reset_after": null,
+      "retries": 3,
+      "attempt_cost": null,
+      "zero_usage": null,
+      "empty_candidate": true,
+      "expected": {
+        "settings": {
+          "enabled": true,
+          "threshold": "0.25"
+        },
+        "guard_enabled": true,
+        "cost_threshold": "0.25",
+        "zero_output": [
+          false,
+          false
+        ],
+        "deterministic_empty": false,
+        "retry_budget": 3,
+        "streak_cost": null,
+        "verdict": "abort_budget_exhausted",
+        "verdict_budget": 3
+      }
+    },
+    {
+      "name": "reduced_budget_exhausted",
+      "section": null,
+      "enabled_attr": null,
+      "threshold_attr": null,
+      "attempts": [],
+      "reset_after": null,
+      "retries": 1,
+      "attempt_cost": "0.80",
+      "zero_usage": null,
+      "empty_candidate": true,
+      "expected": {
+        "settings": {
+          "enabled": true,
+          "threshold": "0.25"
+        },
+        "guard_enabled": true,
+        "cost_threshold": "0.25",
+        "zero_output": [
+          false,
+          false
+        ],
+        "deterministic_empty": false,
+        "retry_budget": 1,
+        "streak_cost": null,
+        "verdict": "abort_budget_exhausted",
+        "verdict_budget": 1
+      }
+    },
+    {
+      "name": "not_candidate",
+      "section": null,
+      "enabled_attr": null,
+      "threshold_attr": null,
+      "attempts": [],
+      "reset_after": null,
+      "retries": 0,
+      "attempt_cost": null,
+      "zero_usage": null,
+      "empty_candidate": false,
+      "expected": {
+        "settings": {
+          "enabled": true,
+          "threshold": "0.25"
+        },
+        "guard_enabled": true,
+        "cost_threshold": "0.25",
+        "zero_output": [
+          false,
+          false
+        ],
+        "deterministic_empty": false,
+        "retry_budget": 3,
+        "streak_cost": null,
+        "verdict": "not_candidate",
+        "verdict_budget": 3
+      }
+    }
+  ]
+}

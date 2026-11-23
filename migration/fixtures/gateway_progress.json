@@ -1,0 +1,600 @@
+[
+  {
+    "kind": "init",
+    "name": "in_default_adaptive",
+    "facts": {
+      "check": "init",
+      "adaptive": true,
+      "timeout": 60.0,
+      "timeout_special": null,
+      "now": 1000.0,
+      "sampled": 0.0,
+      "deadline": 1060.0,
+      "cap": 1300.0,
+      "has_homes": false,
+      "has_child": false,
+      "owner_pid": null,
+      "cpu_seconds": null,
+      "window": null
+    },
+    "expected": {
+      "code": "ready",
+      "deadline": 1060.0,
+      "cap": 1300.0,
+      "should_report": null
+    }
+  },
+  {
+    "kind": "init",
+    "name": "in_explicit_hard",
+    "facts": {
+      "check": "init",
+      "adaptive": false,
+      "timeout": 10.0,
+      "timeout_special": null,
+      "now": 1000.0,
+      "sampled": 0.0,
+      "deadline": 1010.0,
+      "cap": 1300.0,
+      "has_homes": false,
+      "has_child": false,
+      "owner_pid": null,
+      "cpu_seconds": null,
+      "window": null
+    },
+    "expected": {
+      "code": "ready",
+      "deadline": 1010.0,
+      "cap": 1300.0,
+      "should_report": null
+    }
+  },
+  {
+    "kind": "init",
+    "name": "in_zero_timeout",
+    "facts": {
+      "check": "init",
+      "adaptive": false,
+      "timeout": 0.0,
+      "timeout_special": null,
+      "now": 1000.0,
+      "sampled": 0.0,
+      "deadline": 0.0,
+      "cap": 0.0,
+      "has_homes": false,
+      "has_child": false,
+      "owner_pid": null,
+      "cpu_seconds": null,
+      "window": null
+    },
+    "expected": {
+      "code": "invalid_timeout",
+      "deadline": null,
+      "cap": null,
+      "should_report": null
+    }
+  },
+  {
+    "kind": "init",
+    "name": "in_negative_timeout",
+    "facts": {
+      "check": "init",
+      "adaptive": false,
+      "timeout": -1.0,
+      "timeout_special": null,
+      "now": 1000.0,
+      "sampled": 0.0,
+      "deadline": 0.0,
+      "cap": 0.0,
+      "has_homes": false,
+      "has_child": false,
+      "owner_pid": null,
+      "cpu_seconds": null,
+      "window": null
+    },
+    "expected": {
+      "code": "invalid_timeout",
+      "deadline": null,
+      "cap": null,
+      "should_report": null
+    }
+  },
+  {
+    "kind": "init",
+    "name": "in_inf_timeout",
+    "facts": {
+      "check": "init",
+      "adaptive": false,
+      "timeout": 0.0,
+      "timeout_special": "inf",
+      "now": 1000.0,
+      "sampled": 0.0,
+      "deadline": 0.0,
+      "cap": 0.0,
+      "has_homes": false,
+      "has_child": false,
+      "owner_pid": null,
+      "cpu_seconds": null,
+      "window": null
+    },
+    "expected": {
+      "code": "invalid_timeout",
+      "deadline": null,
+      "cap": null,
+      "should_report": null
+    }
+  },
+  {
+    "kind": "init",
+    "name": "in_nan_timeout",
+    "facts": {
+      "check": "init",
+      "adaptive": false,
+      "timeout": 0.0,
+      "timeout_special": "nan",
+      "now": 1000.0,
+      "sampled": 0.0,
+      "deadline": 0.0,
+      "cap": 0.0,
+      "has_homes": false,
+      "has_child": false,
+      "owner_pid": null,
+      "cpu_seconds": null,
+      "window": null
+    },
+    "expected": {
+      "code": "invalid_timeout",
+      "deadline": null,
+      "cap": null,
+      "should_report": null
+    }
+  },
+  {
+    "kind": "extend",
+    "name": "ex_hard_deadline",
+    "facts": {
+      "check": "extend",
+      "adaptive": false,
+      "timeout": 60.0,
+      "timeout_special": null,
+      "now": 1005.0,
+      "sampled": 1004.5,
+      "deadline": 1060.0,
+      "cap": 1300.0,
+      "has_homes": true,
+      "has_child": false,
+      "owner_pid": 4242,
+      "cpu_seconds": 2.0,
+      "window": [
+        4242,
+        1000.0,
+        1.0
+      ]
+    },
+    "expected": {
+      "code": "hard_deadline",
+      "deadline": 1060.0,
+      "cap": null,
+      "should_report": false
+    }
+  },
+  {
+    "kind": "extend",
+    "name": "ex_nothing_to_wait",
+    "facts": {
+      "check": "extend",
+      "adaptive": true,
+      "timeout": 60.0,
+      "timeout_special": null,
+      "now": 1005.0,
+      "sampled": 0.0,
+      "deadline": 1060.0,
+      "cap": 1300.0,
+      "has_homes": false,
+      "has_child": false,
+      "owner_pid": 4242,
+      "cpu_seconds": 1.0,
+      "window": null
+    },
+    "expected": {
+      "code": "nothing_to_wait_on",
+      "deadline": 1060.0,
+      "cap": null,
+      "should_report": false
+    }
+  },
+  {
+    "kind": "extend",
+    "name": "ex_throttled_recent",
+    "facts": {
+      "check": "extend",
+      "adaptive": true,
+      "timeout": 60.0,
+      "timeout_special": null,
+      "now": 1000.5,
+      "sampled": 1000.0,
+      "deadline": 1060.0,
+      "cap": 1300.0,
+      "has_homes": true,
+      "has_child": false,
+      "owner_pid": 4242,
+      "cpu_seconds": 1.0,
+      "window": null
+    },
+    "expected": {
+      "code": "throttled",
+      "deadline": 1060.0,
+      "cap": null,
+      "should_report": false
+    }
+  },
+  {
+    "kind": "extend",
+    "name": "ex_due_at_deadline",
+    "facts": {
+      "check": "extend",
+      "adaptive": true,
+      "timeout": 60.0,
+      "timeout_special": null,
+      "now": 1060.0,
+      "sampled": 1059.5,
+      "deadline": 1060.0,
+      "cap": 1300.0,
+      "has_homes": true,
+      "has_child": false,
+      "owner_pid": 4242,
+      "cpu_seconds": 1.0,
+      "window": [
+        4242,
+        1055.0,
+        1.0
+      ]
+    },
+    "expected": {
+      "code": "waiting",
+      "deadline": 1060.0,
+      "cap": null,
+      "should_report": true
+    }
+  },
+  {
+    "kind": "extend",
+    "name": "ex_no_owner",
+    "facts": {
+      "check": "extend",
+      "adaptive": true,
+      "timeout": 60.0,
+      "timeout_special": null,
+      "now": 1005.0,
+      "sampled": 0.0,
+      "deadline": 1060.0,
+      "cap": 1300.0,
+      "has_homes": true,
+      "has_child": false,
+      "owner_pid": null,
+      "cpu_seconds": null,
+      "window": null
+    },
+    "expected": {
+      "code": "fresh_window",
+      "deadline": 1060.0,
+      "cap": null,
+      "should_report": true
+    }
+  },
+  {
+    "kind": "extend",
+    "name": "ex_owner_cpu_unreadable",
+    "facts": {
+      "check": "extend",
+      "adaptive": true,
+      "timeout": 60.0,
+      "timeout_special": null,
+      "now": 1005.0,
+      "sampled": 0.0,
+      "deadline": 1060.0,
+      "cap": 1300.0,
+      "has_homes": true,
+      "has_child": false,
+      "owner_pid": 4242,
+      "cpu_seconds": null,
+      "window": [
+        4242,
+        1000.0,
+        1.0
+      ]
+    },
+    "expected": {
+      "code": "fresh_window",
+      "deadline": 1060.0,
+      "cap": null,
+      "should_report": true
+    }
+  },
+  {
+    "kind": "extend",
+    "name": "ex_no_window",
+    "facts": {
+      "check": "extend",
+      "adaptive": true,
+      "timeout": 60.0,
+      "timeout_special": null,
+      "now": 1005.0,
+      "sampled": 0.0,
+      "deadline": 1060.0,
+      "cap": 1300.0,
+      "has_homes": true,
+      "has_child": false,
+      "owner_pid": 4242,
+      "cpu_seconds": 1.0,
+      "window": null
+    },
+    "expected": {
+      "code": "fresh_window",
+      "deadline": 1060.0,
+      "cap": null,
+      "should_report": true
+    }
+  },
+  {
+    "kind": "extend",
+    "name": "ex_owner_changed",
+    "facts": {
+      "check": "extend",
+      "adaptive": true,
+      "timeout": 60.0,
+      "timeout_special": null,
+      "now": 1005.0,
+      "sampled": 0.0,
+      "deadline": 1060.0,
+      "cap": 1300.0,
+      "has_homes": true,
+      "has_child": false,
+      "owner_pid": 9999,
+      "cpu_seconds": 1.0,
+      "window": [
+        4242,
+        1000.0,
+        1.0
+      ]
+    },
+    "expected": {
+      "code": "fresh_window",
+      "deadline": 1060.0,
+      "cap": null,
+      "should_report": true
+    }
+  },
+  {
+    "kind": "extend",
+    "name": "ex_window_not_elapsed",
+    "facts": {
+      "check": "extend",
+      "adaptive": true,
+      "timeout": 60.0,
+      "timeout_special": null,
+      "now": 1005.0,
+      "sampled": 1000.0,
+      "deadline": 1060.0,
+      "cap": 1300.0,
+      "has_homes": true,
+      "has_child": false,
+      "owner_pid": 4242,
+      "cpu_seconds": 1.5,
+      "window": [
+        4242,
+        1000.0,
+        1.0
+      ]
+    },
+    "expected": {
+      "code": "waiting",
+      "deadline": 1060.0,
+      "cap": null,
+      "should_report": true
+    }
+  },
+  {
+    "kind": "extend",
+    "name": "ex_progressing_extends",
+    "facts": {
+      "check": "extend",
+      "adaptive": true,
+      "timeout": 60.0,
+      "timeout_special": null,
+      "now": 1020.0,
+      "sampled": 1019.0,
+      "deadline": 1030.0,
+      "cap": 1300.0,
+      "has_homes": true,
+      "has_child": false,
+      "owner_pid": 4242,
+      "cpu_seconds": 2.0,
+      "window": [
+        4242,
+        1000.0,
+        1.0
+      ]
+    },
+    "expected": {
+      "code": "progressing",
+      "deadline": 1040.0,
+      "cap": null,
+      "should_report": true
+    }
+  },
+  {
+    "kind": "extend",
+    "name": "ex_progressing_capped",
+    "facts": {
+      "check": "extend",
+      "adaptive": true,
+      "timeout": 60.0,
+      "timeout_special": null,
+      "now": 1295.0,
+      "sampled": 1294.0,
+      "deadline": 1290.0,
+      "cap": 1300.0,
+      "has_homes": true,
+      "has_child": false,
+      "owner_pid": 4242,
+      "cpu_seconds": 2.0,
+      "window": [
+        4242,
+        1000.0,
+        1.0
+      ]
+    },
+    "expected": {
+      "code": "progressing",
+      "deadline": 1300.0,
+      "cap": null,
+      "should_report": true
+    }
+  },
+  {
+    "kind": "extend",
+    "name": "ex_progressing_no_lower",
+    "facts": {
+      "check": "extend",
+      "adaptive": true,
+      "timeout": 60.0,
+      "timeout_special": null,
+      "now": 1010.0,
+      "sampled": 1009.0,
+      "deadline": 1200.0,
+      "cap": 1300.0,
+      "has_homes": true,
+      "has_child": false,
+      "owner_pid": 4242,
+      "cpu_seconds": 2.0,
+      "window": [
+        4242,
+        990.0,
+        1.0
+      ]
+    },
+    "expected": {
+      "code": "progressing",
+      "deadline": 1200.0,
+      "cap": null,
+      "should_report": true
+    }
+  },
+  {
+    "kind": "extend",
+    "name": "ex_stalled_small_delta",
+    "facts": {
+      "check": "extend",
+      "adaptive": true,
+      "timeout": 60.0,
+      "timeout_special": null,
+      "now": 1020.0,
+      "sampled": 1019.0,
+      "deadline": 1030.0,
+      "cap": 1300.0,
+      "has_homes": true,
+      "has_child": false,
+      "owner_pid": 4242,
+      "cpu_seconds": 1.05,
+      "window": [
+        4242,
+        1000.0,
+        1.0
+      ]
+    },
+    "expected": {
+      "code": "stalled",
+      "deadline": 1030.0,
+      "cap": null,
+      "should_report": true
+    }
+  },
+  {
+    "kind": "extend",
+    "name": "ex_progressing_exact_boundary",
+    "facts": {
+      "check": "extend",
+      "adaptive": true,
+      "timeout": 60.0,
+      "timeout_special": null,
+      "now": 1015.0,
+      "sampled": 1014.0,
+      "deadline": 1020.0,
+      "cap": 1300.0,
+      "has_homes": true,
+      "has_child": false,
+      "owner_pid": 4242,
+      "cpu_seconds": 1.1,
+      "window": [
+        4242,
+        1000.0,
+        1.0
+      ]
+    },
+    "expected": {
+      "code": "progressing",
+      "deadline": 1035.0,
+      "cap": null,
+      "should_report": true
+    }
+  },
+  {
+    "kind": "extend",
+    "name": "ex_stalled_just_below",
+    "facts": {
+      "check": "extend",
+      "adaptive": true,
+      "timeout": 60.0,
+      "timeout_special": null,
+      "now": 1020.0,
+      "sampled": 1019.0,
+      "deadline": 1030.0,
+      "cap": 1300.0,
+      "has_homes": true,
+      "has_child": false,
+      "owner_pid": 4242,
+      "cpu_seconds": 1.099,
+      "window": [
+        4242,
+        1000.0,
+        1.0
+      ]
+    },
+    "expected": {
+      "code": "stalled",
+      "deadline": 1030.0,
+      "cap": null,
+      "should_report": true
+    }
+  },
+  {
+    "kind": "extend",
+    "name": "ex_child_only_wait_target",
+    "facts": {
+      "check": "extend",
+      "adaptive": true,
+      "timeout": 60.0,
+      "timeout_special": null,
+      "now": 1020.0,
+      "sampled": 1019.0,
+      "deadline": 1030.0,
+      "cap": 1300.0,
+      "has_homes": false,
+      "has_child": true,
+      "owner_pid": 4242,
+      "cpu_seconds": 2.0,
+      "window": [
+        4242,
+        1000.0,
+        1.0
+      ]
+    },
+    "expected": {
+      "code": "progressing",
+      "deadline": 1040.0,
+      "cap": null,
+      "should_report": true
+    }
+  }
+]

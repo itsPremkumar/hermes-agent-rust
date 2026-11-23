@@ -1,0 +1,561 @@
+[
+  {
+    "name": "plain_text_fallthrough",
+    "content": "Here is the answer.",
+    "raw_content": "Here is the answer.",
+    "extracted_reasoning": null,
+    "facts": {
+      "content": "Here is the answer.",
+      "finish_reason": "stop",
+      "api_mode": "chat_completions",
+      "incomplete_scratchpad_retries": 0,
+      "codex_result": null
+    },
+    "expected": {
+      "coerce_content_text": "Here is the answer.",
+      "reasoning_preview": "",
+      "reasoning_tags_stripped": "Here is the answer.",
+      "thinking_first_line": "Here is the answer.",
+      "has_incomplete_scratchpad": false,
+      "response_intake_verdict": "fallthrough"
+    }
+  },
+  {
+    "name": "content_dict_text_wins",
+    "content": "text wins",
+    "raw_content": {
+      "text": "from text",
+      "content": "from content"
+    },
+    "extracted_reasoning": null,
+    "facts": {
+      "content": "text wins",
+      "finish_reason": "stop",
+      "api_mode": "chat_completions",
+      "incomplete_scratchpad_retries": 0,
+      "codex_result": null
+    },
+    "expected": {
+      "coerce_content_text": "from text",
+      "reasoning_preview": "",
+      "reasoning_tags_stripped": "text wins",
+      "thinking_first_line": "text wins",
+      "has_incomplete_scratchpad": false,
+      "response_intake_verdict": "fallthrough"
+    }
+  },
+  {
+    "name": "content_dict_content_fallback",
+    "content": "content wins",
+    "raw_content": {
+      "text": "",
+      "content": "from content"
+    },
+    "extracted_reasoning": null,
+    "facts": {
+      "content": "content wins",
+      "finish_reason": "stop",
+      "api_mode": "chat_completions",
+      "incomplete_scratchpad_retries": 0,
+      "codex_result": null
+    },
+    "expected": {
+      "coerce_content_text": "from content",
+      "reasoning_preview": "",
+      "reasoning_tags_stripped": "content wins",
+      "thinking_first_line": "content wins",
+      "has_incomplete_scratchpad": false,
+      "response_intake_verdict": "fallthrough"
+    }
+  },
+  {
+    "name": "content_dict_json_dumps_fallback",
+    "content": "dumped",
+    "raw_content": {
+      "weird": "shape"
+    },
+    "extracted_reasoning": null,
+    "facts": {
+      "content": "dumped",
+      "finish_reason": "stop",
+      "api_mode": "chat_completions",
+      "incomplete_scratchpad_retries": 0,
+      "codex_result": null
+    },
+    "expected": {
+      "coerce_content_text": "{\"weird\": \"shape\"}",
+      "reasoning_preview": "",
+      "reasoning_tags_stripped": "dumped",
+      "thinking_first_line": "dumped",
+      "has_incomplete_scratchpad": false,
+      "response_intake_verdict": "fallthrough"
+    }
+  },
+  {
+    "name": "content_list_of_strings",
+    "content": "alpha\nbeta",
+    "raw_content": [
+      "alpha",
+      "beta"
+    ],
+    "extracted_reasoning": null,
+    "facts": {
+      "content": "alpha\nbeta",
+      "finish_reason": "stop",
+      "api_mode": "chat_completions",
+      "incomplete_scratchpad_retries": 0,
+      "codex_result": null
+    },
+    "expected": {
+      "coerce_content_text": "alpha\nbeta",
+      "reasoning_preview": "",
+      "reasoning_tags_stripped": "alpha\nbeta",
+      "thinking_first_line": "alpha",
+      "has_incomplete_scratchpad": false,
+      "response_intake_verdict": "fallthrough"
+    }
+  },
+  {
+    "name": "content_list_text_parts",
+    "content": "hello\nworld",
+    "raw_content": [
+      {
+        "type": "text",
+        "text": "hello"
+      },
+      {
+        "type": "text",
+        "text": "world"
+      }
+    ],
+    "extracted_reasoning": null,
+    "facts": {
+      "content": "hello\nworld",
+      "finish_reason": "stop",
+      "api_mode": "chat_completions",
+      "incomplete_scratchpad_retries": 0,
+      "codex_result": null
+    },
+    "expected": {
+      "coerce_content_text": "hello\nworld",
+      "reasoning_preview": "",
+      "reasoning_tags_stripped": "hello\nworld",
+      "thinking_first_line": "hello",
+      "has_incomplete_scratchpad": false,
+      "response_intake_verdict": "fallthrough"
+    }
+  },
+  {
+    "name": "content_list_mixed_and_ignored",
+    "content": "first\nsecond\n",
+    "raw_content": [
+      "first",
+      {
+        "type": "image_url",
+        "image_url": {
+          "url": "https://invalid.example/x"
+        }
+      },
+      {
+        "text": "second"
+      },
+      {
+        "type": "text"
+      }
+    ],
+    "extracted_reasoning": null,
+    "facts": {
+      "content": "first\nsecond\n",
+      "finish_reason": "stop",
+      "api_mode": "chat_completions",
+      "incomplete_scratchpad_retries": 0,
+      "codex_result": null
+    },
+    "expected": {
+      "coerce_content_text": "first\nsecond\n",
+      "reasoning_preview": "",
+      "reasoning_tags_stripped": "first\nsecond",
+      "thinking_first_line": "first",
+      "has_incomplete_scratchpad": false,
+      "response_intake_verdict": "fallthrough"
+    }
+  },
+  {
+    "name": "content_null_scalar",
+    "content": "None",
+    "raw_content": null,
+    "extracted_reasoning": null,
+    "facts": {
+      "content": "None",
+      "finish_reason": "stop",
+      "api_mode": "chat_completions",
+      "incomplete_scratchpad_retries": 0,
+      "codex_result": null
+    },
+    "expected": {
+      "coerce_content_text": "None",
+      "reasoning_preview": "",
+      "reasoning_tags_stripped": "None",
+      "thinking_first_line": "None",
+      "has_incomplete_scratchpad": false,
+      "response_intake_verdict": "fallthrough"
+    }
+  },
+  {
+    "name": "content_number_scalar",
+    "content": "42",
+    "raw_content": 42,
+    "extracted_reasoning": null,
+    "facts": {
+      "content": "42",
+      "finish_reason": "stop",
+      "api_mode": "chat_completions",
+      "incomplete_scratchpad_retries": 0,
+      "codex_result": null
+    },
+    "expected": {
+      "coerce_content_text": "42",
+      "reasoning_preview": "",
+      "reasoning_tags_stripped": "42",
+      "thinking_first_line": "42",
+      "has_incomplete_scratchpad": false,
+      "response_intake_verdict": "fallthrough"
+    }
+  },
+  {
+    "name": "reasoning_inline_think",
+    "content": "before <think>the reasoning</think> after",
+    "raw_content": "before <think>the reasoning</think> after",
+    "extracted_reasoning": null,
+    "facts": {
+      "content": "before <think>the reasoning</think> after",
+      "finish_reason": "stop",
+      "api_mode": "chat_completions",
+      "incomplete_scratchpad_retries": 0,
+      "codex_result": null
+    },
+    "expected": {
+      "coerce_content_text": "before <think>the reasoning</think> after",
+      "reasoning_preview": "the reasoning",
+      "reasoning_tags_stripped": "before the reasoning after",
+      "thinking_first_line": "before the reasoning after",
+      "has_incomplete_scratchpad": false,
+      "response_intake_verdict": "fallthrough"
+    }
+  },
+  {
+    "name": "reasoning_inline_multiple_blocks",
+    "content": "<thinking>first\nline</thinking> mid <reasoning>second</reasoning>",
+    "raw_content": "<thinking>first\nline</thinking> mid <reasoning>second</reasoning>",
+    "extracted_reasoning": null,
+    "facts": {
+      "content": "<thinking>first\nline</thinking> mid <reasoning>second</reasoning>",
+      "finish_reason": "stop",
+      "api_mode": "chat_completions",
+      "incomplete_scratchpad_retries": 0,
+      "codex_result": null
+    },
+    "expected": {
+      "coerce_content_text": "<thinking>first\nline</thinking> mid <reasoning>second</reasoning>",
+      "reasoning_preview": "first\nline\n\nsecond",
+      "reasoning_tags_stripped": "first\nline mid second",
+      "thinking_first_line": "first",
+      "has_incomplete_scratchpad": false,
+      "response_intake_verdict": "fallthrough"
+    }
+  },
+  {
+    "name": "reasoning_structured_extractor_wins",
+    "content": "<think>inline</think>",
+    "raw_content": "<think>inline</think>",
+    "extracted_reasoning": "  native reasoning  ",
+    "facts": {
+      "content": "<think>inline</think>",
+      "finish_reason": "stop",
+      "api_mode": "chat_completions",
+      "incomplete_scratchpad_retries": 0,
+      "codex_result": null
+    },
+    "expected": {
+      "coerce_content_text": "<think>inline</think>",
+      "reasoning_preview": "native reasoning",
+      "reasoning_tags_stripped": "inline",
+      "thinking_first_line": "inline",
+      "has_incomplete_scratchpad": false,
+      "response_intake_verdict": "fallthrough"
+    }
+  },
+  {
+    "name": "reasoning_blank_extractor_falls_back",
+    "content": "<thought>inline thought</thought>",
+    "raw_content": "<thought>inline thought</thought>",
+    "extracted_reasoning": "   ",
+    "facts": {
+      "content": "<thought>inline thought</thought>",
+      "finish_reason": "stop",
+      "api_mode": "chat_completions",
+      "incomplete_scratchpad_retries": 0,
+      "codex_result": null
+    },
+    "expected": {
+      "coerce_content_text": "<thought>inline thought</thought>",
+      "reasoning_preview": "inline thought",
+      "reasoning_tags_stripped": "inline thought",
+      "thinking_first_line": "inline thought",
+      "has_incomplete_scratchpad": false,
+      "response_intake_verdict": "fallthrough"
+    }
+  },
+  {
+    "name": "reasoning_cjk_and_namespaced_tags",
+    "content": "<思考>中文思路</思考> <mm:think>ns</mm:think>",
+    "raw_content": "<思考>中文思路</思考> <mm:think>ns</mm:think>",
+    "extracted_reasoning": null,
+    "facts": {
+      "content": "<思考>中文思路</思考> <mm:think>ns</mm:think>",
+      "finish_reason": "stop",
+      "api_mode": "chat_completions",
+      "incomplete_scratchpad_retries": 0,
+      "codex_result": null
+    },
+    "expected": {
+      "coerce_content_text": "<思考>中文思路</思考> <mm:think>ns</mm:think>",
+      "reasoning_preview": "中文思路\n\nns",
+      "reasoning_tags_stripped": "中文思路 ns",
+      "thinking_first_line": "中文思路 ns",
+      "has_incomplete_scratchpad": false,
+      "response_intake_verdict": "fallthrough"
+    }
+  },
+  {
+    "name": "reasoning_no_tags_plain_reply",
+    "content": "just the final answer",
+    "raw_content": "just the final answer",
+    "extracted_reasoning": null,
+    "facts": {
+      "content": "just the final answer",
+      "finish_reason": "stop",
+      "api_mode": "chat_completions",
+      "incomplete_scratchpad_retries": 0,
+      "codex_result": null
+    },
+    "expected": {
+      "coerce_content_text": "just the final answer",
+      "reasoning_preview": "",
+      "reasoning_tags_stripped": "just the final answer",
+      "thinking_first_line": "just the final answer",
+      "has_incomplete_scratchpad": false,
+      "response_intake_verdict": "fallthrough"
+    }
+  },
+  {
+    "name": "reasoning_whitespace_block_filtered",
+    "content": "<think>   </think><reasoning>kept</reasoning>",
+    "raw_content": "<think>   </think><reasoning>kept</reasoning>",
+    "extracted_reasoning": null,
+    "facts": {
+      "content": "<think>   </think><reasoning>kept</reasoning>",
+      "finish_reason": "stop",
+      "api_mode": "chat_completions",
+      "incomplete_scratchpad_retries": 0,
+      "codex_result": null
+    },
+    "expected": {
+      "coerce_content_text": "<think>   </think><reasoning>kept</reasoning>",
+      "reasoning_preview": "kept",
+      "reasoning_tags_stripped": "kept",
+      "thinking_first_line": "kept",
+      "has_incomplete_scratchpad": false,
+      "response_intake_verdict": "fallthrough"
+    }
+  },
+  {
+    "name": "scratchpad_open_retry_once",
+    "content": "text <REASONING_SCRATCHPAD>partial",
+    "raw_content": "text <REASONING_SCRATCHPAD>partial",
+    "extracted_reasoning": null,
+    "facts": {
+      "content": "text <REASONING_SCRATCHPAD>partial",
+      "finish_reason": "stop",
+      "api_mode": "chat_completions",
+      "incomplete_scratchpad_retries": 0,
+      "codex_result": null
+    },
+    "expected": {
+      "coerce_content_text": "text <REASONING_SCRATCHPAD>partial",
+      "reasoning_preview": "",
+      "reasoning_tags_stripped": "text partial",
+      "thinking_first_line": "text partial",
+      "has_incomplete_scratchpad": true,
+      "response_intake_verdict": "continue"
+    }
+  },
+  {
+    "name": "scratchpad_open_retry_twice",
+    "content": "<REASONING_SCRATCHPAD>partial",
+    "raw_content": "<REASONING_SCRATCHPAD>partial",
+    "extracted_reasoning": null,
+    "facts": {
+      "content": "<REASONING_SCRATCHPAD>partial",
+      "finish_reason": "stop",
+      "api_mode": "chat_completions",
+      "incomplete_scratchpad_retries": 1,
+      "codex_result": null
+    },
+    "expected": {
+      "coerce_content_text": "<REASONING_SCRATCHPAD>partial",
+      "reasoning_preview": "",
+      "reasoning_tags_stripped": "partial",
+      "thinking_first_line": "partial",
+      "has_incomplete_scratchpad": true,
+      "response_intake_verdict": "continue"
+    }
+  },
+  {
+    "name": "scratchpad_open_exhausted",
+    "content": "<REASONING_SCRATCHPAD>partial",
+    "raw_content": "<REASONING_SCRATCHPAD>partial",
+    "extracted_reasoning": null,
+    "facts": {
+      "content": "<REASONING_SCRATCHPAD>partial",
+      "finish_reason": "stop",
+      "api_mode": "chat_completions",
+      "incomplete_scratchpad_retries": 2,
+      "codex_result": null
+    },
+    "expected": {
+      "coerce_content_text": "<REASONING_SCRATCHPAD>partial",
+      "reasoning_preview": "",
+      "reasoning_tags_stripped": "partial",
+      "thinking_first_line": "partial",
+      "has_incomplete_scratchpad": true,
+      "response_intake_verdict": "return"
+    }
+  },
+  {
+    "name": "scratchpad_closed_fallthrough",
+    "content": "<REASONING_SCRATCHPAD>done</REASONING_SCRATCHPAD>",
+    "raw_content": "<REASONING_SCRATCHPAD>done</REASONING_SCRATCHPAD>",
+    "extracted_reasoning": null,
+    "facts": {
+      "content": "<REASONING_SCRATCHPAD>done</REASONING_SCRATCHPAD>",
+      "finish_reason": "stop",
+      "api_mode": "chat_completions",
+      "incomplete_scratchpad_retries": 0,
+      "codex_result": null
+    },
+    "expected": {
+      "coerce_content_text": "<REASONING_SCRATCHPAD>done</REASONING_SCRATCHPAD>",
+      "reasoning_preview": "done",
+      "reasoning_tags_stripped": "done",
+      "thinking_first_line": "done",
+      "has_incomplete_scratchpad": false,
+      "response_intake_verdict": "fallthrough"
+    }
+  },
+  {
+    "name": "codex_incomplete_none_continues",
+    "content": "<think>thinking</think>",
+    "raw_content": "<think>thinking</think>",
+    "extracted_reasoning": null,
+    "facts": {
+      "content": "<think>thinking</think>",
+      "finish_reason": "incomplete",
+      "api_mode": "codex_responses",
+      "incomplete_scratchpad_retries": 0,
+      "codex_result": null
+    },
+    "expected": {
+      "coerce_content_text": "<think>thinking</think>",
+      "reasoning_preview": "thinking",
+      "reasoning_tags_stripped": "thinking",
+      "thinking_first_line": "thinking",
+      "has_incomplete_scratchpad": false,
+      "response_intake_verdict": "continue"
+    }
+  },
+  {
+    "name": "codex_incomplete_fallback_activated",
+    "content": "",
+    "raw_content": "",
+    "extracted_reasoning": null,
+    "facts": {
+      "content": "",
+      "finish_reason": "incomplete",
+      "api_mode": "codex_responses",
+      "incomplete_scratchpad_retries": 0,
+      "codex_result": "codex_fallback_activated"
+    },
+    "expected": {
+      "coerce_content_text": "",
+      "reasoning_preview": "",
+      "reasoning_tags_stripped": "",
+      "thinking_first_line": "",
+      "has_incomplete_scratchpad": false,
+      "response_intake_verdict": "continue"
+    }
+  },
+  {
+    "name": "codex_incomplete_terminal_returns",
+    "content": "partial answer",
+    "raw_content": "partial answer",
+    "extracted_reasoning": null,
+    "facts": {
+      "content": "partial answer",
+      "finish_reason": "incomplete",
+      "api_mode": "codex_responses",
+      "incomplete_scratchpad_retries": 0,
+      "codex_result": "partial_result"
+    },
+    "expected": {
+      "coerce_content_text": "partial answer",
+      "reasoning_preview": "",
+      "reasoning_tags_stripped": "partial answer",
+      "thinking_first_line": "partial answer",
+      "has_incomplete_scratchpad": false,
+      "response_intake_verdict": "return"
+    }
+  },
+  {
+    "name": "codex_completed_fallthrough",
+    "content": "done",
+    "raw_content": "done",
+    "extracted_reasoning": null,
+    "facts": {
+      "content": "done",
+      "finish_reason": "completed",
+      "api_mode": "codex_responses",
+      "incomplete_scratchpad_retries": 0,
+      "codex_result": null
+    },
+    "expected": {
+      "coerce_content_text": "done",
+      "reasoning_preview": "",
+      "reasoning_tags_stripped": "done",
+      "thinking_first_line": "done",
+      "has_incomplete_scratchpad": false,
+      "response_intake_verdict": "fallthrough"
+    }
+  },
+  {
+    "name": "chat_incomplete_fallthrough",
+    "content": "mid-sentence",
+    "raw_content": "mid-sentence",
+    "extracted_reasoning": null,
+    "facts": {
+      "content": "mid-sentence",
+      "finish_reason": "incomplete",
+      "api_mode": "chat_completions",
+      "incomplete_scratchpad_retries": 0,
+      "codex_result": null
+    },
+    "expected": {
+      "coerce_content_text": "mid-sentence",
+      "reasoning_preview": "",
+      "reasoning_tags_stripped": "mid-sentence",
+      "thinking_first_line": "mid-sentence",
+      "has_incomplete_scratchpad": false,
+      "response_intake_verdict": "fallthrough"
+    }
+  }
+]

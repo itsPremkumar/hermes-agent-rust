@@ -20,6 +20,7 @@ pub mod dispatch;
 pub mod error;
 pub mod gateway_attach;
 pub mod gateway_multiplex;
+pub mod gateway_progress;
 pub mod gateway_runtime;
 pub mod gateway_tickets;
 pub mod handoff_policy;
@@ -72,6 +73,11 @@ pub use gateway_attach::{
 pub use gateway_multiplex::{
     MultiplexFacts, MultiplexVerdict, cross_profile_allowed, host_serves_named_profile,
     profile_for_route, route_root, route_verdict, settled_explicit_flag,
+};
+pub use gateway_progress::{
+    LEAD_S, MAX_ADAPTIVE_TIMEOUT, MIN_CPU_PER_WINDOW_S, PROGRESS_WINDOW_S, ProgressCheck,
+    ProgressFacts, ProgressVerdict, ProgressWindow, SAMPLE_EVERY_S, progress_copy,
+    progress_verdict, should_report,
 };
 pub use gateway_runtime::{
     Adapter, ContractAdapter, DeliverySink, FailClosedSink, GatewayError, NormalizedInbound,

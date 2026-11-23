@@ -24,6 +24,7 @@ pub mod prompt_assembly;
 pub mod prompt_cache_boundary;
 pub mod query_safety;
 pub mod response_check;
+pub mod response_intake;
 pub mod scripted_prelude;
 pub mod skill_catalog;
 pub mod skill_curator;
@@ -114,6 +115,10 @@ pub use response_check::{
     handle_content_policy_refusal_action, invalid_response_failure_reason, is_machinery_turn,
     latest_user_display_kind, response_action, retry_invalid_response_action,
     validate_response_shape,
+};
+pub use response_intake::{
+    CodexContinuation, IntakeFacts, IntakeVerdict, coerce_content_text, has_incomplete_scratchpad,
+    reasoning_preview, reasoning_tags_stripped, response_intake_verdict, thinking_first_line,
 };
 pub use scripted_prelude::{
     FINISH_REASON_TOOL_CALLS, PreludeFacts, PreludeMessage, PreludeOutcome, PreludeVerdict,
