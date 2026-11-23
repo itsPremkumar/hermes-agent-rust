@@ -15,6 +15,7 @@ pub mod api_call;
 pub mod api_error_recovery;
 pub mod api_request;
 pub mod autorecover_ladder;
+pub mod aux_async_rebuild;
 pub mod aux_stream_watchdog;
 pub mod compression;
 pub mod compression_plan;
@@ -75,6 +76,10 @@ pub use autorecover_ladder::{
     RecoveryFacts, RecoveryVerdict, WaitSource, auto_recover_decision, auto_recovery_cycles,
     is_transient_reason, ladder_base_delay, ladder_eligible, ladder_exhausted, ladder_notice,
     ladder_wait_seconds,
+};
+pub use aux_async_rebuild::{
+    CredentialSource, RebuildFacts, RebuildVerdict, async_api_key, configured_default_headers,
+    rebuild_verdict,
 };
 pub use compression::{
     bullets, dedupe_append, extract_pruned_skill_names, failure_suffix, is_summary_refusal,

@@ -1,0 +1,858 @@
+{
+  "cases": [
+    {
+      "kind": "registry",
+      "versions": [
+        12,
+        13,
+        14,
+        16,
+        17,
+        21,
+        23,
+        25,
+        29,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53
+      ],
+      "legacy_key_steps": [
+        12,
+        14,
+        16,
+        17,
+        29,
+        33,
+        38,
+        39,
+        42,
+        43,
+        46,
+        50,
+        51,
+        52
+      ],
+      "stamp_independent_steps": [
+        46,
+        50
+      ],
+      "support_floor": 12
+    },
+    {
+      "kind": "below_floor",
+      "current_version": 11,
+      "expected": true
+    },
+    {
+      "kind": "below_floor",
+      "current_version": 53,
+      "expected": false
+    },
+    {
+      "kind": "due_steps",
+      "current_version": 11,
+      "unversioned": false,
+      "expected": [
+        12,
+        13,
+        14,
+        16,
+        17,
+        21,
+        23,
+        25,
+        29,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53
+      ]
+    },
+    {
+      "kind": "due_steps",
+      "current_version": 52,
+      "unversioned": false,
+      "expected": [
+        46,
+        50,
+        53
+      ]
+    },
+    {
+      "kind": "due_steps",
+      "current_version": 53,
+      "unversioned": true,
+      "expected": [
+        46,
+        50
+      ]
+    },
+    {
+      "kind": "run_migrations",
+      "current_version": 52,
+      "unversioned": false,
+      "failures": {},
+      "stop_at_failure": true,
+      "expected": {
+        "due_steps": [
+          46,
+          50,
+          53
+        ],
+        "executed_steps": [
+          46,
+          50,
+          53
+        ],
+        "failed_step": null,
+        "failed_warning": null
+      }
+    },
+    {
+      "kind": "run_migrations",
+      "current_version": 11,
+      "unversioned": true,
+      "failures": {},
+      "stop_at_failure": true,
+      "expected": {
+        "due_steps": [
+          12,
+          14,
+          16,
+          17,
+          29,
+          33,
+          38,
+          39,
+          42,
+          43,
+          46,
+          50,
+          51,
+          52
+        ],
+        "executed_steps": [
+          12,
+          14,
+          16,
+          17,
+          29,
+          33,
+          38,
+          39,
+          42,
+          43,
+          46,
+          50,
+          51,
+          52
+        ],
+        "failed_step": null,
+        "failed_warning": null
+      }
+    },
+    {
+      "kind": "run_migrations",
+      "current_version": 52,
+      "unversioned": false,
+      "failures": {
+        "46": "bad-46"
+      },
+      "stop_at_failure": true,
+      "expected": {
+        "due_steps": [
+          46,
+          50,
+          53
+        ],
+        "executed_steps": [
+          46
+        ],
+        "failed_step": 46,
+        "failed_warning": "config migration to v46 failed: bad-46. It and the steps after it run again on the next start (`hermes doctor` shows it)"
+      }
+    },
+    {
+      "kind": "run_migrations",
+      "current_version": 11,
+      "unversioned": false,
+      "failures": {
+        "33": "bad-33"
+      },
+      "stop_at_failure": false,
+      "expected": {
+        "due_steps": [
+          12,
+          13,
+          14,
+          16,
+          17,
+          21,
+          23,
+          25,
+          29,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53
+        ],
+        "executed_steps": [
+          12,
+          13,
+          14,
+          16,
+          17,
+          21,
+          23,
+          25,
+          29,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53
+        ],
+        "failed_step": 33,
+        "failed_warning": "config migration to v33 failed: bad-33. It and the steps after it run again on the next start (`hermes doctor` shows it)"
+      }
+    },
+    {
+      "kind": "lower_is",
+      "word": "auto",
+      "values": [
+        "auto",
+        "  AUTO  ",
+        "off",
+        null,
+        1
+      ],
+      "expected": [
+        true,
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "kind": "matches_stale_default",
+      "pairs": [
+        [
+          true,
+          1
+        ],
+        [
+          "24",
+          24
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          24.0,
+          24
+        ]
+      ],
+      "expected": [
+        true,
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "kind": "rewrite_stale_defaults_due",
+      "section": {
+        "stale_after_days": 30,
+        "archive_after_days": 60
+      },
+      "rows": [
+        [
+          "stale_after_days",
+          30
+        ],
+        [
+          "archive_after_days",
+          90
+        ]
+      ],
+      "expected": [
+        0
+      ]
+    },
+    {
+      "kind": "write_approval",
+      "config": {
+        "memory": {
+          "write_mode": "approve"
+        },
+        "skills": {
+          "write_mode": " OFF "
+        }
+      },
+      "expected": {
+        "memory": true,
+        "skills": false
+      }
+    },
+    {
+      "kind": "folded_async_children",
+      "config": {
+        "delegation": {
+          "max_async_children": "10",
+          "max_concurrent_children": 4
+        }
+      },
+      "expected": 10
+    },
+    {
+      "kind": "folded_async_children",
+      "config": {
+        "delegation": {
+          "max_async_children": 2,
+          "max_concurrent_children": 4
+        }
+      },
+      "expected": null
+    },
+    {
+      "kind": "cleaned_toolsets",
+      "config": {
+        "platform_toolsets": {
+          "discord": [
+            "terminal",
+            "bfl",
+            "files"
+          ],
+          "slack": [
+            "bfl"
+          ]
+        },
+        "known_builtin_toolsets": {
+          "discord": [
+            "bfl",
+            "terminal"
+          ]
+        }
+      },
+      "expected": {
+        "platform_toolsets": {
+          "discord": [
+            "terminal",
+            "files"
+          ],
+          "slack": []
+        },
+        "known_builtin_toolsets": {
+          "discord": [
+            "terminal"
+          ]
+        }
+      }
+    },
+    {
+      "kind": "disabled_mcp_servers",
+      "config": {
+        "mcp_servers": {
+          "a": {
+            "disabled": true
+          },
+          "b": {
+            "disabled": "false"
+          },
+          "c": {
+            "enabled": true,
+            "disabled": "yes"
+          }
+        }
+      },
+      "expected": [
+        "a",
+        "c"
+      ]
+    },
+    {
+      "kind": "config_decided",
+      "browser": {
+        "engine": "auto",
+        "headed": true,
+        "executable_path": "",
+        "chromium_args": [],
+        "user_data_dir": "/logs/profile"
+      },
+      "expected": {
+        "executable_path": false,
+        "user_data_dir": true,
+        "chromium_args": false,
+        "headed": true,
+        "engine": false
+      }
+    },
+    {
+      "kind": "backend_note",
+      "backends": [
+        false,
+        "browser-use",
+        "nous",
+        "custom",
+        null
+      ],
+      "expected": [
+        "removed browser.backend (unset)",
+        "removed browser.backend: browser-use \u2014 browser_exec (Browser Use mode) is the only browser now",
+        "removed browser.backend: nous \u2014 a cloud browser is chosen with browser.cloud_provider (`hermes tools` \u2192 Browser Automation)",
+        "removed browser.backend: custom \u2014 browser_exec is the only browser now",
+        "removed browser.backend (unset)"
+      ]
+    },
+    {
+      "kind": "browser_value_from_env",
+      "items": [
+        {
+          "key": "chromium_args",
+          "value": "a, b\nc",
+          "expected": [
+            "a",
+            "b",
+            "c"
+          ]
+        },
+        {
+          "key": "headed",
+          "value": "yes",
+          "expected": true
+        },
+        {
+          "key": "headed",
+          "value": "maybe",
+          "expected": null
+        },
+        {
+          "key": "engine",
+          "value": "CHROME",
+          "expected": "chrome"
+        },
+        {
+          "key": "engine",
+          "value": "bogus",
+          "expected": null
+        },
+        {
+          "key": "executable_path",
+          "value": "/opt/pm/store/chromium",
+          "expected": null
+        },
+        {
+          "key": "executable_path",
+          "value": "/opt/my/chrome",
+          "expected": "/opt/my/chrome"
+        },
+        {
+          "key": "user_data_dir",
+          "value": "profiles/wb/browser",
+          "expected": "/work/hermes/profiles/wb/browser"
+        },
+        {
+          "key": "user_data_dir",
+          "value": "~/browser",
+          "expected": "~/browser"
+        }
+      ],
+      "paths": {
+        "home": "/home/tester",
+        "cwd": "/work/hermes",
+        "pm_store_paths": [
+          "/opt/pm/store/chromium"
+        ]
+      }
+    },
+    {
+      "kind": "move_agent_browser_env",
+      "browser": {
+        "engine": "auto"
+      },
+      "agent_browser_env": {
+        "AGENT_BROWSER_EXECUTABLE_PATH": "/opt/chrome",
+        "AGENT_BROWSER_PROFILE": "profiles/wb/browser",
+        "AGENT_BROWSER_ARGS": "a, b",
+        "AGENT_BROWSER_ENGINE": "CHROME"
+      },
+      "paths": {
+        "home": "/home/tester",
+        "cwd": "/work/hermes",
+        "pm_store_paths": [
+          "/opt/pm/store/chromium"
+        ]
+      },
+      "expected": {
+        "browser": {
+          "engine": "chrome",
+          "executable_path": "/opt/chrome",
+          "user_data_dir": "/work/hermes/profiles/wb/browser",
+          "chromium_args": [
+            "a",
+            "b"
+          ]
+        },
+        "moved": [
+          "AGENT_BROWSER_EXECUTABLE_PATH \u2192 browser.executable_path",
+          "AGENT_BROWSER_PROFILE \u2192 browser.user_data_dir",
+          "AGENT_BROWSER_ARGS \u2192 browser.chromium_args",
+          "AGENT_BROWSER_ENGINE \u2192 browser.engine"
+        ],
+        "pinned": [
+          "pinned browser.user_data_dir to /work/hermes/profiles/wb/browser: AGENT_BROWSER_PROFILE=profiles/wb/browser was relative to the directory Hermes ran in; check that the browser logins are there"
+        ]
+      }
+    },
+    {
+      "kind": "migration_verdict",
+      "current_version": 11,
+      "unversioned": false,
+      "config": {
+        "memory": {
+          "write_mode": "approve"
+        },
+        "delegation": {
+          "max_async_children": 8,
+          "max_concurrent_children": 3
+        },
+        "platform_toolsets": {
+          "discord": [
+            "terminal",
+            "bfl"
+          ]
+        },
+        "mcp_servers": {
+          "old": {
+            "disabled": true
+          }
+        },
+        "browser": {
+          "engine": "auto",
+          "backend": "browser-use"
+        }
+      },
+      "agent_browser_env": {
+        "AGENT_BROWSER_HEADED": "yes",
+        "AGENT_BROWSER_ENGINE": "lightpanda"
+      },
+      "paths": {
+        "home": "/home/tester",
+        "cwd": "/work/hermes",
+        "pm_store_paths": [
+          "/opt/pm/store/chromium"
+        ]
+      },
+      "expected": {
+        "due_steps": [
+          12,
+          13,
+          14,
+          16,
+          17,
+          21,
+          23,
+          25,
+          29,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53
+        ],
+        "executed_steps": [
+          12,
+          13,
+          14,
+          16,
+          17,
+          21,
+          23,
+          25,
+          29,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53
+        ],
+        "failed_step": null,
+        "failed_warning": null,
+        "write_approval": {
+          "memory": true
+        },
+        "folded_async_children": 8,
+        "cleaned_toolsets": {
+          "platform_toolsets": {
+            "discord": [
+              "terminal"
+            ]
+          }
+        },
+        "disabled_mcp_servers": [
+          "old"
+        ],
+        "browser_decided": {
+          "executable_path": false,
+          "user_data_dir": false,
+          "chromium_args": false,
+          "headed": false,
+          "engine": false
+        },
+        "backend_note": "removed browser.backend: browser-use \u2014 browser_exec (Browser Use mode) is the only browser now",
+        "browser": {
+          "engine": "lightpanda",
+          "backend": "browser-use",
+          "headed": true
+        },
+        "browser_moves": [
+          "AGENT_BROWSER_HEADED \u2192 browser.headed",
+          "AGENT_BROWSER_ENGINE \u2192 browser.engine"
+        ],
+        "browser_pinned": [],
+        "below_floor": true
+      }
+    },
+    {
+      "kind": "migration_verdict",
+      "current_version": 52,
+      "unversioned": false,
+      "config": {
+        "skills": {
+          "write_mode": "off"
+        },
+        "browser": {
+          "engine": "chrome",
+          "extension_control": true,
+          "backend": "off"
+        }
+      },
+      "agent_browser_env": {
+        "AGENT_BROWSER_ENGINE": "lightpanda"
+      },
+      "paths": {
+        "home": "/home/tester",
+        "cwd": "/work/hermes",
+        "pm_store_paths": [
+          "/opt/pm/store/chromium"
+        ]
+      },
+      "expected": {
+        "due_steps": [
+          46,
+          50,
+          53
+        ],
+        "executed_steps": [
+          46,
+          50,
+          53
+        ],
+        "failed_step": null,
+        "failed_warning": null,
+        "write_approval": {
+          "skills": false
+        },
+        "folded_async_children": null,
+        "cleaned_toolsets": {},
+        "disabled_mcp_servers": [],
+        "browser_decided": {
+          "executable_path": false,
+          "user_data_dir": false,
+          "chromium_args": false,
+          "headed": false,
+          "engine": true
+        },
+        "backend_note": "removed browser.backend: off \u2014 browser_exec is the only browser now",
+        "browser": {
+          "engine": "chrome",
+          "extension_control": true,
+          "backend": "off"
+        },
+        "browser_moves": [],
+        "browser_pinned": [],
+        "below_floor": false
+      }
+    },
+    {
+      "kind": "migration_verdict",
+      "current_version": 12,
+      "unversioned": true,
+      "config": {
+        "browser": {}
+      },
+      "agent_browser_env": {},
+      "paths": {
+        "home": "/home/tester",
+        "cwd": "/work/hermes",
+        "pm_store_paths": [
+          "/opt/pm/store/chromium"
+        ]
+      },
+      "expected": {
+        "due_steps": [
+          14,
+          16,
+          17,
+          29,
+          33,
+          38,
+          39,
+          42,
+          43,
+          46,
+          50,
+          51,
+          52
+        ],
+        "executed_steps": [
+          14,
+          16,
+          17,
+          29,
+          33,
+          38,
+          39,
+          42,
+          43,
+          46,
+          50,
+          51,
+          52
+        ],
+        "failed_step": null,
+        "failed_warning": null,
+        "write_approval": {},
+        "folded_async_children": null,
+        "cleaned_toolsets": {},
+        "disabled_mcp_servers": [],
+        "browser_decided": {
+          "executable_path": false,
+          "user_data_dir": false,
+          "chromium_args": false,
+          "headed": false,
+          "engine": false
+        },
+        "backend_note": null,
+        "browser": {},
+        "browser_moves": [],
+        "browser_pinned": [],
+        "below_floor": false
+      }
+    }
+  ]
+}

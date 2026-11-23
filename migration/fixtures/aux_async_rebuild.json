@@ -1,0 +1,461 @@
+[
+  {
+    "name": "static_plain_client",
+    "facts": {
+      "is_openai_client": false,
+      "has_callable_provider": false,
+      "static_api_key": "sk-static-1",
+      "provider_key": "",
+      "custom_headers_is_mapping": false,
+      "custom_headers": []
+    },
+    "expected": {
+      "credential_source": "static",
+      "api_key": "sk-static-1",
+      "default_headers": []
+    }
+  },
+  {
+    "name": "openai_static_no_provider_attr",
+    "facts": {
+      "is_openai_client": true,
+      "has_callable_provider": false,
+      "static_api_key": "sk-static-2",
+      "provider_key": "",
+      "custom_headers_is_mapping": false,
+      "custom_headers": []
+    },
+    "expected": {
+      "credential_source": "static",
+      "api_key": "sk-static-2",
+      "default_headers": []
+    }
+  },
+  {
+    "name": "openai_provider_noncallable_string",
+    "facts": {
+      "is_openai_client": true,
+      "has_callable_provider": false,
+      "static_api_key": "sk-static-3",
+      "provider_key": "",
+      "custom_headers_is_mapping": false,
+      "custom_headers": []
+    },
+    "expected": {
+      "credential_source": "static",
+      "api_key": "sk-static-3",
+      "default_headers": []
+    }
+  },
+  {
+    "name": "openai_provider_attr_none",
+    "facts": {
+      "is_openai_client": true,
+      "has_callable_provider": false,
+      "static_api_key": "sk-static-4",
+      "provider_key": "",
+      "custom_headers_is_mapping": false,
+      "custom_headers": []
+    },
+    "expected": {
+      "credential_source": "static",
+      "api_key": "sk-static-4",
+      "default_headers": []
+    }
+  },
+  {
+    "name": "static_empty_key",
+    "facts": {
+      "is_openai_client": true,
+      "has_callable_provider": false,
+      "static_api_key": "",
+      "provider_key": "",
+      "custom_headers_is_mapping": false,
+      "custom_headers": []
+    },
+    "expected": {
+      "credential_source": "static",
+      "api_key": "",
+      "default_headers": []
+    }
+  },
+  {
+    "name": "provider_on_non_openai_ignored",
+    "facts": {
+      "is_openai_client": false,
+      "has_callable_provider": true,
+      "static_api_key": "sk-static-6",
+      "provider_key": "sk-provider-ignored",
+      "custom_headers_is_mapping": false,
+      "custom_headers": []
+    },
+    "expected": {
+      "credential_source": "static",
+      "api_key": "sk-static-6",
+      "default_headers": []
+    }
+  },
+  {
+    "name": "openai_provider_callable",
+    "facts": {
+      "is_openai_client": true,
+      "has_callable_provider": true,
+      "static_api_key": "",
+      "provider_key": "sk-entra-7",
+      "custom_headers_is_mapping": false,
+      "custom_headers": []
+    },
+    "expected": {
+      "credential_source": "provider",
+      "api_key": "sk-entra-7",
+      "default_headers": []
+    }
+  },
+  {
+    "name": "openai_provider_over_static",
+    "facts": {
+      "is_openai_client": true,
+      "has_callable_provider": true,
+      "static_api_key": "sk-stale-8",
+      "provider_key": "sk-entra-8",
+      "custom_headers_is_mapping": false,
+      "custom_headers": []
+    },
+    "expected": {
+      "credential_source": "provider",
+      "api_key": "sk-entra-8",
+      "default_headers": []
+    }
+  },
+  {
+    "name": "openai_provider_empty_result",
+    "facts": {
+      "is_openai_client": true,
+      "has_callable_provider": true,
+      "static_api_key": "sk-static-9",
+      "provider_key": "",
+      "custom_headers_is_mapping": false,
+      "custom_headers": []
+    },
+    "expected": {
+      "credential_source": "provider",
+      "api_key": "",
+      "default_headers": []
+    }
+  },
+  {
+    "name": "openai_provider_nonstring_result",
+    "facts": {
+      "is_openai_client": true,
+      "has_callable_provider": true,
+      "static_api_key": "sk-static-10",
+      "provider_key": "12345",
+      "custom_headers_is_mapping": false,
+      "custom_headers": []
+    },
+    "expected": {
+      "credential_source": "provider",
+      "api_key": "12345",
+      "default_headers": []
+    }
+  },
+  {
+    "name": "headers_openai_mapping",
+    "facts": {
+      "is_openai_client": true,
+      "has_callable_provider": false,
+      "static_api_key": "sk-static-11",
+      "provider_key": "",
+      "custom_headers_is_mapping": true,
+      "custom_headers": [
+        [
+          "X-App",
+          "hermes"
+        ],
+        [
+          "Authorization",
+          "Bearer sk-secret-11"
+        ]
+      ]
+    },
+    "expected": {
+      "credential_source": "static",
+      "api_key": "sk-static-11",
+      "default_headers": [
+        [
+          "X-App",
+          "hermes"
+        ],
+        [
+          "Authorization",
+          "Bearer sk-secret-11"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "headers_openai_empty_mapping",
+    "facts": {
+      "is_openai_client": true,
+      "has_callable_provider": false,
+      "static_api_key": "sk-static-12",
+      "provider_key": "",
+      "custom_headers_is_mapping": true,
+      "custom_headers": []
+    },
+    "expected": {
+      "credential_source": "static",
+      "api_key": "sk-static-12",
+      "default_headers": []
+    }
+  },
+  {
+    "name": "headers_openai_unicode_values",
+    "facts": {
+      "is_openai_client": true,
+      "has_callable_provider": false,
+      "static_api_key": "sk-static-13",
+      "provider_key": "",
+      "custom_headers_is_mapping": true,
+      "custom_headers": [
+        [
+          "X-Region",
+          "eu-west-1"
+        ],
+        [
+          "X-Note",
+          "café-東京"
+        ]
+      ]
+    },
+    "expected": {
+      "credential_source": "static",
+      "api_key": "sk-static-13",
+      "default_headers": [
+        [
+          "X-Region",
+          "eu-west-1"
+        ],
+        [
+          "X-Note",
+          "café-東京"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "headers_non_openai_mapping_ignored",
+    "facts": {
+      "is_openai_client": false,
+      "has_callable_provider": false,
+      "static_api_key": "sk-static-14",
+      "provider_key": "",
+      "custom_headers_is_mapping": true,
+      "custom_headers": [
+        [
+          "X-App",
+          "hermes"
+        ]
+      ]
+    },
+    "expected": {
+      "credential_source": "static",
+      "api_key": "sk-static-14",
+      "default_headers": []
+    }
+  },
+  {
+    "name": "headers_mapping_without_openai_attr",
+    "facts": {
+      "is_openai_client": true,
+      "has_callable_provider": false,
+      "static_api_key": "sk-static-15",
+      "provider_key": "",
+      "custom_headers_is_mapping": false,
+      "custom_headers": [
+        [
+          "X-App",
+          "hermes"
+        ]
+      ]
+    },
+    "expected": {
+      "credential_source": "static",
+      "api_key": "sk-static-15",
+      "default_headers": []
+    }
+  },
+  {
+    "name": "headers_openai_nonmapping_int",
+    "facts": {
+      "is_openai_client": true,
+      "has_callable_provider": false,
+      "static_api_key": "sk-static-16",
+      "provider_key": "",
+      "custom_headers_is_mapping": false,
+      "custom_headers": [
+        [
+          "X-App",
+          "hermes"
+        ]
+      ]
+    },
+    "expected": {
+      "credential_source": "static",
+      "api_key": "sk-static-16",
+      "default_headers": []
+    }
+  },
+  {
+    "name": "provider_and_headers",
+    "facts": {
+      "is_openai_client": true,
+      "has_callable_provider": true,
+      "static_api_key": "",
+      "provider_key": "sk-entra-17",
+      "custom_headers_is_mapping": true,
+      "custom_headers": [
+        [
+          "X-Token",
+          "sk-token-17"
+        ],
+        [
+          "X-Region",
+          "eu"
+        ]
+      ]
+    },
+    "expected": {
+      "credential_source": "provider",
+      "api_key": "sk-entra-17",
+      "default_headers": [
+        [
+          "X-Token",
+          "sk-token-17"
+        ],
+        [
+          "X-Region",
+          "eu"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "static_and_headers",
+    "facts": {
+      "is_openai_client": true,
+      "has_callable_provider": false,
+      "static_api_key": "sk-static-18",
+      "provider_key": "",
+      "custom_headers_is_mapping": true,
+      "custom_headers": [
+        [
+          "X-App",
+          "hermes"
+        ],
+        [
+          "X-Trace",
+          "abc"
+        ]
+      ]
+    },
+    "expected": {
+      "credential_source": "static",
+      "api_key": "sk-static-18",
+      "default_headers": [
+        [
+          "X-App",
+          "hermes"
+        ],
+        [
+          "X-Trace",
+          "abc"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "non_openai_provider_and_headers_ignored",
+    "facts": {
+      "is_openai_client": false,
+      "has_callable_provider": true,
+      "static_api_key": "sk-static-19",
+      "provider_key": "sk-provider-ignored",
+      "custom_headers_is_mapping": true,
+      "custom_headers": [
+        [
+          "X-App",
+          "hermes"
+        ]
+      ]
+    },
+    "expected": {
+      "credential_source": "static",
+      "api_key": "sk-static-19",
+      "default_headers": []
+    }
+  },
+  {
+    "name": "openai_noncallable_provider_with_legacy_headers",
+    "facts": {
+      "is_openai_client": true,
+      "has_callable_provider": false,
+      "static_api_key": "sk-static-20",
+      "provider_key": "",
+      "custom_headers_is_mapping": true,
+      "custom_headers": [
+        [
+          "X-Legacy",
+          "sk-legacy-20"
+        ]
+      ]
+    },
+    "expected": {
+      "credential_source": "static",
+      "api_key": "sk-static-20",
+      "default_headers": [
+        [
+          "X-Legacy",
+          "sk-legacy-20"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "provider_wins_and_headers_empty",
+    "facts": {
+      "is_openai_client": true,
+      "has_callable_provider": true,
+      "static_api_key": "sk-static-21",
+      "provider_key": "sk-entra-21",
+      "custom_headers_is_mapping": false,
+      "custom_headers": [
+        [
+          "X-Dropped",
+          "sk-dropped-21"
+        ]
+      ]
+    },
+    "expected": {
+      "credential_source": "provider",
+      "api_key": "sk-entra-21",
+      "default_headers": []
+    }
+  },
+  {
+    "name": "non_openai_no_provider_no_headers",
+    "facts": {
+      "is_openai_client": false,
+      "has_callable_provider": false,
+      "static_api_key": "sk-static-22",
+      "provider_key": "",
+      "custom_headers_is_mapping": false,
+      "custom_headers": []
+    },
+    "expected": {
+      "credential_source": "static",
+      "api_key": "sk-static-22",
+      "default_headers": []
+    }
+  }
+]

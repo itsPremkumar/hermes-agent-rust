@@ -1,0 +1,578 @@
+[
+  {
+    "name": "embedded_dict_full",
+    "facts": {
+      "response": {
+        "error": {
+          "message": "upstream error",
+          "code": "E_UP"
+        }
+      },
+      "error_is_dict": true,
+      "has_error": true,
+      "is_exception": true,
+      "is_interrupted": false,
+      "classified_reason": "incomplete_response",
+      "logical_model_name_present": true,
+      "outcome": "failed"
+    },
+    "expected": {
+      "embedded": {
+        "message": "upstream error",
+        "code": "E_UP"
+      },
+      "is_cancellation": false,
+      "error_class": "incomplete_response",
+      "final_outcome": "failed",
+      "final_error_class": "incomplete_response"
+    }
+  },
+  {
+    "name": "embedded_dict_with_extra_fields",
+    "facts": {
+      "response": {
+        "error": {
+          "type": "provider",
+          "message": "m",
+          "code": "c"
+        }
+      },
+      "error_is_dict": true,
+      "has_error": true,
+      "is_exception": true,
+      "is_interrupted": false,
+      "classified_reason": "incomplete_response",
+      "logical_model_name_present": true,
+      "outcome": "failed"
+    },
+    "expected": {
+      "embedded": {
+        "type": "provider",
+        "message": "m",
+        "code": "c"
+      },
+      "is_cancellation": false,
+      "error_class": "incomplete_response",
+      "final_outcome": "failed",
+      "final_error_class": "incomplete_response"
+    }
+  },
+  {
+    "name": "embedded_dict_empty_is_none",
+    "facts": {
+      "response": {
+        "error": {}
+      },
+      "error_is_dict": true,
+      "has_error": true,
+      "is_exception": true,
+      "is_interrupted": false,
+      "classified_reason": "incomplete_response",
+      "logical_model_name_present": true,
+      "outcome": "failed"
+    },
+    "expected": {
+      "embedded": null,
+      "is_cancellation": false,
+      "error_class": "incomplete_response",
+      "final_outcome": "failed",
+      "final_error_class": "incomplete_response"
+    }
+  },
+  {
+    "name": "embedded_attr_message_and_code",
+    "facts": {
+      "response": {
+        "error": {
+          "message": "m",
+          "code": "E"
+        }
+      },
+      "error_is_dict": false,
+      "has_error": true,
+      "is_exception": true,
+      "is_interrupted": false,
+      "classified_reason": "incomplete_response",
+      "logical_model_name_present": true,
+      "outcome": "failed"
+    },
+    "expected": {
+      "embedded": {
+        "message": "m",
+        "code": "E"
+      },
+      "is_cancellation": false,
+      "error_class": "incomplete_response",
+      "final_outcome": "failed",
+      "final_error_class": "incomplete_response"
+    }
+  },
+  {
+    "name": "embedded_attr_message_only",
+    "facts": {
+      "response": {
+        "error": {
+          "message": "m"
+        }
+      },
+      "error_is_dict": false,
+      "has_error": true,
+      "is_exception": true,
+      "is_interrupted": false,
+      "classified_reason": "incomplete_response",
+      "logical_model_name_present": true,
+      "outcome": "failed"
+    },
+    "expected": {
+      "embedded": {
+        "message": "m"
+      },
+      "is_cancellation": false,
+      "error_class": "incomplete_response",
+      "final_outcome": "failed",
+      "final_error_class": "incomplete_response"
+    }
+  },
+  {
+    "name": "embedded_attr_code_only",
+    "facts": {
+      "response": {
+        "error": {
+          "code": "E"
+        }
+      },
+      "error_is_dict": false,
+      "has_error": true,
+      "is_exception": true,
+      "is_interrupted": false,
+      "classified_reason": "incomplete_response",
+      "logical_model_name_present": true,
+      "outcome": "failed"
+    },
+    "expected": {
+      "embedded": {
+        "code": "E"
+      },
+      "is_cancellation": false,
+      "error_class": "incomplete_response",
+      "final_outcome": "failed",
+      "final_error_class": "incomplete_response"
+    }
+  },
+  {
+    "name": "embedded_attr_neither_field",
+    "facts": {
+      "response": {
+        "error": {
+          "kind": "other"
+        }
+      },
+      "error_is_dict": false,
+      "has_error": true,
+      "is_exception": true,
+      "is_interrupted": false,
+      "classified_reason": "incomplete_response",
+      "logical_model_name_present": true,
+      "outcome": "failed"
+    },
+    "expected": {
+      "embedded": null,
+      "is_cancellation": false,
+      "error_class": "incomplete_response",
+      "final_outcome": "failed",
+      "final_error_class": "incomplete_response"
+    }
+  },
+  {
+    "name": "embedded_attr_null_fields",
+    "facts": {
+      "response": {
+        "error": {
+          "message": null,
+          "code": null
+        }
+      },
+      "error_is_dict": false,
+      "has_error": true,
+      "is_exception": true,
+      "is_interrupted": false,
+      "classified_reason": "incomplete_response",
+      "logical_model_name_present": true,
+      "outcome": "failed"
+    },
+    "expected": {
+      "embedded": null,
+      "is_cancellation": false,
+      "error_class": "incomplete_response",
+      "final_outcome": "failed",
+      "final_error_class": "incomplete_response"
+    }
+  },
+  {
+    "name": "embedded_attr_empty_message_kept",
+    "facts": {
+      "response": {
+        "error": {
+          "message": "",
+          "code": null
+        }
+      },
+      "error_is_dict": false,
+      "has_error": true,
+      "is_exception": true,
+      "is_interrupted": false,
+      "classified_reason": "incomplete_response",
+      "logical_model_name_present": true,
+      "outcome": "failed"
+    },
+    "expected": {
+      "embedded": {
+        "message": ""
+      },
+      "is_cancellation": false,
+      "error_class": "incomplete_response",
+      "final_outcome": "failed",
+      "final_error_class": "incomplete_response"
+    }
+  },
+  {
+    "name": "embedded_missing_error_key",
+    "facts": {
+      "response": {
+        "choices": []
+      },
+      "error_is_dict": false,
+      "has_error": true,
+      "is_exception": true,
+      "is_interrupted": false,
+      "classified_reason": "incomplete_response",
+      "logical_model_name_present": true,
+      "outcome": "failed"
+    },
+    "expected": {
+      "embedded": null,
+      "is_cancellation": false,
+      "error_class": "incomplete_response",
+      "final_outcome": "failed",
+      "final_error_class": "incomplete_response"
+    }
+  },
+  {
+    "name": "embedded_null_error",
+    "facts": {
+      "response": {
+        "error": null
+      },
+      "error_is_dict": false,
+      "has_error": true,
+      "is_exception": true,
+      "is_interrupted": false,
+      "classified_reason": "incomplete_response",
+      "logical_model_name_present": true,
+      "outcome": "failed"
+    },
+    "expected": {
+      "embedded": null,
+      "is_cancellation": false,
+      "error_class": "incomplete_response",
+      "final_outcome": "failed",
+      "final_error_class": "incomplete_response"
+    }
+  },
+  {
+    "name": "embedded_response_not_a_dict",
+    "facts": {
+      "response": [
+        {
+          "error": {
+            "message": "ignored"
+          }
+        }
+      ],
+      "error_is_dict": false,
+      "has_error": true,
+      "is_exception": true,
+      "is_interrupted": false,
+      "classified_reason": "incomplete_response",
+      "logical_model_name_present": true,
+      "outcome": "failed"
+    },
+    "expected": {
+      "embedded": null,
+      "is_cancellation": false,
+      "error_class": "incomplete_response",
+      "final_outcome": "failed",
+      "final_error_class": "incomplete_response"
+    }
+  },
+  {
+    "name": "cancel_plain_value_error",
+    "facts": {
+      "response": {
+        "error": null
+      },
+      "error_is_dict": false,
+      "has_error": true,
+      "is_exception": true,
+      "is_interrupted": false,
+      "classified_reason": "rate_limit",
+      "logical_model_name_present": true,
+      "outcome": "failed"
+    },
+    "expected": {
+      "embedded": null,
+      "is_cancellation": false,
+      "error_class": "rate_limit",
+      "final_outcome": "failed",
+      "final_error_class": "rate_limit"
+    }
+  },
+  {
+    "name": "cancel_interrupted_error",
+    "facts": {
+      "response": {
+        "error": null
+      },
+      "error_is_dict": false,
+      "has_error": true,
+      "is_exception": true,
+      "is_interrupted": true,
+      "classified_reason": "rate_limit",
+      "logical_model_name_present": true,
+      "outcome": "failed"
+    },
+    "expected": {
+      "embedded": null,
+      "is_cancellation": true,
+      "error_class": "rate_limit",
+      "final_outcome": "cancelled",
+      "final_error_class": null
+    }
+  },
+  {
+    "name": "cancel_keyboard_interrupt",
+    "facts": {
+      "response": {
+        "error": null
+      },
+      "error_is_dict": false,
+      "has_error": true,
+      "is_exception": false,
+      "is_interrupted": false,
+      "classified_reason": "rate_limit",
+      "logical_model_name_present": true,
+      "outcome": "failed"
+    },
+    "expected": {
+      "embedded": null,
+      "is_cancellation": true,
+      "error_class": "unknown",
+      "final_outcome": "cancelled",
+      "final_error_class": null
+    }
+  },
+  {
+    "name": "cancel_asyncio_cancelled",
+    "facts": {
+      "response": {
+        "error": null
+      },
+      "error_is_dict": false,
+      "has_error": true,
+      "is_exception": false,
+      "is_interrupted": false,
+      "classified_reason": "rate_limit",
+      "logical_model_name_present": true,
+      "outcome": "failed"
+    },
+    "expected": {
+      "embedded": null,
+      "is_cancellation": true,
+      "error_class": "unknown",
+      "final_outcome": "cancelled",
+      "final_error_class": null
+    }
+  },
+  {
+    "name": "cancel_system_exit",
+    "facts": {
+      "response": {
+        "error": null
+      },
+      "error_is_dict": false,
+      "has_error": true,
+      "is_exception": false,
+      "is_interrupted": false,
+      "classified_reason": "rate_limit",
+      "logical_model_name_present": true,
+      "outcome": "failed"
+    },
+    "expected": {
+      "embedded": null,
+      "is_cancellation": true,
+      "error_class": "unknown",
+      "final_outcome": "cancelled",
+      "final_error_class": null
+    }
+  },
+  {
+    "name": "eclass_auth",
+    "facts": {
+      "response": {
+        "error": null
+      },
+      "error_is_dict": false,
+      "has_error": true,
+      "is_exception": true,
+      "is_interrupted": false,
+      "classified_reason": "auth",
+      "logical_model_name_present": true,
+      "outcome": "failed"
+    },
+    "expected": {
+      "embedded": null,
+      "is_cancellation": false,
+      "error_class": "auth",
+      "final_outcome": "failed",
+      "final_error_class": "auth"
+    }
+  },
+  {
+    "name": "eclass_classifier_raises",
+    "facts": {
+      "response": {
+        "error": null
+      },
+      "error_is_dict": false,
+      "has_error": true,
+      "is_exception": true,
+      "is_interrupted": false,
+      "classified_reason": null,
+      "logical_model_name_present": true,
+      "outcome": "failed"
+    },
+    "expected": {
+      "embedded": null,
+      "is_cancellation": false,
+      "error_class": "unknown",
+      "final_outcome": "failed",
+      "final_error_class": "unknown"
+    }
+  },
+  {
+    "name": "eclass_non_exception_short_circuits",
+    "facts": {
+      "response": {
+        "error": null
+      },
+      "error_is_dict": false,
+      "has_error": true,
+      "is_exception": false,
+      "is_interrupted": false,
+      "classified_reason": "rate_limit",
+      "logical_model_name_present": true,
+      "outcome": "failed"
+    },
+    "expected": {
+      "embedded": null,
+      "is_cancellation": true,
+      "error_class": "unknown",
+      "final_outcome": "cancelled",
+      "final_error_class": null
+    }
+  },
+  {
+    "name": "eclass_with_provider_error_attr",
+    "facts": {
+      "response": {
+        "error": {
+          "message": "up",
+          "code": "E"
+        }
+      },
+      "error_is_dict": true,
+      "has_error": true,
+      "is_exception": true,
+      "is_interrupted": false,
+      "classified_reason": "billing",
+      "logical_model_name_present": true,
+      "outcome": "failed"
+    },
+    "expected": {
+      "embedded": {
+        "message": "up",
+        "code": "E"
+      },
+      "is_cancellation": false,
+      "error_class": "billing",
+      "final_outcome": "failed",
+      "final_error_class": "billing"
+    }
+  },
+  {
+    "name": "outcome_success_no_error",
+    "facts": {
+      "response": {
+        "choices": []
+      },
+      "error_is_dict": false,
+      "has_error": false,
+      "is_exception": false,
+      "is_interrupted": false,
+      "classified_reason": null,
+      "logical_model_name_present": true,
+      "outcome": "success"
+    },
+    "expected": {
+      "embedded": null,
+      "is_cancellation": null,
+      "error_class": null,
+      "final_outcome": "success",
+      "final_error_class": null
+    }
+  },
+  {
+    "name": "outcome_failed_without_model_name",
+    "facts": {
+      "response": {
+        "error": null
+      },
+      "error_is_dict": false,
+      "has_error": true,
+      "is_exception": true,
+      "is_interrupted": false,
+      "classified_reason": "rate_limit",
+      "logical_model_name_present": false,
+      "outcome": "failed"
+    },
+    "expected": {
+      "embedded": null,
+      "is_cancellation": false,
+      "error_class": "rate_limit",
+      "final_outcome": "failed",
+      "final_error_class": null
+    }
+  },
+  {
+    "name": "outcome_cancel_without_model_name_keeps_outcome",
+    "facts": {
+      "response": {
+        "error": null
+      },
+      "error_is_dict": false,
+      "has_error": true,
+      "is_exception": true,
+      "is_interrupted": true,
+      "classified_reason": "rate_limit",
+      "logical_model_name_present": false,
+      "outcome": "failed"
+    },
+    "expected": {
+      "embedded": null,
+      "is_cancellation": true,
+      "error_class": "rate_limit",
+      "final_outcome": "failed",
+      "final_error_class": null
+    }
+  }
+]

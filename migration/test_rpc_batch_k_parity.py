@@ -8,6 +8,8 @@ here (and the Rust byte-identity tests in `rpc_batch_k_parity.rs` fail too).
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -17,10 +19,40 @@ _REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_REPO))
 sys.path.insert(0, str(_REPO / "migration"))
 
-from gen_rpc_batch_k_fixtures import FIXTURE, IMPLEMENTED_METHODS, build_fixtures  # noqa: E402
+from gen_rpc_batch_k_fixtures import FIXTURE, IMPLEMENTED_METHODS  # noqa: E402
 
-_FIXTURES = build_fixtures()
 _OUT = _REPO / "migration" / "fixtures" / "contracts"
+
+
+def _fresh_fixtures() -> dict[str, str]:
+    """Rebuild fixtures in a clean interpreter.
+
+    Several other generators stub modules (e.g. ``gateway.status``) at import time.
+    Computing fixtures in this test process would inherit that pollution when pytest
+    collects the whole suite, so use a fresh subprocess. The result is written to a
+    temp file because some imported module redirects ``sys.stdout``.
+    """
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        target = Path(tmp) / "fresh.json"
+        code = (
+            "import json,sys,os;sys.path.insert(0," + repr(str(_REPO)) + ");"
+            "sys.path.insert(0," + repr(str(_REPO / 'migration')) + ");"
+            "import gen_rpc_batch_k_fixtures as g;"
+            "open(os.environ['_RPCK_OUT'],'w',encoding='utf-8').write("
+            "json.dumps(g.build_fixtures(),ensure_ascii=False))"
+        )
+        env = dict(os.environ, PYTHONIOENCODING="utf-8", _RPCK_OUT=str(target))
+        proc = subprocess.run(
+            [sys.executable, "-c", code], capture_output=True, text=True,
+            encoding="utf-8", env=env, cwd=str(_REPO), check=False,
+        )
+        assert proc.returncode == 0, proc.stderr
+        return json.loads(target.read_text(encoding="utf-8"))
+
+
+_FIXTURES = _fresh_fixtures()
 
 
 @pytest.mark.parametrize("name", sorted(_FIXTURES))

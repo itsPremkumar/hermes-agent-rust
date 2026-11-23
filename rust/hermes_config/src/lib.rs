@@ -17,6 +17,7 @@
 #![deny(warnings)]
 
 pub mod config_effective;
+pub mod config_migrations;
 pub mod env_file;
 pub mod secrets;
 pub mod yaml_doc;
@@ -27,6 +28,16 @@ pub use config_effective::{
     EffectiveFacts, EffectiveVerdict, deep_merge, effective, effective_verdict, expand_env_vars,
     merge_file_config, normalize_root_model_keys, parse_reasoning_effort, parse_service_tier,
     resolve_prefill_messages_file, root_is_mapping,
+};
+
+pub use config_migrations::{
+    BROWSER_ENV_KEYS, BrowserMove, BrowserPathFacts, LEGACY_KEY_STEPS, LadderVerdict,
+    MIGRATION_VERSIONS, MigrationFacts, MigrationVerdict, STAMP_INDEPENDENT_STEPS,
+    SUPPORT_FLOOR_VERSION, backend_removed_note, below_floor, browser_value_from_env,
+    cleaned_toolsets, config_decided, disabled_mcp_servers, due_steps, folded_async_children,
+    is_legacy_key_step, is_stamp_independent_step, lower_is, matches_stale_default,
+    migration_verdict, move_agent_browser_env, rewrite_stale_defaults_due, run_migrations_decision,
+    write_approval_from_mode,
 };
 
 use std::env;

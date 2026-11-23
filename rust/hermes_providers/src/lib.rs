@@ -14,7 +14,9 @@
 pub mod anthropic;
 pub mod auth;
 pub mod auth_flow;
+pub mod aux_call_outcome;
 pub mod aux_codex_response;
+pub mod aux_custom_credentials;
 pub mod aux_error_policy;
 pub mod aux_fallback_recovery;
 pub mod aux_hooks;
@@ -125,6 +127,17 @@ pub use auxiliary_health::{
     HealthFacts, HealthKey, HealthVerdict, TRANSIENT_CANDIDATE_QUARANTINE_SECONDS,
     custom_health_base_url, fallback_candidate_quarantine_ttl, normalize_chain_label,
     unhealthy_cache_key,
+};
+
+pub use aux_call_outcome::{
+    OutcomeFacts, OutcomeResult, OutcomeVerdict, PROVIDER_ERROR_ATTR, embedded_provider_error,
+    error_class, is_cancellation, outcome_for,
+};
+
+pub use aux_custom_credentials::{
+    CustomCredFacts, CustomCredVerdict, DeclaredKeyFacts, FastProviderFacts, IdentityFacts,
+    declared_custom_credential_identity, declared_custom_key_for_base_url,
+    evaluate as custom_cred_evaluate, fast_catalog_provider,
 };
 
 pub use aux_codex_response::{
