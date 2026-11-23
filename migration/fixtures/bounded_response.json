@@ -1,0 +1,354 @@
+{
+  "cases": [
+    {
+      "name": "empty_stream",
+      "max_bytes": 65536,
+      "chunks": [],
+      "timed_out": false,
+      "transport_error": false,
+      "expected": {
+        "text": "",
+        "byte_count": 0,
+        "truncated": false,
+        "verdict": "Complete"
+      }
+    },
+    {
+      "name": "single_small",
+      "max_bytes": 65536,
+      "chunks": [
+        "71756f7461206578636565646564"
+      ],
+      "timed_out": false,
+      "transport_error": false,
+      "expected": {
+        "text": "quota exceeded",
+        "byte_count": 14,
+        "truncated": false,
+        "verdict": "Complete"
+      }
+    },
+    {
+      "name": "multiple_small",
+      "max_bytes": 65536,
+      "chunks": [
+        "7b226572726f72223a",
+        "7b22636f6465223a3432397d7d"
+      ],
+      "timed_out": false,
+      "transport_error": false,
+      "expected": {
+        "text": "{\"error\":{\"code\":429}}",
+        "byte_count": 22,
+        "truncated": false,
+        "verdict": "Complete"
+      }
+    },
+    {
+      "name": "empty_chunks_skipped",
+      "max_bytes": 65536,
+      "chunks": [
+        "",
+        "61",
+        "",
+        "62",
+        ""
+      ],
+      "timed_out": false,
+      "transport_error": false,
+      "expected": {
+        "text": "ab",
+        "byte_count": 2,
+        "truncated": false,
+        "verdict": "Complete"
+      }
+    },
+    {
+      "name": "all_empty_chunks",
+      "max_bytes": 65536,
+      "chunks": [
+        "",
+        "",
+        ""
+      ],
+      "timed_out": false,
+      "transport_error": false,
+      "expected": {
+        "text": "",
+        "byte_count": 0,
+        "truncated": false,
+        "verdict": "Complete"
+      }
+    },
+    {
+      "name": "exact_fit_is_not_truncated",
+      "max_bytes": 5,
+      "chunks": [
+        "3132333435"
+      ],
+      "timed_out": false,
+      "transport_error": false,
+      "expected": {
+        "text": "12345",
+        "byte_count": 5,
+        "truncated": false,
+        "verdict": "Complete"
+      }
+    },
+    {
+      "name": "one_byte_over_cap",
+      "max_bytes": 5,
+      "chunks": [
+        "313233343536"
+      ],
+      "timed_out": false,
+      "transport_error": false,
+      "expected": {
+        "text": "12345",
+        "byte_count": 5,
+        "truncated": true,
+        "verdict": "Truncated"
+      }
+    },
+    {
+      "name": "zero_cap_nonempty_chunk",
+      "max_bytes": 0,
+      "chunks": [
+        "78"
+      ],
+      "timed_out": false,
+      "transport_error": false,
+      "expected": {
+        "text": "",
+        "byte_count": 0,
+        "truncated": true,
+        "verdict": "Truncated"
+      }
+    },
+    {
+      "name": "zero_cap_empty_chunk",
+      "max_bytes": 0,
+      "chunks": [
+        ""
+      ],
+      "timed_out": false,
+      "transport_error": false,
+      "expected": {
+        "text": "",
+        "byte_count": 0,
+        "truncated": false,
+        "verdict": "Complete"
+      }
+    },
+    {
+      "name": "cap_split_across_chunks",
+      "max_bytes": 5,
+      "chunks": [
+        "616263",
+        "6465666768"
+      ],
+      "timed_out": false,
+      "transport_error": false,
+      "expected": {
+        "text": "abcde",
+        "byte_count": 5,
+        "truncated": true,
+        "verdict": "Truncated"
+      }
+    },
+    {
+      "name": "truncate_after_full_chunks",
+      "max_bytes": 7,
+      "chunks": [
+        "616161",
+        "626262",
+        "63636363"
+      ],
+      "timed_out": false,
+      "transport_error": false,
+      "expected": {
+        "text": "aaabbbc",
+        "byte_count": 7,
+        "truncated": true,
+        "verdict": "Truncated"
+      }
+    },
+    {
+      "name": "trailing_large_chunk",
+      "max_bytes": 4,
+      "chunks": [
+        "6f6b",
+        "58585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858585858"
+      ],
+      "timed_out": false,
+      "transport_error": false,
+      "expected": {
+        "text": "okXX",
+        "byte_count": 4,
+        "truncated": true,
+        "verdict": "Truncated"
+      }
+    },
+    {
+      "name": "timeout_partial",
+      "max_bytes": 65536,
+      "chunks": [
+        "7061727469616c206661696c7572652064657461696c"
+      ],
+      "timed_out": true,
+      "transport_error": false,
+      "expected": {
+        "text": "partial failure detail",
+        "byte_count": 22,
+        "truncated": false,
+        "verdict": "TimedOut"
+      }
+    },
+    {
+      "name": "timeout_with_truncation",
+      "max_bytes": 4,
+      "chunks": [
+        "41414141414141414141"
+      ],
+      "timed_out": true,
+      "transport_error": false,
+      "expected": {
+        "text": "AAAA",
+        "byte_count": 4,
+        "truncated": true,
+        "verdict": "TimedOut"
+      }
+    },
+    {
+      "name": "transport_error_partial",
+      "max_bytes": 65536,
+      "chunks": [
+        "6f6f7073"
+      ],
+      "timed_out": false,
+      "transport_error": true,
+      "expected": {
+        "text": "oops",
+        "byte_count": 4,
+        "truncated": false,
+        "verdict": "TransportError"
+      }
+    },
+    {
+      "name": "transport_error_with_truncation",
+      "max_bytes": 3,
+      "chunks": [
+        "41414141414141414141"
+      ],
+      "timed_out": false,
+      "transport_error": true,
+      "expected": {
+        "text": "AAA",
+        "byte_count": 3,
+        "truncated": true,
+        "verdict": "TransportError"
+      }
+    },
+    {
+      "name": "both_flags_transport_wins",
+      "max_bytes": 65536,
+      "chunks": [
+        "78"
+      ],
+      "timed_out": true,
+      "transport_error": true,
+      "expected": {
+        "text": "x",
+        "byte_count": 1,
+        "truncated": false,
+        "verdict": "TransportError"
+      }
+    },
+    {
+      "name": "invalid_utf8_single_byte",
+      "max_bytes": 65536,
+      "chunks": [
+        "62616420ff2062797465"
+      ],
+      "timed_out": false,
+      "transport_error": false,
+      "expected": {
+        "text": "bad � byte",
+        "byte_count": 10,
+        "truncated": false,
+        "verdict": "Complete"
+      }
+    },
+    {
+      "name": "wellformed_utf8",
+      "max_bytes": 65536,
+      "chunks": [
+        "636166c3a920e29883"
+      ],
+      "timed_out": false,
+      "transport_error": false,
+      "expected": {
+        "text": "café ☃",
+        "byte_count": 9,
+        "truncated": false,
+        "verdict": "Complete"
+      }
+    },
+    {
+      "name": "cap_cuts_ascii_text",
+      "max_bytes": 4,
+      "chunks": [
+        "6162636465666768696a"
+      ],
+      "timed_out": false,
+      "transport_error": false,
+      "expected": {
+        "text": "abcd",
+        "byte_count": 4,
+        "truncated": true,
+        "verdict": "Truncated"
+      }
+    },
+    {
+      "name": "default_cap_small_body",
+      "max_bytes": 65536,
+      "chunks": [
+        "78787878787878787878"
+      ],
+      "timed_out": false,
+      "transport_error": false,
+      "expected": {
+        "text": "xxxxxxxxxx",
+        "byte_count": 10,
+        "truncated": false,
+        "verdict": "Complete"
+      }
+    },
+    {
+      "name": "many_chunks_exact_cap",
+      "max_bytes": 6,
+      "chunks": [
+        "6162",
+        "6364",
+        "6566"
+      ],
+      "timed_out": false,
+      "transport_error": false,
+      "expected": {
+        "text": "abcdef",
+        "byte_count": 6,
+        "truncated": false,
+        "verdict": "Complete"
+      }
+    }
+  ],
+  "meta": {
+    "source": "agent/bounded_response.py",
+    "pure_core": "read_streaming_error_body._drain loop + final b''.join(chunks).decode('utf-8', errors='replace')",
+    "default_error_body_max_bytes": 65536,
+    "default_error_body_timeout_s": 10.0,
+    "chunks_are_hex_encoded": true,
+    "timed_out_and_transport_error_are_injected": true,
+    "no_socket_no_clock_no_thread": true
+  }
+}

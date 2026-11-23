@@ -1,0 +1,1319 @@
+[
+  {
+    "kind": "target",
+    "name": "target_local_is_none",
+    "facts": {
+      "deliver": "local",
+      "deliver_parts": null,
+      "for_failure": false,
+      "failure_deliver": null,
+      "origin": null,
+      "home_targets": [],
+      "known_platforms": [
+        "telegram",
+        "slack",
+        "webhook"
+      ],
+      "bot_profiles": [],
+      "explicit_chat": null,
+      "explicit_thread": null,
+      "explicit_error": null,
+      "slack_home_chat": null,
+      "slack_home_thread": null,
+      "send_result": null,
+      "send_attempted": false,
+      "notify_false": false,
+      "mirror_enabled": false,
+      "attach_to_session": null,
+      "is_dm": false,
+      "reply_user_id": null,
+      "job_wrap_response": null,
+      "config_wrap_response": true,
+      "failure_kind": "generic",
+      "failure_reason": "unknown",
+      "provider_cause": null,
+      "backup_provider_phrase": "",
+      "relogin_hint": "",
+      "job_name": "nightly",
+      "job_id": "j1",
+      "cleaned_error": "boom",
+      "reason_text": "bad key",
+      "output_dir": "/home/.hermes/cron/output/j1/"
+    },
+    "expected": {
+      "deliver_lane": "local",
+      "target": null,
+      "unresolved": null,
+      "bot_token": null,
+      "mirror_enabled": false,
+      "mirror_eligible": false
+    }
+  },
+  {
+    "kind": "target",
+    "name": "target_origin_keeps_thread",
+    "facts": {
+      "deliver": "origin",
+      "deliver_parts": null,
+      "for_failure": false,
+      "failure_deliver": null,
+      "origin": {
+        "platform": "slack",
+        "chat_id": "C9",
+        "thread_id": "T3"
+      },
+      "home_targets": [],
+      "known_platforms": [
+        "telegram",
+        "slack",
+        "webhook"
+      ],
+      "bot_profiles": [],
+      "explicit_chat": null,
+      "explicit_thread": null,
+      "explicit_error": null,
+      "slack_home_chat": null,
+      "slack_home_thread": null,
+      "send_result": null,
+      "send_attempted": false,
+      "notify_false": false,
+      "mirror_enabled": false,
+      "attach_to_session": null,
+      "is_dm": false,
+      "reply_user_id": null,
+      "job_wrap_response": null,
+      "config_wrap_response": true,
+      "failure_kind": "generic",
+      "failure_reason": "unknown",
+      "provider_cause": null,
+      "backup_provider_phrase": "",
+      "relogin_hint": "",
+      "job_name": "nightly",
+      "job_id": "j1",
+      "cleaned_error": "boom",
+      "reason_text": "bad key",
+      "output_dir": "/home/.hermes/cron/output/j1/"
+    },
+    "expected": {
+      "deliver_lane": "origin",
+      "target": {
+        "platform": "slack",
+        "chat_id": "C9",
+        "thread_id": "T3",
+        "resolved_from": "origin"
+      },
+      "unresolved": null,
+      "bot_token": null,
+      "mirror_enabled": false,
+      "mirror_eligible": true
+    }
+  },
+  {
+    "kind": "target",
+    "name": "target_origin_falls_back_home",
+    "facts": {
+      "deliver": "origin",
+      "deliver_parts": null,
+      "for_failure": false,
+      "failure_deliver": null,
+      "origin": null,
+      "home_targets": [
+        {
+          "platform": "telegram",
+          "chat_id": "123",
+          "thread_id": "9"
+        },
+        {
+          "platform": "slack",
+          "chat_id": "C1",
+          "thread_id": "T7"
+        }
+      ],
+      "known_platforms": [
+        "telegram",
+        "slack",
+        "webhook"
+      ],
+      "bot_profiles": [],
+      "explicit_chat": null,
+      "explicit_thread": null,
+      "explicit_error": null,
+      "slack_home_chat": null,
+      "slack_home_thread": null,
+      "send_result": null,
+      "send_attempted": false,
+      "notify_false": false,
+      "mirror_enabled": false,
+      "attach_to_session": null,
+      "is_dm": false,
+      "reply_user_id": null,
+      "job_wrap_response": null,
+      "config_wrap_response": true,
+      "failure_kind": "generic",
+      "failure_reason": "unknown",
+      "provider_cause": null,
+      "backup_provider_phrase": "",
+      "relogin_hint": "",
+      "job_name": "nightly",
+      "job_id": "j1",
+      "cleaned_error": "boom",
+      "reason_text": "bad key",
+      "output_dir": "/home/.hermes/cron/output/j1/"
+    },
+    "expected": {
+      "deliver_lane": "origin",
+      "target": {
+        "platform": "telegram",
+        "chat_id": "123",
+        "thread_id": "9",
+        "resolved_from": "origin_fallback"
+      },
+      "unresolved": null,
+      "bot_token": null,
+      "mirror_enabled": false,
+      "mirror_eligible": false
+    }
+  },
+  {
+    "kind": "target",
+    "name": "target_bare_platform_is_home",
+    "facts": {
+      "deliver": "telegram",
+      "deliver_parts": null,
+      "for_failure": false,
+      "failure_deliver": null,
+      "origin": {
+        "platform": "slack",
+        "chat_id": "C9",
+        "thread_id": "T3"
+      },
+      "home_targets": [
+        {
+          "platform": "telegram",
+          "chat_id": "123",
+          "thread_id": "9"
+        },
+        {
+          "platform": "slack",
+          "chat_id": "C1",
+          "thread_id": "T7"
+        }
+      ],
+      "known_platforms": [
+        "telegram",
+        "slack",
+        "webhook"
+      ],
+      "bot_profiles": [],
+      "explicit_chat": null,
+      "explicit_thread": null,
+      "explicit_error": null,
+      "slack_home_chat": null,
+      "slack_home_thread": null,
+      "send_result": null,
+      "send_attempted": false,
+      "notify_false": false,
+      "mirror_enabled": true,
+      "attach_to_session": null,
+      "is_dm": false,
+      "reply_user_id": null,
+      "job_wrap_response": null,
+      "config_wrap_response": true,
+      "failure_kind": "generic",
+      "failure_reason": "unknown",
+      "provider_cause": null,
+      "backup_provider_phrase": "",
+      "relogin_hint": "",
+      "job_name": "nightly",
+      "job_id": "j1",
+      "cleaned_error": "boom",
+      "reason_text": "bad key",
+      "output_dir": "/home/.hermes/cron/output/j1/"
+    },
+    "expected": {
+      "deliver_lane": "telegram",
+      "target": {
+        "platform": "telegram",
+        "chat_id": "123",
+        "thread_id": "9",
+        "resolved_from": "home"
+      },
+      "unresolved": "no delivery target resolved for deliver=telegram",
+      "bot_token": null,
+      "mirror_enabled": true,
+      "mirror_eligible": true
+    }
+  },
+  {
+    "kind": "target",
+    "name": "target_explicit_adopts_origin_thread",
+    "facts": {
+      "deliver": "telegram:999",
+      "deliver_parts": null,
+      "for_failure": false,
+      "failure_deliver": null,
+      "origin": {
+        "platform": "telegram",
+        "chat_id": "999",
+        "thread_id": "11"
+      },
+      "home_targets": [],
+      "known_platforms": [
+        "telegram",
+        "slack",
+        "webhook"
+      ],
+      "bot_profiles": [],
+      "explicit_chat": "999",
+      "explicit_thread": null,
+      "explicit_error": "",
+      "slack_home_chat": null,
+      "slack_home_thread": null,
+      "send_result": null,
+      "send_attempted": false,
+      "notify_false": false,
+      "mirror_enabled": false,
+      "attach_to_session": null,
+      "is_dm": false,
+      "reply_user_id": null,
+      "job_wrap_response": null,
+      "config_wrap_response": true,
+      "failure_kind": "generic",
+      "failure_reason": "unknown",
+      "provider_cause": null,
+      "backup_provider_phrase": "",
+      "relogin_hint": "",
+      "job_name": "nightly",
+      "job_id": "j1",
+      "cleaned_error": "boom",
+      "reason_text": "bad key",
+      "output_dir": "/home/.hermes/cron/output/j1/"
+    },
+    "expected": {
+      "deliver_lane": "telegram:999",
+      "target": {
+        "platform": "telegram",
+        "chat_id": "999",
+        "thread_id": "11",
+        "resolved_from": "explicit"
+      },
+      "unresolved": "no delivery target resolved for deliver=telegram:999",
+      "bot_token": null,
+      "mirror_enabled": false,
+      "mirror_eligible": true
+    }
+  },
+  {
+    "kind": "target",
+    "name": "target_bot_chat_named_profile",
+    "facts": {
+      "deliver": "bot-chat:Bob",
+      "deliver_parts": null,
+      "for_failure": false,
+      "failure_deliver": null,
+      "origin": null,
+      "home_targets": [],
+      "known_platforms": [
+        "telegram",
+        "slack",
+        "webhook"
+      ],
+      "bot_profiles": [
+        "bob",
+        "default"
+      ],
+      "explicit_chat": null,
+      "explicit_thread": null,
+      "explicit_error": null,
+      "slack_home_chat": null,
+      "slack_home_thread": null,
+      "send_result": null,
+      "send_attempted": false,
+      "notify_false": false,
+      "mirror_enabled": false,
+      "attach_to_session": null,
+      "is_dm": false,
+      "reply_user_id": null,
+      "job_wrap_response": null,
+      "config_wrap_response": true,
+      "failure_kind": "generic",
+      "failure_reason": "unknown",
+      "provider_cause": null,
+      "backup_provider_phrase": "",
+      "relogin_hint": "",
+      "job_name": "nightly",
+      "job_id": "j1",
+      "cleaned_error": "boom",
+      "reason_text": "bad key",
+      "output_dir": "/home/.hermes/cron/output/j1/"
+    },
+    "expected": {
+      "deliver_lane": "bot-chat:Bob",
+      "target": {
+        "platform": "bot-chat",
+        "chat_id": "bob",
+        "thread_id": null,
+        "resolved_from": ""
+      },
+      "unresolved": "no delivery target resolved for deliver=bot-chat:Bob",
+      "bot_token": "Bob",
+      "mirror_enabled": false,
+      "mirror_eligible": false
+    }
+  },
+  {
+    "kind": "target",
+    "name": "target_broadcast_expands_home",
+    "facts": {
+      "deliver": "all",
+      "deliver_parts": null,
+      "for_failure": false,
+      "failure_deliver": null,
+      "origin": null,
+      "home_targets": [
+        {
+          "platform": "telegram",
+          "chat_id": "123",
+          "thread_id": "9"
+        },
+        {
+          "platform": "slack",
+          "chat_id": "C1",
+          "thread_id": "T7"
+        }
+      ],
+      "known_platforms": [
+        "telegram",
+        "slack",
+        "webhook"
+      ],
+      "bot_profiles": [],
+      "explicit_chat": null,
+      "explicit_thread": null,
+      "explicit_error": null,
+      "slack_home_chat": null,
+      "slack_home_thread": null,
+      "send_result": null,
+      "send_attempted": false,
+      "notify_false": false,
+      "mirror_enabled": true,
+      "attach_to_session": null,
+      "is_dm": false,
+      "reply_user_id": null,
+      "job_wrap_response": null,
+      "config_wrap_response": true,
+      "failure_kind": "generic",
+      "failure_reason": "unknown",
+      "provider_cause": null,
+      "backup_provider_phrase": "",
+      "relogin_hint": "",
+      "job_name": "nightly",
+      "job_id": "j1",
+      "cleaned_error": "boom",
+      "reason_text": "bad key",
+      "output_dir": "/home/.hermes/cron/output/j1/"
+    },
+    "expected": {
+      "deliver_lane": "all",
+      "target": {
+        "platform": "telegram",
+        "chat_id": "123",
+        "thread_id": "9",
+        "resolved_from": ""
+      },
+      "unresolved": "no delivery target resolved for deliver=all",
+      "bot_token": null,
+      "mirror_enabled": true,
+      "mirror_eligible": false
+    }
+  },
+  {
+    "kind": "target",
+    "name": "target_normal_lane_ignores_failure_override",
+    "facts": {
+      "deliver": "local",
+      "deliver_parts": null,
+      "for_failure": true,
+      "failure_deliver": "slack,telegram",
+      "origin": {
+        "platform": "slack",
+        "chat_id": "C9",
+        "thread_id": "T3"
+      },
+      "home_targets": [
+        {
+          "platform": "telegram",
+          "chat_id": "123",
+          "thread_id": "9"
+        },
+        {
+          "platform": "slack",
+          "chat_id": "C1",
+          "thread_id": "T7"
+        }
+      ],
+      "known_platforms": [
+        "telegram",
+        "slack",
+        "webhook"
+      ],
+      "bot_profiles": [],
+      "explicit_chat": null,
+      "explicit_thread": null,
+      "explicit_error": null,
+      "slack_home_chat": null,
+      "slack_home_thread": null,
+      "send_result": null,
+      "send_attempted": false,
+      "notify_false": false,
+      "mirror_enabled": false,
+      "attach_to_session": null,
+      "is_dm": false,
+      "reply_user_id": null,
+      "job_wrap_response": null,
+      "config_wrap_response": true,
+      "failure_kind": "generic",
+      "failure_reason": "unknown",
+      "provider_cause": null,
+      "backup_provider_phrase": "",
+      "relogin_hint": "",
+      "job_name": "nightly",
+      "job_id": "j1",
+      "cleaned_error": "boom",
+      "reason_text": "bad key",
+      "output_dir": "/home/.hermes/cron/output/j1/"
+    },
+    "expected": {
+      "deliver_lane": "slack,telegram",
+      "target": null,
+      "unresolved": "no delivery target resolved for deliver=slack,telegram",
+      "bot_token": null,
+      "mirror_enabled": false,
+      "mirror_eligible": false
+    }
+  },
+  {
+    "kind": "verdict",
+    "name": "verdict_confirmed_with_evidence",
+    "facts": {
+      "deliver": "telegram",
+      "deliver_parts": null,
+      "for_failure": false,
+      "failure_deliver": null,
+      "origin": null,
+      "home_targets": [
+        {
+          "platform": "telegram",
+          "chat_id": "123",
+          "thread_id": "9"
+        },
+        {
+          "platform": "slack",
+          "chat_id": "C1",
+          "thread_id": "T7"
+        }
+      ],
+      "known_platforms": [
+        "telegram",
+        "slack",
+        "webhook"
+      ],
+      "bot_profiles": [],
+      "explicit_chat": null,
+      "explicit_thread": null,
+      "explicit_error": null,
+      "slack_home_chat": null,
+      "slack_home_thread": null,
+      "send_result": {
+        "success": true,
+        "message_id": "m1"
+      },
+      "send_attempted": true,
+      "notify_false": false,
+      "mirror_enabled": false,
+      "attach_to_session": null,
+      "is_dm": false,
+      "reply_user_id": null,
+      "job_wrap_response": null,
+      "config_wrap_response": true,
+      "failure_kind": "generic",
+      "failure_reason": "unknown",
+      "provider_cause": null,
+      "backup_provider_phrase": "",
+      "relogin_hint": "",
+      "job_name": "nightly",
+      "job_id": "j1",
+      "cleaned_error": "boom",
+      "reason_text": "bad key",
+      "output_dir": "/home/.hermes/cron/output/j1/"
+    },
+    "expected": {
+      "verdict": "confirmed",
+      "confirmed": true,
+      "notify": true,
+      "has_target": true
+    }
+  },
+  {
+    "kind": "verdict",
+    "name": "verdict_unverified_no_evidence",
+    "facts": {
+      "deliver": "telegram",
+      "deliver_parts": null,
+      "for_failure": false,
+      "failure_deliver": null,
+      "origin": null,
+      "home_targets": [
+        {
+          "platform": "telegram",
+          "chat_id": "123",
+          "thread_id": "9"
+        },
+        {
+          "platform": "slack",
+          "chat_id": "C1",
+          "thread_id": "T7"
+        }
+      ],
+      "known_platforms": [
+        "telegram",
+        "slack",
+        "webhook"
+      ],
+      "bot_profiles": [],
+      "explicit_chat": null,
+      "explicit_thread": null,
+      "explicit_error": null,
+      "slack_home_chat": null,
+      "slack_home_thread": null,
+      "send_result": {
+        "success": true
+      },
+      "send_attempted": true,
+      "notify_false": false,
+      "mirror_enabled": false,
+      "attach_to_session": null,
+      "is_dm": false,
+      "reply_user_id": null,
+      "job_wrap_response": null,
+      "config_wrap_response": true,
+      "failure_kind": "generic",
+      "failure_reason": "unknown",
+      "provider_cause": null,
+      "backup_provider_phrase": "",
+      "relogin_hint": "",
+      "job_name": "nightly",
+      "job_id": "j1",
+      "cleaned_error": "boom",
+      "reason_text": "bad key",
+      "output_dir": "/home/.hermes/cron/output/j1/"
+    },
+    "expected": {
+      "verdict": "unverified",
+      "confirmed": true,
+      "notify": true,
+      "has_target": true
+    }
+  },
+  {
+    "kind": "verdict",
+    "name": "verdict_rejected_no_result",
+    "facts": {
+      "deliver": "telegram",
+      "deliver_parts": null,
+      "for_failure": false,
+      "failure_deliver": null,
+      "origin": null,
+      "home_targets": [
+        {
+          "platform": "telegram",
+          "chat_id": "123",
+          "thread_id": "9"
+        },
+        {
+          "platform": "slack",
+          "chat_id": "C1",
+          "thread_id": "T7"
+        }
+      ],
+      "known_platforms": [
+        "telegram",
+        "slack",
+        "webhook"
+      ],
+      "bot_profiles": [],
+      "explicit_chat": null,
+      "explicit_thread": null,
+      "explicit_error": null,
+      "slack_home_chat": null,
+      "slack_home_thread": null,
+      "send_result": null,
+      "send_attempted": true,
+      "notify_false": false,
+      "mirror_enabled": false,
+      "attach_to_session": null,
+      "is_dm": false,
+      "reply_user_id": null,
+      "job_wrap_response": null,
+      "config_wrap_response": true,
+      "failure_kind": "generic",
+      "failure_reason": "unknown",
+      "provider_cause": null,
+      "backup_provider_phrase": "",
+      "relogin_hint": "",
+      "job_name": "nightly",
+      "job_id": "j1",
+      "cleaned_error": "boom",
+      "reason_text": "bad key",
+      "output_dir": "/home/.hermes/cron/output/j1/"
+    },
+    "expected": {
+      "verdict": "rejected",
+      "confirmed": false,
+      "notify": true,
+      "has_target": true
+    }
+  },
+  {
+    "kind": "verdict",
+    "name": "verdict_rejected_delivered_false",
+    "facts": {
+      "deliver": "telegram",
+      "deliver_parts": null,
+      "for_failure": false,
+      "failure_deliver": null,
+      "origin": null,
+      "home_targets": [
+        {
+          "platform": "telegram",
+          "chat_id": "123",
+          "thread_id": "9"
+        },
+        {
+          "platform": "slack",
+          "chat_id": "C1",
+          "thread_id": "T7"
+        }
+      ],
+      "known_platforms": [
+        "telegram",
+        "slack",
+        "webhook"
+      ],
+      "bot_profiles": [],
+      "explicit_chat": null,
+      "explicit_thread": null,
+      "explicit_error": null,
+      "slack_home_chat": null,
+      "slack_home_thread": null,
+      "send_result": {
+        "success": true,
+        "delivered": false,
+        "message_id": "m2"
+      },
+      "send_attempted": true,
+      "notify_false": false,
+      "mirror_enabled": false,
+      "attach_to_session": null,
+      "is_dm": false,
+      "reply_user_id": null,
+      "job_wrap_response": null,
+      "config_wrap_response": true,
+      "failure_kind": "generic",
+      "failure_reason": "unknown",
+      "provider_cause": null,
+      "backup_provider_phrase": "",
+      "relogin_hint": "",
+      "job_name": "nightly",
+      "job_id": "j1",
+      "cleaned_error": "boom",
+      "reason_text": "bad key",
+      "output_dir": "/home/.hermes/cron/output/j1/"
+    },
+    "expected": {
+      "verdict": "rejected",
+      "confirmed": false,
+      "notify": true,
+      "has_target": true
+    }
+  },
+  {
+    "kind": "verdict",
+    "name": "verdict_no_target_local",
+    "facts": {
+      "deliver": "local",
+      "deliver_parts": null,
+      "for_failure": false,
+      "failure_deliver": null,
+      "origin": null,
+      "home_targets": [],
+      "known_platforms": [
+        "telegram",
+        "slack",
+        "webhook"
+      ],
+      "bot_profiles": [],
+      "explicit_chat": null,
+      "explicit_thread": null,
+      "explicit_error": null,
+      "slack_home_chat": null,
+      "slack_home_thread": null,
+      "send_result": {
+        "success": true,
+        "message_id": "m3"
+      },
+      "send_attempted": false,
+      "notify_false": true,
+      "mirror_enabled": false,
+      "attach_to_session": null,
+      "is_dm": false,
+      "reply_user_id": null,
+      "job_wrap_response": null,
+      "config_wrap_response": true,
+      "failure_kind": "generic",
+      "failure_reason": "unknown",
+      "provider_cause": null,
+      "backup_provider_phrase": "",
+      "relogin_hint": "",
+      "job_name": "nightly",
+      "job_id": "j1",
+      "cleaned_error": "boom",
+      "reason_text": "bad key",
+      "output_dir": "/home/.hermes/cron/output/j1/"
+    },
+    "expected": {
+      "verdict": "no_target",
+      "confirmed": true,
+      "notify": false,
+      "has_target": false
+    }
+  },
+  {
+    "kind": "verdict",
+    "name": "verdict_unresolved_unknown_platform",
+    "facts": {
+      "deliver": "bogus",
+      "deliver_parts": null,
+      "for_failure": false,
+      "failure_deliver": null,
+      "origin": null,
+      "home_targets": [],
+      "known_platforms": [
+        "telegram",
+        "slack",
+        "webhook"
+      ],
+      "bot_profiles": [],
+      "explicit_chat": null,
+      "explicit_thread": null,
+      "explicit_error": null,
+      "slack_home_chat": null,
+      "slack_home_thread": null,
+      "send_result": {
+        "success": true,
+        "message_id": "m4"
+      },
+      "send_attempted": false,
+      "notify_false": false,
+      "mirror_enabled": false,
+      "attach_to_session": null,
+      "is_dm": false,
+      "reply_user_id": null,
+      "job_wrap_response": null,
+      "config_wrap_response": true,
+      "failure_kind": "generic",
+      "failure_reason": "unknown",
+      "provider_cause": null,
+      "backup_provider_phrase": "",
+      "relogin_hint": "",
+      "job_name": "nightly",
+      "job_id": "j1",
+      "cleaned_error": "boom",
+      "reason_text": "bad key",
+      "output_dir": "/home/.hermes/cron/output/j1/"
+    },
+    "expected": {
+      "verdict": "unresolved",
+      "confirmed": true,
+      "notify": true,
+      "has_target": false
+    }
+  },
+  {
+    "kind": "copy",
+    "name": "copy_provider_auth",
+    "facts": {
+      "deliver": null,
+      "deliver_parts": null,
+      "for_failure": false,
+      "failure_deliver": null,
+      "origin": null,
+      "home_targets": [],
+      "known_platforms": [
+        "telegram",
+        "slack",
+        "webhook"
+      ],
+      "bot_profiles": [],
+      "explicit_chat": null,
+      "explicit_thread": null,
+      "explicit_error": null,
+      "slack_home_chat": null,
+      "slack_home_thread": null,
+      "send_result": null,
+      "send_attempted": false,
+      "notify_false": false,
+      "mirror_enabled": false,
+      "attach_to_session": null,
+      "is_dm": false,
+      "reply_user_id": null,
+      "job_wrap_response": null,
+      "config_wrap_response": true,
+      "failure_kind": "provider",
+      "failure_reason": "auth",
+      "provider_cause": "the job's key was rejected",
+      "backup_provider_phrase": "",
+      "relogin_hint": "hermes auth login --provider openai",
+      "job_name": "nightly",
+      "job_id": "j1",
+      "cleaned_error": "boom",
+      "reason_text": "bad key",
+      "output_dir": "/home/.hermes/cron/output/j1/"
+    },
+    "expected": {
+      "text": "⚠️ Cron 'nightly' failed: the job's key was rejected. Sign in again with /login (or `hermes auth login --provider openai` in a terminal), or pin a working provider with `hermes cron edit j1 --provider <name>`, then `hermes cron run j1` to retry. Run log: `hermes cron runs j1`.",
+      "transient": false,
+      "provider_cause_shape": true
+    }
+  },
+  {
+    "kind": "copy",
+    "name": "copy_provider_transient_rate_limit",
+    "facts": {
+      "deliver": null,
+      "deliver_parts": null,
+      "for_failure": false,
+      "failure_deliver": null,
+      "origin": null,
+      "home_targets": [],
+      "known_platforms": [
+        "telegram",
+        "slack",
+        "webhook"
+      ],
+      "bot_profiles": [],
+      "explicit_chat": null,
+      "explicit_thread": null,
+      "explicit_error": null,
+      "slack_home_chat": null,
+      "slack_home_thread": null,
+      "send_result": null,
+      "send_attempted": false,
+      "notify_false": false,
+      "mirror_enabled": false,
+      "attach_to_session": null,
+      "is_dm": false,
+      "reply_user_id": null,
+      "job_wrap_response": null,
+      "config_wrap_response": true,
+      "failure_kind": "provider",
+      "failure_reason": "rate_limit",
+      "provider_cause": "the job was throttled",
+      "backup_provider_phrase": "A backup is configured.",
+      "relogin_hint": "",
+      "job_name": "nightly",
+      "job_id": "j1",
+      "cleaned_error": "boom",
+      "reason_text": "bad key",
+      "output_dir": "/home/.hermes/cron/output/j1/"
+    },
+    "expected": {
+      "text": "⚠️ Cron 'nightly' failed: the job was throttled. A backup is configured. It will run again at its next scheduled time; `hermes cron run j1` tries now. Run log: `hermes cron runs j1`.",
+      "transient": true,
+      "provider_cause_shape": true
+    }
+  },
+  {
+    "kind": "copy",
+    "name": "copy_provider_unknown_no_notice",
+    "facts": {
+      "deliver": null,
+      "deliver_parts": null,
+      "for_failure": false,
+      "failure_deliver": null,
+      "origin": null,
+      "home_targets": [],
+      "known_platforms": [
+        "telegram",
+        "slack",
+        "webhook"
+      ],
+      "bot_profiles": [],
+      "explicit_chat": null,
+      "explicit_thread": null,
+      "explicit_error": null,
+      "slack_home_chat": null,
+      "slack_home_thread": null,
+      "send_result": null,
+      "send_attempted": false,
+      "notify_false": false,
+      "mirror_enabled": false,
+      "attach_to_session": null,
+      "is_dm": false,
+      "reply_user_id": null,
+      "job_wrap_response": null,
+      "config_wrap_response": true,
+      "failure_kind": "provider",
+      "failure_reason": "unknown",
+      "provider_cause": null,
+      "backup_provider_phrase": "",
+      "relogin_hint": "",
+      "job_name": "nightly",
+      "job_id": "j1",
+      "cleaned_error": "boom",
+      "reason_text": "bad key",
+      "output_dir": "/home/.hermes/cron/output/j1/"
+    },
+    "expected": {
+      "text": null,
+      "transient": false,
+      "provider_cause_shape": false
+    }
+  },
+  {
+    "kind": "copy",
+    "name": "copy_generic",
+    "facts": {
+      "deliver": null,
+      "deliver_parts": null,
+      "for_failure": false,
+      "failure_deliver": null,
+      "origin": null,
+      "home_targets": [],
+      "known_platforms": [
+        "telegram",
+        "slack",
+        "webhook"
+      ],
+      "bot_profiles": [],
+      "explicit_chat": null,
+      "explicit_thread": null,
+      "explicit_error": null,
+      "slack_home_chat": null,
+      "slack_home_thread": null,
+      "send_result": null,
+      "send_attempted": false,
+      "notify_false": false,
+      "mirror_enabled": false,
+      "attach_to_session": null,
+      "is_dm": false,
+      "reply_user_id": null,
+      "job_wrap_response": null,
+      "config_wrap_response": true,
+      "failure_kind": "generic",
+      "failure_reason": "unknown",
+      "provider_cause": null,
+      "backup_provider_phrase": "",
+      "relogin_hint": "",
+      "job_name": "nightly",
+      "job_id": "j1",
+      "cleaned_error": "connection reset",
+      "reason_text": "bad key",
+      "output_dir": "/home/.hermes/cron/output/j1/"
+    },
+    "expected": {
+      "text": "⚠️ Cron 'nightly' failed: connection reset. See the full run with `hermes cron runs j1` (output saved under /home/.hermes/cron/output/j1/); run it again with `hermes cron run j1`, edit it with `hermes cron edit j1`, or pause it with `hermes cron pause j1`.",
+      "transient": false,
+      "provider_cause_shape": false
+    }
+  },
+  {
+    "kind": "copy",
+    "name": "copy_script_timeout",
+    "facts": {
+      "deliver": null,
+      "deliver_parts": null,
+      "for_failure": false,
+      "failure_deliver": null,
+      "origin": null,
+      "home_targets": [],
+      "known_platforms": [
+        "telegram",
+        "slack",
+        "webhook"
+      ],
+      "bot_profiles": [],
+      "explicit_chat": null,
+      "explicit_thread": null,
+      "explicit_error": null,
+      "slack_home_chat": null,
+      "slack_home_thread": null,
+      "send_result": null,
+      "send_attempted": false,
+      "notify_false": false,
+      "mirror_enabled": false,
+      "attach_to_session": null,
+      "is_dm": false,
+      "reply_user_id": null,
+      "job_wrap_response": null,
+      "config_wrap_response": true,
+      "failure_kind": "script_timeout",
+      "failure_reason": "unknown",
+      "provider_cause": null,
+      "backup_provider_phrase": "",
+      "relogin_hint": "",
+      "job_name": "nightly",
+      "job_id": "j1",
+      "cleaned_error": "boom",
+      "reason_text": "bad key",
+      "output_dir": "/home/.hermes/cron/output/j1/"
+    },
+    "expected": {
+      "text": "⚠️ Cron 'nightly' failed: its script timed out. No model was invoked. Check the script's output under /home/.hermes/cron/output/j1/ or `hermes cron runs j1`, then run it again with `hermes cron run j1`.",
+      "transient": false,
+      "provider_cause_shape": false
+    }
+  },
+  {
+    "kind": "copy",
+    "name": "copy_inactivity",
+    "facts": {
+      "deliver": null,
+      "deliver_parts": null,
+      "for_failure": false,
+      "failure_deliver": null,
+      "origin": null,
+      "home_targets": [],
+      "known_platforms": [
+        "telegram",
+        "slack",
+        "webhook"
+      ],
+      "bot_profiles": [],
+      "explicit_chat": null,
+      "explicit_thread": null,
+      "explicit_error": null,
+      "slack_home_chat": null,
+      "slack_home_thread": null,
+      "send_result": null,
+      "send_attempted": false,
+      "notify_false": false,
+      "mirror_enabled": false,
+      "attach_to_session": null,
+      "is_dm": false,
+      "reply_user_id": null,
+      "job_wrap_response": null,
+      "config_wrap_response": true,
+      "failure_kind": "inactivity",
+      "failure_reason": "unknown",
+      "provider_cause": null,
+      "backup_provider_phrase": "",
+      "relogin_hint": "",
+      "job_name": "nightly",
+      "job_id": "j1",
+      "cleaned_error": "boom",
+      "reason_text": "bad key",
+      "output_dir": "/home/.hermes/cron/output/j1/"
+    },
+    "expected": {
+      "text": "⚠️ Cron 'nightly' failed: the job stalled — it stopped doing anything for too long and was cut off. Check what it was doing in the saved output under /home/.hermes/cron/output/j1/ (`hermes cron runs j1`), then run it again with `hermes cron run j1`.",
+      "transient": false,
+      "provider_cause_shape": false
+    }
+  },
+  {
+    "kind": "copy",
+    "name": "copy_blocked_config_punctuated",
+    "facts": {
+      "deliver": null,
+      "deliver_parts": null,
+      "for_failure": false,
+      "failure_deliver": null,
+      "origin": null,
+      "home_targets": [],
+      "known_platforms": [
+        "telegram",
+        "slack",
+        "webhook"
+      ],
+      "bot_profiles": [],
+      "explicit_chat": null,
+      "explicit_thread": null,
+      "explicit_error": null,
+      "slack_home_chat": null,
+      "slack_home_thread": null,
+      "send_result": null,
+      "send_attempted": false,
+      "notify_false": false,
+      "mirror_enabled": false,
+      "attach_to_session": null,
+      "is_dm": false,
+      "reply_user_id": null,
+      "job_wrap_response": null,
+      "config_wrap_response": true,
+      "failure_kind": "blocked_config",
+      "failure_reason": "unknown",
+      "provider_cause": null,
+      "backup_provider_phrase": "",
+      "relogin_hint": "",
+      "job_name": "nightly",
+      "job_id": "j1",
+      "cleaned_error": "boom",
+      "reason_text": "provider key missing!",
+      "output_dir": "/home/.hermes/cron/output/j1/"
+    },
+    "expected": {
+      "text": "⛔ Cron 'nightly' did not run: provider key missing! Nothing was charged. Hermes will try again at the next scheduled time and will not repeat this alert; check with `hermes cron doctor`.",
+      "transient": false,
+      "provider_cause_shape": false
+    }
+  },
+  {
+    "kind": "gate",
+    "name": "gate_list_normalization_and_wrap",
+    "facts": {
+      "deliver": null,
+      "deliver_parts": [
+        "telegram",
+        " slack ",
+        ""
+      ],
+      "for_failure": false,
+      "failure_deliver": null,
+      "origin": null,
+      "home_targets": [],
+      "known_platforms": [
+        "telegram",
+        "slack",
+        "webhook"
+      ],
+      "bot_profiles": [],
+      "explicit_chat": null,
+      "explicit_thread": null,
+      "explicit_error": null,
+      "slack_home_chat": null,
+      "slack_home_thread": null,
+      "send_result": null,
+      "send_attempted": false,
+      "notify_false": false,
+      "mirror_enabled": false,
+      "attach_to_session": null,
+      "is_dm": false,
+      "reply_user_id": null,
+      "job_wrap_response": false,
+      "config_wrap_response": true,
+      "failure_kind": "generic",
+      "failure_reason": "unknown",
+      "provider_cause": null,
+      "backup_provider_phrase": "",
+      "relogin_hint": "",
+      "job_name": "nightly",
+      "job_id": "j1",
+      "cleaned_error": "boom",
+      "reason_text": "bad key",
+      "output_dir": "/home/.hermes/cron/output/j1/"
+    },
+    "expected": {
+      "normalize": "telegram,slack",
+      "wrap": false,
+      "inchannel_seed": false,
+      "notify": true
+    }
+  },
+  {
+    "kind": "gate",
+    "name": "gate_inchannel_seed_group_without_user",
+    "facts": {
+      "deliver": "local",
+      "deliver_parts": null,
+      "for_failure": false,
+      "failure_deliver": null,
+      "origin": null,
+      "home_targets": [],
+      "known_platforms": [
+        "telegram",
+        "slack",
+        "webhook"
+      ],
+      "bot_profiles": [],
+      "explicit_chat": null,
+      "explicit_thread": null,
+      "explicit_error": null,
+      "slack_home_chat": null,
+      "slack_home_thread": null,
+      "send_result": null,
+      "send_attempted": false,
+      "notify_false": true,
+      "mirror_enabled": false,
+      "attach_to_session": null,
+      "is_dm": false,
+      "reply_user_id": null,
+      "job_wrap_response": null,
+      "config_wrap_response": true,
+      "failure_kind": "generic",
+      "failure_reason": "unknown",
+      "provider_cause": null,
+      "backup_provider_phrase": "",
+      "relogin_hint": "",
+      "job_name": "nightly",
+      "job_id": "j1",
+      "cleaned_error": "boom",
+      "reason_text": "bad key",
+      "output_dir": "/home/.hermes/cron/output/j1/"
+    },
+    "expected": {
+      "normalize": "local",
+      "wrap": true,
+      "inchannel_seed": false,
+      "notify": false
+    }
+  },
+  {
+    "kind": "gate",
+    "name": "gate_defaults_wrap_and_seed_dm",
+    "facts": {
+      "deliver": "local",
+      "deliver_parts": null,
+      "for_failure": false,
+      "failure_deliver": null,
+      "origin": null,
+      "home_targets": [],
+      "known_platforms": [
+        "telegram",
+        "slack",
+        "webhook"
+      ],
+      "bot_profiles": [],
+      "explicit_chat": null,
+      "explicit_thread": null,
+      "explicit_error": null,
+      "slack_home_chat": null,
+      "slack_home_thread": null,
+      "send_result": null,
+      "send_attempted": false,
+      "notify_false": false,
+      "mirror_enabled": false,
+      "attach_to_session": null,
+      "is_dm": true,
+      "reply_user_id": null,
+      "job_wrap_response": null,
+      "config_wrap_response": true,
+      "failure_kind": "generic",
+      "failure_reason": "unknown",
+      "provider_cause": null,
+      "backup_provider_phrase": "",
+      "relogin_hint": "",
+      "job_name": "nightly",
+      "job_id": "j1",
+      "cleaned_error": "boom",
+      "reason_text": "bad key",
+      "output_dir": "/home/.hermes/cron/output/j1/"
+    },
+    "expected": {
+      "normalize": "local",
+      "wrap": true,
+      "inchannel_seed": true,
+      "notify": true
+    }
+  }
+]

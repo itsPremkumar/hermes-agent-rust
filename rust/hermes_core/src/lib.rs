@@ -10,6 +10,7 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+pub mod api_error_recovery;
 pub mod autorecover_ladder;
 pub mod compression;
 pub mod compression_plan;
@@ -36,6 +37,13 @@ pub mod tool_search;
 pub mod turn_liveness;
 pub mod turn_summary;
 
+// `RecoveryVerdict` is already re-exported from autorecover_ladder; alias this module's action
+// enum at the crate root (same pattern as BudgetFacts / AlternationMessageFact).
+pub use api_error_recovery::{
+    ApiErrorFacts, ApiErrorKind, RecoveryOutcome, RecoveryVerdict as ApiErrorRecoveryVerdict,
+    attempts_made, fallback_eligible, is_client_error, is_local_validation_error,
+    retryable_client_reason, settle_action, settle_retry_count,
+};
 pub use autorecover_ladder::{
     AutoRecoveryDecision, LADDER_BASE_DELAY_S, LADDER_CAP_S, LadderWait, RETRY_AFTER_CAP_S,
     RecoveryFacts, RecoveryVerdict, WaitSource, auto_recover_decision, auto_recovery_cycles,

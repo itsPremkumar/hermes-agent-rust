@@ -17,6 +17,7 @@ pub mod auth_flow;
 pub mod aux_hooks;
 pub mod auxiliary;
 pub mod bedrock;
+pub mod bounded_response;
 pub mod classifier;
 pub mod codex;
 pub mod credentials;
@@ -54,6 +55,11 @@ pub use bedrock::{
     normalize_model_id as normalize_bedrock_model_id,
     normalize_response as normalize_bedrock_response,
     region_prefix_for as bedrock_region_prefix_for,
+};
+pub use bounded_response::{
+    BoundedFacts, BoundedResult, BoundedVerdict, DEFAULT_ERROR_BODY_MAX_BYTES,
+    DEFAULT_ERROR_BODY_TIMEOUT_S, classify_verdict, decode_replaced, drain_bounded,
+    remaining_budget,
 };
 pub use codex::{
     NormalizedResponse as CodexNormalizedResponse, build_request as build_codex_request,

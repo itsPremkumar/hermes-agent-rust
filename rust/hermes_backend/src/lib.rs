@@ -28,6 +28,7 @@ pub mod llm;
 pub mod mcp_security;
 pub mod plugin_host;
 pub mod profile_identity;
+pub mod scheduler_delivery;
 pub mod scheduler_policy;
 pub mod secret_scope;
 pub mod session;
@@ -108,6 +109,15 @@ pub use profile_identity::{
     derive_profile_home, derive_profile_id, is_whatsapp_non_user_chat, match_profile_route,
     merged_config, normalize_profile_name, resolve_config_value, route_for_profile,
     should_migrate_profile_config, validate_profile_name,
+};
+pub use scheduler_delivery::{
+    DeliverValue, DeliveryFacts, DeliveryOrigin, DeliveryTarget, DeliveryVerdict, FailureCopy,
+    FailureCopyKind, HomeTarget, SendResultFacts, confirm_adapter_delivery,
+    cron_mirror_delivery_enabled, delivery_lane, delivery_target, delivery_targets,
+    delivery_targets_for, delivery_verdict, failure_copy, inchannel_seed_allowed,
+    normalize_deliver_value, notify_enabled, parse_bot_chat_deliver_token, resolve_origin,
+    should_wrap_cron_response, target_matches_origin, target_mirror_eligible, transient_reason,
+    unresolved_delivery_outcome,
 };
 pub use scheduler_policy::{
     AuthorityVerdict, LivenessClass, OwnershipVerdict, PauseIdentity, PreflightCheck,
