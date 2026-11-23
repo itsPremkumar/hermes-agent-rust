@@ -15,6 +15,7 @@ pub mod api_call;
 pub mod api_error_recovery;
 pub mod api_request;
 pub mod autorecover_ladder;
+pub mod aux_stream_watchdog;
 pub mod compression;
 pub mod compression_plan;
 pub mod context_compaction;

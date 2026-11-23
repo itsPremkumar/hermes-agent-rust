@@ -1,0 +1,357 @@
+{
+  "quarantine_ttl": [
+    {
+      "name": "none_reason",
+      "facts": {
+        "reason": null
+      },
+      "expected": {
+        "ttl": null,
+        "verdict": "long_default"
+      }
+    },
+    {
+      "name": "payment_credit",
+      "facts": {
+        "reason": "payment / credit error"
+      },
+      "expected": {
+        "ttl": null,
+        "verdict": "long_default"
+      }
+    },
+    {
+      "name": "rate_limit",
+      "facts": {
+        "reason": "rate limit"
+      },
+      "expected": {
+        "ttl": 60.0,
+        "verdict": "transient"
+      }
+    },
+    {
+      "name": "connection_error",
+      "facts": {
+        "reason": "connection error"
+      },
+      "expected": {
+        "ttl": 60.0,
+        "verdict": "transient"
+      }
+    },
+    {
+      "name": "invalid_provider_response",
+      "facts": {
+        "reason": "invalid provider response"
+      },
+      "expected": {
+        "ttl": 60.0,
+        "verdict": "transient"
+      }
+    },
+    {
+      "name": "provider_overloaded",
+      "facts": {
+        "reason": "provider overloaded"
+      },
+      "expected": {
+        "ttl": 60.0,
+        "verdict": "transient"
+      }
+    },
+    {
+      "name": "server_error",
+      "facts": {
+        "reason": "server error"
+      },
+      "expected": {
+        "ttl": 60.0,
+        "verdict": "transient"
+      }
+    },
+    {
+      "name": "unknown_case_sensitive",
+      "facts": {
+        "reason": "Rate Limit"
+      },
+      "expected": {
+        "ttl": null,
+        "verdict": "long_default"
+      }
+    }
+  ],
+  "chain_label": [
+    {
+      "name": "empty",
+      "facts": {
+        "provider": ""
+      },
+      "expected": {
+        "label": ""
+      }
+    },
+    {
+      "name": "custom_alias",
+      "facts": {
+        "provider": "Custom"
+      },
+      "expected": {
+        "label": "local/custom"
+      }
+    },
+    {
+      "name": "local_custom",
+      "facts": {
+        "provider": "local/custom"
+      },
+      "expected": {
+        "label": "local/custom"
+      }
+    },
+    {
+      "name": "codex_alias",
+      "facts": {
+        "provider": "codex"
+      },
+      "expected": {
+        "label": "openai-codex"
+      }
+    },
+    {
+      "name": "openrouter_mixed_case",
+      "facts": {
+        "provider": " OpenRouter "
+      },
+      "expected": {
+        "label": "openrouter"
+      }
+    }
+  ],
+  "custom_base_url": [
+    {
+      "name": "local_custom_explicit",
+      "facts": {
+        "provider": "local/custom",
+        "base_url": "https://llm.example.test/v1",
+        "current_custom_base_url": "",
+        "resolves_to_custom": false,
+        "named_custom_base_url": null
+      },
+      "expected": {
+        "url": "https://llm.example.test/v1"
+      }
+    },
+    {
+      "name": "local_custom_current",
+      "facts": {
+        "provider": "local/custom",
+        "base_url": null,
+        "current_custom_base_url": "http://127.0.0.1:11434/v1",
+        "resolves_to_custom": false,
+        "named_custom_base_url": null
+      },
+      "expected": {
+        "url": "http://127.0.0.1:11434/v1"
+      }
+    },
+    {
+      "name": "custom_prefix_explicit",
+      "facts": {
+        "provider": "custom:my-llm",
+        "base_url": " https://override.example.test/v1 ",
+        "current_custom_base_url": "",
+        "resolves_to_custom": false,
+        "named_custom_base_url": "https://named.example.test/v1"
+      },
+      "expected": {
+        "url": "https://override.example.test/v1"
+      }
+    },
+    {
+      "name": "custom_prefix_named",
+      "facts": {
+        "provider": "custom:my-llm",
+        "base_url": null,
+        "current_custom_base_url": "",
+        "resolves_to_custom": false,
+        "named_custom_base_url": "https://named.example.test/v1"
+      },
+      "expected": {
+        "url": "https://named.example.test/v1"
+      }
+    },
+    {
+      "name": "resolves_to_custom_current",
+      "facts": {
+        "provider": "ollama",
+        "base_url": null,
+        "current_custom_base_url": "http://localhost:11434",
+        "resolves_to_custom": true,
+        "named_custom_base_url": null
+      },
+      "expected": {
+        "url": "http://localhost:11434"
+      }
+    },
+    {
+      "name": "stock_provider_none",
+      "facts": {
+        "provider": "openrouter",
+        "base_url": null,
+        "current_custom_base_url": "",
+        "resolves_to_custom": false,
+        "named_custom_base_url": null
+      },
+      "expected": {
+        "url": ""
+      }
+    }
+  ],
+  "unhealthy_cache_key": [
+    {
+      "name": "stock_provider_model",
+      "facts": {
+        "name": "stock_provider_model",
+        "provider": "openrouter",
+        "base_url": null,
+        "model": "gpt-x",
+        "home_key": "profile-A",
+        "current_custom_base_url": "",
+        "resolves_to_custom": false,
+        "named_custom_base_url": null,
+        "normalized_model": "openrouter/gpt-x"
+      },
+      "expected": {
+        "key": [
+          "profile-A",
+          "openrouter",
+          "openrouter/gpt-x"
+        ],
+        "verdict": "provider_wide_model",
+        "custom_base_url": "",
+        "endpoint": ""
+      }
+    },
+    {
+      "name": "custom_endpoint_model",
+      "facts": {
+        "name": "custom_endpoint_model",
+        "provider": "local/custom",
+        "base_url": "HTTPS://LLM.EXAMPLE.TEST:443/v1/",
+        "model": "m1",
+        "home_key": "profile-A",
+        "current_custom_base_url": "",
+        "resolves_to_custom": false,
+        "named_custom_base_url": null,
+        "normalized_model": "custom/m1"
+      },
+      "expected": {
+        "key": [
+          "profile-A",
+          "custom-endpoint",
+          "https://llm.example.test/v1",
+          "custom/m1"
+        ],
+        "verdict": "endpoint_model_scoped",
+        "custom_base_url": "HTTPS://LLM.EXAMPLE.TEST:443/v1/",
+        "endpoint": "https://llm.example.test/v1"
+      }
+    },
+    {
+      "name": "named_custom_endpoint",
+      "facts": {
+        "name": "named_custom_endpoint",
+        "provider": "my-llm",
+        "base_url": null,
+        "model": null,
+        "home_key": "profile-B",
+        "current_custom_base_url": "",
+        "resolves_to_custom": false,
+        "named_custom_base_url": "https://named.example.test/v1",
+        "normalized_model": null
+      },
+      "expected": {
+        "key": [
+          "profile-B",
+          "custom-endpoint",
+          "https://named.example.test/v1"
+        ],
+        "verdict": "endpoint_scoped",
+        "custom_base_url": "https://named.example.test/v1",
+        "endpoint": "https://named.example.test/v1"
+      }
+    },
+    {
+      "name": "explicit_overrides_named",
+      "facts": {
+        "name": "explicit_overrides_named",
+        "provider": "my-llm",
+        "base_url": "https://explicit.example.test/v1",
+        "model": null,
+        "home_key": "profile-B",
+        "current_custom_base_url": "",
+        "resolves_to_custom": false,
+        "named_custom_base_url": "https://named.example.test/v1",
+        "normalized_model": null
+      },
+      "expected": {
+        "key": [
+          "profile-B",
+          "custom-endpoint",
+          "https://explicit.example.test/v1"
+        ],
+        "verdict": "endpoint_scoped",
+        "custom_base_url": "https://explicit.example.test/v1",
+        "endpoint": "https://explicit.example.test/v1"
+      }
+    },
+    {
+      "name": "blank_model_no_suffix",
+      "facts": {
+        "name": "blank_model_no_suffix",
+        "provider": "nous",
+        "base_url": null,
+        "model": "   ",
+        "home_key": "profile-A",
+        "current_custom_base_url": "",
+        "resolves_to_custom": false,
+        "named_custom_base_url": null,
+        "normalized_model": "   "
+      },
+      "expected": {
+        "key": [
+          "profile-A",
+          "nous"
+        ],
+        "verdict": "provider_wide",
+        "custom_base_url": "",
+        "endpoint": ""
+      }
+    },
+    {
+      "name": "model_case_and_whitespace",
+      "facts": {
+        "name": "model_case_and_whitespace",
+        "provider": "codex",
+        "base_url": null,
+        "model": "GPT-X",
+        "home_key": "profile-A",
+        "current_custom_base_url": "",
+        "resolves_to_custom": false,
+        "named_custom_base_url": null,
+        "normalized_model": "  OpenAI/GPT-X  "
+      },
+      "expected": {
+        "key": [
+          "profile-A",
+          "openai-codex",
+          "openai/gpt-x"
+        ],
+        "verdict": "provider_wide_model",
+        "custom_base_url": "",
+        "endpoint": ""
+      }
+    }
+  ]
+}

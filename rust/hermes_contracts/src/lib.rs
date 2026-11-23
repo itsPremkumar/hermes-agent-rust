@@ -12,6 +12,7 @@ use serde_json::Value;
 
 pub mod acp;
 pub mod backend_catalogs;
+pub mod billing_links;
 pub mod catalog_query;
 pub mod cli_catalog;
 pub mod config_diagnostics;
@@ -23,6 +24,10 @@ pub mod rpc_dispatch;
 pub mod rpc_methods;
 pub mod tool_schemas;
 
+pub use billing_links::{
+    LinkFacts, LinkVerdict, base_url_host_matches, build_billing_block, is_nous_inference_route,
+    resolve_provider_link,
+};
 pub use config_diagnostics::{
     DiagnosticVerdict, DiagnosticsFacts, config_check_diagnostics, validate_platform_toolsets,
     validate_voice,

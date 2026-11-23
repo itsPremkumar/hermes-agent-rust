@@ -11,6 +11,7 @@
 pub mod acp_runtime;
 pub mod agent_loop;
 pub mod approval_policy;
+pub mod aux_unavailable;
 pub mod cli;
 pub mod config;
 pub mod credential_timestamps;
@@ -61,6 +62,12 @@ pub use approval_policy::{
     derive_glob, group_approval_batch, guard_key, has_allowlist_shell_operator, is_unsafe_class,
     normalize_mode, normalize_mode_bool, parse_binary_mode, parse_mode, suggest_policy,
     unsafe_root_binary, verdict_from_exit_code,
+};
+pub use aux_unavailable::{
+    NousFact, PoolEntryFact, RegistryFact, UnavailableDecision, UnavailableFacts,
+    UnavailableVerdict, missing_provider_credentials_message, nous_credential_present,
+    nous_failure_detail, nous_log_level, pool_billing_message, pool_cooldown_message, resolve,
+    sentence,
 };
 pub use cli::{CliContext, CliError, CommandOutcome, OutcomeKind};
 pub use config::Config;

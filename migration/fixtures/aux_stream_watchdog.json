@@ -1,0 +1,728 @@
+[
+  {
+    "name": "first_token_window_reschedules",
+    "facts": {
+      "done": false,
+      "deadline": 1060.0,
+      "generation": 2,
+      "timer_generation": 2,
+      "now": 1000.0,
+      "timer_pending": true,
+      "previous_deadline": 1060.0,
+      "window": 60.0,
+      "first_token_window": 300.0,
+      "started": 997.0,
+      "saw_progress": false,
+      "finish_reason": false,
+      "request_timeout": null
+    },
+    "expected": {
+      "rearm_deadline": 1060.0,
+      "rearm_needed": false,
+      "fire_remaining": 60.0,
+      "fire_verdict": "reschedule",
+      "timeout_kind": "no_progress",
+      "timeout_message": "Auxiliary chat stream produced no output within 300.0s (no-progress timeout, 3.0s elapsed)",
+      "clamp_windows": [
+        60.0,
+        300.0
+      ],
+      "consume_verdict": "keep_response",
+      "verdict": "reschedule",
+      "is_timeout": false
+    }
+  },
+  {
+    "name": "first_token_no_progress_stall",
+    "facts": {
+      "done": false,
+      "deadline": 1060.0,
+      "generation": 2,
+      "timer_generation": 2,
+      "now": 1060.0,
+      "timer_pending": true,
+      "previous_deadline": 1060.0,
+      "window": 60.0,
+      "first_token_window": 300.0,
+      "started": 1000.0,
+      "saw_progress": false,
+      "finish_reason": false,
+      "request_timeout": null
+    },
+    "expected": {
+      "rearm_deadline": 1120.0,
+      "rearm_needed": false,
+      "fire_remaining": 0.0,
+      "fire_verdict": "fired",
+      "timeout_kind": "no_progress",
+      "timeout_message": "Auxiliary chat stream produced no output within 300.0s (no-progress timeout, 60.0s elapsed)",
+      "clamp_windows": [
+        60.0,
+        300.0
+      ],
+      "consume_verdict": "raise_timeout",
+      "verdict": "no_progress",
+      "is_timeout": true
+    }
+  },
+  {
+    "name": "mid_stream_stall_goes_stalled",
+    "facts": {
+      "done": false,
+      "deadline": 1060.0,
+      "generation": 2,
+      "timer_generation": 2,
+      "now": 1060.0,
+      "timer_pending": true,
+      "previous_deadline": 1060.0,
+      "window": 60.0,
+      "first_token_window": 300.0,
+      "started": 700.0,
+      "saw_progress": true,
+      "finish_reason": false,
+      "request_timeout": null
+    },
+    "expected": {
+      "rearm_deadline": 1120.0,
+      "rearm_needed": false,
+      "fire_remaining": 0.0,
+      "fire_verdict": "fired",
+      "timeout_kind": "stalled",
+      "timeout_message": "Auxiliary chat stream stalled: no new output for 60.0s (360.0s elapsed, timed out)",
+      "clamp_windows": [
+        60.0,
+        300.0
+      ],
+      "consume_verdict": "raise_timeout",
+      "verdict": "stalled",
+      "is_timeout": true
+    }
+  },
+  {
+    "name": "terminal_chunk_fired_keeps_response",
+    "facts": {
+      "done": false,
+      "deadline": 1060.0,
+      "generation": 2,
+      "timer_generation": 2,
+      "now": 1060.0,
+      "timer_pending": true,
+      "previous_deadline": 1060.0,
+      "window": 60.0,
+      "first_token_window": 300.0,
+      "started": 700.0,
+      "saw_progress": true,
+      "finish_reason": true,
+      "request_timeout": null
+    },
+    "expected": {
+      "rearm_deadline": 1120.0,
+      "rearm_needed": false,
+      "fire_remaining": 0.0,
+      "fire_verdict": "fired",
+      "timeout_kind": "stalled",
+      "timeout_message": "Auxiliary chat stream stalled: no new output for 60.0s (360.0s elapsed, timed out)",
+      "clamp_windows": [
+        60.0,
+        300.0
+      ],
+      "consume_verdict": "keep_response",
+      "verdict": "keep_response",
+      "is_timeout": false
+    }
+  },
+  {
+    "name": "finished_watchdog_retired",
+    "facts": {
+      "done": true,
+      "deadline": 1060.0,
+      "generation": 2,
+      "timer_generation": 2,
+      "now": 1060.0,
+      "timer_pending": true,
+      "previous_deadline": 1060.0,
+      "window": 60.0,
+      "first_token_window": 300.0,
+      "started": 997.0,
+      "saw_progress": false,
+      "finish_reason": false,
+      "request_timeout": null
+    },
+    "expected": {
+      "rearm_deadline": 1120.0,
+      "rearm_needed": false,
+      "fire_remaining": 0.0,
+      "fire_verdict": "retired",
+      "timeout_kind": "no_progress",
+      "timeout_message": "Auxiliary chat stream produced no output within 300.0s (no-progress timeout, 63.0s elapsed)",
+      "clamp_windows": [
+        60.0,
+        300.0
+      ],
+      "consume_verdict": "keep_response",
+      "verdict": "retired",
+      "is_timeout": false
+    }
+  },
+  {
+    "name": "unarmed_watchdog_retired",
+    "facts": {
+      "done": false,
+      "deadline": null,
+      "generation": 2,
+      "timer_generation": 2,
+      "now": 1060.0,
+      "timer_pending": true,
+      "previous_deadline": 1060.0,
+      "window": 60.0,
+      "first_token_window": 300.0,
+      "started": 997.0,
+      "saw_progress": false,
+      "finish_reason": false,
+      "request_timeout": null
+    },
+    "expected": {
+      "rearm_deadline": 1120.0,
+      "rearm_needed": false,
+      "fire_remaining": 0.0,
+      "fire_verdict": "retired",
+      "timeout_kind": "no_progress",
+      "timeout_message": "Auxiliary chat stream produced no output within 300.0s (no-progress timeout, 63.0s elapsed)",
+      "clamp_windows": [
+        60.0,
+        300.0
+      ],
+      "consume_verdict": "keep_response",
+      "verdict": "retired",
+      "is_timeout": false
+    }
+  },
+  {
+    "name": "stale_timer_generation_retired",
+    "facts": {
+      "done": false,
+      "deadline": 1060.0,
+      "generation": 2,
+      "timer_generation": 1,
+      "now": 1060.0,
+      "timer_pending": true,
+      "previous_deadline": 1060.0,
+      "window": 60.0,
+      "first_token_window": 300.0,
+      "started": 997.0,
+      "saw_progress": false,
+      "finish_reason": false,
+      "request_timeout": null
+    },
+    "expected": {
+      "rearm_deadline": 1120.0,
+      "rearm_needed": false,
+      "fire_remaining": 0.0,
+      "fire_verdict": "retired",
+      "timeout_kind": "no_progress",
+      "timeout_message": "Auxiliary chat stream produced no output within 300.0s (no-progress timeout, 63.0s elapsed)",
+      "clamp_windows": [
+        60.0,
+        300.0
+      ],
+      "consume_verdict": "keep_response",
+      "verdict": "retired",
+      "is_timeout": false
+    }
+  },
+  {
+    "name": "overdue_deadline_fires",
+    "facts": {
+      "done": false,
+      "deadline": 1060.0,
+      "generation": 2,
+      "timer_generation": 2,
+      "now": 1060.5,
+      "timer_pending": true,
+      "previous_deadline": 1060.0,
+      "window": 60.0,
+      "first_token_window": 300.0,
+      "started": 997.0,
+      "saw_progress": false,
+      "finish_reason": false,
+      "request_timeout": null
+    },
+    "expected": {
+      "rearm_deadline": 1120.5,
+      "rearm_needed": false,
+      "fire_remaining": -0.5,
+      "fire_verdict": "fired",
+      "timeout_kind": "no_progress",
+      "timeout_message": "Auxiliary chat stream produced no output within 300.0s (no-progress timeout, 63.5s elapsed)",
+      "clamp_windows": [
+        60.0,
+        300.0
+      ],
+      "consume_verdict": "raise_timeout",
+      "verdict": "no_progress",
+      "is_timeout": true
+    }
+  },
+  {
+    "name": "exactly_at_deadline_fires",
+    "facts": {
+      "done": false,
+      "deadline": 1060.0,
+      "generation": 2,
+      "timer_generation": 2,
+      "now": 1060.0,
+      "timer_pending": true,
+      "previous_deadline": 1060.0,
+      "window": 60.0,
+      "first_token_window": 300.0,
+      "started": 997.0,
+      "saw_progress": false,
+      "finish_reason": false,
+      "request_timeout": null
+    },
+    "expected": {
+      "rearm_deadline": 1120.0,
+      "rearm_needed": false,
+      "fire_remaining": 0.0,
+      "fire_verdict": "fired",
+      "timeout_kind": "no_progress",
+      "timeout_message": "Auxiliary chat stream produced no output within 300.0s (no-progress timeout, 63.0s elapsed)",
+      "clamp_windows": [
+        60.0,
+        300.0
+      ],
+      "consume_verdict": "raise_timeout",
+      "verdict": "no_progress",
+      "is_timeout": true
+    }
+  },
+  {
+    "name": "no_timer_pending_always_rearms",
+    "facts": {
+      "done": false,
+      "deadline": 1060.0,
+      "generation": 2,
+      "timer_generation": 2,
+      "now": 1000.0,
+      "timer_pending": false,
+      "previous_deadline": null,
+      "window": 60.0,
+      "first_token_window": 300.0,
+      "started": 997.0,
+      "saw_progress": false,
+      "finish_reason": false,
+      "request_timeout": null
+    },
+    "expected": {
+      "rearm_deadline": 1060.0,
+      "rearm_needed": true,
+      "fire_remaining": 60.0,
+      "fire_verdict": "reschedule",
+      "timeout_kind": "no_progress",
+      "timeout_message": "Auxiliary chat stream produced no output within 300.0s (no-progress timeout, 3.0s elapsed)",
+      "clamp_windows": [
+        60.0,
+        300.0
+      ],
+      "consume_verdict": "keep_response",
+      "verdict": "reschedule",
+      "is_timeout": false
+    }
+  },
+  {
+    "name": "pending_timer_no_previous_deadline",
+    "facts": {
+      "done": false,
+      "deadline": 1060.0,
+      "generation": 2,
+      "timer_generation": 2,
+      "now": 1000.0,
+      "timer_pending": true,
+      "previous_deadline": null,
+      "window": 60.0,
+      "first_token_window": 300.0,
+      "started": 997.0,
+      "saw_progress": false,
+      "finish_reason": false,
+      "request_timeout": null
+    },
+    "expected": {
+      "rearm_deadline": 1060.0,
+      "rearm_needed": false,
+      "fire_remaining": 60.0,
+      "fire_verdict": "reschedule",
+      "timeout_kind": "no_progress",
+      "timeout_message": "Auxiliary chat stream produced no output within 300.0s (no-progress timeout, 3.0s elapsed)",
+      "clamp_windows": [
+        60.0,
+        300.0
+      ],
+      "consume_verdict": "keep_response",
+      "verdict": "reschedule",
+      "is_timeout": false
+    }
+  },
+  {
+    "name": "first_token_swaps_to_shorter_window",
+    "facts": {
+      "done": false,
+      "deadline": 1060.0,
+      "generation": 2,
+      "timer_generation": 2,
+      "now": 1000.0,
+      "timer_pending": true,
+      "previous_deadline": 1300.0,
+      "window": 60.0,
+      "first_token_window": 300.0,
+      "started": 997.0,
+      "saw_progress": false,
+      "finish_reason": false,
+      "request_timeout": null
+    },
+    "expected": {
+      "rearm_deadline": 1060.0,
+      "rearm_needed": true,
+      "fire_remaining": 60.0,
+      "fire_verdict": "reschedule",
+      "timeout_kind": "no_progress",
+      "timeout_message": "Auxiliary chat stream produced no output within 300.0s (no-progress timeout, 3.0s elapsed)",
+      "clamp_windows": [
+        60.0,
+        300.0
+      ],
+      "consume_verdict": "keep_response",
+      "verdict": "reschedule",
+      "is_timeout": false
+    }
+  },
+  {
+    "name": "later_deadline_keeps_pending_timer",
+    "facts": {
+      "done": false,
+      "deadline": 1060.0,
+      "generation": 2,
+      "timer_generation": 2,
+      "now": 1000.0,
+      "timer_pending": true,
+      "previous_deadline": 1040.0,
+      "window": 60.0,
+      "first_token_window": 300.0,
+      "started": 997.0,
+      "saw_progress": false,
+      "finish_reason": false,
+      "request_timeout": null
+    },
+    "expected": {
+      "rearm_deadline": 1060.0,
+      "rearm_needed": false,
+      "fire_remaining": 60.0,
+      "fire_verdict": "reschedule",
+      "timeout_kind": "no_progress",
+      "timeout_message": "Auxiliary chat stream produced no output within 300.0s (no-progress timeout, 3.0s elapsed)",
+      "clamp_windows": [
+        60.0,
+        300.0
+      ],
+      "consume_verdict": "keep_response",
+      "verdict": "reschedule",
+      "is_timeout": false
+    }
+  },
+  {
+    "name": "request_timeout_clamps_both_windows",
+    "facts": {
+      "done": false,
+      "deadline": 1060.0,
+      "generation": 2,
+      "timer_generation": 2,
+      "now": 1000.0,
+      "timer_pending": true,
+      "previous_deadline": 1060.0,
+      "window": 300.0,
+      "first_token_window": 900.0,
+      "started": 997.0,
+      "saw_progress": false,
+      "finish_reason": false,
+      "request_timeout": 120.0
+    },
+    "expected": {
+      "rearm_deadline": 1300.0,
+      "rearm_needed": false,
+      "fire_remaining": 60.0,
+      "fire_verdict": "reschedule",
+      "timeout_kind": "no_progress",
+      "timeout_message": "Auxiliary chat stream produced no output within 900.0s (no-progress timeout, 3.0s elapsed)",
+      "clamp_windows": [
+        120.0,
+        120.0
+      ],
+      "consume_verdict": "keep_response",
+      "verdict": "reschedule",
+      "is_timeout": false
+    }
+  },
+  {
+    "name": "request_timeout_clamps_window_only",
+    "facts": {
+      "done": false,
+      "deadline": 1060.0,
+      "generation": 2,
+      "timer_generation": 2,
+      "now": 1000.0,
+      "timer_pending": true,
+      "previous_deadline": 1060.0,
+      "window": 300.0,
+      "first_token_window": null,
+      "started": 997.0,
+      "saw_progress": false,
+      "finish_reason": false,
+      "request_timeout": 45.0
+    },
+    "expected": {
+      "rearm_deadline": 1300.0,
+      "rearm_needed": false,
+      "fire_remaining": 60.0,
+      "fire_verdict": "reschedule",
+      "timeout_kind": "no_progress",
+      "timeout_message": "Auxiliary chat stream produced no output within 0.0s (no-progress timeout, 3.0s elapsed)",
+      "clamp_windows": [
+        45.0,
+        null
+      ],
+      "consume_verdict": "keep_response",
+      "verdict": "reschedule",
+      "is_timeout": false
+    }
+  },
+  {
+    "name": "no_request_timeout_keeps_windows",
+    "facts": {
+      "done": false,
+      "deadline": 1060.0,
+      "generation": 2,
+      "timer_generation": 2,
+      "now": 1000.0,
+      "timer_pending": true,
+      "previous_deadline": 1060.0,
+      "window": 60.0,
+      "first_token_window": 300.0,
+      "started": 997.0,
+      "saw_progress": false,
+      "finish_reason": false,
+      "request_timeout": null
+    },
+    "expected": {
+      "rearm_deadline": 1060.0,
+      "rearm_needed": false,
+      "fire_remaining": 60.0,
+      "fire_verdict": "reschedule",
+      "timeout_kind": "no_progress",
+      "timeout_message": "Auxiliary chat stream produced no output within 300.0s (no-progress timeout, 3.0s elapsed)",
+      "clamp_windows": [
+        60.0,
+        300.0
+      ],
+      "consume_verdict": "keep_response",
+      "verdict": "reschedule",
+      "is_timeout": false
+    }
+  },
+  {
+    "name": "zero_request_timeout_ignored",
+    "facts": {
+      "done": false,
+      "deadline": 1060.0,
+      "generation": 2,
+      "timer_generation": 2,
+      "now": 1000.0,
+      "timer_pending": true,
+      "previous_deadline": 1060.0,
+      "window": 60.0,
+      "first_token_window": 300.0,
+      "started": 997.0,
+      "saw_progress": false,
+      "finish_reason": false,
+      "request_timeout": 0.0
+    },
+    "expected": {
+      "rearm_deadline": 1060.0,
+      "rearm_needed": false,
+      "fire_remaining": 60.0,
+      "fire_verdict": "reschedule",
+      "timeout_kind": "no_progress",
+      "timeout_message": "Auxiliary chat stream produced no output within 300.0s (no-progress timeout, 3.0s elapsed)",
+      "clamp_windows": [
+        60.0,
+        300.0
+      ],
+      "consume_verdict": "keep_response",
+      "verdict": "reschedule",
+      "is_timeout": false
+    }
+  },
+  {
+    "name": "negative_request_timeout_ignored",
+    "facts": {
+      "done": false,
+      "deadline": 1060.0,
+      "generation": 2,
+      "timer_generation": 2,
+      "now": 1000.0,
+      "timer_pending": true,
+      "previous_deadline": 1060.0,
+      "window": 60.0,
+      "first_token_window": 300.0,
+      "started": 997.0,
+      "saw_progress": false,
+      "finish_reason": false,
+      "request_timeout": -5.0
+    },
+    "expected": {
+      "rearm_deadline": 1060.0,
+      "rearm_needed": false,
+      "fire_remaining": 60.0,
+      "fire_verdict": "reschedule",
+      "timeout_kind": "no_progress",
+      "timeout_message": "Auxiliary chat stream produced no output within 300.0s (no-progress timeout, 3.0s elapsed)",
+      "clamp_windows": [
+        60.0,
+        300.0
+      ],
+      "consume_verdict": "keep_response",
+      "verdict": "reschedule",
+      "is_timeout": false
+    }
+  },
+  {
+    "name": "zero_first_token_window_message",
+    "facts": {
+      "done": false,
+      "deadline": 1060.0,
+      "generation": 2,
+      "timer_generation": 2,
+      "now": 1060.0,
+      "timer_pending": true,
+      "previous_deadline": 1060.0,
+      "window": 60.0,
+      "first_token_window": 0.0,
+      "started": 1000.0,
+      "saw_progress": false,
+      "finish_reason": false,
+      "request_timeout": null
+    },
+    "expected": {
+      "rearm_deadline": 1120.0,
+      "rearm_needed": false,
+      "fire_remaining": 0.0,
+      "fire_verdict": "fired",
+      "timeout_kind": "no_progress",
+      "timeout_message": "Auxiliary chat stream produced no output within 0.0s (no-progress timeout, 60.0s elapsed)",
+      "clamp_windows": [
+        60.0,
+        0.0
+      ],
+      "consume_verdict": "raise_timeout",
+      "verdict": "no_progress",
+      "is_timeout": true
+    }
+  },
+  {
+    "name": "fractional_window_message",
+    "facts": {
+      "done": false,
+      "deadline": 1000.5,
+      "generation": 2,
+      "timer_generation": 2,
+      "now": 1000.5,
+      "timer_pending": true,
+      "previous_deadline": 1060.0,
+      "window": 0.5,
+      "first_token_window": 300.0,
+      "started": 1000.0,
+      "saw_progress": true,
+      "finish_reason": false,
+      "request_timeout": null
+    },
+    "expected": {
+      "rearm_deadline": 1001.0,
+      "rearm_needed": true,
+      "fire_remaining": 0.0,
+      "fire_verdict": "fired",
+      "timeout_kind": "stalled",
+      "timeout_message": "Auxiliary chat stream stalled: no new output for 0.5s (0.5s elapsed, timed out)",
+      "clamp_windows": [
+        0.5,
+        300.0
+      ],
+      "consume_verdict": "raise_timeout",
+      "verdict": "stalled",
+      "is_timeout": true
+    }
+  },
+  {
+    "name": "reschedule_with_tiny_remaining",
+    "facts": {
+      "done": false,
+      "deadline": 1060.0,
+      "generation": 2,
+      "timer_generation": 2,
+      "now": 1059.5,
+      "timer_pending": true,
+      "previous_deadline": 1060.0,
+      "window": 60.0,
+      "first_token_window": 300.0,
+      "started": 997.0,
+      "saw_progress": false,
+      "finish_reason": false,
+      "request_timeout": null
+    },
+    "expected": {
+      "rearm_deadline": 1119.5,
+      "rearm_needed": false,
+      "fire_remaining": 0.5,
+      "fire_verdict": "reschedule",
+      "timeout_kind": "no_progress",
+      "timeout_message": "Auxiliary chat stream produced no output within 300.0s (no-progress timeout, 62.5s elapsed)",
+      "clamp_windows": [
+        60.0,
+        300.0
+      ],
+      "consume_verdict": "keep_response",
+      "verdict": "reschedule",
+      "is_timeout": false
+    }
+  },
+  {
+    "name": "keep_response_without_progress",
+    "facts": {
+      "done": false,
+      "deadline": 1060.0,
+      "generation": 2,
+      "timer_generation": 2,
+      "now": 1060.0,
+      "timer_pending": true,
+      "previous_deadline": 1060.0,
+      "window": 60.0,
+      "first_token_window": 300.0,
+      "started": 1000.0,
+      "saw_progress": false,
+      "finish_reason": true,
+      "request_timeout": null
+    },
+    "expected": {
+      "rearm_deadline": 1120.0,
+      "rearm_needed": false,
+      "fire_remaining": 0.0,
+      "fire_verdict": "fired",
+      "timeout_kind": "no_progress",
+      "timeout_message": "Auxiliary chat stream produced no output within 300.0s (no-progress timeout, 60.0s elapsed)",
+      "clamp_windows": [
+        60.0,
+        300.0
+      ],
+      "consume_verdict": "keep_response",
+      "verdict": "keep_response",
+      "is_timeout": false
+    }
+  }
+]

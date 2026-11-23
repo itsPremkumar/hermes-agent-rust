@@ -1,0 +1,264 @@
+{
+  "schema": 1,
+  "source": "agent/billing_links.py + utils/urls.py",
+  "scope_notes": "Pure portal-link/URL construction and classification replayed from agent.billing_links (is_nous_inference_route, _resolve_provider_link, build_billing_block, BillingBlock.to_dict) and utils.urls.base_url_host_matches; _nous_billing_url is injected as a fake fact.",
+  "host_cases": [
+    {
+      "name": "exact_host",
+      "base_url": "https://api.openai.com/v1",
+      "domain": "api.openai.com",
+      "expected": true
+    },
+    {
+      "name": "subdomain_host",
+      "base_url": "https://eu.api.openai.com/v1",
+      "domain": "api.openai.com",
+      "expected": true
+    },
+    {
+      "name": "lookalike_host",
+      "base_url": "https://api.openai.com.evil.example/v1",
+      "domain": "api.openai.com",
+      "expected": false
+    },
+    {
+      "name": "bare_host_with_port",
+      "base_url": "api.x.ai:8080/v1",
+      "domain": "api.x.ai",
+      "expected": true
+    },
+    {
+      "name": "uppercase_trailing_dot",
+      "base_url": "HTTPS://OPENROUTER.AI./v1",
+      "domain": "openrouter.ai",
+      "expected": true
+    }
+  ],
+  "nous_route_cases": [
+    {
+      "name": "provider_nous",
+      "provider": "Nous",
+      "base_url": "https://api.openai.com/v1",
+      "expected": true
+    },
+    {
+      "name": "provider_nous_padded",
+      "provider": "  nous  ",
+      "base_url": "https://api.anthropic.com",
+      "expected": true
+    },
+    {
+      "name": "host_nous_gateway",
+      "provider": "openai",
+      "base_url": "https://inference-api.nousresearch.com/v1",
+      "expected": true
+    },
+    {
+      "name": "host_nous_lookalike",
+      "provider": "openai",
+      "base_url": "https://inference-api.nousresearch.com.evil.example/v1",
+      "expected": false
+    }
+  ],
+  "link_cases": [
+    {
+      "name": "slug_openai",
+      "slug": "openai",
+      "base_url": "",
+      "expected": {
+        "label": "OpenAI",
+        "url": "https://platform.openai.com/settings/organization/billing"
+      }
+    },
+    {
+      "name": "slug_xai_oauth",
+      "slug": "xai-oauth",
+      "base_url": "",
+      "expected": {
+        "label": "xAI",
+        "url": "https://console.x.ai/team/default/billing"
+      }
+    },
+    {
+      "name": "slug_gemini",
+      "slug": "gemini",
+      "base_url": "",
+      "expected": {
+        "label": "Google AI",
+        "url": "https://aistudio.google.com/app/billing"
+      }
+    },
+    {
+      "name": "host_fallback_together_xyz",
+      "slug": "generic",
+      "base_url": "https://api.together.xyz/v1",
+      "expected": {
+        "label": "Together AI",
+        "url": "https://api.together.ai/settings/billing"
+      }
+    },
+    {
+      "name": "unknown_readable_label",
+      "slug": "my-custom_provider",
+      "base_url": "",
+      "expected": {
+        "label": "My Custom Provider",
+        "url": null
+      }
+    }
+  ],
+  "block_cases": [
+    {
+      "name": "nous_explicit",
+      "provider": "nous",
+      "base_url": "https://api.openai.com/v1",
+      "model": "gpt-4o",
+      "message": "",
+      "facts": {
+        "nous_billing_url": "https://portal.example.test/billing"
+      },
+      "expected": {
+        "provider": "nous",
+        "provider_label": "Nous Portal",
+        "model": "gpt-4o",
+        "billing_url": "https://portal.example.test/billing",
+        "is_nous": true,
+        "message": ""
+      },
+      "wire": "{\"provider\":\"nous\",\"provider_label\":\"Nous Portal\",\"model\":\"gpt-4o\",\"billing_url\":\"https://portal.example.test/billing\",\"is_nous\":true,\"message\":\"\"}"
+    },
+    {
+      "name": "nous_host_route",
+      "provider": "openai",
+      "base_url": "https://inference-api.nousresearch.com/v1",
+      "model": "gpt-4o",
+      "message": "Add credits in Settings",
+      "facts": {
+        "nous_billing_url": "https://portal.example.test/billing"
+      },
+      "expected": {
+        "provider": "openai",
+        "provider_label": "Nous Portal",
+        "model": "gpt-4o",
+        "billing_url": "https://portal.example.test/billing",
+        "is_nous": true,
+        "message": "Add credits in Settings"
+      },
+      "wire": "{\"provider\":\"openai\",\"provider_label\":\"Nous Portal\",\"model\":\"gpt-4o\",\"billing_url\":\"https://portal.example.test/billing\",\"is_nous\":true,\"message\":\"Add credits in Settings\"}"
+    },
+    {
+      "name": "slug_mixed_case",
+      "provider": "OpenAI",
+      "base_url": "",
+      "model": "gpt-4o-mini",
+      "message": "",
+      "facts": {
+        "nous_billing_url": null
+      },
+      "expected": {
+        "provider": "openai",
+        "provider_label": "OpenAI",
+        "model": "gpt-4o-mini",
+        "billing_url": "https://platform.openai.com/settings/organization/billing",
+        "is_nous": false,
+        "message": ""
+      },
+      "wire": "{\"provider\":\"openai\",\"provider_label\":\"OpenAI\",\"model\":\"gpt-4o-mini\",\"billing_url\":\"https://platform.openai.com/settings/organization/billing\",\"is_nous\":false,\"message\":\"\"}"
+    },
+    {
+      "name": "host_anthropic",
+      "provider": "custom",
+      "base_url": "https://api.anthropic.com/v1",
+      "model": "claude",
+      "message": "",
+      "facts": {
+        "nous_billing_url": null
+      },
+      "expected": {
+        "provider": "custom",
+        "provider_label": "Anthropic",
+        "model": "claude",
+        "billing_url": "https://console.anthropic.com/settings/billing",
+        "is_nous": false,
+        "message": ""
+      },
+      "wire": "{\"provider\":\"custom\",\"provider_label\":\"Anthropic\",\"model\":\"claude\",\"billing_url\":\"https://console.anthropic.com/settings/billing\",\"is_nous\":false,\"message\":\"\"}"
+    },
+    {
+      "name": "unknown_provider",
+      "provider": "my_provider",
+      "base_url": "",
+      "model": "some-model",
+      "message": "",
+      "facts": {
+        "nous_billing_url": null
+      },
+      "expected": {
+        "provider": "my_provider",
+        "provider_label": "My Provider",
+        "model": "some-model",
+        "billing_url": null,
+        "is_nous": false,
+        "message": ""
+      },
+      "wire": "{\"provider\":\"my_provider\",\"provider_label\":\"My Provider\",\"model\":\"some-model\",\"billing_url\":null,\"is_nous\":false,\"message\":\"\"}"
+    },
+    {
+      "name": "empty_provider",
+      "provider": "",
+      "base_url": "",
+      "model": "",
+      "message": "",
+      "facts": {
+        "nous_billing_url": null
+      },
+      "expected": {
+        "provider": "",
+        "provider_label": "your provider",
+        "model": "",
+        "billing_url": null,
+        "is_nous": false,
+        "message": ""
+      },
+      "wire": "{\"provider\":\"\",\"provider_label\":\"your provider\",\"model\":\"\",\"billing_url\":null,\"is_nous\":false,\"message\":\"\"}"
+    },
+    {
+      "name": "empty_provider_nous_host",
+      "provider": "",
+      "base_url": "https://inference-api.nousresearch.com/v1",
+      "model": "",
+      "message": "",
+      "facts": {
+        "nous_billing_url": "https://portal.example.test/billing"
+      },
+      "expected": {
+        "provider": "nous",
+        "provider_label": "Nous Portal",
+        "model": "",
+        "billing_url": "https://portal.example.test/billing",
+        "is_nous": true,
+        "message": ""
+      },
+      "wire": "{\"provider\":\"nous\",\"provider_label\":\"Nous Portal\",\"model\":\"\",\"billing_url\":\"https://portal.example.test/billing\",\"is_nous\":true,\"message\":\"\"}"
+    },
+    {
+      "name": "groq_message_passthrough",
+      "provider": " groq ",
+      "base_url": "",
+      "model": "  llama-3  ",
+      "message": "Your Groq balance is empty — add credits.",
+      "facts": {
+        "nous_billing_url": null
+      },
+      "expected": {
+        "provider": "groq",
+        "provider_label": "Groq",
+        "model": "llama-3",
+        "billing_url": "https://console.groq.com/settings/billing",
+        "is_nous": false,
+        "message": "Your Groq balance is empty — add credits."
+      },
+      "wire": "{\"provider\":\"groq\",\"provider_label\":\"Groq\",\"model\":\"llama-3\",\"billing_url\":\"https://console.groq.com/settings/billing\",\"is_nous\":false,\"message\":\"Your Groq balance is empty — add credits.\"}"
+    }
+  ]
+}

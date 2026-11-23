@@ -21,6 +21,7 @@ pub mod aux_hooks;
 pub mod aux_key_rotation;
 pub mod aux_profile_gates;
 pub mod auxiliary;
+pub mod auxiliary_health;
 pub mod auxiliary_wire;
 pub mod bedrock;
 pub mod billing_view;
@@ -118,6 +119,12 @@ pub use auxiliary::{
 pub use auxiliary_wire::{
     ClientKind, RelayOutcome, WireFacts, WireOutcome, WireVerdict, coerce_base_url, has_messages,
     is_chat_completions_client, prepare_chat_messages, relay_chat_metadata,
+};
+
+pub use auxiliary_health::{
+    HealthFacts, HealthKey, HealthVerdict, TRANSIENT_CANDIDATE_QUARANTINE_SECONDS,
+    custom_health_base_url, fallback_candidate_quarantine_ttl, normalize_chain_label,
+    unhealthy_cache_key,
 };
 
 pub use aux_codex_response::{

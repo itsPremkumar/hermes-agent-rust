@@ -1,0 +1,849 @@
+[
+  {
+    "kind": "sentence",
+    "name": "sentence_strips_and_terminates",
+    "facts": {
+      "text": "  Invalid refresh token.  "
+    },
+    "expected": {
+      "sentence": "Invalid refresh token."
+    }
+  },
+  {
+    "kind": "sentence",
+    "name": "sentence_already_period_is_not_doubled",
+    "facts": {
+      "text": "No access token found..."
+    },
+    "expected": {
+      "sentence": "No access token found."
+    }
+  },
+  {
+    "kind": "helpers",
+    "name": "cooldown_single_credential",
+    "facts": {
+      "provider_id": "openrouter",
+      "now_seconds": 1790000000,
+      "entries": [
+        {
+          "last_status": "exhausted",
+          "last_error_code": 429,
+          "failure_reason": null,
+          "last_error_message": null,
+          "exhausted_until": 1790003600
+        }
+      ],
+      "reset_when": "2026-09-21 15:13 UTC",
+      "model": null,
+      "registry": {
+        "provider_known": true,
+        "api_key_env_vars": [
+          "OPENROUTER_API_KEY"
+        ],
+        "auth_type": "api_key"
+      },
+      "llamacpp_alias": false,
+      "nous": {
+        "formatted_message": "Hermes is not logged into Nous Portal.",
+        "error_code": null,
+        "type_name": "AuthError",
+        "auth_state_present": false
+      }
+    },
+    "expected": {
+      "cooldown": "Provider 'openrouter' is set in config.yaml but its only credential is cooling down after a rate limit / quota error (429); the next one resets at 2026-09-21 15:13 UTC. Wait for the reset, add another credential with `hermes auth add openrouter`, or switch to a different provider with `hermes model`.",
+      "billing": null,
+      "missing": "Provider 'openrouter' is set in config.yaml but its only credential is cooling down after a rate limit / quota error (429); the next one resets at 2026-09-21 15:13 UTC. Wait for the reset, add another credential with `hermes auth add openrouter`, or switch to a different provider with `hermes model`.",
+      "nous_present": false,
+      "nous_detail": "Nous Portal runtime credentials unavailable: Hermes is not logged into Nous Portal.",
+      "nous_level": "debug",
+      "resolve": {
+        "verdict": "cooldown",
+        "message": "Provider 'openrouter' is set in config.yaml but its only credential is cooling down after a rate limit / quota error (429); the next one resets at 2026-09-21 15:13 UTC. Wait for the reset, add another credential with `hermes auth add openrouter`, or switch to a different provider with `hermes model`."
+      }
+    }
+  },
+  {
+    "kind": "helpers",
+    "name": "cooldown_two_credentials_picks_earliest_reset",
+    "facts": {
+      "provider_id": "openrouter",
+      "now_seconds": 1790000000,
+      "entries": [
+        {
+          "last_status": "exhausted",
+          "last_error_code": 429,
+          "failure_reason": null,
+          "last_error_message": null,
+          "exhausted_until": 1790007200
+        },
+        {
+          "last_status": "exhausted",
+          "last_error_code": 429,
+          "failure_reason": null,
+          "last_error_message": null,
+          "exhausted_until": 1790003600
+        }
+      ],
+      "reset_when": "2026-09-21 15:13 UTC",
+      "model": null,
+      "registry": {
+        "provider_known": true,
+        "api_key_env_vars": [
+          "OPENROUTER_API_KEY"
+        ],
+        "auth_type": "api_key"
+      },
+      "llamacpp_alias": false,
+      "nous": {
+        "formatted_message": "Hermes is not logged into Nous Portal.",
+        "error_code": null,
+        "type_name": "AuthError",
+        "auth_state_present": false
+      }
+    },
+    "expected": {
+      "cooldown": "Provider 'openrouter' is set in config.yaml but all 2 credentials are cooling down after a rate limit / quota error (429); the next one resets at 2026-09-21 15:13 UTC. Wait for the reset, add another credential with `hermes auth add openrouter`, or switch to a different provider with `hermes model`.",
+      "billing": null,
+      "missing": "Provider 'openrouter' is set in config.yaml but all 2 credentials are cooling down after a rate limit / quota error (429); the next one resets at 2026-09-21 15:13 UTC. Wait for the reset, add another credential with `hermes auth add openrouter`, or switch to a different provider with `hermes model`.",
+      "nous_present": false,
+      "nous_detail": "Nous Portal runtime credentials unavailable: Hermes is not logged into Nous Portal.",
+      "nous_level": "debug",
+      "resolve": {
+        "verdict": "cooldown",
+        "message": "Provider 'openrouter' is set in config.yaml but all 2 credentials are cooling down after a rate limit / quota error (429); the next one resets at 2026-09-21 15:13 UTC. Wait for the reset, add another credential with `hermes auth add openrouter`, or switch to a different provider with `hermes model`."
+      }
+    }
+  },
+  {
+    "kind": "helpers",
+    "name": "cooldown_empty_pool",
+    "facts": {
+      "provider_id": "openrouter",
+      "now_seconds": 1790000000,
+      "entries": [],
+      "reset_when": "",
+      "model": null,
+      "registry": {
+        "provider_known": true,
+        "api_key_env_vars": [
+          "OPENROUTER_API_KEY"
+        ],
+        "auth_type": "api_key"
+      },
+      "llamacpp_alias": false,
+      "nous": {
+        "formatted_message": "Hermes is not logged into Nous Portal.",
+        "error_code": null,
+        "type_name": "AuthError",
+        "auth_state_present": false
+      }
+    },
+    "expected": {
+      "cooldown": null,
+      "billing": null,
+      "missing": "Provider 'openrouter' is set in config.yaml but no API key was found. Set the OPENROUTER_API_KEY environment variable, or switch to a different provider with `hermes model`.",
+      "nous_present": false,
+      "nous_detail": "Nous Portal runtime credentials unavailable: Hermes is not logged into Nous Portal.",
+      "nous_level": "debug",
+      "resolve": {
+        "verdict": "missing_credentials",
+        "message": "Provider 'openrouter' is set in config.yaml but no API key was found. Set the OPENROUTER_API_KEY environment variable, or switch to a different provider with `hermes model`."
+      }
+    }
+  },
+  {
+    "kind": "helpers",
+    "name": "cooldown_dead_credential_is_not_live",
+    "facts": {
+      "provider_id": "openrouter",
+      "now_seconds": 1790000000,
+      "entries": [
+        {
+          "last_status": "dead",
+          "last_error_code": null,
+          "failure_reason": null,
+          "last_error_message": null,
+          "exhausted_until": null
+        }
+      ],
+      "reset_when": "",
+      "model": null,
+      "registry": {
+        "provider_known": true,
+        "api_key_env_vars": [
+          "OPENROUTER_API_KEY"
+        ],
+        "auth_type": "api_key"
+      },
+      "llamacpp_alias": false,
+      "nous": {
+        "formatted_message": "Hermes is not logged into Nous Portal.",
+        "error_code": null,
+        "type_name": "AuthError",
+        "auth_state_present": false
+      }
+    },
+    "expected": {
+      "cooldown": null,
+      "billing": null,
+      "missing": "Provider 'openrouter' is set in config.yaml but no API key was found. Set the OPENROUTER_API_KEY environment variable, or switch to a different provider with `hermes model`.",
+      "nous_present": false,
+      "nous_detail": "Nous Portal runtime credentials unavailable: Hermes is not logged into Nous Portal.",
+      "nous_level": "debug",
+      "resolve": {
+        "verdict": "missing_credentials",
+        "message": "Provider 'openrouter' is set in config.yaml but no API key was found. Set the OPENROUTER_API_KEY environment variable, or switch to a different provider with `hermes model`."
+      }
+    }
+  },
+  {
+    "kind": "helpers",
+    "name": "cooldown_one_usable_credential_defers",
+    "facts": {
+      "provider_id": "openrouter",
+      "now_seconds": 1790000000,
+      "entries": [
+        {
+          "last_status": "exhausted",
+          "last_error_code": 429,
+          "failure_reason": null,
+          "last_error_message": null,
+          "exhausted_until": 1790003600
+        },
+        {
+          "last_status": "ok",
+          "last_error_code": null,
+          "failure_reason": null,
+          "last_error_message": null,
+          "exhausted_until": null
+        }
+      ],
+      "reset_when": "2026-09-21 15:13 UTC",
+      "model": null,
+      "registry": {
+        "provider_known": true,
+        "api_key_env_vars": [
+          "OPENROUTER_API_KEY"
+        ],
+        "auth_type": "api_key"
+      },
+      "llamacpp_alias": false,
+      "nous": {
+        "formatted_message": "Hermes is not logged into Nous Portal.",
+        "error_code": null,
+        "type_name": "AuthError",
+        "auth_state_present": false
+      }
+    },
+    "expected": {
+      "cooldown": null,
+      "billing": null,
+      "missing": "Provider 'openrouter' is set in config.yaml but no API key was found. Set the OPENROUTER_API_KEY environment variable, or switch to a different provider with `hermes model`.",
+      "nous_present": false,
+      "nous_detail": "Nous Portal runtime credentials unavailable: Hermes is not logged into Nous Portal.",
+      "nous_level": "debug",
+      "resolve": {
+        "verdict": "missing_credentials",
+        "message": "Provider 'openrouter' is set in config.yaml but no API key was found. Set the OPENROUTER_API_KEY environment variable, or switch to a different provider with `hermes model`."
+      }
+    }
+  },
+  {
+    "kind": "helpers",
+    "name": "billing_single_402",
+    "facts": {
+      "provider_id": "openrouter",
+      "now_seconds": 1790000000,
+      "entries": [
+        {
+          "last_status": "exhausted",
+          "last_error_code": 402,
+          "failure_reason": null,
+          "last_error_message": "out of credits",
+          "exhausted_until": 1790003600
+        }
+      ],
+      "reset_when": "2026-09-21 15:13 UTC",
+      "model": "z-ai/glm-5.3",
+      "registry": {
+        "provider_known": true,
+        "api_key_env_vars": [
+          "OPENROUTER_API_KEY"
+        ],
+        "auth_type": "api_key"
+      },
+      "llamacpp_alias": false,
+      "nous": {
+        "formatted_message": "Hermes is not logged into Nous Portal.",
+        "error_code": null,
+        "type_name": "AuthError",
+        "auth_state_present": false
+      }
+    },
+    "expected": {
+      "cooldown": "Provider 'openrouter' is set in config.yaml but its only credential is cooling down after a rate limit / quota error (429); the next one resets at 2026-09-21 15:13 UTC. Wait for the reset, add another credential with `hermes auth add openrouter`, or switch to a different provider with `hermes model`.",
+      "billing": "Provider 'openrouter' for model 'z-ai/glm-5.3' is out of usable credentials: its only credential is exhausted (last error 402: out of credits). Add credits or update billing with that provider, then retry, or switch to a different provider with `hermes model`.",
+      "missing": "Provider 'openrouter' is set in config.yaml but its only credential is cooling down after a rate limit / quota error (429); the next one resets at 2026-09-21 15:13 UTC. Wait for the reset, add another credential with `hermes auth add openrouter`, or switch to a different provider with `hermes model`.",
+      "nous_present": false,
+      "nous_detail": "Nous Portal runtime credentials unavailable: Hermes is not logged into Nous Portal.",
+      "nous_level": "debug",
+      "resolve": {
+        "verdict": "billing",
+        "message": "Provider 'openrouter' for model 'z-ai/glm-5.3' is out of usable credentials: its only credential is exhausted (last error 402: out of credits). Add credits or update billing with that provider, then retry, or switch to a different provider with `hermes model`."
+      }
+    }
+  },
+  {
+    "kind": "helpers",
+    "name": "billing_failure_reason_without_code",
+    "facts": {
+      "provider_id": "openrouter",
+      "now_seconds": 1790000000,
+      "entries": [
+        {
+          "last_status": "exhausted",
+          "last_error_code": null,
+          "failure_reason": "billing",
+          "last_error_message": "spend cap",
+          "exhausted_until": 1790003600
+        }
+      ],
+      "reset_when": "2026-09-21 15:13 UTC",
+      "model": null,
+      "registry": {
+        "provider_known": true,
+        "api_key_env_vars": [
+          "OPENROUTER_API_KEY"
+        ],
+        "auth_type": "api_key"
+      },
+      "llamacpp_alias": false,
+      "nous": {
+        "formatted_message": "Hermes is not logged into Nous Portal.",
+        "error_code": null,
+        "type_name": "AuthError",
+        "auth_state_present": false
+      }
+    },
+    "expected": {
+      "cooldown": "Provider 'openrouter' is set in config.yaml but its only credential is cooling down after a rate limit / quota error (429); the next one resets at 2026-09-21 15:13 UTC. Wait for the reset, add another credential with `hermes auth add openrouter`, or switch to a different provider with `hermes model`.",
+      "billing": "Provider 'openrouter' is out of usable credentials: its only credential is exhausted. Add credits or update billing with that provider, then retry, or switch to a different provider with `hermes model`.",
+      "missing": "Provider 'openrouter' is set in config.yaml but its only credential is cooling down after a rate limit / quota error (429); the next one resets at 2026-09-21 15:13 UTC. Wait for the reset, add another credential with `hermes auth add openrouter`, or switch to a different provider with `hermes model`.",
+      "nous_present": false,
+      "nous_detail": "Nous Portal runtime credentials unavailable: Hermes is not logged into Nous Portal.",
+      "nous_level": "debug",
+      "resolve": {
+        "verdict": "billing",
+        "message": "Provider 'openrouter' is out of usable credentials: its only credential is exhausted. Add credits or update billing with that provider, then retry, or switch to a different provider with `hermes model`."
+      }
+    }
+  },
+  {
+    "kind": "helpers",
+    "name": "billing_healthy_pool_defers",
+    "facts": {
+      "provider_id": "openrouter",
+      "now_seconds": 1790000000,
+      "entries": [
+        {
+          "last_status": "ok",
+          "last_error_code": null,
+          "failure_reason": null,
+          "last_error_message": null,
+          "exhausted_until": null
+        }
+      ],
+      "reset_when": "",
+      "model": null,
+      "registry": {
+        "provider_known": true,
+        "api_key_env_vars": [
+          "OPENROUTER_API_KEY"
+        ],
+        "auth_type": "api_key"
+      },
+      "llamacpp_alias": false,
+      "nous": {
+        "formatted_message": "Hermes is not logged into Nous Portal.",
+        "error_code": null,
+        "type_name": "AuthError",
+        "auth_state_present": false
+      }
+    },
+    "expected": {
+      "cooldown": null,
+      "billing": null,
+      "missing": "Provider 'openrouter' is set in config.yaml but no API key was found. Set the OPENROUTER_API_KEY environment variable, or switch to a different provider with `hermes model`.",
+      "nous_present": false,
+      "nous_detail": "Nous Portal runtime credentials unavailable: Hermes is not logged into Nous Portal.",
+      "nous_level": "debug",
+      "resolve": {
+        "verdict": "missing_credentials",
+        "message": "Provider 'openrouter' is set in config.yaml but no API key was found. Set the OPENROUTER_API_KEY environment variable, or switch to a different provider with `hermes model`."
+      }
+    }
+  },
+  {
+    "kind": "helpers",
+    "name": "billing_plain_429_defers_to_cooldown",
+    "facts": {
+      "provider_id": "openrouter",
+      "now_seconds": 1790000000,
+      "entries": [
+        {
+          "last_status": "exhausted",
+          "last_error_code": 429,
+          "failure_reason": null,
+          "last_error_message": "rate limited",
+          "exhausted_until": 1790003600
+        }
+      ],
+      "reset_when": "2026-09-21 15:13 UTC",
+      "model": null,
+      "registry": {
+        "provider_known": true,
+        "api_key_env_vars": [
+          "OPENROUTER_API_KEY"
+        ],
+        "auth_type": "api_key"
+      },
+      "llamacpp_alias": false,
+      "nous": {
+        "formatted_message": "Hermes is not logged into Nous Portal.",
+        "error_code": null,
+        "type_name": "AuthError",
+        "auth_state_present": false
+      }
+    },
+    "expected": {
+      "cooldown": "Provider 'openrouter' is set in config.yaml but its only credential is cooling down after a rate limit / quota error (429); the next one resets at 2026-09-21 15:13 UTC. Wait for the reset, add another credential with `hermes auth add openrouter`, or switch to a different provider with `hermes model`.",
+      "billing": null,
+      "missing": "Provider 'openrouter' is set in config.yaml but its only credential is cooling down after a rate limit / quota error (429); the next one resets at 2026-09-21 15:13 UTC. Wait for the reset, add another credential with `hermes auth add openrouter`, or switch to a different provider with `hermes model`.",
+      "nous_present": false,
+      "nous_detail": "Nous Portal runtime credentials unavailable: Hermes is not logged into Nous Portal.",
+      "nous_level": "debug",
+      "resolve": {
+        "verdict": "cooldown",
+        "message": "Provider 'openrouter' is set in config.yaml but its only credential is cooling down after a rate limit / quota error (429); the next one resets at 2026-09-21 15:13 UTC. Wait for the reset, add another credential with `hermes auth add openrouter`, or switch to a different provider with `hermes model`."
+      }
+    }
+  },
+  {
+    "kind": "helpers",
+    "name": "missing_llamacpp_alias",
+    "facts": {
+      "provider_id": "llamacpp",
+      "now_seconds": 1790000000,
+      "entries": [],
+      "reset_when": "",
+      "model": null,
+      "registry": {
+        "provider_known": false,
+        "api_key_env_vars": [],
+        "auth_type": null
+      },
+      "llamacpp_alias": true,
+      "nous": {
+        "formatted_message": "Hermes is not logged into Nous Portal.",
+        "error_code": null,
+        "type_name": "AuthError",
+        "auth_state_present": false
+      }
+    },
+    "expected": {
+      "cooldown": null,
+      "billing": null,
+      "missing": "Provider 'llamacpp' is set in config.yaml but no local llama.cpp server is running. Start it in Settings → Providers → Local models, or switch to a different provider with `hermes model`.",
+      "nous_present": false,
+      "nous_detail": "Nous Portal runtime credentials unavailable: Hermes is not logged into Nous Portal.",
+      "nous_level": "debug",
+      "resolve": {
+        "verdict": "missing_credentials",
+        "message": "Provider 'llamacpp' is set in config.yaml but no local llama.cpp server is running. Start it in Settings → Providers → Local models, or switch to a different provider with `hermes model`."
+      }
+    }
+  },
+  {
+    "kind": "helpers",
+    "name": "missing_registry_env_var",
+    "facts": {
+      "provider_id": "alibaba",
+      "now_seconds": 1790000000,
+      "entries": [],
+      "reset_when": "",
+      "model": null,
+      "registry": {
+        "provider_known": true,
+        "api_key_env_vars": [
+          "DASHSCOPE_API_KEY"
+        ],
+        "auth_type": "api_key"
+      },
+      "llamacpp_alias": false,
+      "nous": {
+        "formatted_message": "Hermes is not logged into Nous Portal.",
+        "error_code": null,
+        "type_name": "AuthError",
+        "auth_state_present": false
+      }
+    },
+    "expected": {
+      "cooldown": null,
+      "billing": null,
+      "missing": "Provider 'alibaba' is set in config.yaml but no API key was found. Set the DASHSCOPE_API_KEY environment variable, or switch to a different provider with `hermes model`.",
+      "nous_present": false,
+      "nous_detail": "Nous Portal runtime credentials unavailable: Hermes is not logged into Nous Portal.",
+      "nous_level": "debug",
+      "resolve": {
+        "verdict": "missing_credentials",
+        "message": "Provider 'alibaba' is set in config.yaml but no API key was found. Set the DASHSCOPE_API_KEY environment variable, or switch to a different provider with `hermes model`."
+      }
+    }
+  },
+  {
+    "kind": "helpers",
+    "name": "missing_oauth_sign_in",
+    "facts": {
+      "provider_id": "minimax-oauth",
+      "now_seconds": 1790000000,
+      "entries": [],
+      "reset_when": "",
+      "model": null,
+      "registry": {
+        "provider_known": true,
+        "api_key_env_vars": [],
+        "auth_type": "oauth"
+      },
+      "llamacpp_alias": false,
+      "nous": {
+        "formatted_message": "Hermes is not logged into Nous Portal.",
+        "error_code": null,
+        "type_name": "AuthError",
+        "auth_state_present": false
+      }
+    },
+    "expected": {
+      "cooldown": null,
+      "billing": null,
+      "missing": "Provider 'minimax-oauth' is set in config.yaml but no credentials were found. Run `hermes auth add minimax-oauth` to sign in, or switch to a different provider with `hermes model`.",
+      "nous_present": false,
+      "nous_detail": "Nous Portal runtime credentials unavailable: Hermes is not logged into Nous Portal.",
+      "nous_level": "debug",
+      "resolve": {
+        "verdict": "missing_credentials",
+        "message": "Provider 'minimax-oauth' is set in config.yaml but no credentials were found. Run `hermes auth add minimax-oauth` to sign in, or switch to a different provider with `hermes model`."
+      }
+    }
+  },
+  {
+    "kind": "helpers",
+    "name": "missing_unknown_provider_invents_env_var",
+    "facts": {
+      "provider_id": "unknown-provider",
+      "now_seconds": 1790000000,
+      "entries": [],
+      "reset_when": "",
+      "model": null,
+      "registry": {
+        "provider_known": false,
+        "api_key_env_vars": [],
+        "auth_type": null
+      },
+      "llamacpp_alias": false,
+      "nous": {
+        "formatted_message": "Hermes is not logged into Nous Portal.",
+        "error_code": null,
+        "type_name": "AuthError",
+        "auth_state_present": false
+      }
+    },
+    "expected": {
+      "cooldown": null,
+      "billing": null,
+      "missing": "Provider 'unknown-provider' is set in config.yaml but no API key was found. Set the UNKNOWN_PROVIDER_API_KEY environment variable, or switch to a different provider with `hermes model`.",
+      "nous_present": false,
+      "nous_detail": "Nous Portal runtime credentials unavailable: Hermes is not logged into Nous Portal.",
+      "nous_level": "debug",
+      "resolve": {
+        "verdict": "missing_credentials",
+        "message": "Provider 'unknown-provider' is set in config.yaml but no API key was found. Set the UNKNOWN_PROVIDER_API_KEY environment variable, or switch to a different provider with `hermes model`."
+      }
+    }
+  },
+  {
+    "kind": "helpers",
+    "name": "nous_present_coded_error",
+    "facts": {
+      "provider_id": "openrouter",
+      "now_seconds": 1790000000,
+      "entries": [],
+      "reset_when": "",
+      "model": null,
+      "registry": {
+        "provider_known": true,
+        "api_key_env_vars": [
+          "OPENROUTER_API_KEY"
+        ],
+        "auth_type": "api_key"
+      },
+      "llamacpp_alias": false,
+      "nous": {
+        "formatted_message": "Invalid refresh token. Run `hermes model` to re-authenticate.",
+        "error_code": "invalid_grant",
+        "type_name": "AuthError",
+        "auth_state_present": false
+      }
+    },
+    "expected": {
+      "cooldown": null,
+      "billing": null,
+      "missing": "Provider 'openrouter' is set in config.yaml but no API key was found. Set the OPENROUTER_API_KEY environment variable, or switch to a different provider with `hermes model`.",
+      "nous_present": true,
+      "nous_detail": "Nous Portal runtime credentials unavailable: Invalid refresh token. Run `hermes model` to re-authenticate. (code: invalid_grant)",
+      "nous_level": "warning",
+      "resolve": {
+        "verdict": "missing_credentials",
+        "message": "Provider 'openrouter' is set in config.yaml but no API key was found. Set the OPENROUTER_API_KEY environment variable, or switch to a different provider with `hermes model`."
+      }
+    }
+  },
+  {
+    "kind": "helpers",
+    "name": "nous_present_uncoded_no_state",
+    "facts": {
+      "provider_id": "openrouter",
+      "now_seconds": 1790000000,
+      "entries": [],
+      "reset_when": "",
+      "model": null,
+      "registry": {
+        "provider_known": true,
+        "api_key_env_vars": [
+          "OPENROUTER_API_KEY"
+        ],
+        "auth_type": "api_key"
+      },
+      "llamacpp_alias": false,
+      "nous": {
+        "formatted_message": "Hermes is not logged into Nous Portal. Run `hermes model` to re-authenticate.",
+        "error_code": null,
+        "type_name": "AuthError",
+        "auth_state_present": false
+      }
+    },
+    "expected": {
+      "cooldown": null,
+      "billing": null,
+      "missing": "Provider 'openrouter' is set in config.yaml but no API key was found. Set the OPENROUTER_API_KEY environment variable, or switch to a different provider with `hermes model`.",
+      "nous_present": false,
+      "nous_detail": "Nous Portal runtime credentials unavailable: Hermes is not logged into Nous Portal. Run `hermes model` to re-authenticate.",
+      "nous_level": "debug",
+      "resolve": {
+        "verdict": "missing_credentials",
+        "message": "Provider 'openrouter' is set in config.yaml but no API key was found. Set the OPENROUTER_API_KEY environment variable, or switch to a different provider with `hermes model`."
+      }
+    }
+  },
+  {
+    "kind": "helpers",
+    "name": "nous_present_uncoded_with_state",
+    "facts": {
+      "provider_id": "openrouter",
+      "now_seconds": 1790000000,
+      "entries": [],
+      "reset_when": "",
+      "model": null,
+      "registry": {
+        "provider_known": true,
+        "api_key_env_vars": [
+          "OPENROUTER_API_KEY"
+        ],
+        "auth_type": "api_key"
+      },
+      "llamacpp_alias": false,
+      "nous": {
+        "formatted_message": "Hermes is not logged into Nous Portal. Run `hermes model` to re-authenticate.",
+        "error_code": null,
+        "type_name": "AuthError",
+        "auth_state_present": true
+      }
+    },
+    "expected": {
+      "cooldown": null,
+      "billing": null,
+      "missing": "Provider 'openrouter' is set in config.yaml but no API key was found. Set the OPENROUTER_API_KEY environment variable, or switch to a different provider with `hermes model`.",
+      "nous_present": true,
+      "nous_detail": "Nous Portal runtime credentials unavailable: Hermes is not logged into Nous Portal. Run `hermes model` to re-authenticate.",
+      "nous_level": "warning",
+      "resolve": {
+        "verdict": "missing_credentials",
+        "message": "Provider 'openrouter' is set in config.yaml but no API key was found. Set the OPENROUTER_API_KEY environment variable, or switch to a different provider with `hermes model`."
+      }
+    }
+  },
+  {
+    "kind": "helpers",
+    "name": "nous_detail_quarantined_marker_preferred",
+    "facts": {
+      "provider_id": "openrouter",
+      "now_seconds": 1790000000,
+      "entries": [],
+      "reset_when": "",
+      "model": null,
+      "registry": {
+        "provider_known": true,
+        "api_key_env_vars": [
+          "OPENROUTER_API_KEY"
+        ],
+        "auth_type": "api_key"
+      },
+      "llamacpp_alias": false,
+      "nous": {
+        "formatted_message": "Dead refresh token. Run `hermes model` to re-authenticate.",
+        "error_code": "invalid_grant",
+        "type_name": "AuthError",
+        "auth_state_present": true
+      }
+    },
+    "expected": {
+      "cooldown": null,
+      "billing": null,
+      "missing": "Provider 'openrouter' is set in config.yaml but no API key was found. Set the OPENROUTER_API_KEY environment variable, or switch to a different provider with `hermes model`.",
+      "nous_present": true,
+      "nous_detail": "Nous Portal runtime credentials unavailable: Dead refresh token. Run `hermes model` to re-authenticate. (code: invalid_grant)",
+      "nous_level": "warning",
+      "resolve": {
+        "verdict": "missing_credentials",
+        "message": "Provider 'openrouter' is set in config.yaml but no API key was found. Set the OPENROUTER_API_KEY environment variable, or switch to a different provider with `hermes model`."
+      }
+    }
+  },
+  {
+    "kind": "helpers",
+    "name": "nous_detail_blank_message_uses_type_name",
+    "facts": {
+      "provider_id": "openrouter",
+      "now_seconds": 1790000000,
+      "entries": [],
+      "reset_when": "",
+      "model": null,
+      "registry": {
+        "provider_known": true,
+        "api_key_env_vars": [
+          "OPENROUTER_API_KEY"
+        ],
+        "auth_type": "api_key"
+      },
+      "llamacpp_alias": false,
+      "nous": {
+        "formatted_message": "   ",
+        "error_code": "weird",
+        "type_name": "_CodedPlainError",
+        "auth_state_present": false
+      }
+    },
+    "expected": {
+      "cooldown": null,
+      "billing": null,
+      "missing": "Provider 'openrouter' is set in config.yaml but no API key was found. Set the OPENROUTER_API_KEY environment variable, or switch to a different provider with `hermes model`.",
+      "nous_present": true,
+      "nous_detail": "Nous Portal runtime credentials unavailable: _CodedPlainError (code: weird)",
+      "nous_level": "warning",
+      "resolve": {
+        "verdict": "missing_credentials",
+        "message": "Provider 'openrouter' is set in config.yaml but no API key was found. Set the OPENROUTER_API_KEY environment variable, or switch to a different provider with `hermes model`."
+      }
+    }
+  },
+  {
+    "kind": "helpers",
+    "name": "nous_detail_never_logged_in_is_debug",
+    "facts": {
+      "provider_id": "openrouter",
+      "now_seconds": 1790000000,
+      "entries": [],
+      "reset_when": "",
+      "model": null,
+      "registry": {
+        "provider_known": true,
+        "api_key_env_vars": [
+          "OPENROUTER_API_KEY"
+        ],
+        "auth_type": "api_key"
+      },
+      "llamacpp_alias": false,
+      "nous": {
+        "formatted_message": "Hermes is not logged into Nous Portal. Run `hermes model` to re-authenticate.",
+        "error_code": null,
+        "type_name": "AuthError",
+        "auth_state_present": false
+      }
+    },
+    "expected": {
+      "cooldown": null,
+      "billing": null,
+      "missing": "Provider 'openrouter' is set in config.yaml but no API key was found. Set the OPENROUTER_API_KEY environment variable, or switch to a different provider with `hermes model`.",
+      "nous_present": false,
+      "nous_detail": "Nous Portal runtime credentials unavailable: Hermes is not logged into Nous Portal. Run `hermes model` to re-authenticate.",
+      "nous_level": "debug",
+      "resolve": {
+        "verdict": "missing_credentials",
+        "message": "Provider 'openrouter' is set in config.yaml but no API key was found. Set the OPENROUTER_API_KEY environment variable, or switch to a different provider with `hermes model`."
+      }
+    }
+  },
+  {
+    "kind": "helpers",
+    "name": "resolve_billing_wins_over_cooldown",
+    "facts": {
+      "provider_id": "openrouter",
+      "now_seconds": 1790000000,
+      "entries": [
+        {
+          "last_status": "exhausted",
+          "last_error_code": 402,
+          "failure_reason": null,
+          "last_error_message": "no credits",
+          "exhausted_until": 1790003600
+        },
+        {
+          "last_status": "exhausted",
+          "last_error_code": 429,
+          "failure_reason": null,
+          "last_error_message": "rate limited",
+          "exhausted_until": 1790003600
+        }
+      ],
+      "reset_when": "2026-09-21 15:13 UTC",
+      "model": "gpt-test",
+      "registry": {
+        "provider_known": true,
+        "api_key_env_vars": [
+          "OPENROUTER_API_KEY"
+        ],
+        "auth_type": "api_key"
+      },
+      "llamacpp_alias": false,
+      "nous": {
+        "formatted_message": "Hermes is not logged into Nous Portal.",
+        "error_code": null,
+        "type_name": "AuthError",
+        "auth_state_present": false
+      }
+    },
+    "expected": {
+      "cooldown": "Provider 'openrouter' is set in config.yaml but all 2 credentials are cooling down after a rate limit / quota error (429); the next one resets at 2026-09-21 15:13 UTC. Wait for the reset, add another credential with `hermes auth add openrouter`, or switch to a different provider with `hermes model`.",
+      "billing": "Provider 'openrouter' for model 'gpt-test' is out of usable credentials: all 2 credentials are exhausted (last error 402: no credits). Add credits or update billing with that provider, then retry, or switch to a different provider with `hermes model`.",
+      "missing": "Provider 'openrouter' is set in config.yaml but all 2 credentials are cooling down after a rate limit / quota error (429); the next one resets at 2026-09-21 15:13 UTC. Wait for the reset, add another credential with `hermes auth add openrouter`, or switch to a different provider with `hermes model`.",
+      "nous_present": false,
+      "nous_detail": "Nous Portal runtime credentials unavailable: Hermes is not logged into Nous Portal.",
+      "nous_level": "debug",
+      "resolve": {
+        "verdict": "billing",
+        "message": "Provider 'openrouter' for model 'gpt-test' is out of usable credentials: all 2 credentials are exhausted (last error 402: no credits). Add credits or update billing with that provider, then retry, or switch to a different provider with `hermes model`."
+      }
+    }
+  }
+]
