@@ -10,6 +10,7 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+pub mod api_call;
 pub mod api_error_recovery;
 pub mod autorecover_ladder;
 pub mod compression;
@@ -39,6 +40,11 @@ pub mod tool_search;
 pub mod turn_liveness;
 pub mod turn_summary;
 
+pub use api_call::{
+    ApiCallFacts, ApiCallVerdict, CallDecision, CallRole, InterruptDecision, NousRateDecision,
+    call_role, handle_api_interrupt_decision, nous_rate_guard_decision, perform_api_call_decision,
+    should_stream,
+};
 // `RecoveryVerdict` is already re-exported from autorecover_ladder; alias this module's action
 // enum at the crate root (same pattern as BudgetFacts / AlternationMessageFact).
 pub use api_error_recovery::{

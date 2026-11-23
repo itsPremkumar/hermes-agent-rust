@@ -15,6 +15,7 @@ pub mod anthropic;
 pub mod auth;
 pub mod auth_flow;
 pub mod aux_codex_response;
+pub mod aux_fallback_recovery;
 pub mod aux_hooks;
 pub mod auxiliary;
 pub mod bedrock;
@@ -101,6 +102,14 @@ pub use aux_codex_response::{
     AuxCodexFacts, AuxCodexOutcome, AuxCodexVerdict, AuxNormalized, AuxUsage,
     finish_reason_for_aux, lower_or_none, parse_codex_final_response, prepare_output, text_parts,
     usage_for_aux,
+};
+
+pub use aux_fallback_recovery::{
+    AuxRecoveryFacts, AuxRecoveryOutcome, AuxRecoveryVerdict, FailureFacts, PARAMETER_RUNGS,
+    REASONING_FLOOR_EFFORT, Repair, SendFacts, benches_provider, fallback_label, ladder_accepts,
+    param_rung_accepts, reapply_repairs, resend_cannot_help, select_rung,
+    send_with_parameter_rungs, with_reasoning_floor, without_max_tokens, without_reasoning_fields,
+    without_structured_output_format, without_temperature,
 };
 
 pub use aux_hooks::{

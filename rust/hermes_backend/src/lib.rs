@@ -13,6 +13,7 @@ pub mod agent_loop;
 pub mod approval_policy;
 pub mod cli;
 pub mod config;
+pub mod credential_timestamps;
 pub mod cron_runtime;
 pub mod cron_timezone;
 pub mod delegation_runtime;
@@ -56,6 +57,13 @@ pub use approval_policy::{
 };
 pub use cli::{CliContext, CliError, CommandOutcome, OutcomeKind};
 pub use config::Config;
+pub use credential_timestamps::{
+    EXHAUSTED_TTL_401_SECONDS, EXHAUSTED_TTL_429_SECONDS, EXHAUSTED_TTL_DEFAULT_SECONDS,
+    EXHAUSTED_TTL_SOLE_CREDENTIAL_SECONDS, ExpiryDecision, FAILURE_REASON_BILLING,
+    FAILURE_REASON_BILLING_UNVERIFIED, STATUS_EXHAUSTED, TimestampFacts, TimestampValue,
+    TimestampVerdict, exhausted_ttl, expiry_verdict, parse_absolute_timestamp, rotation_due,
+    rotation_verdict,
+};
 pub use cron_timezone::{
     DstTransition, MisfireClass, TzOffset, advance_past_dst, classify_misfire, local_to_utc_ms,
     utc_to_local_ms,

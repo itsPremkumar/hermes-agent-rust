@@ -1,0 +1,1178 @@
+[
+  {
+    "name": "stream_default_primary",
+    "facts": {
+      "disable_streaming": false,
+      "base_url": "https://provider.invalid/v1",
+      "provider": "generic",
+      "supports_streaming": null,
+      "is_external_process_provider": false,
+      "has_stream_consumers": true,
+      "is_mock_client": false,
+      "is_subagent": false,
+      "fallback_index": 0,
+      "redirect_crossed_response": false,
+      "pending_redirect": false,
+      "clear_interrupt_preserve_redirect_succeeded": false,
+      "interrupted": false,
+      "partial_text": "",
+      "runaway_repetition": false,
+      "api_elapsed": 0.0,
+      "repetition_marker": "[the reply degenerated into a repetition loop and was interrupted]",
+      "interrupt_prefix": "Operation interrupted: waiting for model response (",
+      "prior_final_response": "",
+      "nous_rate_limit_active": false,
+      "fallback_activation_succeeded": false,
+      "retry_count": 0,
+      "compression_attempts": 0
+    },
+    "expected": {
+      "should_stream": true,
+      "call_role": "primary",
+      "perform_api_call": {
+        "verdict": "fallthrough",
+        "restart": false,
+        "interrupted": false
+      },
+      "handle_api_interrupt": {
+        "verdict": "break",
+        "restart": false,
+        "interrupted": true,
+        "final_response": "Operation interrupted: waiting for model response (0.0s elapsed)."
+      },
+      "nous_rate_guard": {
+        "verdict": "fallthrough",
+        "retry_count": 0,
+        "compression_attempts": 0,
+        "has_result": false
+      }
+    }
+  },
+  {
+    "name": "stream_disabled",
+    "facts": {
+      "disable_streaming": true,
+      "base_url": "https://provider.invalid/v1",
+      "provider": "generic",
+      "supports_streaming": null,
+      "is_external_process_provider": false,
+      "has_stream_consumers": true,
+      "is_mock_client": false,
+      "is_subagent": false,
+      "fallback_index": 0,
+      "redirect_crossed_response": false,
+      "pending_redirect": false,
+      "clear_interrupt_preserve_redirect_succeeded": false,
+      "interrupted": false,
+      "partial_text": "",
+      "runaway_repetition": false,
+      "api_elapsed": 0.0,
+      "repetition_marker": "[the reply degenerated into a repetition loop and was interrupted]",
+      "interrupt_prefix": "Operation interrupted: waiting for model response (",
+      "prior_final_response": "",
+      "nous_rate_limit_active": false,
+      "fallback_activation_succeeded": false,
+      "retry_count": 0,
+      "compression_attempts": 0
+    },
+    "expected": {
+      "should_stream": false,
+      "call_role": "primary",
+      "perform_api_call": {
+        "verdict": "fallthrough",
+        "restart": false,
+        "interrupted": false
+      },
+      "handle_api_interrupt": {
+        "verdict": "break",
+        "restart": false,
+        "interrupted": true,
+        "final_response": "Operation interrupted: waiting for model response (0.0s elapsed)."
+      },
+      "nous_rate_guard": {
+        "verdict": "fallthrough",
+        "retry_count": 0,
+        "compression_attempts": 0,
+        "has_result": false
+      }
+    }
+  },
+  {
+    "name": "stream_acp_scheme",
+    "facts": {
+      "disable_streaming": false,
+      "base_url": "acp://fixture",
+      "provider": "generic",
+      "supports_streaming": null,
+      "is_external_process_provider": false,
+      "has_stream_consumers": true,
+      "is_mock_client": false,
+      "is_subagent": false,
+      "fallback_index": 0,
+      "redirect_crossed_response": false,
+      "pending_redirect": false,
+      "clear_interrupt_preserve_redirect_succeeded": false,
+      "interrupted": false,
+      "partial_text": "",
+      "runaway_repetition": false,
+      "api_elapsed": 0.0,
+      "repetition_marker": "[the reply degenerated into a repetition loop and was interrupted]",
+      "interrupt_prefix": "Operation interrupted: waiting for model response (",
+      "prior_final_response": "",
+      "nous_rate_limit_active": false,
+      "fallback_activation_succeeded": false,
+      "retry_count": 0,
+      "compression_attempts": 0
+    },
+    "expected": {
+      "should_stream": false,
+      "call_role": "primary",
+      "perform_api_call": {
+        "verdict": "fallthrough",
+        "restart": false,
+        "interrupted": false
+      },
+      "handle_api_interrupt": {
+        "verdict": "break",
+        "restart": false,
+        "interrupted": true,
+        "final_response": "Operation interrupted: waiting for model response (0.0s elapsed)."
+      },
+      "nous_rate_guard": {
+        "verdict": "fallthrough",
+        "retry_count": 0,
+        "compression_attempts": 0,
+        "has_result": false
+      }
+    }
+  },
+  {
+    "name": "stream_acp_tcp_scheme_upper",
+    "facts": {
+      "disable_streaming": false,
+      "base_url": "ACP+TCP://127.0.0.1:9000",
+      "provider": "generic",
+      "supports_streaming": null,
+      "is_external_process_provider": false,
+      "has_stream_consumers": true,
+      "is_mock_client": false,
+      "is_subagent": false,
+      "fallback_index": 0,
+      "redirect_crossed_response": false,
+      "pending_redirect": false,
+      "clear_interrupt_preserve_redirect_succeeded": false,
+      "interrupted": false,
+      "partial_text": "",
+      "runaway_repetition": false,
+      "api_elapsed": 0.0,
+      "repetition_marker": "[the reply degenerated into a repetition loop and was interrupted]",
+      "interrupt_prefix": "Operation interrupted: waiting for model response (",
+      "prior_final_response": "",
+      "nous_rate_limit_active": false,
+      "fallback_activation_succeeded": false,
+      "retry_count": 0,
+      "compression_attempts": 0
+    },
+    "expected": {
+      "should_stream": false,
+      "call_role": "primary",
+      "perform_api_call": {
+        "verdict": "fallthrough",
+        "restart": false,
+        "interrupted": false
+      },
+      "handle_api_interrupt": {
+        "verdict": "break",
+        "restart": false,
+        "interrupted": true,
+        "final_response": "Operation interrupted: waiting for model response (0.0s elapsed)."
+      },
+      "nous_rate_guard": {
+        "verdict": "fallthrough",
+        "retry_count": 0,
+        "compression_attempts": 0,
+        "has_result": false
+      }
+    }
+  },
+  {
+    "name": "stream_process_opt_in",
+    "facts": {
+      "disable_streaming": false,
+      "base_url": "process://fixture",
+      "provider": "generic",
+      "supports_streaming": true,
+      "is_external_process_provider": true,
+      "has_stream_consumers": true,
+      "is_mock_client": false,
+      "is_subagent": false,
+      "fallback_index": 0,
+      "redirect_crossed_response": false,
+      "pending_redirect": false,
+      "clear_interrupt_preserve_redirect_succeeded": false,
+      "interrupted": false,
+      "partial_text": "",
+      "runaway_repetition": false,
+      "api_elapsed": 0.0,
+      "repetition_marker": "[the reply degenerated into a repetition loop and was interrupted]",
+      "interrupt_prefix": "Operation interrupted: waiting for model response (",
+      "prior_final_response": "",
+      "nous_rate_limit_active": false,
+      "fallback_activation_succeeded": false,
+      "retry_count": 0,
+      "compression_attempts": 0
+    },
+    "expected": {
+      "should_stream": true,
+      "call_role": "primary",
+      "perform_api_call": {
+        "verdict": "fallthrough",
+        "restart": false,
+        "interrupted": false
+      },
+      "handle_api_interrupt": {
+        "verdict": "break",
+        "restart": false,
+        "interrupted": true,
+        "final_response": "Operation interrupted: waiting for model response (0.0s elapsed)."
+      },
+      "nous_rate_guard": {
+        "verdict": "fallthrough",
+        "retry_count": 0,
+        "compression_attempts": 0,
+        "has_result": false
+      }
+    }
+  },
+  {
+    "name": "stream_process_without_opt_in",
+    "facts": {
+      "disable_streaming": false,
+      "base_url": "process://fixture",
+      "provider": "generic",
+      "supports_streaming": null,
+      "is_external_process_provider": true,
+      "has_stream_consumers": true,
+      "is_mock_client": false,
+      "is_subagent": false,
+      "fallback_index": 0,
+      "redirect_crossed_response": false,
+      "pending_redirect": false,
+      "clear_interrupt_preserve_redirect_succeeded": false,
+      "interrupted": false,
+      "partial_text": "",
+      "runaway_repetition": false,
+      "api_elapsed": 0.0,
+      "repetition_marker": "[the reply degenerated into a repetition loop and was interrupted]",
+      "interrupt_prefix": "Operation interrupted: waiting for model response (",
+      "prior_final_response": "",
+      "nous_rate_limit_active": false,
+      "fallback_activation_succeeded": false,
+      "retry_count": 0,
+      "compression_attempts": 0
+    },
+    "expected": {
+      "should_stream": false,
+      "call_role": "primary",
+      "perform_api_call": {
+        "verdict": "fallthrough",
+        "restart": false,
+        "interrupted": false
+      },
+      "handle_api_interrupt": {
+        "verdict": "break",
+        "restart": false,
+        "interrupted": true,
+        "final_response": "Operation interrupted: waiting for model response (0.0s elapsed)."
+      },
+      "nous_rate_guard": {
+        "verdict": "fallthrough",
+        "retry_count": 0,
+        "compression_attempts": 0,
+        "has_result": false
+      }
+    }
+  },
+  {
+    "name": "stream_process_explicit_false",
+    "facts": {
+      "disable_streaming": false,
+      "base_url": "https://provider.invalid/v1",
+      "provider": "generic",
+      "supports_streaming": false,
+      "is_external_process_provider": true,
+      "has_stream_consumers": true,
+      "is_mock_client": false,
+      "is_subagent": false,
+      "fallback_index": 0,
+      "redirect_crossed_response": false,
+      "pending_redirect": false,
+      "clear_interrupt_preserve_redirect_succeeded": false,
+      "interrupted": false,
+      "partial_text": "",
+      "runaway_repetition": false,
+      "api_elapsed": 0.0,
+      "repetition_marker": "[the reply degenerated into a repetition loop and was interrupted]",
+      "interrupt_prefix": "Operation interrupted: waiting for model response (",
+      "prior_final_response": "",
+      "nous_rate_limit_active": false,
+      "fallback_activation_succeeded": false,
+      "retry_count": 0,
+      "compression_attempts": 0
+    },
+    "expected": {
+      "should_stream": false,
+      "call_role": "primary",
+      "perform_api_call": {
+        "verdict": "fallthrough",
+        "restart": false,
+        "interrupted": false
+      },
+      "handle_api_interrupt": {
+        "verdict": "break",
+        "restart": false,
+        "interrupted": true,
+        "final_response": "Operation interrupted: waiting for model response (0.0s elapsed)."
+      },
+      "nous_rate_guard": {
+        "verdict": "fallthrough",
+        "retry_count": 0,
+        "compression_attempts": 0,
+        "has_result": false
+      }
+    }
+  },
+  {
+    "name": "stream_no_consumers_moa",
+    "facts": {
+      "disable_streaming": false,
+      "base_url": "https://provider.invalid/v1",
+      "provider": "moa",
+      "supports_streaming": null,
+      "is_external_process_provider": false,
+      "has_stream_consumers": false,
+      "is_mock_client": false,
+      "is_subagent": false,
+      "fallback_index": 0,
+      "redirect_crossed_response": false,
+      "pending_redirect": false,
+      "clear_interrupt_preserve_redirect_succeeded": false,
+      "interrupted": false,
+      "partial_text": "",
+      "runaway_repetition": false,
+      "api_elapsed": 0.0,
+      "repetition_marker": "[the reply degenerated into a repetition loop and was interrupted]",
+      "interrupt_prefix": "Operation interrupted: waiting for model response (",
+      "prior_final_response": "",
+      "nous_rate_limit_active": false,
+      "fallback_activation_succeeded": false,
+      "retry_count": 0,
+      "compression_attempts": 0
+    },
+    "expected": {
+      "should_stream": false,
+      "call_role": "primary",
+      "perform_api_call": {
+        "verdict": "fallthrough",
+        "restart": false,
+        "interrupted": false
+      },
+      "handle_api_interrupt": {
+        "verdict": "break",
+        "restart": false,
+        "interrupted": true,
+        "final_response": "Operation interrupted: waiting for model response (0.0s elapsed)."
+      },
+      "nous_rate_guard": {
+        "verdict": "fallthrough",
+        "retry_count": 0,
+        "compression_attempts": 0,
+        "has_result": false
+      }
+    }
+  },
+  {
+    "name": "stream_no_consumers_mock_client",
+    "facts": {
+      "disable_streaming": false,
+      "base_url": "https://provider.invalid/v1",
+      "provider": "generic",
+      "supports_streaming": null,
+      "is_external_process_provider": false,
+      "has_stream_consumers": false,
+      "is_mock_client": true,
+      "is_subagent": false,
+      "fallback_index": 0,
+      "redirect_crossed_response": false,
+      "pending_redirect": false,
+      "clear_interrupt_preserve_redirect_succeeded": false,
+      "interrupted": false,
+      "partial_text": "",
+      "runaway_repetition": false,
+      "api_elapsed": 0.0,
+      "repetition_marker": "[the reply degenerated into a repetition loop and was interrupted]",
+      "interrupt_prefix": "Operation interrupted: waiting for model response (",
+      "prior_final_response": "",
+      "nous_rate_limit_active": false,
+      "fallback_activation_succeeded": false,
+      "retry_count": 0,
+      "compression_attempts": 0
+    },
+    "expected": {
+      "should_stream": false,
+      "call_role": "primary",
+      "perform_api_call": {
+        "verdict": "fallthrough",
+        "restart": false,
+        "interrupted": false
+      },
+      "handle_api_interrupt": {
+        "verdict": "break",
+        "restart": false,
+        "interrupted": true,
+        "final_response": "Operation interrupted: waiting for model response (0.0s elapsed)."
+      },
+      "nous_rate_guard": {
+        "verdict": "fallthrough",
+        "retry_count": 0,
+        "compression_attempts": 0,
+        "has_result": false
+      }
+    }
+  },
+  {
+    "name": "stream_no_consumers_plain_client",
+    "facts": {
+      "disable_streaming": false,
+      "base_url": "https://provider.invalid/v1",
+      "provider": "generic",
+      "supports_streaming": null,
+      "is_external_process_provider": false,
+      "has_stream_consumers": false,
+      "is_mock_client": false,
+      "is_subagent": false,
+      "fallback_index": 0,
+      "redirect_crossed_response": false,
+      "pending_redirect": false,
+      "clear_interrupt_preserve_redirect_succeeded": false,
+      "interrupted": false,
+      "partial_text": "",
+      "runaway_repetition": false,
+      "api_elapsed": 0.0,
+      "repetition_marker": "[the reply degenerated into a repetition loop and was interrupted]",
+      "interrupt_prefix": "Operation interrupted: waiting for model response (",
+      "prior_final_response": "",
+      "nous_rate_limit_active": false,
+      "fallback_activation_succeeded": false,
+      "retry_count": 0,
+      "compression_attempts": 0
+    },
+    "expected": {
+      "should_stream": true,
+      "call_role": "primary",
+      "perform_api_call": {
+        "verdict": "fallthrough",
+        "restart": false,
+        "interrupted": false
+      },
+      "handle_api_interrupt": {
+        "verdict": "break",
+        "restart": false,
+        "interrupted": true,
+        "final_response": "Operation interrupted: waiting for model response (0.0s elapsed)."
+      },
+      "nous_rate_guard": {
+        "verdict": "fallthrough",
+        "retry_count": 0,
+        "compression_attempts": 0,
+        "has_result": false
+      }
+    }
+  },
+  {
+    "name": "stream_external_true_capability_true_no_consumers",
+    "facts": {
+      "disable_streaming": false,
+      "base_url": "process://fixture",
+      "provider": "generic",
+      "supports_streaming": true,
+      "is_external_process_provider": true,
+      "has_stream_consumers": false,
+      "is_mock_client": false,
+      "is_subagent": false,
+      "fallback_index": 0,
+      "redirect_crossed_response": false,
+      "pending_redirect": false,
+      "clear_interrupt_preserve_redirect_succeeded": false,
+      "interrupted": false,
+      "partial_text": "",
+      "runaway_repetition": false,
+      "api_elapsed": 0.0,
+      "repetition_marker": "[the reply degenerated into a repetition loop and was interrupted]",
+      "interrupt_prefix": "Operation interrupted: waiting for model response (",
+      "prior_final_response": "",
+      "nous_rate_limit_active": false,
+      "fallback_activation_succeeded": false,
+      "retry_count": 0,
+      "compression_attempts": 0
+    },
+    "expected": {
+      "should_stream": true,
+      "call_role": "primary",
+      "perform_api_call": {
+        "verdict": "fallthrough",
+        "restart": false,
+        "interrupted": false
+      },
+      "handle_api_interrupt": {
+        "verdict": "break",
+        "restart": false,
+        "interrupted": true,
+        "final_response": "Operation interrupted: waiting for model response (0.0s elapsed)."
+      },
+      "nous_rate_guard": {
+        "verdict": "fallthrough",
+        "retry_count": 0,
+        "compression_attempts": 0,
+        "has_result": false
+      }
+    }
+  },
+  {
+    "name": "call_no_redirect_fallthrough",
+    "facts": {
+      "disable_streaming": false,
+      "base_url": "https://provider.invalid/v1",
+      "provider": "generic",
+      "supports_streaming": null,
+      "is_external_process_provider": false,
+      "has_stream_consumers": true,
+      "is_mock_client": false,
+      "is_subagent": true,
+      "fallback_index": 0,
+      "redirect_crossed_response": false,
+      "pending_redirect": false,
+      "clear_interrupt_preserve_redirect_succeeded": false,
+      "interrupted": false,
+      "partial_text": "",
+      "runaway_repetition": false,
+      "api_elapsed": 0.0,
+      "repetition_marker": "[the reply degenerated into a repetition loop and was interrupted]",
+      "interrupt_prefix": "Operation interrupted: waiting for model response (",
+      "prior_final_response": "",
+      "nous_rate_limit_active": false,
+      "fallback_activation_succeeded": false,
+      "retry_count": 0,
+      "compression_attempts": 0
+    },
+    "expected": {
+      "should_stream": true,
+      "call_role": "delegated",
+      "perform_api_call": {
+        "verdict": "fallthrough",
+        "restart": false,
+        "interrupted": false
+      },
+      "handle_api_interrupt": {
+        "verdict": "break",
+        "restart": false,
+        "interrupted": true,
+        "final_response": "Operation interrupted: waiting for model response (0.0s elapsed)."
+      },
+      "nous_rate_guard": {
+        "verdict": "fallthrough",
+        "retry_count": 0,
+        "compression_attempts": 0,
+        "has_result": false
+      }
+    }
+  },
+  {
+    "name": "call_redirect_clear_succeeds_break",
+    "facts": {
+      "disable_streaming": false,
+      "base_url": "https://provider.invalid/v1",
+      "provider": "generic",
+      "supports_streaming": null,
+      "is_external_process_provider": false,
+      "has_stream_consumers": true,
+      "is_mock_client": false,
+      "is_subagent": false,
+      "fallback_index": 2,
+      "redirect_crossed_response": true,
+      "pending_redirect": false,
+      "clear_interrupt_preserve_redirect_succeeded": true,
+      "interrupted": false,
+      "partial_text": "",
+      "runaway_repetition": false,
+      "api_elapsed": 0.0,
+      "repetition_marker": "[the reply degenerated into a repetition loop and was interrupted]",
+      "interrupt_prefix": "Operation interrupted: waiting for model response (",
+      "prior_final_response": "",
+      "nous_rate_limit_active": false,
+      "fallback_activation_succeeded": false,
+      "retry_count": 0,
+      "compression_attempts": 0
+    },
+    "expected": {
+      "should_stream": true,
+      "call_role": "fallback",
+      "perform_api_call": {
+        "verdict": "break",
+        "restart": true,
+        "interrupted": false
+      },
+      "handle_api_interrupt": {
+        "verdict": "break",
+        "restart": false,
+        "interrupted": true,
+        "final_response": "Operation interrupted: waiting for model response (0.0s elapsed)."
+      },
+      "nous_rate_guard": {
+        "verdict": "fallthrough",
+        "retry_count": 0,
+        "compression_attempts": 0,
+        "has_result": false
+      }
+    }
+  },
+  {
+    "name": "call_redirect_clear_fails_break",
+    "facts": {
+      "disable_streaming": false,
+      "base_url": "https://provider.invalid/v1",
+      "provider": "generic",
+      "supports_streaming": null,
+      "is_external_process_provider": false,
+      "has_stream_consumers": true,
+      "is_mock_client": false,
+      "is_subagent": false,
+      "fallback_index": 0,
+      "redirect_crossed_response": true,
+      "pending_redirect": false,
+      "clear_interrupt_preserve_redirect_succeeded": false,
+      "interrupted": false,
+      "partial_text": "",
+      "runaway_repetition": false,
+      "api_elapsed": 0.0,
+      "repetition_marker": "[the reply degenerated into a repetition loop and was interrupted]",
+      "interrupt_prefix": "Operation interrupted: waiting for model response (",
+      "prior_final_response": "",
+      "nous_rate_limit_active": false,
+      "fallback_activation_succeeded": false,
+      "retry_count": 0,
+      "compression_attempts": 0
+    },
+    "expected": {
+      "should_stream": true,
+      "call_role": "primary",
+      "perform_api_call": {
+        "verdict": "break",
+        "restart": false,
+        "interrupted": true
+      },
+      "handle_api_interrupt": {
+        "verdict": "break",
+        "restart": false,
+        "interrupted": true,
+        "final_response": "Operation interrupted: waiting for model response (0.0s elapsed)."
+      },
+      "nous_rate_guard": {
+        "verdict": "fallthrough",
+        "retry_count": 0,
+        "compression_attempts": 0,
+        "has_result": false
+      }
+    }
+  },
+  {
+    "name": "interrupt_redirect_restart_break",
+    "facts": {
+      "disable_streaming": false,
+      "base_url": "https://provider.invalid/v1",
+      "provider": "generic",
+      "supports_streaming": null,
+      "is_external_process_provider": false,
+      "has_stream_consumers": true,
+      "is_mock_client": false,
+      "is_subagent": false,
+      "fallback_index": 0,
+      "redirect_crossed_response": false,
+      "pending_redirect": true,
+      "clear_interrupt_preserve_redirect_succeeded": true,
+      "interrupted": false,
+      "partial_text": "",
+      "runaway_repetition": false,
+      "api_elapsed": 0.0,
+      "repetition_marker": "[the reply degenerated into a repetition loop and was interrupted]",
+      "interrupt_prefix": "Operation interrupted: waiting for model response (",
+      "prior_final_response": "keep this",
+      "nous_rate_limit_active": false,
+      "fallback_activation_succeeded": false,
+      "retry_count": 0,
+      "compression_attempts": 0
+    },
+    "expected": {
+      "should_stream": true,
+      "call_role": "primary",
+      "perform_api_call": {
+        "verdict": "fallthrough",
+        "restart": false,
+        "interrupted": false
+      },
+      "handle_api_interrupt": {
+        "verdict": "break",
+        "restart": true,
+        "interrupted": false,
+        "final_response": "keep this"
+      },
+      "nous_rate_guard": {
+        "verdict": "fallthrough",
+        "retry_count": 0,
+        "compression_attempts": 0,
+        "has_result": false
+      }
+    }
+  },
+  {
+    "name": "interrupt_redirect_clear_fails_falls_through",
+    "facts": {
+      "disable_streaming": false,
+      "base_url": "https://provider.invalid/v1",
+      "provider": "generic",
+      "supports_streaming": null,
+      "is_external_process_provider": false,
+      "has_stream_consumers": true,
+      "is_mock_client": false,
+      "is_subagent": false,
+      "fallback_index": 0,
+      "redirect_crossed_response": false,
+      "pending_redirect": true,
+      "clear_interrupt_preserve_redirect_succeeded": false,
+      "interrupted": false,
+      "partial_text": "half a reply",
+      "runaway_repetition": false,
+      "api_elapsed": 0.0,
+      "repetition_marker": "[the reply degenerated into a repetition loop and was interrupted]",
+      "interrupt_prefix": "Operation interrupted: waiting for model response (",
+      "prior_final_response": "",
+      "nous_rate_limit_active": false,
+      "fallback_activation_succeeded": false,
+      "retry_count": 0,
+      "compression_attempts": 0
+    },
+    "expected": {
+      "should_stream": true,
+      "call_role": "primary",
+      "perform_api_call": {
+        "verdict": "fallthrough",
+        "restart": false,
+        "interrupted": false
+      },
+      "handle_api_interrupt": {
+        "verdict": "break",
+        "restart": false,
+        "interrupted": true,
+        "final_response": "half a reply"
+      },
+      "nous_rate_guard": {
+        "verdict": "fallthrough",
+        "retry_count": 0,
+        "compression_attempts": 0,
+        "has_result": false
+      }
+    }
+  },
+  {
+    "name": "interrupt_plain_partial_kept",
+    "facts": {
+      "disable_streaming": false,
+      "base_url": "https://provider.invalid/v1",
+      "provider": "generic",
+      "supports_streaming": null,
+      "is_external_process_provider": false,
+      "has_stream_consumers": true,
+      "is_mock_client": false,
+      "is_subagent": false,
+      "fallback_index": 0,
+      "redirect_crossed_response": false,
+      "pending_redirect": false,
+      "clear_interrupt_preserve_redirect_succeeded": false,
+      "interrupted": false,
+      "partial_text": "Visible draft.",
+      "runaway_repetition": false,
+      "api_elapsed": 0.0,
+      "repetition_marker": "[the reply degenerated into a repetition loop and was interrupted]",
+      "interrupt_prefix": "Operation interrupted: waiting for model response (",
+      "prior_final_response": "",
+      "nous_rate_limit_active": false,
+      "fallback_activation_succeeded": false,
+      "retry_count": 0,
+      "compression_attempts": 0
+    },
+    "expected": {
+      "should_stream": true,
+      "call_role": "primary",
+      "perform_api_call": {
+        "verdict": "fallthrough",
+        "restart": false,
+        "interrupted": false
+      },
+      "handle_api_interrupt": {
+        "verdict": "break",
+        "restart": false,
+        "interrupted": true,
+        "final_response": "Visible draft."
+      },
+      "nous_rate_guard": {
+        "verdict": "fallthrough",
+        "retry_count": 0,
+        "compression_attempts": 0,
+        "has_result": false
+      }
+    }
+  },
+  {
+    "name": "interrupt_runaway_partial_masked",
+    "facts": {
+      "disable_streaming": false,
+      "base_url": "https://provider.invalid/v1",
+      "provider": "generic",
+      "supports_streaming": null,
+      "is_external_process_provider": false,
+      "has_stream_consumers": true,
+      "is_mock_client": false,
+      "is_subagent": false,
+      "fallback_index": 0,
+      "redirect_crossed_response": false,
+      "pending_redirect": false,
+      "clear_interrupt_preserve_redirect_succeeded": false,
+      "interrupted": false,
+      "partial_text": "I. I. I. I. I. I. I. I. ",
+      "runaway_repetition": true,
+      "api_elapsed": 0.0,
+      "repetition_marker": "[the reply degenerated into a repetition loop and was interrupted]",
+      "interrupt_prefix": "Operation interrupted: waiting for model response (",
+      "prior_final_response": "",
+      "nous_rate_limit_active": false,
+      "fallback_activation_succeeded": false,
+      "retry_count": 0,
+      "compression_attempts": 0
+    },
+    "expected": {
+      "should_stream": true,
+      "call_role": "primary",
+      "perform_api_call": {
+        "verdict": "fallthrough",
+        "restart": false,
+        "interrupted": false
+      },
+      "handle_api_interrupt": {
+        "verdict": "break",
+        "restart": false,
+        "interrupted": true,
+        "final_response": "[the reply degenerated into a repetition loop and was interrupted]"
+      },
+      "nous_rate_guard": {
+        "verdict": "fallthrough",
+        "retry_count": 0,
+        "compression_attempts": 0,
+        "has_result": false
+      }
+    }
+  },
+  {
+    "name": "interrupt_empty_partial_elapsed",
+    "facts": {
+      "disable_streaming": false,
+      "base_url": "https://provider.invalid/v1",
+      "provider": "generic",
+      "supports_streaming": null,
+      "is_external_process_provider": false,
+      "has_stream_consumers": true,
+      "is_mock_client": false,
+      "is_subagent": false,
+      "fallback_index": 0,
+      "redirect_crossed_response": false,
+      "pending_redirect": false,
+      "clear_interrupt_preserve_redirect_succeeded": false,
+      "interrupted": false,
+      "partial_text": "",
+      "runaway_repetition": false,
+      "api_elapsed": 12.3,
+      "repetition_marker": "[the reply degenerated into a repetition loop and was interrupted]",
+      "interrupt_prefix": "Operation interrupted: waiting for model response (",
+      "prior_final_response": "",
+      "nous_rate_limit_active": false,
+      "fallback_activation_succeeded": false,
+      "retry_count": 0,
+      "compression_attempts": 0
+    },
+    "expected": {
+      "should_stream": true,
+      "call_role": "primary",
+      "perform_api_call": {
+        "verdict": "fallthrough",
+        "restart": false,
+        "interrupted": false
+      },
+      "handle_api_interrupt": {
+        "verdict": "break",
+        "restart": false,
+        "interrupted": true,
+        "final_response": "Operation interrupted: waiting for model response (12.3s elapsed)."
+      },
+      "nous_rate_guard": {
+        "verdict": "fallthrough",
+        "retry_count": 0,
+        "compression_attempts": 0,
+        "has_result": false
+      }
+    }
+  },
+  {
+    "name": "interrupt_partial_not_flagged_runaway",
+    "facts": {
+      "disable_streaming": false,
+      "base_url": "https://provider.invalid/v1",
+      "provider": "generic",
+      "supports_streaming": null,
+      "is_external_process_provider": false,
+      "has_stream_consumers": true,
+      "is_mock_client": false,
+      "is_subagent": false,
+      "fallback_index": 0,
+      "redirect_crossed_response": false,
+      "pending_redirect": false,
+      "clear_interrupt_preserve_redirect_succeeded": false,
+      "interrupted": false,
+      "partial_text": "INSERT row one\nINSERT row two",
+      "runaway_repetition": false,
+      "api_elapsed": 1.5,
+      "repetition_marker": "[the reply degenerated into a repetition loop and was interrupted]",
+      "interrupt_prefix": "Operation interrupted: waiting for model response (",
+      "prior_final_response": "",
+      "nous_rate_limit_active": false,
+      "fallback_activation_succeeded": false,
+      "retry_count": 0,
+      "compression_attempts": 0
+    },
+    "expected": {
+      "should_stream": true,
+      "call_role": "primary",
+      "perform_api_call": {
+        "verdict": "fallthrough",
+        "restart": false,
+        "interrupted": false
+      },
+      "handle_api_interrupt": {
+        "verdict": "break",
+        "restart": false,
+        "interrupted": true,
+        "final_response": "INSERT row one\nINSERT row two"
+      },
+      "nous_rate_guard": {
+        "verdict": "fallthrough",
+        "retry_count": 0,
+        "compression_attempts": 0,
+        "has_result": false
+      }
+    }
+  },
+  {
+    "name": "nous_not_this_provider_passthrough",
+    "facts": {
+      "disable_streaming": false,
+      "base_url": "https://provider.invalid/v1",
+      "provider": "openai",
+      "supports_streaming": null,
+      "is_external_process_provider": false,
+      "has_stream_consumers": true,
+      "is_mock_client": false,
+      "is_subagent": false,
+      "fallback_index": 0,
+      "redirect_crossed_response": false,
+      "pending_redirect": false,
+      "clear_interrupt_preserve_redirect_succeeded": false,
+      "interrupted": false,
+      "partial_text": "",
+      "runaway_repetition": false,
+      "api_elapsed": 0.0,
+      "repetition_marker": "[the reply degenerated into a repetition loop and was interrupted]",
+      "interrupt_prefix": "Operation interrupted: waiting for model response (",
+      "prior_final_response": "",
+      "nous_rate_limit_active": false,
+      "fallback_activation_succeeded": false,
+      "retry_count": 2,
+      "compression_attempts": 1
+    },
+    "expected": {
+      "should_stream": true,
+      "call_role": "primary",
+      "perform_api_call": {
+        "verdict": "fallthrough",
+        "restart": false,
+        "interrupted": false
+      },
+      "handle_api_interrupt": {
+        "verdict": "break",
+        "restart": false,
+        "interrupted": true,
+        "final_response": "Operation interrupted: waiting for model response (0.0s elapsed)."
+      },
+      "nous_rate_guard": {
+        "verdict": "fallthrough",
+        "retry_count": 2,
+        "compression_attempts": 1,
+        "has_result": false
+      }
+    }
+  },
+  {
+    "name": "nous_no_active_limit_passthrough",
+    "facts": {
+      "disable_streaming": false,
+      "base_url": "https://provider.invalid/v1",
+      "provider": "nous",
+      "supports_streaming": null,
+      "is_external_process_provider": false,
+      "has_stream_consumers": true,
+      "is_mock_client": false,
+      "is_subagent": false,
+      "fallback_index": 0,
+      "redirect_crossed_response": false,
+      "pending_redirect": false,
+      "clear_interrupt_preserve_redirect_succeeded": false,
+      "interrupted": false,
+      "partial_text": "",
+      "runaway_repetition": false,
+      "api_elapsed": 0.0,
+      "repetition_marker": "[the reply degenerated into a repetition loop and was interrupted]",
+      "interrupt_prefix": "Operation interrupted: waiting for model response (",
+      "prior_final_response": "",
+      "nous_rate_limit_active": false,
+      "fallback_activation_succeeded": false,
+      "retry_count": 1,
+      "compression_attempts": 0
+    },
+    "expected": {
+      "should_stream": true,
+      "call_role": "primary",
+      "perform_api_call": {
+        "verdict": "fallthrough",
+        "restart": false,
+        "interrupted": false
+      },
+      "handle_api_interrupt": {
+        "verdict": "break",
+        "restart": false,
+        "interrupted": true,
+        "final_response": "Operation interrupted: waiting for model response (0.0s elapsed)."
+      },
+      "nous_rate_guard": {
+        "verdict": "fallthrough",
+        "retry_count": 1,
+        "compression_attempts": 0,
+        "has_result": false
+      }
+    }
+  },
+  {
+    "name": "nous_limit_fallback_break",
+    "facts": {
+      "disable_streaming": false,
+      "base_url": "https://provider.invalid/v1",
+      "provider": "nous",
+      "supports_streaming": null,
+      "is_external_process_provider": false,
+      "has_stream_consumers": true,
+      "is_mock_client": false,
+      "is_subagent": false,
+      "fallback_index": 0,
+      "redirect_crossed_response": false,
+      "pending_redirect": false,
+      "clear_interrupt_preserve_redirect_succeeded": false,
+      "interrupted": false,
+      "partial_text": "",
+      "runaway_repetition": false,
+      "api_elapsed": 0.0,
+      "repetition_marker": "[the reply degenerated into a repetition loop and was interrupted]",
+      "interrupt_prefix": "Operation interrupted: waiting for model response (",
+      "prior_final_response": "",
+      "nous_rate_limit_active": true,
+      "fallback_activation_succeeded": true,
+      "retry_count": 3,
+      "compression_attempts": 2
+    },
+    "expected": {
+      "should_stream": true,
+      "call_role": "primary",
+      "perform_api_call": {
+        "verdict": "fallthrough",
+        "restart": false,
+        "interrupted": false
+      },
+      "handle_api_interrupt": {
+        "verdict": "break",
+        "restart": false,
+        "interrupted": true,
+        "final_response": "Operation interrupted: waiting for model response (0.0s elapsed)."
+      },
+      "nous_rate_guard": {
+        "verdict": "break",
+        "retry_count": 0,
+        "compression_attempts": 0,
+        "has_result": false
+      }
+    }
+  },
+  {
+    "name": "nous_limit_no_fallback_return",
+    "facts": {
+      "disable_streaming": false,
+      "base_url": "https://provider.invalid/v1",
+      "provider": "nous",
+      "supports_streaming": null,
+      "is_external_process_provider": false,
+      "has_stream_consumers": true,
+      "is_mock_client": false,
+      "is_subagent": false,
+      "fallback_index": 0,
+      "redirect_crossed_response": false,
+      "pending_redirect": false,
+      "clear_interrupt_preserve_redirect_succeeded": false,
+      "interrupted": false,
+      "partial_text": "",
+      "runaway_repetition": false,
+      "api_elapsed": 0.0,
+      "repetition_marker": "[the reply degenerated into a repetition loop and was interrupted]",
+      "interrupt_prefix": "Operation interrupted: waiting for model response (",
+      "prior_final_response": "",
+      "nous_rate_limit_active": true,
+      "fallback_activation_succeeded": false,
+      "retry_count": 3,
+      "compression_attempts": 2
+    },
+    "expected": {
+      "should_stream": true,
+      "call_role": "primary",
+      "perform_api_call": {
+        "verdict": "fallthrough",
+        "restart": false,
+        "interrupted": false
+      },
+      "handle_api_interrupt": {
+        "verdict": "break",
+        "restart": false,
+        "interrupted": true,
+        "final_response": "Operation interrupted: waiting for model response (0.0s elapsed)."
+      },
+      "nous_rate_guard": {
+        "verdict": "return",
+        "retry_count": 3,
+        "compression_attempts": 2,
+        "has_result": true
+      }
+    }
+  }
+]

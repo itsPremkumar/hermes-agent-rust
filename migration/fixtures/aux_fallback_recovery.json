@@ -1,0 +1,1084 @@
+{
+  "classification": [
+    {
+      "expected": {
+        "fallback_label": null,
+        "ladder_accepts": false,
+        "param_rung_accepts": false,
+        "resend_cannot_help": true
+      },
+      "facts": {
+        "hook_declines_fallback": false,
+        "interrupted": false,
+        "quota_exhausted": false,
+        "reason": "content_policy_blocked",
+        "rejects_parameter": false,
+        "retryable": false,
+        "route_rejects_model": false,
+        "should_fallback": true,
+        "should_rotate_credential": false,
+        "statusless_structured": false,
+        "transport_connection": false
+      },
+      "name": "content_policy_no_resend"
+    },
+    {
+      "expected": {
+        "fallback_label": "model incompatible with route",
+        "ladder_accepts": true,
+        "param_rung_accepts": true,
+        "resend_cannot_help": false
+      },
+      "facts": {
+        "hook_declines_fallback": false,
+        "interrupted": false,
+        "quota_exhausted": false,
+        "reason": "format_error",
+        "rejects_parameter": true,
+        "retryable": false,
+        "route_rejects_model": true,
+        "should_fallback": true,
+        "should_rotate_credential": false,
+        "statusless_structured": false,
+        "transport_connection": false
+      },
+      "name": "parameter_rejection_after_rung"
+    },
+    {
+      "expected": {
+        "fallback_label": "payment error",
+        "ladder_accepts": true,
+        "param_rung_accepts": true,
+        "resend_cannot_help": false
+      },
+      "facts": {
+        "hook_declines_fallback": false,
+        "interrupted": false,
+        "quota_exhausted": true,
+        "reason": "billing",
+        "rejects_parameter": false,
+        "retryable": false,
+        "route_rejects_model": false,
+        "should_fallback": true,
+        "should_rotate_credential": false,
+        "statusless_structured": false,
+        "transport_connection": false
+      },
+      "name": "billing_benches_provider"
+    },
+    {
+      "expected": {
+        "fallback_label": "connection error",
+        "ladder_accepts": true,
+        "param_rung_accepts": true,
+        "resend_cannot_help": false
+      },
+      "facts": {
+        "hook_declines_fallback": false,
+        "interrupted": false,
+        "quota_exhausted": false,
+        "reason": "timeout",
+        "rejects_parameter": false,
+        "retryable": true,
+        "route_rejects_model": false,
+        "should_fallback": false,
+        "should_rotate_credential": false,
+        "statusless_structured": false,
+        "transport_connection": true
+      },
+      "name": "timeout_connection"
+    },
+    {
+      "expected": {
+        "fallback_label": "unknown",
+        "ladder_accepts": true,
+        "param_rung_accepts": true,
+        "resend_cannot_help": false
+      },
+      "facts": {
+        "hook_declines_fallback": false,
+        "interrupted": false,
+        "quota_exhausted": false,
+        "reason": "unknown",
+        "rejects_parameter": false,
+        "retryable": true,
+        "route_rejects_model": false,
+        "should_fallback": true,
+        "should_rotate_credential": false,
+        "statusless_structured": true,
+        "transport_connection": false
+      },
+      "name": "structured_statusless"
+    }
+  ],
+  "reapply_repairs": [
+    {
+      "expected": {
+        "kwargs": {
+          "max_tokens": 64
+        }
+      },
+      "facts": {
+        "kwargs": {
+          "max_tokens": 64
+        },
+        "repairs": [
+          "max_tokens"
+        ]
+      },
+      "name": "empty_strip_result_is_falsy"
+    },
+    {
+      "expected": {
+        "kwargs": {
+          "model": "m"
+        }
+      },
+      "facts": {
+        "kwargs": {
+          "model": "m",
+          "reasoning_effort": "none",
+          "response_format": {
+            "type": "json_object"
+          },
+          "temperature": 0.5
+        },
+        "repairs": [
+          "temperature",
+          "structured_output_format",
+          "reasoning_fields"
+        ]
+      },
+      "name": "three_independent_strips"
+    },
+    {
+      "expected": {
+        "kwargs": {
+          "extra_body": {
+            "reasoning": {
+              "effort": "low",
+              "enabled": true
+            }
+          },
+          "reasoning_effort": "low"
+        }
+      },
+      "facts": {
+        "kwargs": {
+          "extra_body": {
+            "reasoning": {
+              "enabled": false
+            }
+          },
+          "reasoning_effort": "none"
+        },
+        "repairs": [
+          "reasoning_floor"
+        ]
+      },
+      "name": "floor_is_a_step_up"
+    }
+  ],
+  "send_decision": [
+    {
+      "expected": {
+        "attempts": 1,
+        "failure_reason": null,
+        "kwargs": {
+          "max_tokens": 64,
+          "messages": [
+            {
+              "content": "hello",
+              "role": "user"
+            }
+          ],
+          "model": "aux-model",
+          "temperature": 0.7
+        },
+        "repairs": [],
+        "response": {
+          "id": "resp-1"
+        },
+        "verdict": "first_success"
+      },
+      "facts": {
+        "kwargs": {
+          "max_tokens": 64,
+          "messages": [
+            {
+              "content": "hello",
+              "role": "user"
+            }
+          ],
+          "model": "aux-model",
+          "temperature": 0.7
+        },
+        "sends": [
+          {
+            "failure": null,
+            "ok": true,
+            "response": {
+              "id": "resp-1"
+            },
+            "rung_matches": []
+          }
+        ]
+      },
+      "name": "primary_success"
+    },
+    {
+      "expected": {
+        "attempts": 2,
+        "failure_reason": null,
+        "kwargs": {
+          "max_tokens": 64,
+          "messages": [
+            {
+              "content": "hello",
+              "role": "user"
+            }
+          ],
+          "model": "aux-model"
+        },
+        "repairs": [
+          "temperature"
+        ],
+        "response": {
+          "id": "resp-2"
+        },
+        "verdict": "recovered"
+      },
+      "facts": {
+        "kwargs": {
+          "max_tokens": 64,
+          "messages": [
+            {
+              "content": "hello",
+              "role": "user"
+            }
+          ],
+          "model": "aux-model",
+          "temperature": 0.7
+        },
+        "sends": [
+          {
+            "failure": {
+              "hook_declines_fallback": false,
+              "interrupted": false,
+              "quota_exhausted": false,
+              "reason": "format_error",
+              "rejects_parameter": true,
+              "retryable": false,
+              "route_rejects_model": true,
+              "should_fallback": true,
+              "should_rotate_credential": false,
+              "statusless_structured": false,
+              "transport_connection": false
+            },
+            "ok": false,
+            "response": null,
+            "rung_matches": [
+              true,
+              false,
+              false,
+              false,
+              false
+            ]
+          },
+          {
+            "failure": null,
+            "ok": true,
+            "response": {
+              "id": "resp-2"
+            },
+            "rung_matches": []
+          }
+        ]
+      },
+      "name": "temperature_retry_ok"
+    },
+    {
+      "expected": {
+        "attempts": 2,
+        "failure_reason": null,
+        "kwargs": {
+          "max_tokens": 64,
+          "messages": [
+            {
+              "content": "hello",
+              "role": "user"
+            }
+          ],
+          "model": "aux-model",
+          "temperature": 0.7
+        },
+        "repairs": [
+          "structured_output_format"
+        ],
+        "response": {
+          "id": "resp-3"
+        },
+        "verdict": "recovered"
+      },
+      "facts": {
+        "kwargs": {
+          "max_tokens": 64,
+          "messages": [
+            {
+              "content": "hello",
+              "role": "user"
+            }
+          ],
+          "model": "aux-model",
+          "response_format": {
+            "type": "json_object"
+          },
+          "temperature": 0.7
+        },
+        "sends": [
+          {
+            "failure": {
+              "hook_declines_fallback": false,
+              "interrupted": false,
+              "quota_exhausted": false,
+              "reason": "format_error",
+              "rejects_parameter": true,
+              "retryable": false,
+              "route_rejects_model": false,
+              "should_fallback": true,
+              "should_rotate_credential": false,
+              "statusless_structured": false,
+              "transport_connection": false
+            },
+            "ok": false,
+            "response": null,
+            "rung_matches": [
+              false,
+              true,
+              false,
+              false,
+              false
+            ]
+          },
+          {
+            "failure": null,
+            "ok": true,
+            "response": {
+              "id": "resp-3"
+            },
+            "rung_matches": []
+          }
+        ]
+      },
+      "name": "structured_output_retry_ok"
+    },
+    {
+      "expected": {
+        "attempts": 2,
+        "failure_reason": null,
+        "kwargs": {
+          "max_tokens": 64,
+          "messages": [
+            {
+              "content": "hello",
+              "role": "user"
+            }
+          ],
+          "model": "aux-model",
+          "reasoning_effort": "low",
+          "temperature": 0.7
+        },
+        "repairs": [
+          "reasoning_floor"
+        ],
+        "response": {
+          "id": "resp-4"
+        },
+        "verdict": "recovered"
+      },
+      "facts": {
+        "kwargs": {
+          "max_tokens": 64,
+          "messages": [
+            {
+              "content": "hello",
+              "role": "user"
+            }
+          ],
+          "model": "aux-model",
+          "reasoning_effort": "none",
+          "temperature": 0.7
+        },
+        "sends": [
+          {
+            "failure": {
+              "hook_declines_fallback": false,
+              "interrupted": false,
+              "quota_exhausted": false,
+              "reason": "reasoning_mandatory",
+              "rejects_parameter": true,
+              "retryable": true,
+              "route_rejects_model": false,
+              "should_fallback": false,
+              "should_rotate_credential": false,
+              "statusless_structured": false,
+              "transport_connection": false
+            },
+            "ok": false,
+            "response": null,
+            "rung_matches": [
+              false,
+              false,
+              true,
+              false,
+              false
+            ]
+          },
+          {
+            "failure": null,
+            "ok": true,
+            "response": {
+              "id": "resp-4"
+            },
+            "rung_matches": []
+          }
+        ]
+      },
+      "name": "reasoning_floor_retry_ok"
+    },
+    {
+      "expected": {
+        "attempts": 2,
+        "failure_reason": null,
+        "kwargs": {
+          "max_tokens": 64,
+          "messages": [
+            {
+              "content": "hello",
+              "role": "user"
+            }
+          ],
+          "model": "aux-model",
+          "temperature": 0.7
+        },
+        "repairs": [
+          "reasoning_fields"
+        ],
+        "response": {
+          "id": "resp-5"
+        },
+        "verdict": "recovered"
+      },
+      "facts": {
+        "kwargs": {
+          "max_tokens": 64,
+          "messages": [
+            {
+              "content": "hello",
+              "role": "user"
+            }
+          ],
+          "model": "aux-model",
+          "reasoning_effort": "none",
+          "temperature": 0.7
+        },
+        "sends": [
+          {
+            "failure": {
+              "hook_declines_fallback": false,
+              "interrupted": false,
+              "quota_exhausted": false,
+              "reason": "reasoning_mandatory",
+              "rejects_parameter": true,
+              "retryable": true,
+              "route_rejects_model": false,
+              "should_fallback": false,
+              "should_rotate_credential": false,
+              "statusless_structured": false,
+              "transport_connection": false
+            },
+            "ok": false,
+            "response": null,
+            "rung_matches": [
+              false,
+              false,
+              false,
+              true,
+              false
+            ]
+          },
+          {
+            "failure": null,
+            "ok": true,
+            "response": {
+              "id": "resp-5"
+            },
+            "rung_matches": []
+          }
+        ]
+      },
+      "name": "reasoning_fields_retry_ok"
+    },
+    {
+      "expected": {
+        "attempts": 2,
+        "failure_reason": null,
+        "kwargs": {
+          "messages": [
+            {
+              "content": "hello",
+              "role": "user"
+            }
+          ],
+          "model": "aux-model",
+          "temperature": 0.7
+        },
+        "repairs": [
+          "max_tokens"
+        ],
+        "response": {
+          "id": "resp-6"
+        },
+        "verdict": "recovered"
+      },
+      "facts": {
+        "kwargs": {
+          "max_tokens": 64,
+          "messages": [
+            {
+              "content": "hello",
+              "role": "user"
+            }
+          ],
+          "model": "aux-model",
+          "temperature": 0.7
+        },
+        "sends": [
+          {
+            "failure": {
+              "hook_declines_fallback": false,
+              "interrupted": false,
+              "quota_exhausted": false,
+              "reason": "format_error",
+              "rejects_parameter": true,
+              "retryable": false,
+              "route_rejects_model": false,
+              "should_fallback": true,
+              "should_rotate_credential": false,
+              "statusless_structured": false,
+              "transport_connection": false
+            },
+            "ok": false,
+            "response": null,
+            "rung_matches": [
+              false,
+              false,
+              false,
+              false,
+              true
+            ]
+          },
+          {
+            "failure": null,
+            "ok": true,
+            "response": {
+              "id": "resp-6"
+            },
+            "rung_matches": []
+          }
+        ]
+      },
+      "name": "max_tokens_retry_ok"
+    },
+    {
+      "expected": {
+        "attempts": 3,
+        "failure_reason": null,
+        "kwargs": {
+          "messages": [
+            {
+              "content": "hello",
+              "role": "user"
+            }
+          ],
+          "model": "aux-model"
+        },
+        "repairs": [
+          "temperature",
+          "max_tokens"
+        ],
+        "response": {
+          "id": "resp-7"
+        },
+        "verdict": "recovered"
+      },
+      "facts": {
+        "kwargs": {
+          "max_tokens": 64,
+          "messages": [
+            {
+              "content": "hello",
+              "role": "user"
+            }
+          ],
+          "model": "aux-model",
+          "temperature": 0.7
+        },
+        "sends": [
+          {
+            "failure": {
+              "hook_declines_fallback": false,
+              "interrupted": false,
+              "quota_exhausted": false,
+              "reason": "format_error",
+              "rejects_parameter": true,
+              "retryable": false,
+              "route_rejects_model": true,
+              "should_fallback": true,
+              "should_rotate_credential": false,
+              "statusless_structured": false,
+              "transport_connection": false
+            },
+            "ok": false,
+            "response": null,
+            "rung_matches": [
+              true,
+              false,
+              false,
+              false,
+              false
+            ]
+          },
+          {
+            "failure": {
+              "hook_declines_fallback": false,
+              "interrupted": false,
+              "quota_exhausted": false,
+              "reason": "format_error",
+              "rejects_parameter": true,
+              "retryable": false,
+              "route_rejects_model": false,
+              "should_fallback": true,
+              "should_rotate_credential": false,
+              "statusless_structured": false,
+              "transport_connection": false
+            },
+            "ok": false,
+            "response": null,
+            "rung_matches": [
+              false,
+              false,
+              false,
+              false,
+              true
+            ]
+          },
+          {
+            "failure": null,
+            "ok": true,
+            "response": {
+              "id": "resp-7"
+            },
+            "rung_matches": []
+          }
+        ]
+      },
+      "name": "chained_temperature_then_max_tokens"
+    },
+    {
+      "expected": {
+        "attempts": 2,
+        "failure_reason": "format_error",
+        "kwargs": {
+          "max_tokens": 64,
+          "messages": [
+            {
+              "content": "hello",
+              "role": "user"
+            }
+          ],
+          "model": "aux-model"
+        },
+        "repairs": [
+          "temperature"
+        ],
+        "response": null,
+        "verdict": "exhausted"
+      },
+      "facts": {
+        "kwargs": {
+          "max_tokens": 64,
+          "messages": [
+            {
+              "content": "hello",
+              "role": "user"
+            }
+          ],
+          "model": "aux-model",
+          "temperature": 0.7
+        },
+        "sends": [
+          {
+            "failure": {
+              "hook_declines_fallback": false,
+              "interrupted": false,
+              "quota_exhausted": false,
+              "reason": "format_error",
+              "rejects_parameter": true,
+              "retryable": false,
+              "route_rejects_model": true,
+              "should_fallback": true,
+              "should_rotate_credential": false,
+              "statusless_structured": false,
+              "transport_connection": false
+            },
+            "ok": false,
+            "response": null,
+            "rung_matches": [
+              true,
+              false,
+              false,
+              false,
+              false
+            ]
+          },
+          {
+            "failure": {
+              "hook_declines_fallback": false,
+              "interrupted": false,
+              "quota_exhausted": false,
+              "reason": "format_error",
+              "rejects_parameter": true,
+              "retryable": false,
+              "route_rejects_model": true,
+              "should_fallback": true,
+              "should_rotate_credential": false,
+              "statusless_structured": false,
+              "transport_connection": false
+            },
+            "ok": false,
+            "response": null,
+            "rung_matches": [
+              true,
+              false,
+              false,
+              false,
+              false
+            ]
+          }
+        ]
+      },
+      "name": "same_rung_never_retried"
+    },
+    {
+      "expected": {
+        "attempts": 1,
+        "failure_reason": "format_error",
+        "kwargs": {
+          "max_tokens": 64,
+          "messages": [],
+          "model": "aux-model"
+        },
+        "repairs": [],
+        "response": null,
+        "verdict": "exhausted"
+      },
+      "facts": {
+        "kwargs": {
+          "max_tokens": 64,
+          "messages": [],
+          "model": "aux-model"
+        },
+        "sends": [
+          {
+            "failure": {
+              "hook_declines_fallback": false,
+              "interrupted": false,
+              "quota_exhausted": false,
+              "reason": "format_error",
+              "rejects_parameter": true,
+              "retryable": false,
+              "route_rejects_model": true,
+              "should_fallback": true,
+              "should_rotate_credential": false,
+              "statusless_structured": false,
+              "transport_connection": false
+            },
+            "ok": false,
+            "response": null,
+            "rung_matches": [
+              true,
+              false,
+              false,
+              false,
+              false
+            ]
+          }
+        ]
+      },
+      "name": "strip_noop_skips_rung"
+    },
+    {
+      "expected": {
+        "attempts": 1,
+        "failure_reason": "content_policy_blocked",
+        "kwargs": {
+          "max_tokens": 64,
+          "messages": [
+            {
+              "content": "hello",
+              "role": "user"
+            }
+          ],
+          "model": "aux-model",
+          "temperature": 0.7
+        },
+        "repairs": [],
+        "response": null,
+        "verdict": "exhausted"
+      },
+      "facts": {
+        "kwargs": {
+          "max_tokens": 64,
+          "messages": [
+            {
+              "content": "hello",
+              "role": "user"
+            }
+          ],
+          "model": "aux-model",
+          "temperature": 0.7
+        },
+        "sends": [
+          {
+            "failure": {
+              "hook_declines_fallback": false,
+              "interrupted": false,
+              "quota_exhausted": false,
+              "reason": "content_policy_blocked",
+              "rejects_parameter": false,
+              "retryable": false,
+              "route_rejects_model": false,
+              "should_fallback": true,
+              "should_rotate_credential": false,
+              "statusless_structured": false,
+              "transport_connection": false
+            },
+            "ok": false,
+            "response": null,
+            "rung_matches": [
+              false,
+              false,
+              false,
+              false,
+              false
+            ]
+          }
+        ]
+      },
+      "name": "policy_refusal_no_retry"
+    },
+    {
+      "expected": {
+        "attempts": 2,
+        "failure_reason": "content_policy_blocked",
+        "kwargs": {
+          "max_tokens": 64,
+          "messages": [
+            {
+              "content": "hello",
+              "role": "user"
+            }
+          ],
+          "model": "aux-model",
+          "temperature": 0.7
+        },
+        "repairs": [],
+        "response": null,
+        "verdict": "reraised"
+      },
+      "facts": {
+        "kwargs": {
+          "max_tokens": 64,
+          "messages": [
+            {
+              "content": "hello",
+              "role": "user"
+            }
+          ],
+          "model": "aux-model",
+          "temperature": 0.7
+        },
+        "sends": [
+          {
+            "failure": {
+              "hook_declines_fallback": false,
+              "interrupted": false,
+              "quota_exhausted": false,
+              "reason": "format_error",
+              "rejects_parameter": true,
+              "retryable": false,
+              "route_rejects_model": true,
+              "should_fallback": true,
+              "should_rotate_credential": false,
+              "statusless_structured": false,
+              "transport_connection": false
+            },
+            "ok": false,
+            "response": null,
+            "rung_matches": [
+              true,
+              false,
+              false,
+              false,
+              false
+            ]
+          },
+          {
+            "failure": {
+              "hook_declines_fallback": false,
+              "interrupted": false,
+              "quota_exhausted": false,
+              "reason": "content_policy_blocked",
+              "rejects_parameter": false,
+              "retryable": false,
+              "route_rejects_model": false,
+              "should_fallback": true,
+              "should_rotate_credential": false,
+              "statusless_structured": false,
+              "transport_connection": false
+            },
+            "ok": false,
+            "response": null,
+            "rung_matches": [
+              false,
+              false,
+              false,
+              false,
+              false
+            ]
+          }
+        ]
+      },
+      "name": "unaccepted_retry_reraises"
+    },
+    {
+      "expected": {
+        "attempts": 1,
+        "failure_reason": "format_error",
+        "kwargs": {
+          "messages": [],
+          "model": "aux-model"
+        },
+        "repairs": [],
+        "response": null,
+        "verdict": "exhausted"
+      },
+      "facts": {
+        "kwargs": {
+          "messages": [],
+          "model": "aux-model"
+        },
+        "sends": [
+          {
+            "failure": {
+              "hook_declines_fallback": false,
+              "interrupted": false,
+              "quota_exhausted": false,
+              "reason": "format_error",
+              "rejects_parameter": true,
+              "retryable": false,
+              "route_rejects_model": false,
+              "should_fallback": true,
+              "should_rotate_credential": false,
+              "statusless_structured": false,
+              "transport_connection": false
+            },
+            "ok": false,
+            "response": null,
+            "rung_matches": [
+              false,
+              false,
+              false,
+              false,
+              false
+            ]
+          }
+        ]
+      },
+      "name": "max_tokens_rung_not_eligible"
+    }
+  ],
+  "strips": [
+    {
+      "expected": {
+        "changed": true,
+        "kwargs": {
+          "model": "m"
+        }
+      },
+      "facts": {
+        "kwargs": {
+          "model": "m",
+          "temperature": null
+        },
+        "strip": "temperature"
+      },
+      "name": "temperature_null_is_present"
+    },
+    {
+      "expected": {
+        "changed": true,
+        "kwargs": {}
+      },
+      "facts": {
+        "kwargs": {
+          "extra_body": {
+            "response_format": {
+              "type": "json_object"
+            }
+          }
+        },
+        "strip": "structured_output_format"
+      },
+      "name": "structured_only_in_extra_body"
+    },
+    {
+      "expected": {
+        "changed": true,
+        "kwargs": {
+          "extra_body": {
+            "temperature": 0.2
+          }
+        }
+      },
+      "facts": {
+        "kwargs": {
+          "extra_body": {
+            "reasoning": {
+              "enabled": false
+            },
+            "temperature": 0.2
+          }
+        },
+        "strip": "reasoning_fields"
+      },
+      "name": "reasoning_keys_in_extra_body"
+    },
+    {
+      "expected": {
+        "changed": true,
+        "kwargs": {
+          "reasoning_effort": "low"
+        }
+      },
+      "facts": {
+        "kwargs": {
+          "reasoning_effort": "0"
+        },
+        "strip": "reasoning_floor"
+      },
+      "name": "floor_disabled_level_value"
+    }
+  ]
+}
