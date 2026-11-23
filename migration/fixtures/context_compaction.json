@@ -1,0 +1,1749 @@
+[
+  {
+    "name": "disabled",
+    "facts": {
+      "compression_enabled": false,
+      "review_fork_first_request_pending": false,
+      "message_count": 4,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 0,
+      "preflight_tokens": 90,
+      "request_pressure_anchored": false,
+      "defer_to_real_usage": false,
+      "api_mode": null,
+      "codex_app_server_auto_compaction": null,
+      "cooldown_active": false,
+      "cooldown_remaining_seconds": 0.0,
+      "should_compress": false,
+      "grown_window": false,
+      "should_compress_after_growth": false,
+      "api_call_count": 4,
+      "idle": {
+        "enabled": true,
+        "idle_after_seconds": 60,
+        "idle_gap_seconds": 120.0,
+        "tokens": 1000,
+        "floor_tokens": 100,
+        "cooldown_active": false,
+        "last_compaction_tokens": 0
+      },
+      "overflow": {
+        "context_length": 100,
+        "messages": [
+          {
+            "text": 40
+          }
+        ],
+        "uncompressed_tokens": 0
+      },
+      "blocked": {
+        "has_should_compress_info": false,
+        "info_raises": false,
+        "should_now": false,
+        "reason": null,
+        "attempts_spent": null
+      },
+      "pass": {
+        "orig_len": 20,
+        "new_len": 20,
+        "orig_tokens": 200,
+        "new_tokens": 200,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": true,
+        "unchanged": false,
+        "lock_held": false
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "CompressionDisabled",
+        "reason": null
+      },
+      "pass_verdict": "NoProgress",
+      "blocked_compress_reason": null,
+      "codex_native_auto_compaction": false,
+      "refund_api_call": 3,
+      "should_idle_compact": true,
+      "should_run_preflight_estimate": true,
+      "compression_made_progress": false,
+      "compression_warrants_another_preflight_pass": false,
+      "overflow_warn_decision": "Clear"
+    }
+  },
+  {
+    "name": "estimate_gate_skipped",
+    "facts": {
+      "compression_enabled": true,
+      "review_fork_first_request_pending": false,
+      "message_count": 3,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 0,
+      "preflight_tokens": 90,
+      "request_pressure_anchored": false,
+      "defer_to_real_usage": false,
+      "api_mode": null,
+      "codex_app_server_auto_compaction": null,
+      "cooldown_active": false,
+      "cooldown_remaining_seconds": 0.0,
+      "should_compress": false,
+      "grown_window": false,
+      "should_compress_after_growth": false,
+      "api_call_count": 4,
+      "blocked": {
+        "has_should_compress_info": false,
+        "info_raises": false,
+        "should_now": false,
+        "reason": null,
+        "attempts_spent": null
+      },
+      "idle": {
+        "enabled": false,
+        "idle_after_seconds": 0,
+        "idle_gap_seconds": 0.0,
+        "tokens": 0,
+        "floor_tokens": 0,
+        "cooldown_active": false,
+        "last_compaction_tokens": 0
+      },
+      "overflow": {
+        "context_length": 100,
+        "messages": [],
+        "uncompressed_tokens": 0
+      },
+      "pass": {
+        "orig_len": 20,
+        "new_len": 20,
+        "orig_tokens": 200,
+        "new_tokens": 200,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": true,
+        "unchanged": false,
+        "lock_held": false
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "EstimateSkipped",
+        "reason": null
+      },
+      "pass_verdict": "NoProgress",
+      "blocked_compress_reason": null,
+      "codex_native_auto_compaction": false,
+      "refund_api_call": 3,
+      "should_idle_compact": false,
+      "should_run_preflight_estimate": false,
+      "compression_made_progress": false,
+      "compression_warrants_another_preflight_pass": false,
+      "overflow_warn_decision": "Clear"
+    }
+  },
+  {
+    "name": "review_fork_pending",
+    "facts": {
+      "compression_enabled": true,
+      "review_fork_first_request_pending": true,
+      "message_count": 64,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 0,
+      "preflight_tokens": 90,
+      "request_pressure_anchored": false,
+      "defer_to_real_usage": false,
+      "api_mode": null,
+      "codex_app_server_auto_compaction": null,
+      "cooldown_active": false,
+      "cooldown_remaining_seconds": 0.0,
+      "should_compress": true,
+      "grown_window": false,
+      "should_compress_after_growth": false,
+      "api_call_count": 4,
+      "blocked": {
+        "has_should_compress_info": false,
+        "info_raises": false,
+        "should_now": false,
+        "reason": null,
+        "attempts_spent": null
+      },
+      "idle": {
+        "enabled": false,
+        "idle_after_seconds": 0,
+        "idle_gap_seconds": 0.0,
+        "tokens": 0,
+        "floor_tokens": 0,
+        "cooldown_active": false,
+        "last_compaction_tokens": 0
+      },
+      "overflow": {
+        "context_length": 100,
+        "messages": [],
+        "uncompressed_tokens": 0
+      },
+      "pass": {
+        "orig_len": 20,
+        "new_len": 20,
+        "orig_tokens": 200,
+        "new_tokens": 200,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": true,
+        "unchanged": false,
+        "lock_held": false
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "EstimateSkipped",
+        "reason": null
+      },
+      "pass_verdict": "NoProgress",
+      "blocked_compress_reason": null,
+      "codex_native_auto_compaction": false,
+      "refund_api_call": 3,
+      "should_idle_compact": false,
+      "should_run_preflight_estimate": true,
+      "compression_made_progress": false,
+      "compression_warrants_another_preflight_pass": false,
+      "overflow_warn_decision": "Clear"
+    }
+  },
+  {
+    "name": "few_but_huge_hermes_codex_mode",
+    "facts": {
+      "compression_enabled": true,
+      "review_fork_first_request_pending": false,
+      "message_count": 2,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 150,
+      "preflight_tokens": 90,
+      "request_pressure_anchored": false,
+      "defer_to_real_usage": false,
+      "api_mode": "codex_app_server",
+      "codex_app_server_auto_compaction": "hermes",
+      "cooldown_active": false,
+      "cooldown_remaining_seconds": 0.0,
+      "should_compress": true,
+      "grown_window": false,
+      "should_compress_after_growth": false,
+      "api_call_count": 0,
+      "idle": {
+        "enabled": true,
+        "idle_after_seconds": 60,
+        "idle_gap_seconds": 120,
+        "tokens": 950,
+        "floor_tokens": 100,
+        "cooldown_active": false,
+        "last_compaction_tokens": 900
+      },
+      "overflow": {
+        "context_length": 100,
+        "messages": [
+          "non_text_nonempty"
+        ],
+        "uncompressed_tokens": 500
+      },
+      "blocked": {
+        "has_should_compress_info": false,
+        "info_raises": false,
+        "should_now": false,
+        "reason": null,
+        "attempts_spent": null
+      },
+      "pass": {
+        "orig_len": 20,
+        "new_len": 20,
+        "orig_tokens": 200,
+        "new_tokens": 200,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": true,
+        "unchanged": false,
+        "lock_held": false
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "ShouldCompress",
+        "reason": null
+      },
+      "pass_verdict": "NoProgress",
+      "blocked_compress_reason": null,
+      "codex_native_auto_compaction": false,
+      "refund_api_call": -1,
+      "should_idle_compact": false,
+      "should_run_preflight_estimate": true,
+      "compression_made_progress": false,
+      "compression_warrants_another_preflight_pass": false,
+      "overflow_warn_decision": "NoClear"
+    }
+  },
+  {
+    "name": "deferred_to_real_usage",
+    "facts": {
+      "compression_enabled": true,
+      "review_fork_first_request_pending": false,
+      "message_count": 4,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 0,
+      "preflight_tokens": 90,
+      "request_pressure_anchored": false,
+      "defer_to_real_usage": true,
+      "api_mode": null,
+      "codex_app_server_auto_compaction": null,
+      "cooldown_active": false,
+      "cooldown_remaining_seconds": 0.0,
+      "should_compress": false,
+      "grown_window": false,
+      "should_compress_after_growth": false,
+      "api_call_count": 4,
+      "overflow": {
+        "context_length": null,
+        "messages": [
+          {
+            "text": 10
+          }
+        ],
+        "uncompressed_tokens": 0
+      },
+      "idle": {
+        "enabled": true,
+        "idle_after_seconds": 60,
+        "idle_gap_seconds": 90,
+        "tokens": 500,
+        "floor_tokens": 100,
+        "cooldown_active": true,
+        "last_compaction_tokens": 0
+      },
+      "blocked": {
+        "has_should_compress_info": false,
+        "info_raises": false,
+        "should_now": false,
+        "reason": null,
+        "attempts_spent": null
+      },
+      "pass": {
+        "orig_len": 20,
+        "new_len": 20,
+        "orig_tokens": 200,
+        "new_tokens": 200,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": true,
+        "unchanged": false,
+        "lock_held": false
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "DeferredToRealUsage",
+        "reason": null
+      },
+      "pass_verdict": "NoProgress",
+      "blocked_compress_reason": null,
+      "codex_native_auto_compaction": false,
+      "refund_api_call": 3,
+      "should_idle_compact": false,
+      "should_run_preflight_estimate": true,
+      "compression_made_progress": false,
+      "compression_warrants_another_preflight_pass": false,
+      "overflow_warn_decision": "NoClear"
+    }
+  },
+  {
+    "name": "anchored_not_deferred",
+    "facts": {
+      "compression_enabled": true,
+      "review_fork_first_request_pending": false,
+      "message_count": 4,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 0,
+      "preflight_tokens": 90,
+      "request_pressure_anchored": true,
+      "defer_to_real_usage": true,
+      "api_mode": null,
+      "codex_app_server_auto_compaction": null,
+      "cooldown_active": false,
+      "cooldown_remaining_seconds": 0.0,
+      "should_compress": true,
+      "grown_window": false,
+      "should_compress_after_growth": false,
+      "api_call_count": 4,
+      "blocked": {
+        "has_should_compress_info": false,
+        "info_raises": false,
+        "should_now": false,
+        "reason": null,
+        "attempts_spent": null
+      },
+      "idle": {
+        "enabled": false,
+        "idle_after_seconds": 0,
+        "idle_gap_seconds": 0.0,
+        "tokens": 0,
+        "floor_tokens": 0,
+        "cooldown_active": false,
+        "last_compaction_tokens": 0
+      },
+      "overflow": {
+        "context_length": 100,
+        "messages": [],
+        "uncompressed_tokens": 0
+      },
+      "pass": {
+        "orig_len": 20,
+        "new_len": 20,
+        "orig_tokens": 200,
+        "new_tokens": 200,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": true,
+        "unchanged": false,
+        "lock_held": false
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "ShouldCompress",
+        "reason": null
+      },
+      "pass_verdict": "NoProgress",
+      "blocked_compress_reason": null,
+      "codex_native_auto_compaction": false,
+      "refund_api_call": 3,
+      "should_idle_compact": false,
+      "should_run_preflight_estimate": true,
+      "compression_made_progress": false,
+      "compression_warrants_another_preflight_pass": false,
+      "overflow_warn_decision": "Clear"
+    }
+  },
+  {
+    "name": "cooldown_over_threshold",
+    "facts": {
+      "compression_enabled": true,
+      "review_fork_first_request_pending": false,
+      "message_count": 4,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 0,
+      "preflight_tokens": 120,
+      "request_pressure_anchored": false,
+      "defer_to_real_usage": false,
+      "api_mode": null,
+      "codex_app_server_auto_compaction": null,
+      "cooldown_active": true,
+      "cooldown_remaining_seconds": 7.2,
+      "should_compress": false,
+      "grown_window": false,
+      "should_compress_after_growth": false,
+      "api_call_count": 4,
+      "idle": {
+        "enabled": true,
+        "idle_after_seconds": 60,
+        "idle_gap_seconds": 61,
+        "tokens": 100,
+        "floor_tokens": 100,
+        "cooldown_active": false,
+        "last_compaction_tokens": 0
+      },
+      "pass": {
+        "orig_len": 20,
+        "new_len": 20,
+        "orig_tokens": 200,
+        "new_tokens": 199,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": true,
+        "unchanged": false,
+        "lock_held": false
+      },
+      "blocked": {
+        "has_should_compress_info": false,
+        "info_raises": false,
+        "should_now": false,
+        "reason": null,
+        "attempts_spent": null
+      },
+      "overflow": {
+        "context_length": 100,
+        "messages": [],
+        "uncompressed_tokens": 0
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "CooldownBlocked",
+        "reason": "cooldown:7"
+      },
+      "pass_verdict": "NoProgress",
+      "blocked_compress_reason": null,
+      "codex_native_auto_compaction": false,
+      "refund_api_call": 3,
+      "should_idle_compact": false,
+      "should_run_preflight_estimate": true,
+      "compression_made_progress": false,
+      "compression_warrants_another_preflight_pass": false,
+      "overflow_warn_decision": "Clear"
+    }
+  },
+  {
+    "name": "cooldown_under_threshold",
+    "facts": {
+      "compression_enabled": true,
+      "review_fork_first_request_pending": false,
+      "message_count": 4,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 0,
+      "preflight_tokens": 90,
+      "request_pressure_anchored": false,
+      "defer_to_real_usage": false,
+      "api_mode": null,
+      "codex_app_server_auto_compaction": null,
+      "cooldown_active": true,
+      "cooldown_remaining_seconds": 0.0,
+      "should_compress": false,
+      "grown_window": false,
+      "should_compress_after_growth": false,
+      "api_call_count": 4,
+      "blocked": {
+        "has_should_compress_info": false,
+        "info_raises": false,
+        "should_now": false,
+        "reason": null,
+        "attempts_spent": null
+      },
+      "idle": {
+        "enabled": false,
+        "idle_after_seconds": 0,
+        "idle_gap_seconds": 0.0,
+        "tokens": 0,
+        "floor_tokens": 0,
+        "cooldown_active": false,
+        "last_compaction_tokens": 0
+      },
+      "overflow": {
+        "context_length": 100,
+        "messages": [],
+        "uncompressed_tokens": 0
+      },
+      "pass": {
+        "orig_len": 20,
+        "new_len": 20,
+        "orig_tokens": 200,
+        "new_tokens": 200,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": true,
+        "unchanged": false,
+        "lock_held": false
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "CooldownSkipped",
+        "reason": null
+      },
+      "pass_verdict": "NoProgress",
+      "blocked_compress_reason": null,
+      "codex_native_auto_compaction": false,
+      "refund_api_call": 3,
+      "should_idle_compact": false,
+      "should_run_preflight_estimate": true,
+      "compression_made_progress": false,
+      "compression_warrants_another_preflight_pass": false,
+      "overflow_warn_decision": "Clear"
+    }
+  },
+  {
+    "name": "codex_native_native_default",
+    "facts": {
+      "compression_enabled": true,
+      "review_fork_first_request_pending": false,
+      "message_count": 4,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 0,
+      "preflight_tokens": 90,
+      "request_pressure_anchored": false,
+      "defer_to_real_usage": false,
+      "api_mode": "codex_app_server",
+      "codex_app_server_auto_compaction": null,
+      "cooldown_active": false,
+      "cooldown_remaining_seconds": 0.0,
+      "should_compress": false,
+      "grown_window": false,
+      "should_compress_after_growth": false,
+      "api_call_count": 4,
+      "overflow": {
+        "context_length": 100,
+        "messages": [
+          {
+            "text": 20
+          },
+          {
+            "text": 30
+          }
+        ],
+        "uncompressed_tokens": 0
+      },
+      "blocked": {
+        "has_should_compress_info": false,
+        "info_raises": false,
+        "should_now": false,
+        "reason": null,
+        "attempts_spent": null
+      },
+      "idle": {
+        "enabled": false,
+        "idle_after_seconds": 0,
+        "idle_gap_seconds": 0.0,
+        "tokens": 0,
+        "floor_tokens": 0,
+        "cooldown_active": false,
+        "last_compaction_tokens": 0
+      },
+      "pass": {
+        "orig_len": 20,
+        "new_len": 20,
+        "orig_tokens": 200,
+        "new_tokens": 200,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": true,
+        "unchanged": false,
+        "lock_held": false
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "CodexNativeAuto",
+        "reason": null
+      },
+      "pass_verdict": "NoProgress",
+      "blocked_compress_reason": null,
+      "codex_native_auto_compaction": true,
+      "refund_api_call": 3,
+      "should_idle_compact": false,
+      "should_run_preflight_estimate": true,
+      "compression_made_progress": false,
+      "compression_warrants_another_preflight_pass": false,
+      "overflow_warn_decision": "Clear"
+    }
+  },
+  {
+    "name": "codex_native_off_uppercase",
+    "facts": {
+      "compression_enabled": true,
+      "review_fork_first_request_pending": false,
+      "message_count": 4,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 0,
+      "preflight_tokens": 90,
+      "request_pressure_anchored": false,
+      "defer_to_real_usage": false,
+      "api_mode": "codex_app_server",
+      "codex_app_server_auto_compaction": "OFF",
+      "cooldown_active": false,
+      "cooldown_remaining_seconds": 0.0,
+      "should_compress": false,
+      "grown_window": false,
+      "should_compress_after_growth": false,
+      "api_call_count": 4,
+      "blocked": {
+        "has_should_compress_info": true,
+        "info_raises": true,
+        "should_now": false,
+        "reason": null,
+        "attempts_spent": null
+      },
+      "pass": {
+        "orig_len": 20,
+        "new_len": 19,
+        "orig_tokens": 200,
+        "new_tokens": 170,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": true,
+        "unchanged": false,
+        "lock_held": false
+      },
+      "idle": {
+        "enabled": false,
+        "idle_after_seconds": 0,
+        "idle_gap_seconds": 0.0,
+        "tokens": 0,
+        "floor_tokens": 0,
+        "cooldown_active": false,
+        "last_compaction_tokens": 0
+      },
+      "overflow": {
+        "context_length": 100,
+        "messages": [],
+        "uncompressed_tokens": 0
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "CodexNativeAuto",
+        "reason": null
+      },
+      "pass_verdict": "ShouldCompress",
+      "blocked_compress_reason": null,
+      "codex_native_auto_compaction": true,
+      "refund_api_call": 3,
+      "should_idle_compact": false,
+      "should_run_preflight_estimate": true,
+      "compression_made_progress": true,
+      "compression_warrants_another_preflight_pass": true,
+      "overflow_warn_decision": "Clear"
+    }
+  },
+  {
+    "name": "blocked_reason_ineffective",
+    "facts": {
+      "compression_enabled": true,
+      "review_fork_first_request_pending": false,
+      "message_count": 4,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 0,
+      "preflight_tokens": 90,
+      "request_pressure_anchored": false,
+      "defer_to_real_usage": false,
+      "api_mode": null,
+      "codex_app_server_auto_compaction": null,
+      "cooldown_active": false,
+      "cooldown_remaining_seconds": 0.0,
+      "should_compress": false,
+      "grown_window": false,
+      "should_compress_after_growth": false,
+      "api_call_count": 4,
+      "blocked": {
+        "has_should_compress_info": true,
+        "info_raises": false,
+        "should_now": false,
+        "reason": "ineffective",
+        "attempts_spent": null
+      },
+      "pass": {
+        "orig_len": 20,
+        "new_len": 20,
+        "orig_tokens": 200,
+        "new_tokens": 195,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": true,
+        "unchanged": false,
+        "lock_held": false
+      },
+      "idle": {
+        "enabled": false,
+        "idle_after_seconds": 0,
+        "idle_gap_seconds": 0.0,
+        "tokens": 0,
+        "floor_tokens": 0,
+        "cooldown_active": false,
+        "last_compaction_tokens": 0
+      },
+      "overflow": {
+        "context_length": 100,
+        "messages": [],
+        "uncompressed_tokens": 0
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "Blocked",
+        "reason": "ineffective"
+      },
+      "pass_verdict": "NoProgress",
+      "blocked_compress_reason": "ineffective",
+      "codex_native_auto_compaction": false,
+      "refund_api_call": 3,
+      "should_idle_compact": false,
+      "should_run_preflight_estimate": true,
+      "compression_made_progress": false,
+      "compression_warrants_another_preflight_pass": false,
+      "overflow_warn_decision": "Clear"
+    }
+  },
+  {
+    "name": "blocked_no_method",
+    "facts": {
+      "compression_enabled": true,
+      "review_fork_first_request_pending": false,
+      "message_count": 4,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 0,
+      "preflight_tokens": 90,
+      "request_pressure_anchored": false,
+      "defer_to_real_usage": false,
+      "api_mode": null,
+      "codex_app_server_auto_compaction": null,
+      "cooldown_active": false,
+      "cooldown_remaining_seconds": 0.0,
+      "should_compress": false,
+      "grown_window": false,
+      "should_compress_after_growth": false,
+      "api_call_count": 4,
+      "blocked": {
+        "has_should_compress_info": false,
+        "info_raises": false,
+        "should_now": false,
+        "reason": null,
+        "attempts_spent": null
+      },
+      "idle": {
+        "enabled": true,
+        "idle_after_seconds": 60,
+        "idle_gap_seconds": 200,
+        "tokens": 200,
+        "floor_tokens": 100,
+        "cooldown_active": false,
+        "last_compaction_tokens": 0
+      },
+      "overflow": {
+        "context_length": 100,
+        "messages": [],
+        "uncompressed_tokens": 0
+      },
+      "pass": {
+        "orig_len": 20,
+        "new_len": 20,
+        "orig_tokens": 200,
+        "new_tokens": 200,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": true,
+        "unchanged": false,
+        "lock_held": false
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "SubThreshold",
+        "reason": null
+      },
+      "pass_verdict": "NoProgress",
+      "blocked_compress_reason": null,
+      "codex_native_auto_compaction": false,
+      "refund_api_call": 3,
+      "should_idle_compact": true,
+      "should_run_preflight_estimate": true,
+      "compression_made_progress": false,
+      "compression_warrants_another_preflight_pass": false,
+      "overflow_warn_decision": "Clear"
+    }
+  },
+  {
+    "name": "blocked_attempts_exhausted",
+    "facts": {
+      "compression_enabled": true,
+      "review_fork_first_request_pending": false,
+      "message_count": 4,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 0,
+      "preflight_tokens": 90,
+      "request_pressure_anchored": false,
+      "defer_to_real_usage": false,
+      "api_mode": null,
+      "codex_app_server_auto_compaction": null,
+      "cooldown_active": false,
+      "cooldown_remaining_seconds": 0.0,
+      "should_compress": false,
+      "grown_window": false,
+      "should_compress_after_growth": false,
+      "api_call_count": 4,
+      "blocked": {
+        "has_should_compress_info": true,
+        "info_raises": false,
+        "should_now": true,
+        "reason": null,
+        "attempts_spent": 3
+      },
+      "idle": {
+        "enabled": false,
+        "idle_after_seconds": 0,
+        "idle_gap_seconds": 0.0,
+        "tokens": 0,
+        "floor_tokens": 0,
+        "cooldown_active": false,
+        "last_compaction_tokens": 0
+      },
+      "overflow": {
+        "context_length": 100,
+        "messages": [],
+        "uncompressed_tokens": 0
+      },
+      "pass": {
+        "orig_len": 20,
+        "new_len": 20,
+        "orig_tokens": 200,
+        "new_tokens": 200,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": true,
+        "unchanged": false,
+        "lock_held": false
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "SubThreshold",
+        "reason": null
+      },
+      "pass_verdict": "NoProgress",
+      "blocked_compress_reason": "attempts_exhausted:3",
+      "codex_native_auto_compaction": false,
+      "refund_api_call": 3,
+      "should_idle_compact": false,
+      "should_run_preflight_estimate": true,
+      "compression_made_progress": false,
+      "compression_warrants_another_preflight_pass": false,
+      "overflow_warn_decision": "Clear"
+    }
+  },
+  {
+    "name": "grown_window_clears_need",
+    "facts": {
+      "compression_enabled": true,
+      "review_fork_first_request_pending": false,
+      "message_count": 4,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 0,
+      "preflight_tokens": 90,
+      "request_pressure_anchored": false,
+      "defer_to_real_usage": false,
+      "api_mode": null,
+      "codex_app_server_auto_compaction": null,
+      "cooldown_active": false,
+      "cooldown_remaining_seconds": 0.0,
+      "should_compress": true,
+      "grown_window": true,
+      "should_compress_after_growth": false,
+      "api_call_count": 4,
+      "pass": {
+        "orig_len": 20,
+        "new_len": 18,
+        "orig_tokens": 200,
+        "new_tokens": 90,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": false,
+        "unchanged": false,
+        "lock_held": false
+      },
+      "blocked": {
+        "has_should_compress_info": false,
+        "info_raises": false,
+        "should_now": false,
+        "reason": null,
+        "attempts_spent": null
+      },
+      "idle": {
+        "enabled": false,
+        "idle_after_seconds": 0,
+        "idle_gap_seconds": 0.0,
+        "tokens": 0,
+        "floor_tokens": 0,
+        "cooldown_active": false,
+        "last_compaction_tokens": 0
+      },
+      "overflow": {
+        "context_length": 100,
+        "messages": [],
+        "uncompressed_tokens": 0
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "SubThreshold",
+        "reason": null
+      },
+      "pass_verdict": "Compressed",
+      "blocked_compress_reason": null,
+      "codex_native_auto_compaction": false,
+      "refund_api_call": 3,
+      "should_idle_compact": false,
+      "should_run_preflight_estimate": true,
+      "compression_made_progress": true,
+      "compression_warrants_another_preflight_pass": false,
+      "overflow_warn_decision": "Clear"
+    }
+  },
+  {
+    "name": "grown_window_still_needed",
+    "facts": {
+      "compression_enabled": true,
+      "review_fork_first_request_pending": false,
+      "message_count": 4,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 0,
+      "preflight_tokens": 90,
+      "request_pressure_anchored": false,
+      "defer_to_real_usage": false,
+      "api_mode": null,
+      "codex_app_server_auto_compaction": null,
+      "cooldown_active": false,
+      "cooldown_remaining_seconds": 0.0,
+      "should_compress": true,
+      "grown_window": true,
+      "should_compress_after_growth": true,
+      "api_call_count": 4,
+      "overflow": {
+        "context_length": 100,
+        "messages": [
+          "non_text_nonempty"
+        ],
+        "uncompressed_tokens": 60
+      },
+      "blocked": {
+        "has_should_compress_info": false,
+        "info_raises": false,
+        "should_now": false,
+        "reason": null,
+        "attempts_spent": null
+      },
+      "idle": {
+        "enabled": false,
+        "idle_after_seconds": 0,
+        "idle_gap_seconds": 0.0,
+        "tokens": 0,
+        "floor_tokens": 0,
+        "cooldown_active": false,
+        "last_compaction_tokens": 0
+      },
+      "pass": {
+        "orig_len": 20,
+        "new_len": 20,
+        "orig_tokens": 200,
+        "new_tokens": 200,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": true,
+        "unchanged": false,
+        "lock_held": false
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "ShouldCompress",
+        "reason": null
+      },
+      "pass_verdict": "NoProgress",
+      "blocked_compress_reason": null,
+      "codex_native_auto_compaction": false,
+      "refund_api_call": 3,
+      "should_idle_compact": false,
+      "should_run_preflight_estimate": true,
+      "compression_made_progress": false,
+      "compression_warrants_another_preflight_pass": false,
+      "overflow_warn_decision": "Clear"
+    }
+  },
+  {
+    "name": "idle_last_compaction_raises_floor",
+    "facts": {
+      "compression_enabled": true,
+      "review_fork_first_request_pending": false,
+      "message_count": 4,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 0,
+      "preflight_tokens": 90,
+      "request_pressure_anchored": false,
+      "defer_to_real_usage": false,
+      "api_mode": null,
+      "codex_app_server_auto_compaction": null,
+      "cooldown_active": false,
+      "cooldown_remaining_seconds": 0.0,
+      "should_compress": false,
+      "grown_window": false,
+      "should_compress_after_growth": false,
+      "api_call_count": 4,
+      "idle": {
+        "enabled": true,
+        "idle_after_seconds": 60,
+        "idle_gap_seconds": 120,
+        "tokens": 950,
+        "floor_tokens": 100,
+        "cooldown_active": false,
+        "last_compaction_tokens": 900
+      },
+      "blocked": {
+        "has_should_compress_info": false,
+        "info_raises": false,
+        "should_now": false,
+        "reason": null,
+        "attempts_spent": null
+      },
+      "overflow": {
+        "context_length": 100,
+        "messages": [],
+        "uncompressed_tokens": 0
+      },
+      "pass": {
+        "orig_len": 20,
+        "new_len": 20,
+        "orig_tokens": 200,
+        "new_tokens": 200,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": true,
+        "unchanged": false,
+        "lock_held": false
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "SubThreshold",
+        "reason": null
+      },
+      "pass_verdict": "NoProgress",
+      "blocked_compress_reason": null,
+      "codex_native_auto_compaction": false,
+      "refund_api_call": 3,
+      "should_idle_compact": false,
+      "should_run_preflight_estimate": true,
+      "compression_made_progress": false,
+      "compression_warrants_another_preflight_pass": false,
+      "overflow_warn_decision": "Clear"
+    }
+  },
+  {
+    "name": "pass_fewer_rows_progress",
+    "facts": {
+      "compression_enabled": true,
+      "review_fork_first_request_pending": false,
+      "message_count": 4,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 0,
+      "preflight_tokens": 90,
+      "request_pressure_anchored": false,
+      "defer_to_real_usage": false,
+      "api_mode": null,
+      "codex_app_server_auto_compaction": null,
+      "cooldown_active": false,
+      "cooldown_remaining_seconds": 0.0,
+      "should_compress": false,
+      "grown_window": false,
+      "should_compress_after_growth": false,
+      "api_call_count": 4,
+      "pass": {
+        "orig_len": 20,
+        "new_len": 15,
+        "orig_tokens": 200,
+        "new_tokens": 180,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": true,
+        "unchanged": false,
+        "lock_held": false
+      },
+      "blocked": {
+        "has_should_compress_info": false,
+        "info_raises": false,
+        "should_now": false,
+        "reason": null,
+        "attempts_spent": null
+      },
+      "idle": {
+        "enabled": false,
+        "idle_after_seconds": 0,
+        "idle_gap_seconds": 0.0,
+        "tokens": 0,
+        "floor_tokens": 0,
+        "cooldown_active": false,
+        "last_compaction_tokens": 0
+      },
+      "overflow": {
+        "context_length": 100,
+        "messages": [],
+        "uncompressed_tokens": 0
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "SubThreshold",
+        "reason": null
+      },
+      "pass_verdict": "ShouldCompress",
+      "blocked_compress_reason": null,
+      "codex_native_auto_compaction": false,
+      "refund_api_call": 3,
+      "should_idle_compact": false,
+      "should_run_preflight_estimate": true,
+      "compression_made_progress": true,
+      "compression_warrants_another_preflight_pass": true,
+      "overflow_warn_decision": "Clear"
+    }
+  },
+  {
+    "name": "pass_no_progress",
+    "facts": {
+      "compression_enabled": true,
+      "review_fork_first_request_pending": false,
+      "message_count": 4,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 0,
+      "preflight_tokens": 90,
+      "request_pressure_anchored": false,
+      "defer_to_real_usage": false,
+      "api_mode": null,
+      "codex_app_server_auto_compaction": null,
+      "cooldown_active": false,
+      "cooldown_remaining_seconds": 0.0,
+      "should_compress": false,
+      "grown_window": false,
+      "should_compress_after_growth": false,
+      "api_call_count": 4,
+      "pass": {
+        "orig_len": 20,
+        "new_len": 20,
+        "orig_tokens": 200,
+        "new_tokens": 199,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": true,
+        "unchanged": false,
+        "lock_held": false
+      },
+      "blocked": {
+        "has_should_compress_info": false,
+        "info_raises": false,
+        "should_now": false,
+        "reason": null,
+        "attempts_spent": null
+      },
+      "idle": {
+        "enabled": false,
+        "idle_after_seconds": 0,
+        "idle_gap_seconds": 0.0,
+        "tokens": 0,
+        "floor_tokens": 0,
+        "cooldown_active": false,
+        "last_compaction_tokens": 0
+      },
+      "overflow": {
+        "context_length": 100,
+        "messages": [],
+        "uncompressed_tokens": 0
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "SubThreshold",
+        "reason": null
+      },
+      "pass_verdict": "NoProgress",
+      "blocked_compress_reason": null,
+      "codex_native_auto_compaction": false,
+      "refund_api_call": 3,
+      "should_idle_compact": false,
+      "should_run_preflight_estimate": true,
+      "compression_made_progress": false,
+      "compression_warrants_another_preflight_pass": false,
+      "overflow_warn_decision": "Clear"
+    }
+  },
+  {
+    "name": "pass_lock_deferred",
+    "facts": {
+      "compression_enabled": true,
+      "review_fork_first_request_pending": false,
+      "message_count": 4,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 0,
+      "preflight_tokens": 90,
+      "request_pressure_anchored": false,
+      "defer_to_real_usage": false,
+      "api_mode": null,
+      "codex_app_server_auto_compaction": null,
+      "cooldown_active": false,
+      "cooldown_remaining_seconds": 0.0,
+      "should_compress": false,
+      "grown_window": false,
+      "should_compress_after_growth": false,
+      "api_call_count": 4,
+      "pass": {
+        "orig_len": 20,
+        "new_len": 20,
+        "orig_tokens": 200,
+        "new_tokens": 200,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": true,
+        "unchanged": true,
+        "lock_held": true
+      },
+      "blocked": {
+        "has_should_compress_info": false,
+        "info_raises": false,
+        "should_now": false,
+        "reason": null,
+        "attempts_spent": null
+      },
+      "idle": {
+        "enabled": false,
+        "idle_after_seconds": 0,
+        "idle_gap_seconds": 0.0,
+        "tokens": 0,
+        "floor_tokens": 0,
+        "cooldown_active": false,
+        "last_compaction_tokens": 0
+      },
+      "overflow": {
+        "context_length": 100,
+        "messages": [],
+        "uncompressed_tokens": 0
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "SubThreshold",
+        "reason": null
+      },
+      "pass_verdict": "LockDeferred",
+      "blocked_compress_reason": null,
+      "codex_native_auto_compaction": false,
+      "refund_api_call": 3,
+      "should_idle_compact": false,
+      "should_run_preflight_estimate": true,
+      "compression_made_progress": false,
+      "compression_warrants_another_preflight_pass": false,
+      "overflow_warn_decision": "Clear"
+    }
+  },
+  {
+    "name": "pass_insufficient_progress",
+    "facts": {
+      "compression_enabled": true,
+      "review_fork_first_request_pending": false,
+      "message_count": 4,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 0,
+      "preflight_tokens": 90,
+      "request_pressure_anchored": false,
+      "defer_to_real_usage": false,
+      "api_mode": null,
+      "codex_app_server_auto_compaction": null,
+      "cooldown_active": false,
+      "cooldown_remaining_seconds": 0.0,
+      "should_compress": false,
+      "grown_window": false,
+      "should_compress_after_growth": false,
+      "api_call_count": 4,
+      "pass": {
+        "orig_len": 20,
+        "new_len": 19,
+        "orig_tokens": 200,
+        "new_tokens": 195,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": true,
+        "unchanged": false,
+        "lock_held": false
+      },
+      "blocked": {
+        "has_should_compress_info": false,
+        "info_raises": false,
+        "should_now": false,
+        "reason": null,
+        "attempts_spent": null
+      },
+      "idle": {
+        "enabled": false,
+        "idle_after_seconds": 0,
+        "idle_gap_seconds": 0.0,
+        "tokens": 0,
+        "floor_tokens": 0,
+        "cooldown_active": false,
+        "last_compaction_tokens": 0
+      },
+      "overflow": {
+        "context_length": 100,
+        "messages": [],
+        "uncompressed_tokens": 0
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "SubThreshold",
+        "reason": null
+      },
+      "pass_verdict": "InsufficientProgress",
+      "blocked_compress_reason": null,
+      "codex_native_auto_compaction": false,
+      "refund_api_call": 3,
+      "should_idle_compact": false,
+      "should_run_preflight_estimate": true,
+      "compression_made_progress": true,
+      "compression_warrants_another_preflight_pass": false,
+      "overflow_warn_decision": "Clear"
+    }
+  },
+  {
+    "name": "pass_below_threshold",
+    "facts": {
+      "compression_enabled": true,
+      "review_fork_first_request_pending": false,
+      "message_count": 4,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 0,
+      "preflight_tokens": 90,
+      "request_pressure_anchored": false,
+      "defer_to_real_usage": false,
+      "api_mode": null,
+      "codex_app_server_auto_compaction": null,
+      "cooldown_active": false,
+      "cooldown_remaining_seconds": 0.0,
+      "should_compress": false,
+      "grown_window": false,
+      "should_compress_after_growth": false,
+      "api_call_count": 4,
+      "pass": {
+        "orig_len": 20,
+        "new_len": 18,
+        "orig_tokens": 200,
+        "new_tokens": 90,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": false,
+        "unchanged": false,
+        "lock_held": false
+      },
+      "blocked": {
+        "has_should_compress_info": false,
+        "info_raises": false,
+        "should_now": false,
+        "reason": null,
+        "attempts_spent": null
+      },
+      "idle": {
+        "enabled": false,
+        "idle_after_seconds": 0,
+        "idle_gap_seconds": 0.0,
+        "tokens": 0,
+        "floor_tokens": 0,
+        "cooldown_active": false,
+        "last_compaction_tokens": 0
+      },
+      "overflow": {
+        "context_length": 100,
+        "messages": [],
+        "uncompressed_tokens": 0
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "SubThreshold",
+        "reason": null
+      },
+      "pass_verdict": "Compressed",
+      "blocked_compress_reason": null,
+      "codex_native_auto_compaction": false,
+      "refund_api_call": 3,
+      "should_idle_compact": false,
+      "should_run_preflight_estimate": true,
+      "compression_made_progress": true,
+      "compression_warrants_another_preflight_pass": false,
+      "overflow_warn_decision": "Clear"
+    }
+  },
+  {
+    "name": "cooldown_precedence_over_codex",
+    "facts": {
+      "compression_enabled": true,
+      "review_fork_first_request_pending": false,
+      "message_count": 4,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 0,
+      "preflight_tokens": 130,
+      "request_pressure_anchored": false,
+      "defer_to_real_usage": false,
+      "api_mode": "codex_app_server",
+      "codex_app_server_auto_compaction": "native",
+      "cooldown_active": true,
+      "cooldown_remaining_seconds": 4,
+      "should_compress": false,
+      "grown_window": false,
+      "should_compress_after_growth": false,
+      "api_call_count": 4,
+      "blocked": {
+        "has_should_compress_info": false,
+        "info_raises": false,
+        "should_now": false,
+        "reason": null,
+        "attempts_spent": null
+      },
+      "idle": {
+        "enabled": false,
+        "idle_after_seconds": 0,
+        "idle_gap_seconds": 0.0,
+        "tokens": 0,
+        "floor_tokens": 0,
+        "cooldown_active": false,
+        "last_compaction_tokens": 0
+      },
+      "overflow": {
+        "context_length": 100,
+        "messages": [],
+        "uncompressed_tokens": 0
+      },
+      "pass": {
+        "orig_len": 20,
+        "new_len": 20,
+        "orig_tokens": 200,
+        "new_tokens": 200,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": true,
+        "unchanged": false,
+        "lock_held": false
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "CooldownBlocked",
+        "reason": "cooldown:4"
+      },
+      "pass_verdict": "NoProgress",
+      "blocked_compress_reason": null,
+      "codex_native_auto_compaction": true,
+      "refund_api_call": 3,
+      "should_idle_compact": false,
+      "should_run_preflight_estimate": true,
+      "compression_made_progress": false,
+      "compression_warrants_another_preflight_pass": false,
+      "overflow_warn_decision": "Clear"
+    }
+  },
+  {
+    "name": "estimate_gate_count_overrides",
+    "facts": {
+      "compression_enabled": true,
+      "review_fork_first_request_pending": false,
+      "message_count": 10,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 0,
+      "preflight_tokens": 90,
+      "request_pressure_anchored": false,
+      "defer_to_real_usage": false,
+      "api_mode": null,
+      "codex_app_server_auto_compaction": null,
+      "cooldown_active": false,
+      "cooldown_remaining_seconds": 0.0,
+      "should_compress": true,
+      "grown_window": false,
+      "should_compress_after_growth": false,
+      "api_call_count": 4,
+      "blocked": {
+        "has_should_compress_info": false,
+        "info_raises": false,
+        "should_now": false,
+        "reason": null,
+        "attempts_spent": null
+      },
+      "idle": {
+        "enabled": false,
+        "idle_after_seconds": 0,
+        "idle_gap_seconds": 0.0,
+        "tokens": 0,
+        "floor_tokens": 0,
+        "cooldown_active": false,
+        "last_compaction_tokens": 0
+      },
+      "overflow": {
+        "context_length": 100,
+        "messages": [],
+        "uncompressed_tokens": 0
+      },
+      "pass": {
+        "orig_len": 20,
+        "new_len": 20,
+        "orig_tokens": 200,
+        "new_tokens": 200,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": true,
+        "unchanged": false,
+        "lock_held": false
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "ShouldCompress",
+        "reason": null
+      },
+      "pass_verdict": "NoProgress",
+      "blocked_compress_reason": null,
+      "codex_native_auto_compaction": false,
+      "refund_api_call": 3,
+      "should_idle_compact": false,
+      "should_run_preflight_estimate": true,
+      "compression_made_progress": false,
+      "compression_warrants_another_preflight_pass": false,
+      "overflow_warn_decision": "Clear"
+    }
+  },
+  {
+    "name": "deferred_precedence_over_cooldown",
+    "facts": {
+      "compression_enabled": true,
+      "review_fork_first_request_pending": false,
+      "message_count": 4,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 0,
+      "preflight_tokens": 90,
+      "request_pressure_anchored": false,
+      "defer_to_real_usage": true,
+      "api_mode": "codex_app_server",
+      "codex_app_server_auto_compaction": null,
+      "cooldown_active": true,
+      "cooldown_remaining_seconds": 0.0,
+      "should_compress": false,
+      "grown_window": false,
+      "should_compress_after_growth": false,
+      "api_call_count": 4,
+      "blocked": {
+        "has_should_compress_info": false,
+        "info_raises": false,
+        "should_now": false,
+        "reason": null,
+        "attempts_spent": null
+      },
+      "idle": {
+        "enabled": false,
+        "idle_after_seconds": 0,
+        "idle_gap_seconds": 0.0,
+        "tokens": 0,
+        "floor_tokens": 0,
+        "cooldown_active": false,
+        "last_compaction_tokens": 0
+      },
+      "overflow": {
+        "context_length": 100,
+        "messages": [],
+        "uncompressed_tokens": 0
+      },
+      "pass": {
+        "orig_len": 20,
+        "new_len": 20,
+        "orig_tokens": 200,
+        "new_tokens": 200,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": true,
+        "unchanged": false,
+        "lock_held": false
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "DeferredToRealUsage",
+        "reason": null
+      },
+      "pass_verdict": "NoProgress",
+      "blocked_compress_reason": null,
+      "codex_native_auto_compaction": true,
+      "refund_api_call": 3,
+      "should_idle_compact": false,
+      "should_run_preflight_estimate": true,
+      "compression_made_progress": false,
+      "compression_warrants_another_preflight_pass": false,
+      "overflow_warn_decision": "Clear"
+    }
+  },
+  {
+    "name": "overflow_multimodal_forces_keep",
+    "facts": {
+      "compression_enabled": true,
+      "review_fork_first_request_pending": false,
+      "message_count": 4,
+      "protect_first_n": 1,
+      "protect_last_n": 1,
+      "threshold_tokens": 100,
+      "rough_tokens": 0,
+      "preflight_tokens": 90,
+      "request_pressure_anchored": false,
+      "defer_to_real_usage": false,
+      "api_mode": null,
+      "codex_app_server_auto_compaction": null,
+      "cooldown_active": false,
+      "cooldown_remaining_seconds": 0.0,
+      "should_compress": false,
+      "grown_window": false,
+      "should_compress_after_growth": false,
+      "api_call_count": 1,
+      "overflow": {
+        "context_length": 100,
+        "messages": [
+          "not_dict",
+          "non_text_nonempty"
+        ],
+        "uncompressed_tokens": 500
+      },
+      "idle": {
+        "enabled": true,
+        "idle_after_seconds": 60,
+        "idle_gap_seconds": 120,
+        "tokens": 500,
+        "floor_tokens": 100,
+        "cooldown_active": false,
+        "last_compaction_tokens": 0
+      },
+      "blocked": {
+        "has_should_compress_info": false,
+        "info_raises": false,
+        "should_now": false,
+        "reason": null,
+        "attempts_spent": null
+      },
+      "pass": {
+        "orig_len": 20,
+        "new_len": 20,
+        "orig_tokens": 200,
+        "new_tokens": 200,
+        "threshold_tokens": 100,
+        "should_compress_after_pass": true,
+        "unchanged": false,
+        "lock_held": false
+      }
+    },
+    "expected": {
+      "preflight_verdict": {
+        "kind": "SubThreshold",
+        "reason": null
+      },
+      "pass_verdict": "NoProgress",
+      "blocked_compress_reason": null,
+      "codex_native_auto_compaction": false,
+      "refund_api_call": 0,
+      "should_idle_compact": true,
+      "should_run_preflight_estimate": true,
+      "compression_made_progress": false,
+      "compression_warrants_another_preflight_pass": false,
+      "overflow_warn_decision": "NoClear"
+    }
+  }
+]

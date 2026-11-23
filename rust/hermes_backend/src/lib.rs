@@ -30,6 +30,7 @@ pub mod plugin_host;
 pub mod profile_identity;
 pub mod scheduler_delivery;
 pub mod scheduler_policy;
+pub mod scheduler_prompt;
 pub mod secret_scope;
 pub mod session;
 pub mod session_lifecycle;
@@ -123,6 +124,13 @@ pub use scheduler_policy::{
     AuthorityVerdict, LivenessClass, OwnershipVerdict, PauseIdentity, PreflightCheck,
     PreflightVerdict, RecoveryStatus, SchedulerFacts, authority_verdict, claim_owner_is_dead,
     liveness_classify, may_lift_pause, ownership_verdict, preflight_verdict, record_serves_profile,
+};
+pub use scheduler_prompt::{
+    CRON_HINT, ContextBlock, ContextSource, MAX_CONTEXT_CHARS, PromptBuild, PromptFacts,
+    PromptVerdict, SELF_CONTEXT_INTRO, SINGLE_SKILL_INSTRUCTION, ScriptResult, SkillsValue,
+    UPSTREAM_CONTEXT_INTRO, append_user_instruction, archive_answer, build_prompt,
+    clip_to_context_budget, context_lines, job_doc_header, prepend_context_block, prompt_verdict,
+    skill_names, wake_gate,
 };
 pub use secret_scope::{
     ScopeFacts, ScopeVerdict, bind_profile, child_scope, resolve_key, resolve_scope, scope_has_key,

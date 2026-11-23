@@ -1,0 +1,330 @@
+{
+  "scope_notes": "distinct pure adapter decisions (issuer provenance, route flags, Harmony/log/error normalization, provenance strip, preflight); see generator docstring for the injected-fact contract and PARTIALs",
+  "cases": [
+    {
+      "op": "classify_responses_issuer",
+      "args": {
+        "is_xai_responses": true,
+        "is_codex_backend": false,
+        "base_url": null,
+        "endpoint_issuer_kind": ""
+      },
+      "expected": "xai_responses"
+    },
+    {
+      "op": "classify_responses_issuer",
+      "args": {
+        "is_xai_responses": false,
+        "is_codex_backend": true,
+        "base_url": null,
+        "endpoint_issuer_kind": "codex-profile"
+      },
+      "expected": "codex-profile"
+    },
+    {
+      "op": "classify_responses_issuer",
+      "args": {
+        "is_xai_responses": false,
+        "is_codex_backend": false,
+        "base_url": "https://API.OpenAI.COM/v1/",
+        "endpoint_issuer_kind": ""
+      },
+      "expected": "other:https://api.openai.com/v1"
+    },
+    {
+      "op": "classify_responses_issuer",
+      "args": {
+        "is_xai_responses": false,
+        "is_codex_backend": false,
+        "base_url": null,
+        "endpoint_issuer_kind": ""
+      },
+      "expected": "other"
+    },
+    {
+      "op": "canonical_issuer_kind",
+      "args": {
+        "kind": "other:https://API.OpenAI.COM/v1/"
+      },
+      "expected": "other:https://api.openai.com/v1"
+    },
+    {
+      "op": "openai_reasoning_family",
+      "args": {
+        "model": "gpt-6.1-sol"
+      },
+      "expected": "gpt-6"
+    },
+    {
+      "op": "openai_reasoning_family",
+      "args": {
+        "model": "gpt-5.4-mini"
+      },
+      "expected": "gpt-5.4"
+    },
+    {
+      "op": "is_openai_api_issuer",
+      "args": {
+        "issuer_kind": "other:https://api.openai.com/v1"
+      },
+      "expected": true
+    },
+    {
+      "op": "model_can_read_blob",
+      "args": {
+        "issuer_kind": "other:https://api.openai.com/v1",
+        "item_model": "gpt-5.4-mini",
+        "current_model": "gpt-5.4"
+      },
+      "expected": true
+    },
+    {
+      "op": "model_can_read_blob",
+      "args": {
+        "issuer_kind": "xai_responses",
+        "item_model": "gpt-5.4-mini",
+        "current_model": "gpt-5.4"
+      },
+      "expected": false
+    },
+    {
+      "op": "wire_model_identity",
+      "args": {
+        "model": "openai/gpt-5.6-sol-900k"
+      },
+      "expected": "openai/gpt-5.6-sol"
+    },
+    {
+      "op": "wire_model_identity",
+      "args": {
+        "model": "gpt-5.5-900k"
+      },
+      "expected": "gpt-5.5-900k"
+    },
+    {
+      "op": "classify_responses_route",
+      "args": {
+        "provider": "openai-codex",
+        "base_url": "https://example.com/v1"
+      },
+      "expected": {
+        "is_codex_backend": true,
+        "is_xai_responses": false
+      }
+    },
+    {
+      "op": "classify_responses_route",
+      "args": {
+        "provider": null,
+        "base_url": "https://chatgpt.com/backend-api/codex/v1"
+      },
+      "expected": {
+        "is_codex_backend": true,
+        "is_xai_responses": false
+      }
+    },
+    {
+      "op": "classify_responses_route",
+      "args": {
+        "provider": "xai-oauth",
+        "base_url": "https://example.com/v1"
+      },
+      "expected": {
+        "is_codex_backend": false,
+        "is_xai_responses": true
+      }
+    },
+    {
+      "op": "drops_replay_item_ids",
+      "args": {
+        "replay_item_ids": false
+      },
+      "expected": true
+    },
+    {
+      "op": "neutralize_harmony_tokens",
+      "args": {
+        "text": "<|start|>x<|end|>"
+      },
+      "expected": "<｜start｜>x<｜end｜>"
+    },
+    {
+      "op": "neutralize_harmony_tokens",
+      "args": {
+        "text": "a​<|start|>x<|end|>"
+      },
+      "expected": "a​<｜start｜>x<｜end｜>"
+    },
+    {
+      "op": "neutralize_harmony_structure",
+      "args": {
+        "value": {
+          "a": [
+            "<|start|>x",
+            "b"
+          ],
+          "n": 1
+        }
+      },
+      "expected": {
+        "a": [
+          "<｜start｜>x",
+          "b"
+        ],
+        "n": 1
+      }
+    },
+    {
+      "op": "summarize_user_message_for_log",
+      "args": {
+        "content": [
+          {
+            "type": "text",
+            "text": "  hello  "
+          },
+          {
+            "type": "image_url",
+            "image_url": "https://example.com/a.png"
+          },
+          {
+            "type": "input_text",
+            "text": "world"
+          }
+        ],
+        "sep": " "
+      },
+      "expected": "[1 image] hello   world"
+    },
+    {
+      "op": "format_responses_error",
+      "args": {
+        "error": {
+          "code": "rate_limit",
+          "message": "slow down"
+        },
+        "response_status": "incomplete"
+      },
+      "expected": "rate_limit: slow down"
+    },
+    {
+      "op": "strip_unverified_reasoning_items",
+      "args": {
+        "messages": [
+          {
+            "role": "assistant",
+            "codex_reasoning_items": [
+              {
+                "type": "reasoning",
+                "id": "rs_1",
+                "encrypted_content": "e1",
+                "_issuer_kind": "xai_responses",
+                "_issuer_model": "grok-4.6"
+              },
+              {
+                "type": "reasoning",
+                "id": "rs_2",
+                "encrypted_content": "e2",
+                "_issuer_kind": "other:https://api.openai.com/v1",
+                "_issuer_model": "gpt-5.4-mini"
+              }
+            ]
+          }
+        ],
+        "issuer_kind": "other:https://api.openai.com/v1",
+        "issuer_model": "gpt-5.4"
+      },
+      "expected": {
+        "removed": 1,
+        "messages": [
+          {
+            "role": "assistant",
+            "codex_reasoning_items": [
+              {
+                "type": "reasoning",
+                "id": "rs_1",
+                "encrypted_content": "e1",
+                "_issuer_kind": "xai_responses",
+                "_issuer_model": "grok-4.6"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "op": "preflight_tool",
+      "args": {
+        "tool": {
+          "type": "function",
+          "name": " read-file ",
+          "description": 5,
+          "strict": true,
+          "parameters": {
+            "type": "object"
+          }
+        },
+        "idx": 0
+      },
+      "expected": {
+        "type": "function",
+        "name": "read-file",
+        "description": "5",
+        "strict": true,
+        "parameters": {
+          "type": "object"
+        }
+      }
+    },
+    {
+      "op": "preflight_function_call",
+      "args": {
+        "item": {
+          "type": "function_call",
+          "call_id": " call_1 ",
+          "name": "bad name!",
+          "arguments": {
+            "x": 1
+          }
+        },
+        "idx": 0,
+        "sanitize_harmony_tokens": false
+      },
+      "expected": {
+        "type": "function_call",
+        "call_id": "call_1",
+        "name": "bad_name",
+        "arguments": "{\"x\": 1}"
+      }
+    },
+    {
+      "op": "preflight_function_call_output",
+      "args": {
+        "item": {
+          "type": "function_call_output",
+          "call_id": "call_1",
+          "output": [
+            {
+              "type": "input_text",
+              "text": "ok"
+            },
+            {
+              "type": "x"
+            }
+          ]
+        },
+        "idx": 0,
+        "sanitize_harmony_tokens": false
+      },
+      "expected": {
+        "type": "function_call_output",
+        "call_id": "call_1",
+        "output": [
+          {
+            "type": "input_text",
+            "text": "ok"
+          }
+        ]
+      }
+    }
+  ]
+}

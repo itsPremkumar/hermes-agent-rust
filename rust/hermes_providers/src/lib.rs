@@ -20,6 +20,7 @@ pub mod bedrock;
 pub mod bounded_response;
 pub mod classifier;
 pub mod codex;
+pub mod codex_adapter;
 pub mod credentials;
 pub mod device_flow;
 pub mod empty_response_guard;
@@ -65,6 +66,15 @@ pub use codex::{
     NormalizedResponse as CodexNormalizedResponse, build_request as build_codex_request,
     convert_messages as convert_messages_to_codex, convert_tools as convert_tools_to_codex,
     map_finish_reason as map_codex_finish_reason, normalize_response as normalize_codex_response,
+};
+pub use codex_adapter::{
+    AdapterFacts, AdapterVerdict, RouteFlags, canonical_issuer_kind, classify_responses_issuer,
+    classify_responses_route, coerce_arguments, coerce_tool_name, drops_replay_item_ids,
+    format_responses_error, is_openai_api_issuer, issuer_for_route, model_can_read_blob,
+    neutralize_harmony_structure, neutralize_harmony_tokens, normalize_route_base_url,
+    openai_reasoning_family, preflight_function_call, preflight_function_call_output,
+    preflight_tool, strip_unverified_reasoning_items, summarize_user_message_for_log,
+    wire_model_identity,
 };
 pub use gemini::{
     GeminiNormalized, GeminiStreamState, StreamDelta as GeminiStreamDelta,

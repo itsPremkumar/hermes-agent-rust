@@ -14,6 +14,7 @@ pub mod api_error_recovery;
 pub mod autorecover_ladder;
 pub mod compression;
 pub mod compression_plan;
+pub mod context_compaction;
 pub mod cron_model;
 pub mod cron_store;
 pub mod hooks_rules;
@@ -59,6 +60,14 @@ pub use compression::{
 pub use compression_plan::{
     CompressionMessage, MAX_TAIL_MESSAGE_FLOOR, MessageRole, PRUNE_MIN_CHARS, PrunePolicy,
     prune_old_tool_results, select_compression_boundary, tail_protection_span,
+};
+pub use context_compaction::{
+    BlockedCompressFacts, CompactionFacts, CompactionVerdict, IdleCompactionFacts,
+    OverflowContentFact, OverflowWarnDecision, OverflowWarnFacts, PassProgressFacts,
+    PreflightEstimateFacts, blocked_compress_reason, codex_native_auto_compaction,
+    compression_made_progress, compression_warrants_another_preflight_pass, pass_progress_verdict,
+    preflight_verdict, rearm_uncompressed_overflow_warn, refund_api_call, should_idle_compact,
+    should_run_preflight_estimate,
 };
 pub use hooks_rules::{
     HookAction, HookDecision, HookEvent, HookRule, evaluate_hooks, merge_hook_results,
