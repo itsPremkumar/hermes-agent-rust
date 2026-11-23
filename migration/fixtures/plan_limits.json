@@ -1,0 +1,2295 @@
+[
+  {
+    "name": "free_model_never_blocked",
+    "facts": {
+      "model": "example/model-free:free",
+      "catalog_free": false,
+      "free": true,
+      "top_tier": false,
+      "gauges": [
+        {
+          "id": "day",
+          "scope": "all",
+          "full": true,
+          "resets_at_ms": 4000000000000
+        },
+        {
+          "id": "week",
+          "scope": "all",
+          "full": false,
+          "resets_at_ms": 4000000000000
+        },
+        {
+          "id": "top_tier",
+          "scope": "top_tier",
+          "full": false,
+          "resets_at_ms": 4000000000000
+        }
+      ],
+      "paused": false,
+      "keep_going_on_credits": null,
+      "purchased_micros": null,
+      "model_command": "/model",
+      "topup_command": "/topup",
+      "portal": false,
+      "markup": false
+    },
+    "inputs": {
+      "text": "You've hit your daily limit · turn on Keep going in /topup · (turn on in /topup) · /topup to add credits · add credits in /topup",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "payload": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": true,
+      "model_label": "example/model-free:free",
+      "blocking_gauge": null,
+      "is_blocked": false,
+      "verdict": {
+        "kind": "free"
+      },
+      "credits_action": "add_credits",
+      "credits_option": {
+        "action": "add_credits"
+      },
+      "portal_wording": "You've hit your daily limit · turn on Keep going in the Portal · (turn on in the Portal) · add credits in the Portal · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Switch to Model Free (free) with /model, or add credits with /topup.",
+      "limit_next_steps_from_payload": "Switch to Model Free (free) with /model, or add credits with /topup."
+    }
+  },
+  {
+    "name": "full_all_scope_blocks_paid",
+    "facts": {
+      "model": "example/model-b",
+      "catalog_free": false,
+      "free": false,
+      "top_tier": false,
+      "gauges": [
+        {
+          "id": "day",
+          "scope": "all",
+          "full": true,
+          "resets_at_ms": 4000000000000
+        },
+        {
+          "id": "week",
+          "scope": "all",
+          "full": false,
+          "resets_at_ms": 4000000000000
+        },
+        {
+          "id": "top_tier",
+          "scope": "top_tier",
+          "full": false,
+          "resets_at_ms": 4000000000000
+        }
+      ],
+      "paused": false,
+      "keep_going_on_credits": null,
+      "purchased_micros": null,
+      "model_command": "/model",
+      "topup_command": "/topup",
+      "portal": false,
+      "markup": false
+    },
+    "inputs": {
+      "text": "You've hit your daily limit · turn on Keep going in /topup · (turn on in /topup) · /topup to add credits · add credits in /topup",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "payload": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": false,
+      "model_label": "Model B",
+      "blocking_gauge": {
+        "id": "day",
+        "scope": "all",
+        "full": true,
+        "resets_at_ms": 4000000000000
+      },
+      "is_blocked": true,
+      "verdict": {
+        "kind": "blocked",
+        "gauge_id": "day",
+        "scope": "all",
+        "resets_at_ms": 4000000000000
+      },
+      "credits_action": "add_credits",
+      "credits_option": {
+        "action": "add_credits"
+      },
+      "portal_wording": "You've hit your daily limit · turn on Keep going in the Portal · (turn on in the Portal) · add credits in the Portal · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Switch to Model Free (free) with /model, or add credits with /topup.",
+      "limit_next_steps_from_payload": "Switch to Model Free (free) with /model, or add credits with /topup."
+    }
+  },
+  {
+    "name": "full_top_tier_blocks_marked_only",
+    "facts": {
+      "model": "example/model-c",
+      "catalog_free": false,
+      "free": false,
+      "top_tier": true,
+      "gauges": [
+        {
+          "id": "day",
+          "scope": "all",
+          "full": false,
+          "resets_at_ms": 4000000000000
+        },
+        {
+          "id": "week",
+          "scope": "all",
+          "full": false,
+          "resets_at_ms": 4000000000000
+        },
+        {
+          "id": "top_tier",
+          "scope": "top_tier",
+          "full": true,
+          "resets_at_ms": 4000000000000
+        }
+      ],
+      "paused": false,
+      "keep_going_on_credits": null,
+      "purchased_micros": null,
+      "model_command": "/model",
+      "topup_command": "/topup",
+      "portal": false,
+      "markup": false
+    },
+    "inputs": {
+      "text": "You've hit your daily limit · turn on Keep going in /topup · (turn on in /topup) · /topup to add credits · add credits in /topup",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "payload": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": false,
+      "model_label": "Model C",
+      "blocking_gauge": {
+        "id": "top_tier",
+        "scope": "top_tier",
+        "full": true,
+        "resets_at_ms": 4000000000000
+      },
+      "is_blocked": true,
+      "verdict": {
+        "kind": "blocked",
+        "gauge_id": "top_tier",
+        "scope": "top_tier",
+        "resets_at_ms": 4000000000000
+      },
+      "credits_action": "add_credits",
+      "credits_option": {
+        "action": "add_credits"
+      },
+      "portal_wording": "You've hit your daily limit · turn on Keep going in the Portal · (turn on in the Portal) · add credits in the Portal · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Switch to Model Free (free) with /model, or add credits with /topup.",
+      "limit_next_steps_from_payload": "Switch to Model Free (free) with /model, or add credits with /topup."
+    }
+  },
+  {
+    "name": "unmarked_not_blocked_by_top_tier",
+    "facts": {
+      "model": "example/model-b",
+      "catalog_free": false,
+      "free": false,
+      "top_tier": false,
+      "gauges": [
+        {
+          "id": "day",
+          "scope": "all",
+          "full": false,
+          "resets_at_ms": 4000000000000
+        },
+        {
+          "id": "week",
+          "scope": "all",
+          "full": false,
+          "resets_at_ms": 4000000000000
+        },
+        {
+          "id": "top_tier",
+          "scope": "top_tier",
+          "full": true,
+          "resets_at_ms": 4000000000000
+        }
+      ],
+      "paused": false,
+      "keep_going_on_credits": null,
+      "purchased_micros": null,
+      "model_command": "/model",
+      "topup_command": "/topup",
+      "portal": false,
+      "markup": false
+    },
+    "inputs": {
+      "text": "You've hit your daily limit · turn on Keep going in /topup · (turn on in /topup) · /topup to add credits · add credits in /topup",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "payload": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": false,
+      "model_label": "Model B",
+      "blocking_gauge": null,
+      "is_blocked": false,
+      "verdict": {
+        "kind": "not_blocked"
+      },
+      "credits_action": "add_credits",
+      "credits_option": {
+        "action": "add_credits"
+      },
+      "portal_wording": "You've hit your daily limit · turn on Keep going in the Portal · (turn on in the Portal) · add credits in the Portal · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Switch to Model Free (free) with /model, or add credits with /topup.",
+      "limit_next_steps_from_payload": "Switch to Model Free (free) with /model, or add credits with /topup."
+    }
+  },
+  {
+    "name": "last_reset_gauge_binds",
+    "facts": {
+      "model": "example/model-b",
+      "catalog_free": false,
+      "free": false,
+      "top_tier": false,
+      "gauges": [
+        {
+          "id": "day",
+          "scope": "all",
+          "full": true,
+          "resets_at_ms": 1000
+        },
+        {
+          "id": "week",
+          "scope": "all",
+          "full": true,
+          "resets_at_ms": 4000000000000
+        }
+      ],
+      "paused": false,
+      "keep_going_on_credits": null,
+      "purchased_micros": null,
+      "model_command": "/model",
+      "topup_command": "/topup",
+      "portal": false,
+      "markup": false
+    },
+    "inputs": {
+      "text": "You've hit your daily limit · turn on Keep going in /topup · (turn on in /topup) · /topup to add credits · add credits in /topup",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "payload": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": false,
+      "model_label": "Model B",
+      "blocking_gauge": {
+        "id": "week",
+        "scope": "all",
+        "full": true,
+        "resets_at_ms": 4000000000000
+      },
+      "is_blocked": true,
+      "verdict": {
+        "kind": "blocked",
+        "gauge_id": "week",
+        "scope": "all",
+        "resets_at_ms": 4000000000000
+      },
+      "credits_action": "add_credits",
+      "credits_option": {
+        "action": "add_credits"
+      },
+      "portal_wording": "You've hit your daily limit · turn on Keep going in the Portal · (turn on in the Portal) · add credits in the Portal · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Switch to Model Free (free) with /model, or add credits with /topup.",
+      "limit_next_steps_from_payload": "Switch to Model Free (free) with /model, or add credits with /topup."
+    }
+  },
+  {
+    "name": "healthy_gauges_block_nothing",
+    "facts": {
+      "model": "example/model-c",
+      "catalog_free": false,
+      "free": false,
+      "top_tier": true,
+      "gauges": [
+        {
+          "id": "day",
+          "scope": "all",
+          "full": false,
+          "resets_at_ms": 4000000000000
+        },
+        {
+          "id": "week",
+          "scope": "all",
+          "full": false,
+          "resets_at_ms": 4000000000000
+        },
+        {
+          "id": "top_tier",
+          "scope": "top_tier",
+          "full": false,
+          "resets_at_ms": 4000000000000
+        }
+      ],
+      "paused": false,
+      "keep_going_on_credits": null,
+      "purchased_micros": null,
+      "model_command": "/model",
+      "topup_command": "/topup",
+      "portal": false,
+      "markup": false
+    },
+    "inputs": {
+      "text": "You've hit your daily limit · turn on Keep going in /topup · (turn on in /topup) · /topup to add credits · add credits in /topup",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "payload": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": false,
+      "model_label": "Model C",
+      "blocking_gauge": null,
+      "is_blocked": false,
+      "verdict": {
+        "kind": "not_blocked"
+      },
+      "credits_action": "add_credits",
+      "credits_option": {
+        "action": "add_credits"
+      },
+      "portal_wording": "You've hit your daily limit · turn on Keep going in the Portal · (turn on in the Portal) · add credits in the Portal · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Switch to Model Free (free) with /model, or add credits with /topup.",
+      "limit_next_steps_from_payload": "Switch to Model Free (free) with /model, or add credits with /topup."
+    }
+  },
+  {
+    "name": "catalog_free_mark_makes_free",
+    "facts": {
+      "model": "example/model-b",
+      "catalog_free": true,
+      "free": true,
+      "top_tier": false,
+      "gauges": [
+        {
+          "id": "day",
+          "scope": "all",
+          "full": true,
+          "resets_at_ms": 4000000000000
+        },
+        {
+          "id": "week",
+          "scope": "all",
+          "full": false,
+          "resets_at_ms": 4000000000000
+        },
+        {
+          "id": "top_tier",
+          "scope": "top_tier",
+          "full": false,
+          "resets_at_ms": 4000000000000
+        }
+      ],
+      "paused": false,
+      "keep_going_on_credits": null,
+      "purchased_micros": null,
+      "model_command": "/model",
+      "topup_command": "/topup",
+      "portal": false,
+      "markup": false
+    },
+    "inputs": {
+      "text": "You've hit your daily limit · turn on Keep going in /topup · (turn on in /topup) · /topup to add credits · add credits in /topup",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "payload": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": true,
+      "model_label": "Model B",
+      "blocking_gauge": null,
+      "is_blocked": false,
+      "verdict": {
+        "kind": "free"
+      },
+      "credits_action": "add_credits",
+      "credits_option": {
+        "action": "add_credits"
+      },
+      "portal_wording": "You've hit your daily limit · turn on Keep going in the Portal · (turn on in the Portal) · add credits in the Portal · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Switch to Model Free (free) with /model, or add credits with /topup.",
+      "limit_next_steps_from_payload": "Switch to Model Free (free) with /model, or add credits with /topup."
+    }
+  },
+  {
+    "name": "credits_use_when_off_with_balance",
+    "facts": {
+      "model": "example/model-b",
+      "catalog_free": false,
+      "free": false,
+      "top_tier": false,
+      "gauges": [],
+      "paused": false,
+      "keep_going_on_credits": false,
+      "purchased_micros": 5000000,
+      "model_command": "/model",
+      "topup_command": "/topup",
+      "portal": false,
+      "markup": false
+    },
+    "inputs": {
+      "text": "You've hit your daily limit · turn on Keep going in /topup · (turn on in /topup) · /topup to add credits · add credits in /topup",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "payload": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": false,
+      "model_label": "Model B",
+      "blocking_gauge": null,
+      "is_blocked": false,
+      "verdict": {
+        "kind": "not_blocked"
+      },
+      "credits_action": "use_credits",
+      "credits_option": {
+        "action": "use_credits"
+      },
+      "portal_wording": "You've hit your daily limit · turn on Keep going in the Portal · (turn on in the Portal) · add credits in the Portal · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Switch to Model Free (free) with /model, or add credits with /topup.",
+      "limit_next_steps_from_payload": "Switch to Model Free (free) with /model, or add credits with /topup."
+    }
+  },
+  {
+    "name": "credits_add_when_on_with_balance",
+    "facts": {
+      "model": "example/model-b",
+      "catalog_free": false,
+      "free": false,
+      "top_tier": false,
+      "gauges": [],
+      "paused": false,
+      "keep_going_on_credits": true,
+      "purchased_micros": 5000000,
+      "model_command": "/model",
+      "topup_command": "/topup",
+      "portal": false,
+      "markup": false
+    },
+    "inputs": {
+      "text": "You've hit your daily limit · turn on Keep going in /topup · (turn on in /topup) · /topup to add credits · add credits in /topup",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "payload": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": false,
+      "model_label": "Model B",
+      "blocking_gauge": null,
+      "is_blocked": false,
+      "verdict": {
+        "kind": "not_blocked"
+      },
+      "credits_action": "add_credits",
+      "credits_option": {
+        "action": "add_credits"
+      },
+      "portal_wording": "You've hit your daily limit · turn on Keep going in the Portal · (turn on in the Portal) · add credits in the Portal · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Switch to Model Free (free) with /model, or add credits with /topup.",
+      "limit_next_steps_from_payload": "Switch to Model Free (free) with /model, or add credits with /topup."
+    }
+  },
+  {
+    "name": "credits_add_when_unknown_setting",
+    "facts": {
+      "model": "example/model-b",
+      "catalog_free": false,
+      "free": false,
+      "top_tier": false,
+      "gauges": [],
+      "paused": false,
+      "keep_going_on_credits": null,
+      "purchased_micros": 0,
+      "model_command": "/model",
+      "topup_command": "/topup",
+      "portal": false,
+      "markup": false
+    },
+    "inputs": {
+      "text": "You've hit your daily limit · turn on Keep going in /topup · (turn on in /topup) · /topup to add credits · add credits in /topup",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "payload": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": false,
+      "model_label": "Model B",
+      "blocking_gauge": null,
+      "is_blocked": false,
+      "verdict": {
+        "kind": "not_blocked"
+      },
+      "credits_action": "add_credits",
+      "credits_option": {
+        "action": "add_credits"
+      },
+      "portal_wording": "You've hit your daily limit · turn on Keep going in the Portal · (turn on in the Portal) · add credits in the Portal · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Switch to Model Free (free) with /model, or add credits with /topup.",
+      "limit_next_steps_from_payload": "Switch to Model Free (free) with /model, or add credits with /topup."
+    }
+  },
+  {
+    "name": "credits_both_steps_off_no_balance",
+    "facts": {
+      "model": "example/model-b",
+      "catalog_free": false,
+      "free": false,
+      "top_tier": false,
+      "gauges": [],
+      "paused": false,
+      "keep_going_on_credits": false,
+      "purchased_micros": 0,
+      "model_command": "/model",
+      "topup_command": "/topup",
+      "portal": false,
+      "markup": false
+    },
+    "inputs": {
+      "text": "You've hit your daily limit · turn on Keep going in /topup · (turn on in /topup) · /topup to add credits · add credits in /topup",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "payload": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": false,
+      "model_label": "Model B",
+      "blocking_gauge": null,
+      "is_blocked": false,
+      "verdict": {
+        "kind": "not_blocked"
+      },
+      "credits_action": "add_credits_and_keep_going",
+      "credits_option": {
+        "action": "add_credits_and_keep_going"
+      },
+      "portal_wording": "You've hit your daily limit · turn on Keep going in the Portal · (turn on in the Portal) · add credits in the Portal · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Switch to Model Free (free) with /model, or add credits with /topup.",
+      "limit_next_steps_from_payload": "Switch to Model Free (free) with /model, or add credits with /topup."
+    }
+  },
+  {
+    "name": "credits_unknown_balance_counts_none",
+    "facts": {
+      "model": "example/model-b",
+      "catalog_free": false,
+      "free": false,
+      "top_tier": false,
+      "gauges": [],
+      "paused": false,
+      "keep_going_on_credits": false,
+      "purchased_micros": null,
+      "model_command": "/model",
+      "topup_command": "/topup",
+      "portal": false,
+      "markup": false
+    },
+    "inputs": {
+      "text": "You've hit your daily limit · turn on Keep going in /topup · (turn on in /topup) · /topup to add credits · add credits in /topup",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "payload": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": false,
+      "model_label": "Model B",
+      "blocking_gauge": null,
+      "is_blocked": false,
+      "verdict": {
+        "kind": "not_blocked"
+      },
+      "credits_action": "add_credits_and_keep_going",
+      "credits_option": {
+        "action": "add_credits_and_keep_going"
+      },
+      "portal_wording": "You've hit your daily limit · turn on Keep going in the Portal · (turn on in the Portal) · add credits in the Portal · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Switch to Model Free (free) with /model, or add credits with /topup.",
+      "limit_next_steps_from_payload": "Switch to Model Free (free) with /model, or add credits with /topup."
+    }
+  },
+  {
+    "name": "credits_paused_offers_nothing",
+    "facts": {
+      "model": "example/model-b",
+      "catalog_free": false,
+      "free": false,
+      "top_tier": false,
+      "gauges": [],
+      "paused": true,
+      "keep_going_on_credits": false,
+      "purchased_micros": 5000000,
+      "model_command": "/model",
+      "topup_command": "/topup",
+      "portal": false,
+      "markup": false
+    },
+    "inputs": {
+      "text": "You've hit your daily limit · turn on Keep going in /topup · (turn on in /topup) · /topup to add credits · add credits in /topup",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "payload": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": false,
+      "model_label": "Model B",
+      "blocking_gauge": null,
+      "is_blocked": false,
+      "verdict": {
+        "kind": "not_blocked"
+      },
+      "credits_action": "use_credits",
+      "credits_option": null,
+      "portal_wording": "You've hit your daily limit · turn on Keep going in the Portal · (turn on in the Portal) · add credits in the Portal · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Switch to Model Free (free) with /model, or add credits with /topup.",
+      "limit_next_steps_from_payload": "Switch to Model Free (free) with /model, or add credits with /topup."
+    }
+  },
+  {
+    "name": "portal_wording_all_patterns",
+    "facts": {
+      "model": "example/model-b",
+      "catalog_free": false,
+      "free": false,
+      "top_tier": false,
+      "gauges": [],
+      "paused": false,
+      "keep_going_on_credits": null,
+      "purchased_micros": null,
+      "model_command": "/model",
+      "topup_command": "/topup",
+      "portal": false,
+      "markup": false
+    },
+    "inputs": {
+      "text": "You've hit your daily limit · turn on Keep going in /topup · (turn on in /topup) · /topup to add credits · add credits in /topup",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "payload": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": false,
+      "model_label": "Model B",
+      "blocking_gauge": null,
+      "is_blocked": false,
+      "verdict": {
+        "kind": "not_blocked"
+      },
+      "credits_action": "add_credits",
+      "credits_option": {
+        "action": "add_credits"
+      },
+      "portal_wording": "You've hit your daily limit · turn on Keep going in the Portal · (turn on in the Portal) · add credits in the Portal · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Switch to Model Free (free) with /model, or add credits with /topup.",
+      "limit_next_steps_from_payload": "Switch to Model Free (free) with /model, or add credits with /topup."
+    }
+  },
+  {
+    "name": "portal_wording_everyday",
+    "facts": {
+      "model": "example/model-b",
+      "catalog_free": false,
+      "free": false,
+      "top_tier": false,
+      "gauges": [],
+      "paused": false,
+      "keep_going_on_credits": null,
+      "purchased_micros": null,
+      "model_command": "/model",
+      "topup_command": "/topup",
+      "portal": false,
+      "markup": false
+    },
+    "inputs": {
+      "text": "You've hit your weekly limit · /topup to add credits",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "payload": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": false,
+      "model_label": "Model B",
+      "blocking_gauge": null,
+      "is_blocked": false,
+      "verdict": {
+        "kind": "not_blocked"
+      },
+      "credits_action": "add_credits",
+      "credits_option": {
+        "action": "add_credits"
+      },
+      "portal_wording": "You've hit your weekly limit · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Switch to Model Free (free) with /model, or add credits with /topup.",
+      "limit_next_steps_from_payload": "Switch to Model Free (free) with /model, or add credits with /topup."
+    }
+  },
+  {
+    "name": "suggestion_phrase_free",
+    "facts": {
+      "model": "example/model-b",
+      "catalog_free": false,
+      "free": false,
+      "top_tier": false,
+      "gauges": [],
+      "paused": false,
+      "keep_going_on_credits": null,
+      "purchased_micros": null,
+      "model_command": "/model",
+      "topup_command": "/topup",
+      "portal": false,
+      "markup": false
+    },
+    "inputs": {
+      "text": "You've hit your daily limit · turn on Keep going in /topup · (turn on in /topup) · /topup to add credits · add credits in /topup",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "payload": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": false,
+      "model_label": "Model B",
+      "blocking_gauge": null,
+      "is_blocked": false,
+      "verdict": {
+        "kind": "not_blocked"
+      },
+      "credits_action": "add_credits",
+      "credits_option": {
+        "action": "add_credits"
+      },
+      "portal_wording": "You've hit your daily limit · turn on Keep going in the Portal · (turn on in the Portal) · add credits in the Portal · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Switch to Model Free (free) with /model, or add credits with /topup.",
+      "limit_next_steps_from_payload": "Switch to Model Free (free) with /model, or add credits with /topup."
+    }
+  },
+  {
+    "name": "next_steps_terminal",
+    "facts": {
+      "model": "example/model-b",
+      "catalog_free": false,
+      "free": false,
+      "top_tier": false,
+      "gauges": [],
+      "paused": false,
+      "keep_going_on_credits": null,
+      "purchased_micros": null,
+      "model_command": "/model",
+      "topup_command": "/topup",
+      "portal": false,
+      "markup": false
+    },
+    "inputs": {
+      "text": "You've hit your daily limit · turn on Keep going in /topup · (turn on in /topup) · /topup to add credits · add credits in /topup",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "payload": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": false,
+      "model_label": "Model B",
+      "blocking_gauge": null,
+      "is_blocked": false,
+      "verdict": {
+        "kind": "not_blocked"
+      },
+      "credits_action": "add_credits",
+      "credits_option": {
+        "action": "add_credits"
+      },
+      "portal_wording": "You've hit your daily limit · turn on Keep going in the Portal · (turn on in the Portal) · add credits in the Portal · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Switch to Model Free (free) with /model, or add credits with /topup.",
+      "limit_next_steps_from_payload": "Switch to Model Free (free) with /model, or add credits with /topup."
+    }
+  },
+  {
+    "name": "next_steps_use_credits",
+    "facts": {
+      "model": "example/model-b",
+      "catalog_free": false,
+      "free": false,
+      "top_tier": false,
+      "gauges": [],
+      "paused": false,
+      "keep_going_on_credits": null,
+      "purchased_micros": null,
+      "model_command": "/model",
+      "topup_command": "/topup",
+      "portal": false,
+      "markup": false
+    },
+    "inputs": {
+      "text": "You've hit your daily limit · turn on Keep going in /topup · (turn on in /topup) · /topup to add credits · add credits in /topup",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "use_credits"
+        }
+      },
+      "payload": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "use_credits"
+        }
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": false,
+      "model_label": "Model B",
+      "blocking_gauge": null,
+      "is_blocked": false,
+      "verdict": {
+        "kind": "not_blocked"
+      },
+      "credits_action": "add_credits",
+      "credits_option": {
+        "action": "add_credits"
+      },
+      "portal_wording": "You've hit your daily limit · turn on Keep going in the Portal · (turn on in the Portal) · add credits in the Portal · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Switch to Model Free (free) with /model, or turn on Keep going in /topup to use credits.",
+      "limit_next_steps_from_payload": "Switch to Model Free (free) with /model, or turn on Keep going in /topup to use credits."
+    }
+  },
+  {
+    "name": "next_steps_both_steps",
+    "facts": {
+      "model": "example/model-b",
+      "catalog_free": false,
+      "free": false,
+      "top_tier": false,
+      "gauges": [],
+      "paused": false,
+      "keep_going_on_credits": null,
+      "purchased_micros": null,
+      "model_command": "/model",
+      "topup_command": "/topup",
+      "portal": false,
+      "markup": false
+    },
+    "inputs": {
+      "text": "You've hit your daily limit · turn on Keep going in /topup · (turn on in /topup) · /topup to add credits · add credits in /topup",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits_and_keep_going"
+        }
+      },
+      "payload": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits_and_keep_going"
+        }
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": false,
+      "model_label": "Model B",
+      "blocking_gauge": null,
+      "is_blocked": false,
+      "verdict": {
+        "kind": "not_blocked"
+      },
+      "credits_action": "add_credits",
+      "credits_option": {
+        "action": "add_credits"
+      },
+      "portal_wording": "You've hit your daily limit · turn on Keep going in the Portal · (turn on in the Portal) · add credits in the Portal · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Switch to Model Free (free) with /model, or add credits and turn on Keep going in /topup.",
+      "limit_next_steps_from_payload": "Switch to Model Free (free) with /model, or add credits and turn on Keep going in /topup."
+    }
+  },
+  {
+    "name": "next_steps_portal_no_topup",
+    "facts": {
+      "model": "example/model-b",
+      "catalog_free": false,
+      "free": false,
+      "top_tier": false,
+      "gauges": [],
+      "paused": false,
+      "keep_going_on_credits": null,
+      "purchased_micros": null,
+      "model_command": "/model",
+      "topup_command": null,
+      "portal": true,
+      "markup": false
+    },
+    "inputs": {
+      "text": "You've hit your daily limit · turn on Keep going in /topup · (turn on in /topup) · /topup to add credits · add credits in /topup",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits_and_keep_going"
+        }
+      },
+      "payload": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits_and_keep_going"
+        }
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": false,
+      "model_label": "Model B",
+      "blocking_gauge": null,
+      "is_blocked": false,
+      "verdict": {
+        "kind": "not_blocked"
+      },
+      "credits_action": "add_credits",
+      "credits_option": {
+        "action": "add_credits"
+      },
+      "portal_wording": "You've hit your daily limit · turn on Keep going in the Portal · (turn on in the Portal) · add credits in the Portal · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Switch to Model Free (free) with /model, or add credits and turn on Keep going in the Portal.",
+      "limit_next_steps_from_payload": "Switch to Model Free (free) with /model, or add credits and turn on Keep going in the Portal."
+    }
+  },
+  {
+    "name": "next_steps_no_suggestion",
+    "facts": {
+      "model": "example/model-b",
+      "catalog_free": false,
+      "free": false,
+      "top_tier": false,
+      "gauges": [],
+      "paused": false,
+      "keep_going_on_credits": null,
+      "purchased_micros": null,
+      "model_command": "/model",
+      "topup_command": "/topup",
+      "portal": false,
+      "markup": false
+    },
+    "inputs": {
+      "text": "You've hit your daily limit · turn on Keep going in /topup · (turn on in /topup) · /topup to add credits · add credits in /topup",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [],
+        "credits": null
+      },
+      "payload": {
+        "suggestions": [],
+        "credits": null
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": false,
+      "model_label": "Model B",
+      "blocking_gauge": null,
+      "is_blocked": false,
+      "verdict": {
+        "kind": "not_blocked"
+      },
+      "credits_action": "add_credits",
+      "credits_option": {
+        "action": "add_credits"
+      },
+      "portal_wording": "You've hit your daily limit · turn on Keep going in the Portal · (turn on in the Portal) · add credits in the Portal · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Pick another model with /model.",
+      "limit_next_steps_from_payload": "Pick another model with /model."
+    }
+  },
+  {
+    "name": "next_steps_markup",
+    "facts": {
+      "model": "example/model-b",
+      "catalog_free": false,
+      "free": false,
+      "top_tier": false,
+      "gauges": [],
+      "paused": false,
+      "keep_going_on_credits": null,
+      "purchased_micros": null,
+      "model_command": "/model",
+      "topup_command": "/topup",
+      "portal": false,
+      "markup": true
+    },
+    "inputs": {
+      "text": "You've hit your daily limit · turn on Keep going in /topup · (turn on in /topup) · /topup to add credits · add credits in /topup",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "payload": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": false,
+      "model_label": "Model B",
+      "blocking_gauge": null,
+      "is_blocked": false,
+      "verdict": {
+        "kind": "not_blocked"
+      },
+      "credits_action": "add_credits",
+      "credits_option": {
+        "action": "add_credits"
+      },
+      "portal_wording": "You've hit your daily limit · turn on Keep going in the Portal · (turn on in the Portal) · add credits in the Portal · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Switch to Model Free (free) with /model, or add credits with /topup.",
+      "limit_next_steps_from_payload": "Switch to Model Free (free) with [bold]/model[/], or add credits with [bold]/topup[/]."
+    }
+  },
+  {
+    "name": "payload_malformed_degrades",
+    "facts": {
+      "model": "example/model-b",
+      "catalog_free": false,
+      "free": false,
+      "top_tier": false,
+      "gauges": [],
+      "paused": false,
+      "keep_going_on_credits": null,
+      "purchased_micros": null,
+      "model_command": "/model",
+      "topup_command": "/topup",
+      "portal": false,
+      "markup": false
+    },
+    "inputs": {
+      "text": "You've hit your daily limit · turn on Keep going in /topup · (turn on in /topup) · /topup to add credits · add credits in /topup",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [],
+        "credits": null
+      },
+      "payload": {
+        "suggestions": [
+          {
+            "label": "no model"
+          },
+          "junk"
+        ],
+        "credits": "junk"
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": false,
+      "model_label": "Model B",
+      "blocking_gauge": null,
+      "is_blocked": false,
+      "verdict": {
+        "kind": "not_blocked"
+      },
+      "credits_action": "add_credits",
+      "credits_option": {
+        "action": "add_credits"
+      },
+      "portal_wording": "You've hit your daily limit · turn on Keep going in the Portal · (turn on in the Portal) · add credits in the Portal · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Pick another model with /model.",
+      "limit_next_steps_from_payload": "Pick another model with /model."
+    }
+  },
+  {
+    "name": "model_label_from_catalog",
+    "facts": {
+      "model": "example/model-a",
+      "catalog_free": false,
+      "free": false,
+      "top_tier": false,
+      "gauges": [],
+      "paused": false,
+      "keep_going_on_credits": null,
+      "purchased_micros": null,
+      "model_command": "/model",
+      "topup_command": "/topup",
+      "portal": false,
+      "markup": false
+    },
+    "inputs": {
+      "text": "You've hit your daily limit · turn on Keep going in /topup · (turn on in /topup) · /topup to add credits · add credits in /topup",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "payload": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": false,
+      "model_label": "Model A",
+      "blocking_gauge": null,
+      "is_blocked": false,
+      "verdict": {
+        "kind": "not_blocked"
+      },
+      "credits_action": "add_credits",
+      "credits_option": {
+        "action": "add_credits"
+      },
+      "portal_wording": "You've hit your daily limit · turn on Keep going in the Portal · (turn on in the Portal) · add credits in the Portal · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Switch to Model Free (free) with /model, or add credits with /topup.",
+      "limit_next_steps_from_payload": "Switch to Model Free (free) with /model, or add credits with /topup."
+    }
+  },
+  {
+    "name": "model_label_fallback",
+    "facts": {
+      "model": "no/name",
+      "catalog_free": false,
+      "free": false,
+      "top_tier": false,
+      "gauges": [],
+      "paused": false,
+      "keep_going_on_credits": null,
+      "purchased_micros": null,
+      "model_command": "/model",
+      "topup_command": "/topup",
+      "portal": false,
+      "markup": false
+    },
+    "inputs": {
+      "text": "You've hit your daily limit · turn on Keep going in /topup · (turn on in /topup) · /topup to add credits · add credits in /topup",
+      "suggestion": {
+        "model": "example/model-free:free",
+        "label": "Model Free",
+        "note": "free",
+        "provider": "nous"
+      },
+      "hit": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "payload": {
+        "suggestions": [
+          {
+            "model": "example/model-free:free",
+            "label": "Model Free",
+            "note": "free",
+            "provider": "nous"
+          }
+        ],
+        "credits": {
+          "action": "add_credits"
+        }
+      },
+      "pricing": {
+        "example/model-a": {
+          "prompt": "0.00000001",
+          "completion": "0.0000001",
+          "name": "Model A"
+        },
+        "example/model-b": {
+          "prompt": "0.0000004",
+          "completion": "0.000004",
+          "name": "Model B"
+        },
+        "example/model-c": {
+          "prompt": "0.000005",
+          "completion": "0.000025",
+          "top_tier": true,
+          "name": "Model C"
+        }
+      }
+    },
+    "expected": {
+      "is_free": false,
+      "model_label": "no/name",
+      "blocking_gauge": null,
+      "is_blocked": false,
+      "verdict": {
+        "kind": "not_blocked"
+      },
+      "credits_action": "add_credits",
+      "credits_option": {
+        "action": "add_credits"
+      },
+      "portal_wording": "You've hit your daily limit · turn on Keep going in the Portal · (turn on in the Portal) · add credits in the Portal · add credits in the Portal",
+      "suggestion_phrase": "Model Free (free)",
+      "next_steps_text": "Switch to Model Free (free) with /model, or add credits with /topup.",
+      "limit_next_steps_from_payload": "Switch to Model Free (free) with /model, or add credits with /topup."
+    }
+  }
+]

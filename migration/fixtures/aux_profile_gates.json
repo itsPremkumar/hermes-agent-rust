@@ -1,0 +1,298 @@
+{
+  "reasoning_key_rules": [
+    {
+      "name": "exact_reasoning",
+      "facts": {
+        "key": "reasoning"
+      },
+      "expected": {
+        "is_reasoning_key": true
+      }
+    },
+    {
+      "name": "normalize_case_and_whitespace",
+      "facts": {
+        "key": "  ReasonIng_Effort  "
+      },
+      "expected": {
+        "is_reasoning_key": true
+      }
+    },
+    {
+      "name": "upper_thinking",
+      "facts": {
+        "key": "THINKING"
+      },
+      "expected": {
+        "is_reasoning_key": true
+      }
+    },
+    {
+      "name": "thinking_config",
+      "facts": {
+        "key": "thinking_config"
+      },
+      "expected": {
+        "is_reasoning_key": true
+      }
+    },
+    {
+      "name": "compact_thinkingconfig",
+      "facts": {
+        "key": "THINKINGCONFIG"
+      },
+      "expected": {
+        "is_reasoning_key": true
+      }
+    },
+    {
+      "name": "enable_thinking",
+      "facts": {
+        "key": "enable_thinking"
+      },
+      "expected": {
+        "is_reasoning_key": true
+      }
+    },
+    {
+      "name": "non_key_max_tokens",
+      "facts": {
+        "key": "max_tokens"
+      },
+      "expected": {
+        "is_reasoning_key": false
+      }
+    },
+    {
+      "name": "empty_after_strip",
+      "facts": {
+        "key": "  "
+      },
+      "expected": {
+        "is_reasoning_key": false
+      }
+    }
+  ],
+  "contains_reasoning_fields": [
+    {
+      "name": "empty_object",
+      "facts": {
+        "value": {}
+      },
+      "expected": {
+        "contains": false
+      }
+    },
+    {
+      "name": "non_dict_list",
+      "facts": {
+        "value": [
+          {
+            "reasoning": 1
+          }
+        ]
+      },
+      "expected": {
+        "contains": false
+      }
+    },
+    {
+      "name": "non_dict_string",
+      "facts": {
+        "value": "reasoning"
+      },
+      "expected": {
+        "contains": false
+      }
+    },
+    {
+      "name": "flat_no_reasoning",
+      "facts": {
+        "value": {
+          "max_tokens": 128,
+          "temperature": 0.7
+        }
+      },
+      "expected": {
+        "contains": false
+      }
+    },
+    {
+      "name": "flat_reasoning",
+      "facts": {
+        "value": {
+          "reasoning": {
+            "effort": "high"
+          }
+        }
+      },
+      "expected": {
+        "contains": true
+      }
+    },
+    {
+      "name": "nested_thinking_budget",
+      "facts": {
+        "value": {
+          "extra_body": {
+            "THINKING_BUDGET": 512
+          }
+        }
+      },
+      "expected": {
+        "contains": true
+      }
+    },
+    {
+      "name": "deep_verbosity",
+      "facts": {
+        "value": {
+          "a": {
+            "b": {
+              "c": {
+                "verbosity": "high"
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "contains": true
+      }
+    },
+    {
+      "name": "list_not_recursed",
+      "facts": {
+        "value": {
+          "items": [
+            {
+              "reasoning": 1
+            }
+          ],
+          "max_tokens": 8
+        }
+      },
+      "expected": {
+        "contains": false
+      }
+    }
+  ],
+  "forwards_max_tokens_gate": [
+    {
+      "name": "lookup_raises",
+      "facts": {
+        "profile_lookup_ok": false,
+        "profile_present": false,
+        "forwards_max_tokens": false
+      },
+      "expected": {
+        "forwards": false
+      }
+    },
+    {
+      "name": "no_profile",
+      "facts": {
+        "profile_lookup_ok": true,
+        "profile_present": false,
+        "forwards_max_tokens": false
+      },
+      "expected": {
+        "forwards": false
+      }
+    },
+    {
+      "name": "forwards_true",
+      "facts": {
+        "profile_lookup_ok": true,
+        "profile_present": true,
+        "forwards_max_tokens": true
+      },
+      "expected": {
+        "forwards": true
+      }
+    },
+    {
+      "name": "forwards_false",
+      "facts": {
+        "profile_lookup_ok": true,
+        "profile_present": true,
+        "forwards_max_tokens": false
+      },
+      "expected": {
+        "forwards": false
+      }
+    }
+  ],
+  "combined_verdict": [
+    {
+      "name": "both",
+      "facts": {
+        "payload": {
+          "reasoning": {
+            "effort": "high"
+          }
+        },
+        "provider_norm": "demo-provider",
+        "profile_lookup_ok": true,
+        "profile_present": true,
+        "profile_forwards_max_tokens": true
+      },
+      "expected": {
+        "contains_reasoning_fields": true,
+        "forwards_max_tokens": true,
+        "verdict": "both"
+      }
+    },
+    {
+      "name": "none",
+      "facts": {
+        "payload": {
+          "max_tokens": 10
+        },
+        "provider_norm": "demo-provider",
+        "profile_lookup_ok": true,
+        "profile_present": true,
+        "profile_forwards_max_tokens": false
+      },
+      "expected": {
+        "contains_reasoning_fields": false,
+        "forwards_max_tokens": false,
+        "verdict": "none"
+      }
+    },
+    {
+      "name": "reasoning_only",
+      "facts": {
+        "payload": {
+          "think": true
+        },
+        "provider_norm": "demo-provider",
+        "profile_lookup_ok": true,
+        "profile_present": false,
+        "profile_forwards_max_tokens": false
+      },
+      "expected": {
+        "contains_reasoning_fields": true,
+        "forwards_max_tokens": false,
+        "verdict": "reasoning_only"
+      }
+    },
+    {
+      "name": "max_tokens_only",
+      "facts": {
+        "payload": {
+          "temperature": 0.5
+        },
+        "provider_norm": "demo-provider",
+        "profile_lookup_ok": true,
+        "profile_present": true,
+        "profile_forwards_max_tokens": true
+      },
+      "expected": {
+        "contains_reasoning_fields": false,
+        "forwards_max_tokens": true,
+        "verdict": "max_tokens_only"
+      }
+    }
+  ]
+}

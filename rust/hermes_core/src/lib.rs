@@ -25,6 +25,7 @@ pub mod inline_tool_policy;
 pub mod iteration_budget;
 pub mod memory_model;
 pub mod message_alternation;
+pub mod plan_limits;
 pub mod prompt_assembly;
 pub mod prompt_cache_boundary;
 pub mod query_safety;
@@ -123,6 +124,13 @@ pub use message_alternation::{
     SanitizedMetadata, ToolPairing, Violation, ViolationCode, coerce_tool_name,
     is_legal_steer_injection, normalize_finish_reason, pair_tool_results, sanitize_metadata,
     validate_alternation,
+};
+pub use plan_limits::{
+    ADD_CREDITS, ADD_CREDITS_AND_KEEP_GOING, CreditsOption, GaugeFact, LimitHitFact,
+    ModelSuggestionFact, NOTE_FREE, NOTE_INCLUDED, PROVIDER, PlanLimitFacts, PlanLimitVerdict,
+    SCOPE_ALL, SCOPE_TOP_TIER, USE_CREDITS, blocking_gauge, credits_action, credits_option,
+    is_blocked, is_free, limit_next_steps_from_payload, limit_verdict, model_label,
+    next_steps_text, portal_wording, suggestion_phrase,
 };
 pub use prompt_assembly::{
     CONTEXT_FILE_MAX_CHARS, ContextFile, HINT_LABEL, MAX_HINT_CHARS, MergedToolResult,

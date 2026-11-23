@@ -18,6 +18,7 @@ pub mod aux_codex_response;
 pub mod aux_error_policy;
 pub mod aux_fallback_recovery;
 pub mod aux_hooks;
+pub mod aux_profile_gates;
 pub mod auxiliary;
 pub mod bedrock;
 pub mod bounded_response;
@@ -133,6 +134,11 @@ pub use aux_hooks::{
     dispatch, field, first_choice_message, loop_aux_decision, main_loop_api_request_allowed,
     message_count, post_decision, post_payload, post_shape, pre_decision, pre_metrics,
     start_decision, system_prompt,
+};
+
+pub use aux_profile_gates::{
+    AuxProfileFacts, AuxProfileVerdict, PROFILE_REASONING_KEYS, contains_profile_reasoning_fields,
+    evaluate, is_profile_reasoning_key, profile_forwards_max_tokens,
 };
 
 pub use classifier::{ClassifiedError, ErrorInput, FailoverReason, classify_api_error};

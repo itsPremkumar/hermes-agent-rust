@@ -1,0 +1,753 @@
+{
+  "schema": {
+    "task": "voice_chat",
+    "reasoning_floor_effort": "low",
+    "reason_provider_not_configured": "provider not configured",
+    "reason_context_too_large": "the conversation is larger than its context window",
+    "source": "agent/voice_turn_route.py",
+    "helpers": [
+      "_route_target",
+      "_fits",
+      "_lowest_effort",
+      "_voice_reasoning",
+      "_SessionRuntimeView.__init__"
+    ],
+    "note": "All facts injected; real pure helpers called directly. No clock/env/audio/network."
+  },
+  "cases": [
+    {
+      "kind": "route_target",
+      "name": "route_auto_no_model_none",
+      "input": {
+        "voice_turn_pending": true,
+        "has_cached_prompt": false,
+        "cfg_provider": "auto",
+        "cfg_model": "",
+        "cfg_base_url": "",
+        "agent_provider": "openai",
+        "agent_model": "gpt-main",
+        "agent_base_url": "",
+        "aux_model_for_provider": "gpt-4.1-mini",
+        "expanded_provider": "openai",
+        "expanded_base_url": "",
+        "threshold_tokens": 0,
+        "estimated_tokens": 0,
+        "api_mode": "chat_completions",
+        "reasoning_floor_known": false,
+        "codex_resolved_effort": null,
+        "mandatory_thinking": false,
+        "effort": null,
+        "bind_ok": true
+      },
+      "expected": null
+    },
+    {
+      "kind": "route_target",
+      "name": "route_auto_model_inherits_agent",
+      "input": {
+        "voice_turn_pending": true,
+        "has_cached_prompt": false,
+        "cfg_provider": "auto",
+        "cfg_model": "voice-small",
+        "cfg_base_url": "",
+        "agent_provider": "openai",
+        "agent_model": "gpt-main",
+        "agent_base_url": "",
+        "aux_model_for_provider": "gpt-4.1-mini",
+        "expanded_provider": "openai",
+        "expanded_base_url": "",
+        "threshold_tokens": 0,
+        "estimated_tokens": 0,
+        "api_mode": "chat_completions",
+        "reasoning_floor_known": false,
+        "codex_resolved_effort": null,
+        "mandatory_thinking": false,
+        "effort": null,
+        "bind_ok": true
+      },
+      "expected": {
+        "provider": "openai",
+        "model": "voice-small",
+        "base_url": ""
+      }
+    },
+    {
+      "kind": "route_target",
+      "name": "route_auto_base_url_custom",
+      "input": {
+        "voice_turn_pending": true,
+        "has_cached_prompt": false,
+        "cfg_provider": "auto",
+        "cfg_model": "local-voice",
+        "cfg_base_url": "https://local/v1",
+        "agent_provider": "openai",
+        "agent_model": "gpt-main",
+        "agent_base_url": "",
+        "aux_model_for_provider": "gpt-4.1-mini",
+        "expanded_provider": "custom",
+        "expanded_base_url": "https://local/v1",
+        "threshold_tokens": 0,
+        "estimated_tokens": 0,
+        "api_mode": "chat_completions",
+        "reasoning_floor_known": false,
+        "codex_resolved_effort": null,
+        "mandatory_thinking": false,
+        "effort": null,
+        "bind_ok": true
+      },
+      "expected": {
+        "provider": "custom",
+        "model": "local-voice",
+        "base_url": "https://local/v1"
+      }
+    },
+    {
+      "kind": "route_target",
+      "name": "route_provider_pinned_uses_aux",
+      "input": {
+        "voice_turn_pending": true,
+        "has_cached_prompt": false,
+        "cfg_provider": "gemini",
+        "cfg_model": "",
+        "cfg_base_url": "",
+        "agent_provider": "openai",
+        "agent_model": "gpt-main",
+        "agent_base_url": "",
+        "aux_model_for_provider": "gemini-3.6-flash",
+        "expanded_provider": "gemini",
+        "expanded_base_url": "",
+        "threshold_tokens": 0,
+        "estimated_tokens": 0,
+        "api_mode": "chat_completions",
+        "reasoning_floor_known": false,
+        "codex_resolved_effort": null,
+        "mandatory_thinking": false,
+        "effort": null,
+        "bind_ok": true
+      },
+      "expected": {
+        "provider": "gemini",
+        "model": "gemini-3.6-flash",
+        "base_url": ""
+      }
+    },
+    {
+      "kind": "route_target",
+      "name": "route_same_as_main_none",
+      "input": {
+        "voice_turn_pending": true,
+        "has_cached_prompt": false,
+        "cfg_provider": "openai",
+        "cfg_model": "gpt-main",
+        "cfg_base_url": "",
+        "agent_provider": "openai",
+        "agent_model": "gpt-main",
+        "agent_base_url": "",
+        "aux_model_for_provider": "gpt-4.1-mini",
+        "expanded_provider": "openai",
+        "expanded_base_url": "",
+        "threshold_tokens": 0,
+        "estimated_tokens": 0,
+        "api_mode": "chat_completions",
+        "reasoning_floor_known": false,
+        "codex_resolved_effort": null,
+        "mandatory_thinking": false,
+        "effort": null,
+        "bind_ok": true
+      },
+      "expected": null
+    },
+    {
+      "kind": "route_target",
+      "name": "route_openai_alias_expand",
+      "input": {
+        "voice_turn_pending": true,
+        "has_cached_prompt": false,
+        "cfg_provider": "openai",
+        "cfg_model": "gpt-audio",
+        "cfg_base_url": "",
+        "agent_provider": "openai",
+        "agent_model": "gpt-main",
+        "agent_base_url": "",
+        "aux_model_for_provider": "gpt-4.1-mini",
+        "expanded_provider": "custom",
+        "expanded_base_url": "https://proxy.example/v1",
+        "threshold_tokens": 0,
+        "estimated_tokens": 0,
+        "api_mode": "chat_completions",
+        "reasoning_floor_known": false,
+        "codex_resolved_effort": null,
+        "mandatory_thinking": false,
+        "effort": null,
+        "bind_ok": true
+      },
+      "expected": {
+        "provider": "custom",
+        "model": "gpt-audio",
+        "base_url": "https://proxy.example/v1"
+      }
+    },
+    {
+      "kind": "fits",
+      "name": "fits_no_threshold_true",
+      "input": {
+        "voice_turn_pending": true,
+        "has_cached_prompt": false,
+        "cfg_provider": "auto",
+        "cfg_model": "",
+        "cfg_base_url": "",
+        "agent_provider": "openai",
+        "agent_model": "gpt-main",
+        "agent_base_url": "",
+        "aux_model_for_provider": "gpt-4.1-mini",
+        "expanded_provider": "openai",
+        "expanded_base_url": "",
+        "threshold_tokens": 0,
+        "estimated_tokens": 0,
+        "api_mode": "chat_completions",
+        "reasoning_floor_known": false,
+        "codex_resolved_effort": null,
+        "mandatory_thinking": false,
+        "effort": null,
+        "bind_ok": true
+      },
+      "expected": true
+    },
+    {
+      "kind": "fits",
+      "name": "fits_under_limit_true",
+      "input": {
+        "voice_turn_pending": true,
+        "has_cached_prompt": false,
+        "cfg_provider": "auto",
+        "cfg_model": "",
+        "cfg_base_url": "",
+        "agent_provider": "openai",
+        "agent_model": "gpt-main",
+        "agent_base_url": "",
+        "aux_model_for_provider": "gpt-4.1-mini",
+        "expanded_provider": "openai",
+        "expanded_base_url": "",
+        "threshold_tokens": 1000,
+        "estimated_tokens": 999,
+        "api_mode": "chat_completions",
+        "reasoning_floor_known": false,
+        "codex_resolved_effort": null,
+        "mandatory_thinking": false,
+        "effort": null,
+        "bind_ok": true
+      },
+      "expected": true
+    },
+    {
+      "kind": "fits",
+      "name": "fits_at_limit_false",
+      "input": {
+        "voice_turn_pending": true,
+        "has_cached_prompt": false,
+        "cfg_provider": "auto",
+        "cfg_model": "",
+        "cfg_base_url": "",
+        "agent_provider": "openai",
+        "agent_model": "gpt-main",
+        "agent_base_url": "",
+        "aux_model_for_provider": "gpt-4.1-mini",
+        "expanded_provider": "openai",
+        "expanded_base_url": "",
+        "threshold_tokens": 1000,
+        "estimated_tokens": 1000,
+        "api_mode": "chat_completions",
+        "reasoning_floor_known": false,
+        "codex_resolved_effort": null,
+        "mandatory_thinking": false,
+        "effort": null,
+        "bind_ok": true
+      },
+      "expected": false
+    },
+    {
+      "kind": "lowest_effort",
+      "name": "lowest_default_none",
+      "input": {
+        "voice_turn_pending": true,
+        "has_cached_prompt": false,
+        "cfg_provider": "auto",
+        "cfg_model": "",
+        "cfg_base_url": "",
+        "agent_provider": "openai",
+        "agent_model": "gpt-main",
+        "agent_base_url": "",
+        "aux_model_for_provider": "gpt-4.1-mini",
+        "expanded_provider": "openai",
+        "expanded_base_url": "",
+        "threshold_tokens": 0,
+        "estimated_tokens": 0,
+        "api_mode": "chat_completions",
+        "reasoning_floor_known": false,
+        "codex_resolved_effort": null,
+        "mandatory_thinking": false,
+        "effort": null,
+        "bind_ok": true
+      },
+      "expected": null
+    },
+    {
+      "kind": "lowest_effort",
+      "name": "lowest_floor_known_low",
+      "input": {
+        "voice_turn_pending": true,
+        "has_cached_prompt": false,
+        "cfg_provider": "auto",
+        "cfg_model": "",
+        "cfg_base_url": "",
+        "agent_provider": "openai",
+        "agent_model": "gpt-main",
+        "agent_base_url": "",
+        "aux_model_for_provider": "gpt-4.1-mini",
+        "expanded_provider": "openai",
+        "expanded_base_url": "",
+        "threshold_tokens": 0,
+        "estimated_tokens": 0,
+        "api_mode": "chat_completions",
+        "reasoning_floor_known": true,
+        "codex_resolved_effort": null,
+        "mandatory_thinking": false,
+        "effort": null,
+        "bind_ok": true
+      },
+      "expected": "low"
+    },
+    {
+      "kind": "lowest_effort",
+      "name": "lowest_codex_none_none",
+      "input": {
+        "voice_turn_pending": true,
+        "has_cached_prompt": false,
+        "cfg_provider": "auto",
+        "cfg_model": "",
+        "cfg_base_url": "",
+        "agent_provider": "openai",
+        "agent_model": "gpt-main",
+        "agent_base_url": "",
+        "aux_model_for_provider": "gpt-4.1-mini",
+        "expanded_provider": "openai",
+        "expanded_base_url": "",
+        "threshold_tokens": 0,
+        "estimated_tokens": 0,
+        "api_mode": "codex_responses",
+        "reasoning_floor_known": false,
+        "codex_resolved_effort": null,
+        "mandatory_thinking": false,
+        "effort": null,
+        "bind_ok": true
+      },
+      "expected": null
+    },
+    {
+      "kind": "lowest_effort",
+      "name": "lowest_codex_medium",
+      "input": {
+        "voice_turn_pending": true,
+        "has_cached_prompt": false,
+        "cfg_provider": "auto",
+        "cfg_model": "",
+        "cfg_base_url": "",
+        "agent_provider": "openai",
+        "agent_model": "gpt-main",
+        "agent_base_url": "",
+        "aux_model_for_provider": "gpt-4.1-mini",
+        "expanded_provider": "openai",
+        "expanded_base_url": "",
+        "threshold_tokens": 0,
+        "estimated_tokens": 0,
+        "api_mode": "codex_responses",
+        "reasoning_floor_known": false,
+        "codex_resolved_effort": "medium",
+        "mandatory_thinking": false,
+        "effort": null,
+        "bind_ok": true
+      },
+      "expected": "medium"
+    },
+    {
+      "kind": "lowest_effort",
+      "name": "lowest_anthropic_mandatory_low",
+      "input": {
+        "voice_turn_pending": true,
+        "has_cached_prompt": false,
+        "cfg_provider": "auto",
+        "cfg_model": "",
+        "cfg_base_url": "",
+        "agent_provider": "openai",
+        "agent_model": "gpt-main",
+        "agent_base_url": "",
+        "aux_model_for_provider": "gpt-4.1-mini",
+        "expanded_provider": "openai",
+        "expanded_base_url": "",
+        "threshold_tokens": 0,
+        "estimated_tokens": 0,
+        "api_mode": "anthropic_messages",
+        "reasoning_floor_known": false,
+        "codex_resolved_effort": null,
+        "mandatory_thinking": true,
+        "effort": null,
+        "bind_ok": true
+      },
+      "expected": "low"
+    },
+    {
+      "kind": "voice_reasoning",
+      "name": "reason_enabled_passthrough",
+      "input": {
+        "voice_turn_pending": true,
+        "has_cached_prompt": false,
+        "cfg_provider": "auto",
+        "cfg_model": "",
+        "cfg_base_url": "",
+        "agent_provider": "openai",
+        "agent_model": "gpt-main",
+        "agent_base_url": "",
+        "aux_model_for_provider": "gpt-4.1-mini",
+        "expanded_provider": "openai",
+        "expanded_base_url": "",
+        "threshold_tokens": 0,
+        "estimated_tokens": 0,
+        "api_mode": "chat_completions",
+        "reasoning_floor_known": false,
+        "codex_resolved_effort": null,
+        "mandatory_thinking": false,
+        "effort": {
+          "enabled": true,
+          "effort": "high"
+        },
+        "bind_ok": true
+      },
+      "expected": {
+        "enabled": true,
+        "effort": "high"
+      }
+    },
+    {
+      "kind": "voice_reasoning",
+      "name": "reason_disabled_lifted_to_floor",
+      "input": {
+        "voice_turn_pending": true,
+        "has_cached_prompt": false,
+        "cfg_provider": "auto",
+        "cfg_model": "",
+        "cfg_base_url": "",
+        "agent_provider": "openai",
+        "agent_model": "gpt-main",
+        "agent_base_url": "",
+        "aux_model_for_provider": "gpt-4.1-mini",
+        "expanded_provider": "openai",
+        "expanded_base_url": "",
+        "threshold_tokens": 0,
+        "estimated_tokens": 0,
+        "api_mode": "chat_completions",
+        "reasoning_floor_known": true,
+        "codex_resolved_effort": null,
+        "mandatory_thinking": false,
+        "effort": {
+          "enabled": false
+        },
+        "bind_ok": true
+      },
+      "expected": {
+        "enabled": true,
+        "effort": "low"
+      }
+    },
+    {
+      "kind": "voice_reasoning",
+      "name": "reason_disabled_no_floor_passthrough",
+      "input": {
+        "voice_turn_pending": true,
+        "has_cached_prompt": false,
+        "cfg_provider": "auto",
+        "cfg_model": "",
+        "cfg_base_url": "",
+        "agent_provider": "openai",
+        "agent_model": "gpt-main",
+        "agent_base_url": "",
+        "aux_model_for_provider": "gpt-4.1-mini",
+        "expanded_provider": "openai",
+        "expanded_base_url": "",
+        "threshold_tokens": 0,
+        "estimated_tokens": 0,
+        "api_mode": "chat_completions",
+        "reasoning_floor_known": false,
+        "codex_resolved_effort": null,
+        "mandatory_thinking": false,
+        "effort": {
+          "enabled": false
+        },
+        "bind_ok": true
+      },
+      "expected": {
+        "enabled": false
+      }
+    },
+    {
+      "kind": "session_view",
+      "name": "session_view_full_snapshot",
+      "input": {
+        "snapshot": {
+          "model": "gpt-main",
+          "provider": "openai",
+          "requested_provider": "auto",
+          "base_url": "",
+          "api_mode": "chat_completions",
+          "anthropic_base_url": "https://anthropic/v1"
+        },
+        "reasoning_config": {
+          "enabled": true,
+          "effort": "low"
+        }
+      },
+      "expected": {
+        "model": "gpt-main",
+        "provider": "openai",
+        "requested_provider": "auto",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "_anthropic_base_url": "https://anthropic/v1",
+        "reasoning_config": {
+          "enabled": true,
+          "effort": "low"
+        }
+      }
+    },
+    {
+      "kind": "session_view",
+      "name": "session_view_partial_null_effort",
+      "input": {
+        "snapshot": {
+          "model": "gpt-main",
+          "provider": "openai"
+        },
+        "reasoning_config": null
+      },
+      "expected": {
+        "model": "gpt-main",
+        "provider": "openai",
+        "reasoning_config": null
+      }
+    },
+    {
+      "kind": "decide",
+      "name": "decide_unmarked",
+      "input": {
+        "voice_turn_pending": false,
+        "has_cached_prompt": false,
+        "cfg_provider": "auto",
+        "cfg_model": "",
+        "cfg_base_url": "",
+        "agent_provider": "openai",
+        "agent_model": "gpt-main",
+        "agent_base_url": "",
+        "aux_model_for_provider": "gpt-4.1-mini",
+        "expanded_provider": "openai",
+        "expanded_base_url": "",
+        "threshold_tokens": 0,
+        "estimated_tokens": 0,
+        "api_mode": "chat_completions",
+        "reasoning_floor_known": false,
+        "codex_resolved_effort": null,
+        "mandatory_thinking": false,
+        "effort": null,
+        "bind_ok": true
+      },
+      "expected": {
+        "verdict": "unmarked",
+        "target": null,
+        "reason": "",
+        "reasoning_config": null,
+        "use_cached_prompt": false
+      }
+    },
+    {
+      "kind": "decide",
+      "name": "decide_no_route_no_effort",
+      "input": {
+        "voice_turn_pending": true,
+        "has_cached_prompt": false,
+        "cfg_provider": "auto",
+        "cfg_model": "",
+        "cfg_base_url": "",
+        "agent_provider": "openai",
+        "agent_model": "gpt-main",
+        "agent_base_url": "",
+        "aux_model_for_provider": "",
+        "expanded_provider": "openai",
+        "expanded_base_url": "",
+        "threshold_tokens": 0,
+        "estimated_tokens": 0,
+        "api_mode": "chat_completions",
+        "reasoning_floor_known": false,
+        "codex_resolved_effort": null,
+        "mandatory_thinking": false,
+        "effort": null,
+        "bind_ok": true
+      },
+      "expected": {
+        "verdict": "no_route_no_effort",
+        "target": null,
+        "reason": "",
+        "reasoning_config": null,
+        "use_cached_prompt": false
+      }
+    },
+    {
+      "kind": "decide",
+      "name": "decide_effort_only",
+      "input": {
+        "voice_turn_pending": true,
+        "has_cached_prompt": false,
+        "cfg_provider": "auto",
+        "cfg_model": "",
+        "cfg_base_url": "",
+        "agent_provider": "openai",
+        "agent_model": "gpt-main",
+        "agent_base_url": "",
+        "aux_model_for_provider": "",
+        "expanded_provider": "openai",
+        "expanded_base_url": "",
+        "threshold_tokens": 0,
+        "estimated_tokens": 0,
+        "api_mode": "chat_completions",
+        "reasoning_floor_known": false,
+        "codex_resolved_effort": null,
+        "mandatory_thinking": false,
+        "effort": {
+          "enabled": true,
+          "effort": "high"
+        },
+        "bind_ok": true
+      },
+      "expected": {
+        "verdict": "effort_only",
+        "target": null,
+        "reason": "",
+        "reasoning_config": {
+          "enabled": true,
+          "effort": "high"
+        },
+        "use_cached_prompt": false
+      }
+    },
+    {
+      "kind": "decide",
+      "name": "decide_bound_effort_shaped",
+      "input": {
+        "voice_turn_pending": true,
+        "has_cached_prompt": true,
+        "cfg_provider": "auto",
+        "cfg_model": "voice-small",
+        "cfg_base_url": "",
+        "agent_provider": "openai",
+        "agent_model": "gpt-main",
+        "agent_base_url": "",
+        "aux_model_for_provider": "gpt-4.1-mini",
+        "expanded_provider": "openai",
+        "expanded_base_url": "",
+        "threshold_tokens": 0,
+        "estimated_tokens": 0,
+        "api_mode": "chat_completions",
+        "reasoning_floor_known": true,
+        "codex_resolved_effort": null,
+        "mandatory_thinking": false,
+        "effort": {
+          "enabled": false
+        },
+        "bind_ok": true
+      },
+      "expected": {
+        "verdict": "bound",
+        "target": {
+          "provider": "openai",
+          "model": "voice-small",
+          "base_url": ""
+        },
+        "reason": "",
+        "reasoning_config": {
+          "enabled": true,
+          "effort": "low"
+        },
+        "use_cached_prompt": true
+      }
+    },
+    {
+      "kind": "decide",
+      "name": "decide_fallback_bind_failed",
+      "input": {
+        "voice_turn_pending": true,
+        "has_cached_prompt": false,
+        "cfg_provider": "auto",
+        "cfg_model": "voice-small",
+        "cfg_base_url": "",
+        "agent_provider": "openai",
+        "agent_model": "gpt-main",
+        "agent_base_url": "",
+        "aux_model_for_provider": "gpt-4.1-mini",
+        "expanded_provider": "openai",
+        "expanded_base_url": "",
+        "threshold_tokens": 0,
+        "estimated_tokens": 0,
+        "api_mode": "chat_completions",
+        "reasoning_floor_known": false,
+        "codex_resolved_effort": null,
+        "mandatory_thinking": false,
+        "effort": null,
+        "bind_ok": false
+      },
+      "expected": {
+        "verdict": "fallback_provider_not_configured",
+        "target": {
+          "provider": "openai",
+          "model": "voice-small",
+          "base_url": ""
+        },
+        "reason": "provider not configured",
+        "reasoning_config": null,
+        "use_cached_prompt": false
+      }
+    },
+    {
+      "kind": "decide",
+      "name": "decide_fallback_context_too_large",
+      "input": {
+        "voice_turn_pending": true,
+        "has_cached_prompt": false,
+        "cfg_provider": "auto",
+        "cfg_model": "voice-small",
+        "cfg_base_url": "",
+        "agent_provider": "openai",
+        "agent_model": "gpt-main",
+        "agent_base_url": "",
+        "aux_model_for_provider": "gpt-4.1-mini",
+        "expanded_provider": "openai",
+        "expanded_base_url": "",
+        "threshold_tokens": 1000,
+        "estimated_tokens": 5000,
+        "api_mode": "chat_completions",
+        "reasoning_floor_known": false,
+        "codex_resolved_effort": null,
+        "mandatory_thinking": false,
+        "effort": null,
+        "bind_ok": true
+      },
+      "expected": {
+        "verdict": "fallback_context_too_large",
+        "target": {
+          "provider": "openai",
+          "model": "voice-small",
+          "base_url": ""
+        },
+        "reason": "the conversation is larger than its context window",
+        "reasoning_config": null,
+        "use_cached_prompt": false
+      }
+    }
+  ]
+}

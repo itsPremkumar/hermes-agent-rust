@@ -41,6 +41,7 @@ pub mod structured_output;
 pub mod time;
 pub mod tools;
 pub mod turn_lease;
+pub mod voice_route;
 
 pub use acp_runtime::{
     ACP_JSONRPC_VERSION, ACP_LIST_SESSIONS_PAGE_SIZE, ACP_METHOD_NOT_FOUND,
@@ -169,4 +170,10 @@ pub use turn_lease::{
     LEASE_TTL_SECONDS, LEASE_WAIT_SECONDS, LeaseConfigFacts, LeaseFacts, LeaseOperation,
     LeaseVerdict, REFRESH_EXPIRY_MARGIN_S, REFRESH_WRITE_PATIENCE_S, TTL_FLOOR_S,
     TURN_LEASE_SWEEP_GRACE_SECONDS, is_lease_expired, lease_timeout_ms, lease_verdict,
+};
+pub use voice_route::{
+    REASON_CONTEXT_TOO_LARGE, REASON_PROVIDER_NOT_CONFIGURED, REASONING_FLOOR_EFFORT,
+    ReasoningConfig, TASK, VoiceDecision, VoiceFacts, VoiceRouteTarget, VoiceVerdict,
+    decide_voice_route, fits, lowest_effort, reasoning_config_from_value, reasoning_config_value,
+    route_target, session_own_fields, voice_reasoning,
 };
