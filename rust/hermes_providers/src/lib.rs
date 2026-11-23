@@ -200,6 +200,17 @@ pub use sse::{
     status_code_from_value,
 };
 
+pub mod stream_monitor;
+
+pub use stream_monitor::{
+    HEARTBEAT_NOTICE_SECS, KillState, LOCAL_LOAD_MISS_LIMIT, LOCAL_LOAD_QUIET_GATE_SECS,
+    LoadNoticeState, MonitorFacts, MonitorVerdict, NEAR_DEADLINE_SECS,
+    PROMPT_PROGRESS_MAX_AGE_SECS, PROMPT_PROGRESS_POLL_GATE_SECS, PromptProgressFacts,
+    STALE_ABANDON_KILLS, WaitNoticeFacts, WaitPhase, claims_liveness, heartbeat, is_stream_stale,
+    near_deadline, note_attempt_kill, poll_local_load_notice, prompt_progress_percent,
+    show_prompt_progress, skip_sleep, stale_elapsed_secs, stale_verdict, wait_notice_should_emit,
+};
+
 pub use usage_ledger::{
     Amount, AnchorDecision, PriceTable, PricedCall, Rate, TurnTotals, UsageAnchor, UsageFacts,
     aggregate_turn, anchor_decision, anchor_matches, capture_usage_anchor, format_cost_label,

@@ -18,6 +18,7 @@ pub mod cron_timezone;
 pub mod delegation_runtime;
 pub mod dispatch;
 pub mod error;
+pub mod gateway_multiplex;
 pub mod gateway_runtime;
 pub mod gateway_tickets;
 pub mod handoff_policy;
@@ -60,6 +61,10 @@ pub use delegation_runtime::{
 };
 pub use dispatch::{coerce_args, resolve_alias, tool_error};
 pub use error::{BackendError, Result};
+pub use gateway_multiplex::{
+    MultiplexFacts, MultiplexVerdict, cross_profile_allowed, host_serves_named_profile,
+    profile_for_route, route_root, route_verdict, settled_explicit_flag,
+};
 pub use gateway_runtime::{
     Adapter, ContractAdapter, DeliverySink, FailClosedSink, GatewayError, NormalizedInbound,
     NormalizedOutbound, RecordingSink, Router, TransportKind, is_delivery_allowed,

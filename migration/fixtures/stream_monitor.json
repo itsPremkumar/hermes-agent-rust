@@ -1,0 +1,316 @@
+{
+  "claims_liveness": [
+    {
+      "name": "never_withheld",
+      "liveness_withheld_at": null,
+      "last_chunk": 10.0,
+      "expected": "claims_liveness"
+    },
+    {
+      "name": "chunk_at_withhold_is_not_liveness",
+      "liveness_withheld_at": 10.0,
+      "last_chunk": 10.0,
+      "expected": "withholds_liveness"
+    }
+  ],
+  "stale": [
+    {
+      "name": "before_timeout",
+      "now": 40.0,
+      "last_chunk": 0.0,
+      "stale_timeout": 60.0,
+      "expected": "not_stale",
+      "expected_elapsed": 40.0
+    },
+    {
+      "name": "exactly_at_timeout",
+      "now": 60.0,
+      "last_chunk": 0.0,
+      "stale_timeout": 60.0,
+      "expected": "not_stale",
+      "expected_elapsed": 60.0
+    },
+    {
+      "name": "past_timeout",
+      "now": 60.5,
+      "last_chunk": 0.0,
+      "stale_timeout": 60.0,
+      "expected": "stale",
+      "expected_elapsed": 60.5
+    },
+    {
+      "name": "infinite_timeout",
+      "now": 1000000.0,
+      "last_chunk": 0.0,
+      "stale_timeout": "inf",
+      "expected": "not_stale",
+      "expected_elapsed": 1000000.0
+    }
+  ],
+  "show_prompt_progress": [
+    {
+      "name": "progress_shown",
+      "now": 101.0,
+      "last_load_poll": 100.0,
+      "first_chunk_at": null,
+      "progress": {
+        "total": 8,
+        "processed": 6
+      },
+      "progress_at": 100.0,
+      "expected": "prompt_progress"
+    },
+    {
+      "name": "no_state",
+      "now": 101.0,
+      "last_load_poll": 0.0,
+      "first_chunk_at": null,
+      "progress": null,
+      "progress_at": 100.0,
+      "expected": "no_prompt_progress"
+    },
+    {
+      "name": "first_token_arrived",
+      "now": 101.0,
+      "last_load_poll": 100.0,
+      "first_chunk_at": 100.0,
+      "progress": {
+        "total": 8,
+        "processed": 6
+      },
+      "progress_at": 100.0,
+      "expected": "no_prompt_progress"
+    },
+    {
+      "name": "progress_too_old",
+      "now": 170.0,
+      "last_load_poll": 0.0,
+      "first_chunk_at": null,
+      "progress": {
+        "total": 8,
+        "processed": 6
+      },
+      "progress_at": 100.0,
+      "expected": "no_prompt_progress"
+    },
+    {
+      "name": "poll_too_recent",
+      "now": 100.5,
+      "last_load_poll": 100.0,
+      "first_chunk_at": null,
+      "progress": {
+        "total": 8,
+        "processed": 6
+      },
+      "progress_at": 100.0,
+      "expected": "no_prompt_progress"
+    }
+  ],
+  "poll_local_load_notice": [
+    {
+      "name": "load_notice_shown",
+      "now": 5.0,
+      "last_chunk": 0.0,
+      "last_load_poll": 0.0,
+      "load_notice_shown": false,
+      "load_notice_misses": 0,
+      "load_notice_present": true,
+      "expected": "load_notice_shown",
+      "expected_state": {
+        "last_load_poll": 5.0,
+        "load_notice_shown": true,
+        "load_notice_misses": 0
+      }
+    },
+    {
+      "name": "skip_recent_chunk",
+      "now": 1.0,
+      "last_chunk": 0.0,
+      "last_load_poll": 0.0,
+      "load_notice_shown": false,
+      "load_notice_misses": 0,
+      "load_notice_present": true,
+      "expected": "skip_local_load",
+      "expected_state": {
+        "last_load_poll": 0.0,
+        "load_notice_shown": false,
+        "load_notice_misses": 0
+      }
+    },
+    {
+      "name": "miss_escalates_to_clear",
+      "now": 5.0,
+      "last_chunk": 0.0,
+      "last_load_poll": 0.0,
+      "load_notice_shown": true,
+      "load_notice_misses": 2,
+      "load_notice_present": false,
+      "expected": "clear_load_notice",
+      "expected_state": {
+        "last_load_poll": 5.0,
+        "load_notice_shown": false,
+        "load_notice_misses": 0
+      }
+    }
+  ],
+  "skip_sleep": [
+    {
+      "name": "sleep_extends_clocks",
+      "last_chunk": 10.0,
+      "last_heartbeat": 30.0,
+      "slept": 20.0,
+      "now": 25.0,
+      "expected": "sleep_skipped",
+      "expected_last_chunk": 25.0,
+      "expected_last_heartbeat": 25.0
+    },
+    {
+      "name": "zero_sleep_is_noop",
+      "last_chunk": 10.0,
+      "last_heartbeat": 30.0,
+      "slept": 0.0,
+      "now": 25.0,
+      "expected": "sleep_unchanged",
+      "expected_last_chunk": 10.0,
+      "expected_last_heartbeat": 30.0
+    }
+  ],
+  "note_attempt_kill": [
+    {
+      "name": "released_attempt_ignored",
+      "attempt": 7,
+      "released_attempt": 7,
+      "last_killed_attempt": 7,
+      "same_attempt_kills": 2,
+      "worker_present": true,
+      "last_chunk": 50.0,
+      "liveness_withheld_at": null,
+      "expected": "kill_not_counted",
+      "expected_state": {
+        "last_killed_attempt": 7,
+        "same_attempt_kills": 2,
+        "liveness_withheld_at": null
+      }
+    },
+    {
+      "name": "first_kill_below_threshold",
+      "attempt": 7,
+      "released_attempt": 0,
+      "last_killed_attempt": 0,
+      "same_attempt_kills": 0,
+      "worker_present": false,
+      "last_chunk": 50.0,
+      "liveness_withheld_at": null,
+      "expected": "kill_not_counted",
+      "expected_state": {
+        "last_killed_attempt": 7,
+        "same_attempt_kills": 1,
+        "liveness_withheld_at": null
+      }
+    },
+    {
+      "name": "rekill_clears_withhold",
+      "attempt": 7,
+      "released_attempt": 0,
+      "last_killed_attempt": 7,
+      "same_attempt_kills": 1,
+      "worker_present": false,
+      "last_chunk": 60.0,
+      "liveness_withheld_at": 50.0,
+      "expected": "kill_not_counted",
+      "expected_state": {
+        "last_killed_attempt": 7,
+        "same_attempt_kills": 2,
+        "liveness_withheld_at": 50.0
+      }
+    },
+    {
+      "name": "third_kill_abandons_worker",
+      "attempt": 7,
+      "released_attempt": 0,
+      "last_killed_attempt": 7,
+      "same_attempt_kills": 2,
+      "worker_present": true,
+      "last_chunk": 50.0,
+      "liveness_withheld_at": null,
+      "expected": "abandon_worker",
+      "expected_state": {
+        "last_killed_attempt": 7,
+        "same_attempt_kills": 3,
+        "liveness_withheld_at": null
+      }
+    },
+    {
+      "name": "third_kill_withholds_inline",
+      "attempt": 7,
+      "released_attempt": 0,
+      "last_killed_attempt": 7,
+      "same_attempt_kills": 2,
+      "worker_present": false,
+      "last_chunk": 50.0,
+      "liveness_withheld_at": null,
+      "expected": "withhold_inline_liveness",
+      "expected_state": {
+        "last_killed_attempt": 7,
+        "same_attempt_kills": 3,
+        "liveness_withheld_at": 50.0
+      }
+    }
+  ],
+  "heartbeat": [
+    {
+      "name": "short_silence_touches",
+      "waiting_secs": 10,
+      "first_chunk_at": null,
+      "liveness_withheld_at": null,
+      "last_chunk": 0.0,
+      "stale_timeout": 60.0,
+      "notice": {
+        "phase": null,
+        "watchdog_label": null,
+        "near_shown": false
+      },
+      "expected": "heartbeat_touch",
+      "expected_phase": null,
+      "expected_watchdog_label": null,
+      "expected_near_shown": false,
+      "expected_watchdog_remaining": null
+    },
+    {
+      "name": "long_silence_emits_post_chunk",
+      "waiting_secs": 90,
+      "first_chunk_at": 1.0,
+      "liveness_withheld_at": null,
+      "last_chunk": 0.0,
+      "stale_timeout": 60.0,
+      "notice": {
+        "phase": null,
+        "watchdog_label": null,
+        "near_shown": false
+      },
+      "expected": "heartbeat_emit",
+      "expected_phase": "post_chunk",
+      "expected_watchdog_label": "stream stale",
+      "expected_near_shown": true,
+      "expected_watchdog_remaining": -30.0
+    }
+  ],
+  "prompt_progress_percent": [
+    {
+      "name": "three_quarters",
+      "progress": {
+        "total": 8,
+        "processed": 6
+      },
+      "expected": 75
+    },
+    {
+      "name": "twelve_point_five_rounds_down",
+      "progress": {
+        "total": 8,
+        "processed": 1
+      },
+      "expected": 12
+    }
+  ]
+}

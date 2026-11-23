@@ -1,0 +1,456 @@
+[
+  {
+    "kind": "multiplex",
+    "name": "mx_not_named_default_home",
+    "facts": {
+      "route_root": null,
+      "home_standalone": false,
+      "explicit_multiplex_flag": null,
+      "recorded_served_profiles": null,
+      "home_name": "default",
+      "home": "/homes/default"
+    },
+    "expected": {
+      "route_verdict": "not_named_profile",
+      "route_root": null,
+      "implied_root": null,
+      "cross_allowed": false,
+      "host_serves": null,
+      "settled": null
+    }
+  },
+  {
+    "kind": "multiplex",
+    "name": "mx_not_named_unrelated_path",
+    "facts": {
+      "route_root": null,
+      "home_standalone": false,
+      "explicit_multiplex_flag": true,
+      "recorded_served_profiles": [
+        "alice"
+      ],
+      "home_name": "otherapp",
+      "home": "/homes/otherapp"
+    },
+    "expected": {
+      "route_verdict": "not_named_profile",
+      "route_root": null,
+      "implied_root": null,
+      "cross_allowed": false,
+      "host_serves": true,
+      "settled": true
+    }
+  },
+  {
+    "kind": "multiplex",
+    "name": "mx_not_named_even_if_standalone",
+    "facts": {
+      "route_root": null,
+      "home_standalone": true,
+      "explicit_multiplex_flag": true,
+      "recorded_served_profiles": [
+        "alice"
+      ],
+      "home_name": "default",
+      "home": "/homes/default"
+    },
+    "expected": {
+      "route_verdict": "not_named_profile",
+      "route_root": null,
+      "implied_root": null,
+      "cross_allowed": false,
+      "host_serves": false,
+      "settled": true
+    }
+  },
+  {
+    "kind": "multiplex",
+    "name": "mx_named_explicit_true",
+    "facts": {
+      "route_root": "/homes/default",
+      "home_standalone": false,
+      "explicit_multiplex_flag": true,
+      "recorded_served_profiles": null,
+      "home_name": "alice",
+      "home": "/homes/default/profiles/alice"
+    },
+    "expected": {
+      "route_verdict": "served_by_host",
+      "route_root": "/homes/default",
+      "implied_root": "/homes/default",
+      "cross_allowed": true,
+      "host_serves": true,
+      "settled": true
+    }
+  },
+  {
+    "kind": "multiplex",
+    "name": "mx_named_explicit_true_record_not_served",
+    "facts": {
+      "route_root": "/homes/default",
+      "home_standalone": false,
+      "explicit_multiplex_flag": true,
+      "recorded_served_profiles": [
+        "bob"
+      ],
+      "home_name": "alice",
+      "home": "/homes/default/profiles/alice"
+    },
+    "expected": {
+      "route_verdict": "served_by_host",
+      "route_root": "/homes/default",
+      "implied_root": "/homes/default",
+      "cross_allowed": true,
+      "host_serves": true,
+      "settled": true
+    }
+  },
+  {
+    "kind": "multiplex",
+    "name": "mx_explicit_true_but_standalone",
+    "facts": {
+      "route_root": "/homes/default",
+      "home_standalone": true,
+      "explicit_multiplex_flag": true,
+      "recorded_served_profiles": [
+        "alice"
+      ],
+      "home_name": "alice",
+      "home": "/homes/default/profiles/alice"
+    },
+    "expected": {
+      "route_verdict": "standalone_opt_out",
+      "route_root": null,
+      "implied_root": null,
+      "cross_allowed": false,
+      "host_serves": false,
+      "settled": true
+    }
+  },
+  {
+    "kind": "multiplex",
+    "name": "mx_explicit_false_no_record",
+    "facts": {
+      "route_root": "/homes/default",
+      "home_standalone": false,
+      "explicit_multiplex_flag": false,
+      "recorded_served_profiles": null,
+      "home_name": "alice",
+      "home": "/homes/default/profiles/alice"
+    },
+    "expected": {
+      "route_verdict": "recorded_not_served",
+      "route_root": null,
+      "implied_root": "/homes/default",
+      "cross_allowed": false,
+      "host_serves": null,
+      "settled": null
+    }
+  },
+  {
+    "kind": "multiplex",
+    "name": "mx_explicit_false_recorded_served",
+    "facts": {
+      "route_root": "/homes/default",
+      "home_standalone": false,
+      "explicit_multiplex_flag": false,
+      "recorded_served_profiles": [
+        "default",
+        "alice"
+      ],
+      "home_name": "alice",
+      "home": "/homes/default/profiles/alice"
+    },
+    "expected": {
+      "route_verdict": "recorded_served",
+      "route_root": "/homes/default",
+      "implied_root": "/homes/default",
+      "cross_allowed": true,
+      "host_serves": null,
+      "settled": null
+    }
+  },
+  {
+    "kind": "multiplex",
+    "name": "mx_explicit_false_recorded_not_served",
+    "facts": {
+      "route_root": "/homes/default",
+      "home_standalone": false,
+      "explicit_multiplex_flag": false,
+      "recorded_served_profiles": [
+        "default",
+        "bob"
+      ],
+      "home_name": "alice",
+      "home": "/homes/default/profiles/alice"
+    },
+    "expected": {
+      "route_verdict": "recorded_not_served",
+      "route_root": null,
+      "implied_root": "/homes/default",
+      "cross_allowed": false,
+      "host_serves": null,
+      "settled": null
+    }
+  },
+  {
+    "kind": "multiplex",
+    "name": "mx_explicit_false_recorded_empty",
+    "facts": {
+      "route_root": "/homes/default",
+      "home_standalone": false,
+      "explicit_multiplex_flag": false,
+      "recorded_served_profiles": [],
+      "home_name": "alice",
+      "home": "/homes/default/profiles/alice"
+    },
+    "expected": {
+      "route_verdict": "recorded_not_served",
+      "route_root": null,
+      "implied_root": "/homes/default",
+      "cross_allowed": false,
+      "host_serves": null,
+      "settled": null
+    }
+  },
+  {
+    "kind": "multiplex",
+    "name": "mx_unset_empty_status",
+    "facts": {
+      "route_root": "/homes/default",
+      "home_standalone": false,
+      "explicit_multiplex_flag": null,
+      "recorded_served_profiles": null,
+      "home_name": "alice",
+      "home": "/homes/default/profiles/alice"
+    },
+    "expected": {
+      "route_verdict": "recorded_not_served",
+      "route_root": null,
+      "implied_root": "/homes/default",
+      "cross_allowed": false,
+      "host_serves": null,
+      "settled": null
+    }
+  },
+  {
+    "kind": "multiplex",
+    "name": "mx_unset_missing_status",
+    "facts": {
+      "route_root": "/homes/default",
+      "home_standalone": false,
+      "explicit_multiplex_flag": null,
+      "recorded_served_profiles": null,
+      "home_name": "alice",
+      "home": "/homes/default/profiles/alice"
+    },
+    "expected": {
+      "route_verdict": "recorded_not_served",
+      "route_root": null,
+      "implied_root": "/homes/default",
+      "cross_allowed": false,
+      "host_serves": null,
+      "settled": null
+    }
+  },
+  {
+    "kind": "multiplex",
+    "name": "mx_unset_recorded_served",
+    "facts": {
+      "route_root": "/homes/default",
+      "home_standalone": false,
+      "explicit_multiplex_flag": null,
+      "recorded_served_profiles": [
+        "alice"
+      ],
+      "home_name": "alice",
+      "home": "/homes/default/profiles/alice"
+    },
+    "expected": {
+      "route_verdict": "recorded_served",
+      "route_root": "/homes/default",
+      "implied_root": "/homes/default",
+      "cross_allowed": true,
+      "host_serves": null,
+      "settled": null
+    }
+  },
+  {
+    "kind": "multiplex",
+    "name": "mx_unset_recorded_not_served",
+    "facts": {
+      "route_root": "/homes/default",
+      "home_standalone": false,
+      "explicit_multiplex_flag": null,
+      "recorded_served_profiles": [
+        "bob"
+      ],
+      "home_name": "alice",
+      "home": "/homes/default/profiles/alice"
+    },
+    "expected": {
+      "route_verdict": "recorded_not_served",
+      "route_root": null,
+      "implied_root": "/homes/default",
+      "cross_allowed": false,
+      "host_serves": null,
+      "settled": null
+    }
+  },
+  {
+    "kind": "multiplex",
+    "name": "mx_unset_recorded_multi_profile",
+    "facts": {
+      "route_root": "/homes/default",
+      "home_standalone": false,
+      "explicit_multiplex_flag": null,
+      "recorded_served_profiles": [
+        "default",
+        "bob",
+        "alice",
+        "carol"
+      ],
+      "home_name": "alice",
+      "home": "/homes/default/profiles/alice"
+    },
+    "expected": {
+      "route_verdict": "recorded_served",
+      "route_root": "/homes/default",
+      "implied_root": "/homes/default",
+      "cross_allowed": true,
+      "host_serves": null,
+      "settled": null
+    }
+  },
+  {
+    "kind": "multiplex",
+    "name": "mx_recorded_uppercase",
+    "facts": {
+      "route_root": "/homes/default",
+      "home_standalone": false,
+      "explicit_multiplex_flag": null,
+      "recorded_served_profiles": [
+        "ALICE"
+      ],
+      "home_name": "alice",
+      "home": "/homes/default/profiles/alice"
+    },
+    "expected": {
+      "route_verdict": "recorded_served",
+      "route_root": "/homes/default",
+      "implied_root": "/homes/default",
+      "cross_allowed": true,
+      "host_serves": null,
+      "settled": null
+    }
+  },
+  {
+    "kind": "multiplex",
+    "name": "mx_recorded_titlecase",
+    "facts": {
+      "route_root": "/homes/default",
+      "home_standalone": false,
+      "explicit_multiplex_flag": null,
+      "recorded_served_profiles": [
+        "Alice"
+      ],
+      "home_name": "alice",
+      "home": "/homes/default/profiles/alice"
+    },
+    "expected": {
+      "route_verdict": "recorded_served",
+      "route_root": "/homes/default",
+      "implied_root": "/homes/default",
+      "cross_allowed": true,
+      "host_serves": null,
+      "settled": null
+    }
+  },
+  {
+    "kind": "multiplex",
+    "name": "mx_recorded_blank_entry_filtered",
+    "facts": {
+      "route_root": "/homes/default",
+      "home_standalone": false,
+      "explicit_multiplex_flag": false,
+      "recorded_served_profiles": [
+        "",
+        "alice"
+      ],
+      "home_name": "alice",
+      "home": "/homes/default/profiles/alice"
+    },
+    "expected": {
+      "route_verdict": "recorded_served",
+      "route_root": "/homes/default",
+      "implied_root": "/homes/default",
+      "cross_allowed": true,
+      "host_serves": null,
+      "settled": null
+    }
+  },
+  {
+    "kind": "multiplex",
+    "name": "mx_home_name_default_normalized",
+    "facts": {
+      "route_root": "/homes/default",
+      "home_standalone": false,
+      "explicit_multiplex_flag": null,
+      "recorded_served_profiles": [
+        "default"
+      ],
+      "home_name": "Default",
+      "home": "/homes/default/profiles/Default"
+    },
+    "expected": {
+      "route_verdict": "recorded_served",
+      "route_root": "/homes/default",
+      "implied_root": "/homes/default",
+      "cross_allowed": true,
+      "host_serves": null,
+      "settled": null
+    }
+  },
+  {
+    "kind": "multiplex",
+    "name": "mx_recorded_not_a_list",
+    "facts": {
+      "route_root": "/homes/default",
+      "home_standalone": false,
+      "explicit_multiplex_flag": null,
+      "recorded_served_profiles": null,
+      "home_name": "alice",
+      "home": "/homes/default/profiles/alice"
+    },
+    "expected": {
+      "route_verdict": "recorded_not_served",
+      "route_root": null,
+      "implied_root": "/homes/default",
+      "cross_allowed": false,
+      "host_serves": null,
+      "settled": null
+    }
+  },
+  {
+    "kind": "multiplex",
+    "name": "mx_standalone_denies_even_if_recorded",
+    "facts": {
+      "route_root": "/homes/default",
+      "home_standalone": true,
+      "explicit_multiplex_flag": null,
+      "recorded_served_profiles": [
+        "alice"
+      ],
+      "home_name": "alice",
+      "home": "/homes/default/profiles/alice"
+    },
+    "expected": {
+      "route_verdict": "standalone_opt_out",
+      "route_root": null,
+      "implied_root": null,
+      "cross_allowed": false,
+      "host_serves": false,
+      "settled": null
+    }
+  }
+]

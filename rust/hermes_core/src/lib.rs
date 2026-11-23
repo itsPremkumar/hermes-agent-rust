@@ -27,6 +27,7 @@ pub mod response_check;
 pub mod skill_catalog;
 pub mod skill_curator;
 pub mod skill_frontmatter;
+pub mod stop_gates;
 pub mod tokens;
 pub mod tool_result_classification;
 pub mod tool_search;
@@ -121,6 +122,10 @@ pub use skill_curator::{
     CuratorAction, CuratorActionKind, CuratorConfig, DeduplicationPlan, MIN_SIMILARITY_MILLI,
     MergeSuggestion, SimilarityFact, SkillUsage, Staleness, UsageSource, classify_staleness,
     curator_config, plan_curation, plan_merge, plan_merge_with_threshold,
+};
+pub use stop_gates::{
+    MAX_LSP_TURN_END_NOTES, StopGateFacts, StopGateVerdict, StopVerdict, apply_stop_gates,
+    lsp_gate_open, pre_verify_gate_open, stop_verdict,
 };
 pub use tokens::{
     CHARS_PER_TOKEN, estimate_tokens_from_json, listing_token_budget, should_activate,

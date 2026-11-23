@@ -1,0 +1,795 @@
+[
+  {
+    "name": "no_gates_plain_stop",
+    "facts": {
+      "final_response": "done",
+      "pending_verification_response": null,
+      "pending_verification_response_previewed": false,
+      "interim_content_was_streamed": false,
+      "lsp_turn_end_notes": 0,
+      "late_lsp_note": null,
+      "verify_on_stop_nudge": null,
+      "pre_verify_edited_paths": [],
+      "pre_verify_hook_present": false,
+      "pre_verify_attempt": 0,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": null,
+      "kanban_nudge": null
+    },
+    "expected": {
+      "verdict": "stop",
+      "finish_reason": null,
+      "continue_turn": false,
+      "lsp_gate_open": true,
+      "pre_verify_gate_open": false,
+      "stop_gate_verdict": {
+        "continue_turn": false,
+        "final_response": "done",
+        "pending_verification_response": null,
+        "pending_verification_response_previewed": false
+      }
+    }
+  },
+  {
+    "name": "late_lsp_note_continues",
+    "facts": {
+      "final_response": "done",
+      "pending_verification_response": null,
+      "pending_verification_response_previewed": false,
+      "interim_content_was_streamed": false,
+      "lsp_turn_end_notes": 0,
+      "late_lsp_note": "[System note: the language server reported problems you edited this turn.]",
+      "verify_on_stop_nudge": null,
+      "pre_verify_edited_paths": [],
+      "pre_verify_hook_present": false,
+      "pre_verify_attempt": 0,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": null,
+      "kanban_nudge": null
+    },
+    "expected": {
+      "verdict": "late_lsp",
+      "finish_reason": "verification_required",
+      "continue_turn": true,
+      "lsp_gate_open": true,
+      "pre_verify_gate_open": false,
+      "stop_gate_verdict": {
+        "continue_turn": true,
+        "final_response": null,
+        "pending_verification_response": "done",
+        "pending_verification_response_previewed": false
+      }
+    }
+  },
+  {
+    "name": "late_lsp_below_cap",
+    "facts": {
+      "final_response": "done",
+      "pending_verification_response": null,
+      "pending_verification_response_previewed": false,
+      "interim_content_was_streamed": false,
+      "lsp_turn_end_notes": 2,
+      "late_lsp_note": "[System note: the language server reported problems you edited this turn.]",
+      "verify_on_stop_nudge": null,
+      "pre_verify_edited_paths": [],
+      "pre_verify_hook_present": false,
+      "pre_verify_attempt": 0,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": null,
+      "kanban_nudge": null
+    },
+    "expected": {
+      "verdict": "late_lsp",
+      "finish_reason": "verification_required",
+      "continue_turn": true,
+      "lsp_gate_open": true,
+      "pre_verify_gate_open": false,
+      "stop_gate_verdict": {
+        "continue_turn": true,
+        "final_response": null,
+        "pending_verification_response": "done",
+        "pending_verification_response_previewed": false
+      }
+    }
+  },
+  {
+    "name": "late_lsp_at_cap_closes",
+    "facts": {
+      "final_response": "done",
+      "pending_verification_response": null,
+      "pending_verification_response_previewed": false,
+      "interim_content_was_streamed": false,
+      "lsp_turn_end_notes": 3,
+      "late_lsp_note": "[System note: the language server reported problems you edited this turn.]",
+      "verify_on_stop_nudge": null,
+      "pre_verify_edited_paths": [],
+      "pre_verify_hook_present": false,
+      "pre_verify_attempt": 0,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": null,
+      "kanban_nudge": null
+    },
+    "expected": {
+      "verdict": "stop",
+      "finish_reason": null,
+      "continue_turn": false,
+      "lsp_gate_open": false,
+      "pre_verify_gate_open": false,
+      "stop_gate_verdict": {
+        "continue_turn": false,
+        "final_response": "done",
+        "pending_verification_response": null,
+        "pending_verification_response_previewed": false
+      }
+    }
+  },
+  {
+    "name": "late_lsp_string_counter_closes",
+    "facts": {
+      "final_response": "done",
+      "pending_verification_response": null,
+      "pending_verification_response_previewed": false,
+      "interim_content_was_streamed": false,
+      "lsp_turn_end_notes": "3",
+      "late_lsp_note": "[System note: the language server reported problems you edited this turn.]",
+      "verify_on_stop_nudge": null,
+      "pre_verify_edited_paths": [],
+      "pre_verify_hook_present": false,
+      "pre_verify_attempt": 0,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": null,
+      "kanban_nudge": null
+    },
+    "expected": {
+      "verdict": "stop",
+      "finish_reason": null,
+      "continue_turn": false,
+      "lsp_gate_open": false,
+      "pre_verify_gate_open": false,
+      "stop_gate_verdict": {
+        "continue_turn": false,
+        "final_response": "done",
+        "pending_verification_response": null,
+        "pending_verification_response_previewed": false
+      }
+    }
+  },
+  {
+    "name": "late_lsp_float_counter_closes",
+    "facts": {
+      "final_response": "done",
+      "pending_verification_response": null,
+      "pending_verification_response_previewed": false,
+      "interim_content_was_streamed": false,
+      "lsp_turn_end_notes": 3.0,
+      "late_lsp_note": "[System note: the language server reported problems you edited this turn.]",
+      "verify_on_stop_nudge": null,
+      "pre_verify_edited_paths": [],
+      "pre_verify_hook_present": false,
+      "pre_verify_attempt": 0,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": null,
+      "kanban_nudge": null
+    },
+    "expected": {
+      "verdict": "stop",
+      "finish_reason": null,
+      "continue_turn": false,
+      "lsp_gate_open": false,
+      "pre_verify_gate_open": false,
+      "stop_gate_verdict": {
+        "continue_turn": false,
+        "final_response": "done",
+        "pending_verification_response": null,
+        "pending_verification_response_previewed": false
+      }
+    }
+  },
+  {
+    "name": "late_lsp_bool_true_counter",
+    "facts": {
+      "final_response": "done",
+      "pending_verification_response": null,
+      "pending_verification_response_previewed": false,
+      "interim_content_was_streamed": false,
+      "lsp_turn_end_notes": true,
+      "late_lsp_note": "[System note: the language server reported problems you edited this turn.]",
+      "verify_on_stop_nudge": null,
+      "pre_verify_edited_paths": [],
+      "pre_verify_hook_present": false,
+      "pre_verify_attempt": 0,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": null,
+      "kanban_nudge": null
+    },
+    "expected": {
+      "verdict": "late_lsp",
+      "finish_reason": "verification_required",
+      "continue_turn": true,
+      "lsp_gate_open": true,
+      "pre_verify_gate_open": false,
+      "stop_gate_verdict": {
+        "continue_turn": true,
+        "final_response": null,
+        "pending_verification_response": "done",
+        "pending_verification_response_previewed": false
+      }
+    }
+  },
+  {
+    "name": "late_lsp_bool_false_counter",
+    "facts": {
+      "final_response": "done",
+      "pending_verification_response": null,
+      "pending_verification_response_previewed": false,
+      "interim_content_was_streamed": false,
+      "lsp_turn_end_notes": false,
+      "late_lsp_note": "[System note: the language server reported problems you edited this turn.]",
+      "verify_on_stop_nudge": null,
+      "pre_verify_edited_paths": [],
+      "pre_verify_hook_present": false,
+      "pre_verify_attempt": 0,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": null,
+      "kanban_nudge": null
+    },
+    "expected": {
+      "verdict": "late_lsp",
+      "finish_reason": "verification_required",
+      "continue_turn": true,
+      "lsp_gate_open": true,
+      "pre_verify_gate_open": false,
+      "stop_gate_verdict": {
+        "continue_turn": true,
+        "final_response": null,
+        "pending_verification_response": "done",
+        "pending_verification_response_previewed": false
+      }
+    }
+  },
+  {
+    "name": "late_lsp_beats_all_gates",
+    "facts": {
+      "final_response": "done",
+      "pending_verification_response": null,
+      "pending_verification_response_previewed": false,
+      "interim_content_was_streamed": false,
+      "lsp_turn_end_notes": 0,
+      "late_lsp_note": "[System note: the language server reported problems you edited this turn.]",
+      "verify_on_stop_nudge": "Run the relevant verification command before finishing.",
+      "pre_verify_edited_paths": [
+        "a.py"
+      ],
+      "pre_verify_hook_present": true,
+      "pre_verify_attempt": 0,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": "Continue one more turn to run the pre_verify hook.",
+      "kanban_nudge": "[System: You are a kanban worker. Call a terminal board tool.]"
+    },
+    "expected": {
+      "verdict": "late_lsp",
+      "finish_reason": "verification_required",
+      "continue_turn": true,
+      "lsp_gate_open": true,
+      "pre_verify_gate_open": true,
+      "stop_gate_verdict": {
+        "continue_turn": true,
+        "final_response": null,
+        "pending_verification_response": "done",
+        "pending_verification_response_previewed": false
+      }
+    }
+  },
+  {
+    "name": "late_lsp_empty_note_ignored",
+    "facts": {
+      "final_response": "done",
+      "pending_verification_response": null,
+      "pending_verification_response_previewed": false,
+      "interim_content_was_streamed": false,
+      "lsp_turn_end_notes": 0,
+      "late_lsp_note": "",
+      "verify_on_stop_nudge": null,
+      "pre_verify_edited_paths": [],
+      "pre_verify_hook_present": false,
+      "pre_verify_attempt": 0,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": null,
+      "kanban_nudge": null
+    },
+    "expected": {
+      "verdict": "stop",
+      "finish_reason": null,
+      "continue_turn": false,
+      "lsp_gate_open": true,
+      "pre_verify_gate_open": false,
+      "stop_gate_verdict": {
+        "continue_turn": false,
+        "final_response": "done",
+        "pending_verification_response": null,
+        "pending_verification_response_previewed": false
+      }
+    }
+  },
+  {
+    "name": "verify_on_stop_continues",
+    "facts": {
+      "final_response": "done",
+      "pending_verification_response": null,
+      "pending_verification_response_previewed": false,
+      "interim_content_was_streamed": false,
+      "lsp_turn_end_notes": 0,
+      "late_lsp_note": null,
+      "verify_on_stop_nudge": "Run the relevant verification command before finishing.",
+      "pre_verify_edited_paths": [],
+      "pre_verify_hook_present": false,
+      "pre_verify_attempt": 0,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": null,
+      "kanban_nudge": null
+    },
+    "expected": {
+      "verdict": "verify_on_stop",
+      "finish_reason": "verification_required",
+      "continue_turn": true,
+      "lsp_gate_open": true,
+      "pre_verify_gate_open": false,
+      "stop_gate_verdict": {
+        "continue_turn": true,
+        "final_response": null,
+        "pending_verification_response": "done",
+        "pending_verification_response_previewed": false
+      }
+    }
+  },
+  {
+    "name": "verify_on_stop_empty_nudge_ignored",
+    "facts": {
+      "final_response": "done",
+      "pending_verification_response": null,
+      "pending_verification_response_previewed": false,
+      "interim_content_was_streamed": false,
+      "lsp_turn_end_notes": 0,
+      "late_lsp_note": null,
+      "verify_on_stop_nudge": "",
+      "pre_verify_edited_paths": [],
+      "pre_verify_hook_present": false,
+      "pre_verify_attempt": 0,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": null,
+      "kanban_nudge": null
+    },
+    "expected": {
+      "verdict": "stop",
+      "finish_reason": null,
+      "continue_turn": false,
+      "lsp_gate_open": true,
+      "pre_verify_gate_open": false,
+      "stop_gate_verdict": {
+        "continue_turn": false,
+        "final_response": "done",
+        "pending_verification_response": null,
+        "pending_verification_response_previewed": false
+      }
+    }
+  },
+  {
+    "name": "verify_beats_pre_verify_and_kanban",
+    "facts": {
+      "final_response": "done",
+      "pending_verification_response": null,
+      "pending_verification_response_previewed": false,
+      "interim_content_was_streamed": false,
+      "lsp_turn_end_notes": 0,
+      "late_lsp_note": null,
+      "verify_on_stop_nudge": "Run the relevant verification command before finishing.",
+      "pre_verify_edited_paths": [
+        "a.py"
+      ],
+      "pre_verify_hook_present": true,
+      "pre_verify_attempt": 0,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": "Continue one more turn to run the pre_verify hook.",
+      "kanban_nudge": "[System: You are a kanban worker. Call a terminal board tool.]"
+    },
+    "expected": {
+      "verdict": "verify_on_stop",
+      "finish_reason": "verification_required",
+      "continue_turn": true,
+      "lsp_gate_open": true,
+      "pre_verify_gate_open": true,
+      "stop_gate_verdict": {
+        "continue_turn": true,
+        "final_response": null,
+        "pending_verification_response": "done",
+        "pending_verification_response_previewed": false
+      }
+    }
+  },
+  {
+    "name": "pre_verify_continues",
+    "facts": {
+      "final_response": "done",
+      "pending_verification_response": null,
+      "pending_verification_response_previewed": false,
+      "interim_content_was_streamed": false,
+      "lsp_turn_end_notes": 0,
+      "late_lsp_note": null,
+      "verify_on_stop_nudge": null,
+      "pre_verify_edited_paths": [
+        "b.py",
+        "a.py",
+        "a.py"
+      ],
+      "pre_verify_hook_present": true,
+      "pre_verify_attempt": 0,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": "Continue one more turn to run the pre_verify hook.",
+      "kanban_nudge": null
+    },
+    "expected": {
+      "verdict": "pre_verify",
+      "finish_reason": "verify_hook_continue",
+      "continue_turn": true,
+      "lsp_gate_open": true,
+      "pre_verify_gate_open": true,
+      "stop_gate_verdict": {
+        "continue_turn": true,
+        "final_response": null,
+        "pending_verification_response": "done",
+        "pending_verification_response_previewed": false
+      }
+    }
+  },
+  {
+    "name": "pre_verify_no_edits_closes",
+    "facts": {
+      "final_response": "done",
+      "pending_verification_response": null,
+      "pending_verification_response_previewed": false,
+      "interim_content_was_streamed": false,
+      "lsp_turn_end_notes": 0,
+      "late_lsp_note": null,
+      "verify_on_stop_nudge": null,
+      "pre_verify_edited_paths": [],
+      "pre_verify_hook_present": true,
+      "pre_verify_attempt": 0,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": "Continue one more turn to run the pre_verify hook.",
+      "kanban_nudge": null
+    },
+    "expected": {
+      "verdict": "stop",
+      "finish_reason": null,
+      "continue_turn": false,
+      "lsp_gate_open": true,
+      "pre_verify_gate_open": false,
+      "stop_gate_verdict": {
+        "continue_turn": false,
+        "final_response": "done",
+        "pending_verification_response": null,
+        "pending_verification_response_previewed": false
+      }
+    }
+  },
+  {
+    "name": "pre_verify_no_hook_closes",
+    "facts": {
+      "final_response": "done",
+      "pending_verification_response": null,
+      "pending_verification_response_previewed": false,
+      "interim_content_was_streamed": false,
+      "lsp_turn_end_notes": 0,
+      "late_lsp_note": null,
+      "verify_on_stop_nudge": null,
+      "pre_verify_edited_paths": [
+        "a.py"
+      ],
+      "pre_verify_hook_present": false,
+      "pre_verify_attempt": 0,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": "Continue one more turn to run the pre_verify hook.",
+      "kanban_nudge": null
+    },
+    "expected": {
+      "verdict": "stop",
+      "finish_reason": null,
+      "continue_turn": false,
+      "lsp_gate_open": true,
+      "pre_verify_gate_open": false,
+      "stop_gate_verdict": {
+        "continue_turn": false,
+        "final_response": "done",
+        "pending_verification_response": null,
+        "pending_verification_response_previewed": false
+      }
+    }
+  },
+  {
+    "name": "pre_verify_attempt_at_bound_closes",
+    "facts": {
+      "final_response": "done",
+      "pending_verification_response": null,
+      "pending_verification_response_previewed": false,
+      "interim_content_was_streamed": false,
+      "lsp_turn_end_notes": 0,
+      "late_lsp_note": null,
+      "verify_on_stop_nudge": null,
+      "pre_verify_edited_paths": [
+        "a.py"
+      ],
+      "pre_verify_hook_present": true,
+      "pre_verify_attempt": 2,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": "Continue one more turn to run the pre_verify hook.",
+      "kanban_nudge": null
+    },
+    "expected": {
+      "verdict": "stop",
+      "finish_reason": null,
+      "continue_turn": false,
+      "lsp_gate_open": true,
+      "pre_verify_gate_open": false,
+      "stop_gate_verdict": {
+        "continue_turn": false,
+        "final_response": "done",
+        "pending_verification_response": null,
+        "pending_verification_response_previewed": false
+      }
+    }
+  },
+  {
+    "name": "pre_verify_below_bound_continues",
+    "facts": {
+      "final_response": "done",
+      "pending_verification_response": null,
+      "pending_verification_response_previewed": false,
+      "interim_content_was_streamed": false,
+      "lsp_turn_end_notes": 0,
+      "late_lsp_note": null,
+      "verify_on_stop_nudge": null,
+      "pre_verify_edited_paths": [
+        "a.py"
+      ],
+      "pre_verify_hook_present": true,
+      "pre_verify_attempt": 1,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": "Continue one more turn to run the pre_verify hook.",
+      "kanban_nudge": null
+    },
+    "expected": {
+      "verdict": "pre_verify",
+      "finish_reason": "verify_hook_continue",
+      "continue_turn": true,
+      "lsp_gate_open": true,
+      "pre_verify_gate_open": true,
+      "stop_gate_verdict": {
+        "continue_turn": true,
+        "final_response": null,
+        "pending_verification_response": "done",
+        "pending_verification_response_previewed": false
+      }
+    }
+  },
+  {
+    "name": "pre_verify_beats_kanban",
+    "facts": {
+      "final_response": "done",
+      "pending_verification_response": null,
+      "pending_verification_response_previewed": false,
+      "interim_content_was_streamed": false,
+      "lsp_turn_end_notes": 0,
+      "late_lsp_note": null,
+      "verify_on_stop_nudge": null,
+      "pre_verify_edited_paths": [
+        "a.py"
+      ],
+      "pre_verify_hook_present": true,
+      "pre_verify_attempt": 0,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": "Continue one more turn to run the pre_verify hook.",
+      "kanban_nudge": "[System: You are a kanban worker. Call a terminal board tool.]"
+    },
+    "expected": {
+      "verdict": "pre_verify",
+      "finish_reason": "verify_hook_continue",
+      "continue_turn": true,
+      "lsp_gate_open": true,
+      "pre_verify_gate_open": true,
+      "stop_gate_verdict": {
+        "continue_turn": true,
+        "final_response": null,
+        "pending_verification_response": "done",
+        "pending_verification_response_previewed": false
+      }
+    }
+  },
+  {
+    "name": "pre_verify_exhausted_kanban_fires",
+    "facts": {
+      "final_response": "done",
+      "pending_verification_response": null,
+      "pending_verification_response_previewed": false,
+      "interim_content_was_streamed": false,
+      "lsp_turn_end_notes": 0,
+      "late_lsp_note": null,
+      "verify_on_stop_nudge": null,
+      "pre_verify_edited_paths": [
+        "a.py"
+      ],
+      "pre_verify_hook_present": true,
+      "pre_verify_attempt": 2,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": "Continue one more turn to run the pre_verify hook.",
+      "kanban_nudge": "[System: You are a kanban worker. Call a terminal board tool.]"
+    },
+    "expected": {
+      "verdict": "kanban",
+      "finish_reason": "kanban_terminal_required",
+      "continue_turn": true,
+      "lsp_gate_open": true,
+      "pre_verify_gate_open": false,
+      "stop_gate_verdict": {
+        "continue_turn": true,
+        "final_response": null,
+        "pending_verification_response": "done",
+        "pending_verification_response_previewed": false
+      }
+    }
+  },
+  {
+    "name": "kanban_continues",
+    "facts": {
+      "final_response": "done",
+      "pending_verification_response": null,
+      "pending_verification_response_previewed": false,
+      "interim_content_was_streamed": false,
+      "lsp_turn_end_notes": 0,
+      "late_lsp_note": null,
+      "verify_on_stop_nudge": null,
+      "pre_verify_edited_paths": [],
+      "pre_verify_hook_present": false,
+      "pre_verify_attempt": 0,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": null,
+      "kanban_nudge": "[System: You are a kanban worker. Call a terminal board tool.]"
+    },
+    "expected": {
+      "verdict": "kanban",
+      "finish_reason": "kanban_terminal_required",
+      "continue_turn": true,
+      "lsp_gate_open": true,
+      "pre_verify_gate_open": false,
+      "stop_gate_verdict": {
+        "continue_turn": true,
+        "final_response": null,
+        "pending_verification_response": "done",
+        "pending_verification_response_previewed": false
+      }
+    }
+  },
+  {
+    "name": "kanban_empty_nudge_ignored",
+    "facts": {
+      "final_response": "done",
+      "pending_verification_response": null,
+      "pending_verification_response_previewed": false,
+      "interim_content_was_streamed": false,
+      "lsp_turn_end_notes": 0,
+      "late_lsp_note": null,
+      "verify_on_stop_nudge": null,
+      "pre_verify_edited_paths": [],
+      "pre_verify_hook_present": false,
+      "pre_verify_attempt": 0,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": null,
+      "kanban_nudge": ""
+    },
+    "expected": {
+      "verdict": "stop",
+      "finish_reason": null,
+      "continue_turn": false,
+      "lsp_gate_open": true,
+      "pre_verify_gate_open": false,
+      "stop_gate_verdict": {
+        "continue_turn": false,
+        "final_response": "done",
+        "pending_verification_response": null,
+        "pending_verification_response_previewed": false
+      }
+    }
+  },
+  {
+    "name": "continued_answer_previewed",
+    "facts": {
+      "final_response": "candidate",
+      "pending_verification_response": "older",
+      "pending_verification_response_previewed": false,
+      "interim_content_was_streamed": true,
+      "lsp_turn_end_notes": 0,
+      "late_lsp_note": null,
+      "verify_on_stop_nudge": "Run the relevant verification command before finishing.",
+      "pre_verify_edited_paths": [],
+      "pre_verify_hook_present": false,
+      "pre_verify_attempt": 0,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": null,
+      "kanban_nudge": null
+    },
+    "expected": {
+      "verdict": "verify_on_stop",
+      "finish_reason": "verification_required",
+      "continue_turn": true,
+      "lsp_gate_open": true,
+      "pre_verify_gate_open": false,
+      "stop_gate_verdict": {
+        "continue_turn": true,
+        "final_response": null,
+        "pending_verification_response": "candidate",
+        "pending_verification_response_previewed": true
+      }
+    }
+  },
+  {
+    "name": "plain_stop_preserves_pending",
+    "facts": {
+      "final_response": "final",
+      "pending_verification_response": "older",
+      "pending_verification_response_previewed": true,
+      "interim_content_was_streamed": false,
+      "lsp_turn_end_notes": 0,
+      "late_lsp_note": null,
+      "verify_on_stop_nudge": null,
+      "pre_verify_edited_paths": [],
+      "pre_verify_hook_present": false,
+      "pre_verify_attempt": 0,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": null,
+      "kanban_nudge": null
+    },
+    "expected": {
+      "verdict": "stop",
+      "finish_reason": null,
+      "continue_turn": false,
+      "lsp_gate_open": true,
+      "pre_verify_gate_open": false,
+      "stop_gate_verdict": {
+        "continue_turn": false,
+        "final_response": "final",
+        "pending_verification_response": "older",
+        "pending_verification_response_previewed": true
+      }
+    }
+  },
+  {
+    "name": "null_candidate_plain_stop",
+    "facts": {
+      "final_response": null,
+      "pending_verification_response": null,
+      "pending_verification_response_previewed": false,
+      "interim_content_was_streamed": false,
+      "lsp_turn_end_notes": 0,
+      "late_lsp_note": null,
+      "verify_on_stop_nudge": null,
+      "pre_verify_edited_paths": [],
+      "pre_verify_hook_present": false,
+      "pre_verify_attempt": 0,
+      "max_verify_nudges": 2,
+      "pre_verify_nudge": null,
+      "kanban_nudge": null
+    },
+    "expected": {
+      "verdict": "stop",
+      "finish_reason": null,
+      "continue_turn": false,
+      "lsp_gate_open": true,
+      "pre_verify_gate_open": false,
+      "stop_gate_verdict": {
+        "continue_turn": false,
+        "final_response": null,
+        "pending_verification_response": null,
+        "pending_verification_response_previewed": false
+      }
+    }
+  }
+]
