@@ -1,0 +1,454 @@
+{
+  "client_gate": [
+    {
+      "name": "sync_openai_client",
+      "facts": {
+        "client_kind": "sync"
+      },
+      "expected": {
+        "is_sdk_client": true
+      }
+    },
+    {
+      "name": "async_openai_client",
+      "facts": {
+        "client_kind": "async"
+      },
+      "expected": {
+        "is_sdk_client": true
+      }
+    },
+    {
+      "name": "native_adapter_client",
+      "facts": {
+        "client_kind": "other"
+      },
+      "expected": {
+        "is_sdk_client": false
+      }
+    }
+  ],
+  "messages_gate": [
+    {
+      "name": "messages_present",
+      "facts": {
+        "kwargs": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "has_messages": true
+      }
+    },
+    {
+      "name": "input_only",
+      "facts": {
+        "kwargs": {
+          "input": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "has_messages": false
+      }
+    },
+    {
+      "name": "messages_key_null",
+      "facts": {
+        "kwargs": {
+          "messages": null
+        }
+      },
+      "expected": {
+        "has_messages": true
+      }
+    }
+  ],
+  "base_url_coercion": [
+    {
+      "name": "url_string",
+      "facts": {
+        "base_url": "https://api.example.test/v1",
+        "base_url_present": true
+      },
+      "expected": {
+        "value": "https://api.example.test/v1"
+      }
+    },
+    {
+      "name": "none_value",
+      "facts": {
+        "base_url": null,
+        "base_url_present": true
+      },
+      "expected": {
+        "value": ""
+      }
+    },
+    {
+      "name": "empty_string",
+      "facts": {
+        "base_url": "",
+        "base_url_present": true
+      },
+      "expected": {
+        "value": ""
+      }
+    },
+    {
+      "name": "attribute_absent",
+      "facts": {
+        "base_url": null,
+        "base_url_present": false
+      },
+      "expected": {
+        "value": ""
+      }
+    }
+  ],
+  "prepare_chat_messages": [
+    {
+      "name": "sync_sanitizes",
+      "facts": {
+        "client_kind": "sync",
+        "base_url": "https://api.example.test/v1",
+        "base_url_present": true,
+        "kwargs": {
+          "model": "m1",
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "temperature": 0.2
+        },
+        "shaped_messages": [
+          {
+            "role": "user",
+            "content": "shaped-wire"
+          }
+        ]
+      },
+      "expected": {
+        "verdict": "sanitized",
+        "kwargs": {
+          "model": "m1",
+          "messages": [
+            {
+              "role": "user",
+              "content": "shaped-wire"
+            }
+          ],
+          "temperature": 0.2
+        },
+        "base_url": "https://api.example.test/v1",
+        "requested_model": "m1",
+        "shaping_called": true
+      }
+    },
+    {
+      "name": "async_sanitizes",
+      "facts": {
+        "client_kind": "async",
+        "base_url": "https://api.example.test/v1",
+        "base_url_present": true,
+        "kwargs": {
+          "model": "m2",
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ]
+        },
+        "shaped_messages": [
+          {
+            "role": "user",
+            "content": "shaped-wire"
+          }
+        ]
+      },
+      "expected": {
+        "verdict": "sanitized",
+        "kwargs": {
+          "model": "m2",
+          "messages": [
+            {
+              "role": "user",
+              "content": "shaped-wire"
+            }
+          ]
+        },
+        "base_url": "https://api.example.test/v1",
+        "requested_model": "m2",
+        "shaping_called": true
+      }
+    },
+    {
+      "name": "non_sdk_passthrough",
+      "facts": {
+        "client_kind": "other",
+        "base_url": "https://api.example.test/v1",
+        "base_url_present": true,
+        "kwargs": {
+          "model": "m3",
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ]
+        },
+        "shaped_messages": [
+          {
+            "role": "user",
+            "content": "shaped-wire"
+          }
+        ]
+      },
+      "expected": {
+        "verdict": "passthrough",
+        "kwargs": {
+          "model": "m3",
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ]
+        },
+        "base_url": "",
+        "requested_model": null,
+        "shaping_called": false
+      }
+    },
+    {
+      "name": "missing_messages_passthrough",
+      "facts": {
+        "client_kind": "sync",
+        "base_url": "https://api.example.test/v1",
+        "base_url_present": true,
+        "kwargs": {
+          "model": "m4",
+          "input": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ]
+        },
+        "shaped_messages": [
+          {
+            "role": "user",
+            "content": "shaped-wire"
+          }
+        ]
+      },
+      "expected": {
+        "verdict": "passthrough",
+        "kwargs": {
+          "model": "m4",
+          "input": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ]
+        },
+        "base_url": "",
+        "requested_model": null,
+        "shaping_called": false
+      }
+    },
+    {
+      "name": "extra_kwargs_preserved_empty_shaped",
+      "facts": {
+        "client_kind": "sync",
+        "base_url": "https://api.example.test/v1",
+        "base_url_present": true,
+        "kwargs": {
+          "model": "m5",
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "tools": [
+            {
+              "name": "search"
+            }
+          ],
+          "max_tokens": 64,
+          "stream": false
+        },
+        "shaped_messages": []
+      },
+      "expected": {
+        "verdict": "sanitized",
+        "kwargs": {
+          "model": "m5",
+          "messages": [],
+          "tools": [
+            {
+              "name": "search"
+            }
+          ],
+          "max_tokens": 64,
+          "stream": false
+        },
+        "base_url": "https://api.example.test/v1",
+        "requested_model": "m5",
+        "shaping_called": true
+      }
+    },
+    {
+      "name": "empty_base_url_no_model",
+      "facts": {
+        "client_kind": "sync",
+        "base_url": "",
+        "base_url_present": true,
+        "kwargs": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ]
+        },
+        "shaped_messages": [
+          {
+            "role": "user",
+            "content": "shaped-wire"
+          }
+        ]
+      },
+      "expected": {
+        "verdict": "sanitized",
+        "kwargs": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "shaped-wire"
+            }
+          ]
+        },
+        "base_url": "",
+        "requested_model": null,
+        "shaping_called": true
+      }
+    }
+  ],
+  "relay_chat_metadata": [
+    {
+      "name": "adds_api_mode",
+      "facts": {
+        "metadata": {
+          "aux_task": "titling"
+        }
+      },
+      "expected": {
+        "verdict": "relay",
+        "metadata": {
+          "aux_task": "titling",
+          "api_mode": "chat_completions"
+        }
+      }
+    },
+    {
+      "name": "overrides_api_mode",
+      "facts": {
+        "metadata": {
+          "api_mode": "codex_responses",
+          "aux_task": "curator"
+        }
+      },
+      "expected": {
+        "verdict": "relay",
+        "metadata": {
+          "api_mode": "chat_completions",
+          "aux_task": "curator"
+        }
+      }
+    },
+    {
+      "name": "empty_metadata",
+      "facts": {
+        "metadata": {}
+      },
+      "expected": {
+        "verdict": "relay",
+        "metadata": {
+          "api_mode": "chat_completions"
+        }
+      }
+    },
+    {
+      "name": "preserves_other_keys",
+      "facts": {
+        "metadata": {
+          "api_request_id": "req-1",
+          "plugin_id": "plug-7"
+        }
+      },
+      "expected": {
+        "verdict": "relay",
+        "metadata": {
+          "api_request_id": "req-1",
+          "plugin_id": "plug-7",
+          "api_mode": "chat_completions"
+        }
+      }
+    }
+  ]
+}

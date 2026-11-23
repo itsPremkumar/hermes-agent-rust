@@ -18,13 +18,17 @@ pub mod aux_codex_response;
 pub mod aux_error_policy;
 pub mod aux_fallback_recovery;
 pub mod aux_hooks;
+pub mod aux_key_rotation;
 pub mod aux_profile_gates;
 pub mod auxiliary;
+pub mod auxiliary_wire;
 pub mod bedrock;
+pub mod billing_view;
 pub mod bounded_response;
 pub mod classifier;
 pub mod codex;
 pub mod codex_adapter;
+pub mod credential_auth_recovery;
 pub mod credentials;
 pub mod device_flow;
 pub mod empty_response_guard;
@@ -33,6 +37,7 @@ pub mod fallback_cooldown;
 pub mod gemini;
 pub mod media;
 pub mod model_meta;
+pub mod nous_rate_guard;
 pub mod policy;
 pub mod profile_helpers;
 pub mod prompt_cache_ttl;
@@ -42,6 +47,7 @@ pub mod reasoning_floor;
 pub mod relay;
 pub mod request_headers;
 pub mod rotation;
+pub mod runtime_paths;
 pub mod transport;
 pub mod usage_gauges;
 pub mod usage_ledger;
@@ -96,9 +102,22 @@ pub use stream_lifetime::{
 
 pub use transport::{ApiMode, RetryAction, Transport, TransportError, decide_retry};
 
+pub use billing_view::{
+    AmountValidation, AutoReload, AutoReloadCard, BillingFacts, BillingState, BillingVerdict,
+    CardInfo, Money, MonthlyCap, PaymentMethodInfo, billing_state_from_payload, billing_verdict,
+    format_money, parse_auto_reload, parse_auto_reload_card, parse_card,
+    parse_keep_going_on_credits, parse_money, parse_monthly_cap, parse_org_fields,
+    parse_payment_method, validate_charge_amount,
+};
+
 pub use auxiliary::{
     AuxCompletion, AuxResponse, AuxRoute, AuxTask, AuxTransport, NoAuxTransport, RouteSource,
     SinkAuxTransport, build_aux_request, parse_aux_completion, resolve_aux_route,
+};
+
+pub use auxiliary_wire::{
+    ClientKind, RelayOutcome, WireFacts, WireOutcome, WireVerdict, coerce_base_url, has_messages,
+    is_chat_completions_client, prepare_chat_messages, relay_chat_metadata,
 };
 
 pub use aux_codex_response::{
@@ -170,6 +189,16 @@ pub use credentials::{
     normalize_custom_pool_name, normalize_pool_auth_type, pool_strategy, retain_sources,
 };
 
+// Pure auth-failure recovery decisions. No name collides with the crate-root
+// surface above, so the module's own names are re-exported unchanged.
+pub use credential_auth_recovery::{
+    ACTIVITY_TOUCH_S, AuthRecoveryFacts, AuthRecoveryVerdict, BackoffDecision, EPISODE_IDLE_S,
+    EntitlementFacts, EpisodeState, MAX_AUTH_REFRESH_ATTEMPTS, PoolEntryFacts, RecoveryPath,
+    RefreshCounts, RefreshOutcome, TRANSIENT_AUTH_BACKOFF_S, advance_episode, backoff_decision,
+    entry_for, episode_is_stale, is_entitlement_403, nous_pool_refreshed_this_turn,
+    recover_auth_failure,
+};
+
 // `DeviceCodeState` would collide with the auth_flow re-export above; the crate-root
 // alias keeps both state models addressable (module path stays unaliased).
 pub use device_flow::{
@@ -204,6 +233,18 @@ pub use media::{
 pub use model_meta::{
     ModelFamily, context_length_for, estimate_tokens_rough, is_fast_mode_model, model_family,
     reasoning_capable, vision_capable,
+};
+
+// `evaluate` already names the auxiliary profile-gate decision on this crate
+// root, so the composed Nous verdict is aliased; the module path stays unaliased.
+pub use nous_rate_guard::{
+    BUCKET_TAGS, BucketFacts, MIN_RESET_FOR_BREAKER_SECONDS, NousGuardFacts, NousGuardVerdict,
+    ObjectBucketFacts, RateLimitStateFacts, WELCOME_LONG_WAIT_SECONDS, WelcomeReason,
+    WelcomeRefusalFacts, WelcomeRefusalVerdict, evaluate as nous_guard_evaluate, format_remaining,
+    has_exhausted_bucket, has_exhausted_bucket_in_object, has_rate_limit_headers, is_exhausted,
+    is_genuine_nous_rate_limit, is_long_welcome_rate_limit, lower_headers,
+    parse_buckets_from_headers, parse_reset_seconds, parse_retry_after_seconds, safe_float,
+    safe_float_or_none, safe_int, welcome_refusal_from_headers,
 };
 
 // Pure reasoning-effort helpers for provider request assembly. The name `normalize_effort`
@@ -302,4 +343,10 @@ pub use endpoint_resolve::{
     is_minimax_anthropic_endpoint, is_nous_portal_endpoint, is_opencode_endpoint,
     is_third_party_anthropic_endpoint, is_vertex_ai_endpoint, model_name_is_deepseek_thinking,
     model_name_is_kimi_family, normalize_base_url_text, normalized_lower, requires_bearer_auth,
+};
+
+pub use runtime_paths::{
+    PathFacts, PathVerdict, Platform, activation_inputs_dir, dependency_home_root, hermes_root_of,
+    install_state_dir, installs_root, platform_default_hermes_home, resolve_paths,
+    runtime_facts_path, site_packages, venv_bin_dir, venv_python,
 };

@@ -1,0 +1,462 @@
+{
+  "schema": {
+    "kinds": [
+      "seconds_since",
+      "normalize_ids",
+      "primary",
+      "prune",
+      "archive_throttle",
+      "archive_criteria"
+    ],
+    "vacuum_decisions": [
+      "not_attempted",
+      "blocked",
+      "run",
+      "low_ratio"
+    ],
+    "note": "Pure retention/expiry/pruning decisions mirrored from the pinned session_retention.py over injected facts; ages use the real _seconds_since. No clock/env/fs/DB/socket/thread/plugin dispatch."
+  },
+  "cases": [
+    {
+      "kind": "seconds_since",
+      "name": "ss_unset",
+      "input": {
+        "now": 1000000.0,
+        "raw": null,
+        "raw_secs": null
+      },
+      "expected": null
+    },
+    {
+      "kind": "seconds_since",
+      "name": "ss_zero_falsy",
+      "input": {
+        "now": 1000000.0,
+        "raw": 0,
+        "raw_secs": null
+      },
+      "expected": null
+    },
+    {
+      "kind": "seconds_since",
+      "name": "ss_corrupt",
+      "input": {
+        "now": 1000000.0,
+        "raw": "not-a-number",
+        "raw_secs": null
+      },
+      "expected": null
+    },
+    {
+      "kind": "seconds_since",
+      "name": "ss_numeric_string",
+      "input": {
+        "now": 100.0,
+        "raw": "250.0",
+        "raw_secs": 250.0
+      },
+      "expected": -150.0
+    },
+    {
+      "kind": "seconds_since",
+      "name": "ss_int",
+      "input": {
+        "now": 1000.0,
+        "raw": 40,
+        "raw_secs": 40.0
+      },
+      "expected": 960.0
+    },
+    {
+      "kind": "normalize_ids",
+      "name": "ni_mixed",
+      "input": {
+        "ids": [
+          "b",
+          "a",
+          "b",
+          "",
+          7,
+          null,
+          "a",
+          "c"
+        ]
+      },
+      "expected": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "kind": "normalize_ids",
+      "name": "ni_all_invalid",
+      "input": {
+        "ids": [
+          "",
+          null,
+          5
+        ]
+      },
+      "expected": []
+    },
+    {
+      "kind": "normalize_ids",
+      "name": "ni_single",
+      "input": {
+        "ids": [
+          "solo"
+        ]
+      },
+      "expected": [
+        "solo"
+      ]
+    },
+    {
+      "kind": "primary",
+      "name": "pr_primary_present",
+      "input": {
+        "ids": [
+          "a",
+          "b"
+        ],
+        "primary": "b"
+      },
+      "expected": "b"
+    },
+    {
+      "kind": "primary",
+      "name": "pr_primary_absent",
+      "input": {
+        "ids": [
+          "a",
+          "b"
+        ],
+        "primary": "z"
+      },
+      "expected": "a"
+    },
+    {
+      "kind": "prune",
+      "name": "pv_retention_none",
+      "input": {
+        "now": 1000000.0,
+        "retention_days": null,
+        "has_admin": false,
+        "lock_acquired": false,
+        "last_auto_prune": null,
+        "min_interval_hours": 24.0,
+        "last_vacuum": null,
+        "min_vacuum_interval_days": 30.0,
+        "vacuum": false,
+        "pruned": 0,
+        "freelist_ratio": null,
+        "min_vacuum_freelist_ratio": 0.25,
+        "vacuum_holders": 0
+      },
+      "expected": {
+        "skipped": true,
+        "retention_valid": false,
+        "throttle_elapsed": false,
+        "vacuum_due": false,
+        "vacuum": "not_attempted",
+        "holders": 0
+      }
+    },
+    {
+      "kind": "prune",
+      "name": "pv_retention_negative",
+      "input": {
+        "now": 1000000.0,
+        "retention_days": -1.0,
+        "has_admin": false,
+        "lock_acquired": false,
+        "last_auto_prune": null,
+        "min_interval_hours": 24.0,
+        "last_vacuum": null,
+        "min_vacuum_interval_days": 30.0,
+        "vacuum": false,
+        "pruned": 0,
+        "freelist_ratio": null,
+        "min_vacuum_freelist_ratio": 0.25,
+        "vacuum_holders": 0
+      },
+      "expected": {
+        "skipped": true,
+        "retention_valid": false,
+        "throttle_elapsed": false,
+        "vacuum_due": false,
+        "vacuum": "not_attempted",
+        "holders": 0
+      }
+    },
+    {
+      "kind": "prune",
+      "name": "pv_retention_zero",
+      "input": {
+        "now": 1000000.0,
+        "retention_days": 0.0,
+        "has_admin": false,
+        "lock_acquired": false,
+        "last_auto_prune": null,
+        "min_interval_hours": 24.0,
+        "last_vacuum": null,
+        "min_vacuum_interval_days": 30.0,
+        "vacuum": false,
+        "pruned": 0,
+        "freelist_ratio": null,
+        "min_vacuum_freelist_ratio": 0.25,
+        "vacuum_holders": 0
+      },
+      "expected": {
+        "skipped": false,
+        "retention_valid": true,
+        "throttle_elapsed": true,
+        "vacuum_due": true,
+        "vacuum": "not_attempted",
+        "holders": 0
+      }
+    },
+    {
+      "kind": "prune",
+      "name": "pv_lock_busy",
+      "input": {
+        "now": 1000000.0,
+        "retention_days": 30.0,
+        "has_admin": true,
+        "lock_acquired": false,
+        "last_auto_prune": null,
+        "min_interval_hours": 24.0,
+        "last_vacuum": null,
+        "min_vacuum_interval_days": 30.0,
+        "vacuum": false,
+        "pruned": 0,
+        "freelist_ratio": null,
+        "min_vacuum_freelist_ratio": 0.25,
+        "vacuum_holders": 0
+      },
+      "expected": {
+        "skipped": true,
+        "retention_valid": true,
+        "throttle_elapsed": false,
+        "vacuum_due": false,
+        "vacuum": "not_attempted",
+        "holders": 0
+      }
+    },
+    {
+      "kind": "prune",
+      "name": "pv_throttle_active",
+      "input": {
+        "now": 1000000.0,
+        "retention_days": 30.0,
+        "has_admin": false,
+        "lock_acquired": false,
+        "last_auto_prune": 999900.0,
+        "min_interval_hours": 24.0,
+        "last_vacuum": null,
+        "min_vacuum_interval_days": 30.0,
+        "vacuum": false,
+        "pruned": 0,
+        "freelist_ratio": null,
+        "min_vacuum_freelist_ratio": 0.25,
+        "vacuum_holders": 0
+      },
+      "expected": {
+        "skipped": true,
+        "retention_valid": true,
+        "throttle_elapsed": false,
+        "vacuum_due": false,
+        "vacuum": "not_attempted",
+        "holders": 0
+      }
+    },
+    {
+      "kind": "prune",
+      "name": "pv_vacuum_not_due",
+      "input": {
+        "now": 1000000.0,
+        "retention_days": 30.0,
+        "has_admin": true,
+        "lock_acquired": true,
+        "last_auto_prune": null,
+        "min_interval_hours": 24.0,
+        "last_vacuum": 913600.0,
+        "min_vacuum_interval_days": 30.0,
+        "vacuum": true,
+        "pruned": 5,
+        "freelist_ratio": null,
+        "min_vacuum_freelist_ratio": 0.25,
+        "vacuum_holders": 0
+      },
+      "expected": {
+        "skipped": false,
+        "retention_valid": true,
+        "throttle_elapsed": true,
+        "vacuum_due": false,
+        "vacuum": "not_attempted",
+        "holders": 0
+      }
+    },
+    {
+      "kind": "prune",
+      "name": "pv_vacuum_blocked",
+      "input": {
+        "now": 1000000.0,
+        "retention_days": 30.0,
+        "has_admin": true,
+        "lock_acquired": true,
+        "last_auto_prune": null,
+        "min_interval_hours": 24.0,
+        "last_vacuum": null,
+        "min_vacuum_interval_days": 30.0,
+        "vacuum": true,
+        "pruned": 5,
+        "freelist_ratio": null,
+        "min_vacuum_freelist_ratio": 0.25,
+        "vacuum_holders": 2
+      },
+      "expected": {
+        "skipped": false,
+        "retention_valid": true,
+        "throttle_elapsed": true,
+        "vacuum_due": true,
+        "vacuum": "blocked",
+        "holders": 2
+      }
+    },
+    {
+      "kind": "prune",
+      "name": "pv_vacuum_run_ratio",
+      "input": {
+        "now": 1000000.0,
+        "retention_days": 30.0,
+        "has_admin": true,
+        "lock_acquired": true,
+        "last_auto_prune": null,
+        "min_interval_hours": 24.0,
+        "last_vacuum": null,
+        "min_vacuum_interval_days": 30.0,
+        "vacuum": true,
+        "pruned": 5,
+        "freelist_ratio": 0.5,
+        "min_vacuum_freelist_ratio": 0.25,
+        "vacuum_holders": 0
+      },
+      "expected": {
+        "skipped": false,
+        "retention_valid": true,
+        "throttle_elapsed": true,
+        "vacuum_due": true,
+        "vacuum": "run",
+        "holders": 0
+      }
+    },
+    {
+      "kind": "prune",
+      "name": "pv_vacuum_run_unknown_ratio",
+      "input": {
+        "now": 1000000.0,
+        "retention_days": 30.0,
+        "has_admin": true,
+        "lock_acquired": true,
+        "last_auto_prune": null,
+        "min_interval_hours": 24.0,
+        "last_vacuum": null,
+        "min_vacuum_interval_days": 30.0,
+        "vacuum": true,
+        "pruned": 5,
+        "freelist_ratio": null,
+        "min_vacuum_freelist_ratio": 0.25,
+        "vacuum_holders": 0
+      },
+      "expected": {
+        "skipped": false,
+        "retention_valid": true,
+        "throttle_elapsed": true,
+        "vacuum_due": true,
+        "vacuum": "run",
+        "holders": 0
+      }
+    },
+    {
+      "kind": "prune",
+      "name": "pv_vacuum_low_ratio",
+      "input": {
+        "now": 1000000.0,
+        "retention_days": 30.0,
+        "has_admin": true,
+        "lock_acquired": true,
+        "last_auto_prune": null,
+        "min_interval_hours": 24.0,
+        "last_vacuum": null,
+        "min_vacuum_interval_days": 30.0,
+        "vacuum": true,
+        "pruned": 5,
+        "freelist_ratio": 0.1,
+        "min_vacuum_freelist_ratio": 0.25,
+        "vacuum_holders": 0
+      },
+      "expected": {
+        "skipped": false,
+        "retention_valid": true,
+        "throttle_elapsed": true,
+        "vacuum_due": true,
+        "vacuum": "low_ratio",
+        "holders": 0
+      }
+    },
+    {
+      "kind": "archive_throttle",
+      "name": "at_never_ran",
+      "input": {
+        "last": 0.0,
+        "now": 1000000.0,
+        "min_interval_hours": 24.0
+      },
+      "expected": true
+    },
+    {
+      "kind": "archive_throttle",
+      "name": "at_within_interval",
+      "input": {
+        "last": 999900.0,
+        "now": 1000000.0,
+        "min_interval_hours": 24.0
+      },
+      "expected": false
+    },
+    {
+      "kind": "archive_throttle",
+      "name": "at_at_boundary",
+      "input": {
+        "last": 913600.0,
+        "now": 1000000.0,
+        "min_interval_hours": 24.0
+      },
+      "expected": true
+    },
+    {
+      "kind": "archive_criteria",
+      "name": "ac_unset",
+      "input": {
+        "archived": null
+      },
+      "expected": {
+        "archived": false,
+        "lineage_tips_only": true
+      }
+    },
+    {
+      "kind": "archive_criteria",
+      "name": "ac_explicit_true",
+      "input": {
+        "archived": true
+      },
+      "expected": {
+        "archived": true,
+        "lineage_tips_only": true
+      }
+    }
+  ]
+}

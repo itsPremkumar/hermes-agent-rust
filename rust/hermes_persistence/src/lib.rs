@@ -22,6 +22,7 @@ pub mod readers;
 pub mod retention;
 pub mod schema_sql;
 pub mod store;
+pub mod transcript_repair;
 pub mod wal;
 
 pub use db::Db;
@@ -32,3 +33,8 @@ pub use readers::{
 };
 pub use schema_sql::{FTS_STORAGE_VERSION, SCHEMA_VERSION};
 pub use store::{StoredMessage, append_message, create_session, decode_content, encode_content};
+pub use transcript_repair::{
+    CANONICAL_ROW, DB_PERSISTED_MARKER, DB_ROW_SNAPSHOT, LIVE_MISSING_METADATA, METADATA_ONLY,
+    RepairFacts, RepairVerdict, SYNC_FIELDS, ToolHistoryFacts, repair_flushed_marker,
+    sync_flushed_message_markers, text_of, tool_history_for_request,
+};

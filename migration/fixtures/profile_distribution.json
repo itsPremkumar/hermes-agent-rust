@@ -1,0 +1,558 @@
+{
+  "schema": "hermes-profile-distribution-v1",
+  "source": "hermes_cli/profile_distribution.py::_looks_like_git_url|_parse_semver|check_hermes_requires|_is_installer_owned_path|_owned_entries|_merges_per_root|_env_template_from_manifest",
+  "partial": "pure decisions only; no git/network, no fs reads or writes, no clock, no env reads, no real secret values. fs answers and credential-path classification are injected facts",
+  "user_owned_exclude": [
+    ".env",
+    ".hermes-runtime",
+    ".hermes_history",
+    ".update_check",
+    ".worktrees",
+    "active_profile",
+    "audio_cache",
+    "auth.json",
+    "auth.lock",
+    "backups",
+    "bin",
+    "browser_screenshots",
+    "cache",
+    "checkpoints",
+    "document_cache",
+    "errors.log",
+    "gateway.pid",
+    "gateway_state.json",
+    "hermes-agent",
+    "hermes_state.db",
+    "home",
+    "image_cache",
+    "installs",
+    "local",
+    "logs",
+    "memories",
+    "node",
+    "node_modules",
+    "plans",
+    "processes.json",
+    "profiles",
+    "response_store.db",
+    "response_store.db-shm",
+    "response_store.db-wal",
+    "sandboxes",
+    "sessions",
+    "source-checks",
+    "state.db",
+    "state.db-shm",
+    "state.db-wal",
+    "tools",
+    "workspace"
+  ],
+  "cases": [
+    {
+      "id": "git-https-url",
+      "op": "git_url",
+      "facts": {
+        "source": "https://github.com/u/r",
+        "hermes_requires": "",
+        "current_version": "0.1.0",
+        "path_parts": [],
+        "path_is_private": false,
+        "path_contains_private_store": true,
+        "path_is_dir": false,
+        "path_is_container": false,
+        "distribution_owned_present": false,
+        "entry_present": false,
+        "env_requires": []
+      },
+      "expected": {
+        "git": true
+      }
+    },
+    {
+      "id": "git-ssh-shorthand",
+      "op": "git_url",
+      "facts": {
+        "source": "git@github.com:u/r.git",
+        "hermes_requires": "",
+        "current_version": "0.1.0",
+        "path_parts": [],
+        "path_is_private": false,
+        "path_contains_private_store": true,
+        "path_is_dir": false,
+        "path_is_container": false,
+        "distribution_owned_present": false,
+        "entry_present": false,
+        "env_requires": []
+      },
+      "expected": {
+        "git": true
+      }
+    },
+    {
+      "id": "git-github-short",
+      "op": "git_url",
+      "facts": {
+        "source": "github.com/u/r",
+        "hermes_requires": "",
+        "current_version": "0.1.0",
+        "path_parts": [],
+        "path_is_private": false,
+        "path_contains_private_store": true,
+        "path_is_dir": false,
+        "path_is_container": false,
+        "distribution_owned_present": false,
+        "entry_present": false,
+        "env_requires": []
+      },
+      "expected": {
+        "git": true
+      }
+    },
+    {
+      "id": "git-local-directory",
+      "op": "git_url",
+      "facts": {
+        "source": "/opaque/local/dist",
+        "hermes_requires": "",
+        "current_version": "0.1.0",
+        "path_parts": [],
+        "path_is_private": false,
+        "path_contains_private_store": true,
+        "path_is_dir": false,
+        "path_is_container": false,
+        "distribution_owned_present": false,
+        "entry_present": false,
+        "env_requires": []
+      },
+      "expected": {
+        "git": false
+      }
+    },
+    {
+      "id": "semver-plain",
+      "op": "semver",
+      "facts": {
+        "source": "",
+        "hermes_requires": "",
+        "current_version": "0.12.0",
+        "path_parts": [],
+        "path_is_private": false,
+        "path_contains_private_store": true,
+        "path_is_dir": false,
+        "path_is_container": false,
+        "distribution_owned_present": false,
+        "entry_present": false,
+        "env_requires": []
+      },
+      "expected": {
+        "parsed": [
+          0,
+          12,
+          0
+        ]
+      }
+    },
+    {
+      "id": "semver-prerelease-v-prefix",
+      "op": "semver",
+      "facts": {
+        "source": "",
+        "hermes_requires": "",
+        "current_version": "v1.2.3-rc1+abc",
+        "path_parts": [],
+        "path_is_private": false,
+        "path_contains_private_store": true,
+        "path_is_dir": false,
+        "path_is_container": false,
+        "distribution_owned_present": false,
+        "entry_present": false,
+        "env_requires": []
+      },
+      "expected": {
+        "parsed": [
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "id": "semver-unparseable",
+      "op": "semver",
+      "facts": {
+        "source": "",
+        "hermes_requires": "",
+        "current_version": "not.a.version",
+        "path_parts": [],
+        "path_is_private": false,
+        "path_contains_private_store": true,
+        "path_is_dir": false,
+        "path_is_container": false,
+        "distribution_owned_present": false,
+        "entry_present": false,
+        "env_requires": []
+      },
+      "expected": {
+        "parsed": null
+      }
+    },
+    {
+      "id": "requires-empty-spec",
+      "op": "requires",
+      "facts": {
+        "source": "",
+        "hermes_requires": "",
+        "current_version": "0.1.0",
+        "path_parts": [],
+        "path_is_private": false,
+        "path_contains_private_store": true,
+        "path_is_dir": false,
+        "path_is_container": false,
+        "distribution_owned_present": false,
+        "entry_present": false,
+        "env_requires": []
+      },
+      "expected": {
+        "verdict": "not_required"
+      }
+    },
+    {
+      "id": "requires-bare-satisfied",
+      "op": "requires",
+      "facts": {
+        "source": "",
+        "hermes_requires": "0.10.0",
+        "current_version": "0.12.0",
+        "path_parts": [],
+        "path_is_private": false,
+        "path_contains_private_store": true,
+        "path_is_dir": false,
+        "path_is_container": false,
+        "distribution_owned_present": false,
+        "entry_present": false,
+        "env_requires": []
+      },
+      "expected": {
+        "verdict": "satisfied"
+      }
+    },
+    {
+      "id": "requires-bare-unsatisfied",
+      "op": "requires",
+      "facts": {
+        "source": "",
+        "hermes_requires": "2.0.0",
+        "current_version": "0.12.0",
+        "path_parts": [],
+        "path_is_private": false,
+        "path_contains_private_store": true,
+        "path_is_dir": false,
+        "path_is_container": false,
+        "distribution_owned_present": false,
+        "entry_present": false,
+        "env_requires": []
+      },
+      "expected": {
+        "verdict": "unsatisfied"
+      }
+    },
+    {
+      "id": "requires-explicit-le",
+      "op": "requires",
+      "facts": {
+        "source": "",
+        "hermes_requires": "<=1.5.0",
+        "current_version": "1.2.0",
+        "path_parts": [],
+        "path_is_private": false,
+        "path_contains_private_store": true,
+        "path_is_dir": false,
+        "path_is_container": false,
+        "distribution_owned_present": false,
+        "entry_present": false,
+        "env_requires": []
+      },
+      "expected": {
+        "verdict": "satisfied"
+      }
+    },
+    {
+      "id": "owned-private-store",
+      "op": "owned",
+      "facts": {
+        "source": "",
+        "hermes_requires": "",
+        "current_version": "0.1.0",
+        "path_parts": [
+          "platforms",
+          "pairing"
+        ],
+        "path_is_private": true,
+        "path_contains_private_store": false,
+        "path_is_dir": false,
+        "path_is_container": false,
+        "distribution_owned_present": false,
+        "entry_present": false,
+        "env_requires": []
+      },
+      "expected": {
+        "installer_owned": true
+      }
+    },
+    {
+      "id": "owned-cron-jobs-store",
+      "op": "owned",
+      "facts": {
+        "source": "",
+        "hermes_requires": "",
+        "current_version": "0.1.0",
+        "path_parts": [
+          "cron",
+          "jobs.json"
+        ],
+        "path_is_private": false,
+        "path_contains_private_store": false,
+        "path_is_dir": false,
+        "path_is_container": false,
+        "distribution_owned_present": false,
+        "entry_present": false,
+        "env_requires": []
+      },
+      "expected": {
+        "installer_owned": false
+      }
+    },
+    {
+      "id": "owned-cron-runtime-state",
+      "op": "owned",
+      "facts": {
+        "source": "",
+        "hermes_requires": "",
+        "current_version": "0.1.0",
+        "path_parts": [
+          "cron",
+          "state.json"
+        ],
+        "path_is_private": false,
+        "path_contains_private_store": false,
+        "path_is_dir": false,
+        "path_is_container": false,
+        "distribution_owned_present": false,
+        "entry_present": false,
+        "env_requires": []
+      },
+      "expected": {
+        "installer_owned": true
+      }
+    },
+    {
+      "id": "owned-skill-dot-entry",
+      "op": "owned",
+      "facts": {
+        "source": "",
+        "hermes_requires": "",
+        "current_version": "0.1.0",
+        "path_parts": [
+          "skills",
+          ".hub"
+        ],
+        "path_is_private": false,
+        "path_contains_private_store": false,
+        "path_is_dir": false,
+        "path_is_container": false,
+        "distribution_owned_present": false,
+        "entry_present": false,
+        "env_requires": []
+      },
+      "expected": {
+        "installer_owned": true
+      }
+    },
+    {
+      "id": "entry-legacy-user-owned-root",
+      "op": "owned_entry",
+      "facts": {
+        "source": "",
+        "hermes_requires": "",
+        "current_version": "0.1.0",
+        "path_parts": [
+          "memories"
+        ],
+        "path_is_private": false,
+        "path_contains_private_store": false,
+        "path_is_dir": false,
+        "path_is_container": false,
+        "distribution_owned_present": false,
+        "entry_present": true,
+        "env_requires": []
+      },
+      "expected": {
+        "included": false
+      }
+    },
+    {
+      "id": "entry-legacy-dist-root",
+      "op": "owned_entry",
+      "facts": {
+        "source": "",
+        "hermes_requires": "",
+        "current_version": "0.1.0",
+        "path_parts": [
+          "SOUL.md"
+        ],
+        "path_is_private": false,
+        "path_contains_private_store": false,
+        "path_is_dir": false,
+        "path_is_container": false,
+        "distribution_owned_present": false,
+        "entry_present": true,
+        "env_requires": []
+      },
+      "expected": {
+        "included": true
+      }
+    },
+    {
+      "id": "entry-explicit-present",
+      "op": "owned_entry",
+      "facts": {
+        "source": "",
+        "hermes_requires": "",
+        "current_version": "0.1.0",
+        "path_parts": [
+          "skills",
+          "research"
+        ],
+        "path_is_private": false,
+        "path_contains_private_store": false,
+        "path_is_dir": false,
+        "path_is_container": false,
+        "distribution_owned_present": true,
+        "entry_present": true,
+        "env_requires": []
+      },
+      "expected": {
+        "included": true
+      }
+    },
+    {
+      "id": "merges-top-level-dir",
+      "op": "merges",
+      "facts": {
+        "source": "",
+        "hermes_requires": "",
+        "current_version": "0.1.0",
+        "path_parts": [
+          "skills"
+        ],
+        "path_is_private": false,
+        "path_contains_private_store": false,
+        "path_is_dir": true,
+        "path_is_container": false,
+        "distribution_owned_present": false,
+        "entry_present": false,
+        "env_requires": []
+      },
+      "expected": {
+        "merge": true
+      }
+    },
+    {
+      "id": "merges-category-container",
+      "op": "merges",
+      "facts": {
+        "source": "",
+        "hermes_requires": "",
+        "current_version": "0.1.0",
+        "path_parts": [
+          "skills",
+          "research"
+        ],
+        "path_is_private": false,
+        "path_contains_private_store": false,
+        "path_is_dir": true,
+        "path_is_container": true,
+        "distribution_owned_present": false,
+        "entry_present": false,
+        "env_requires": []
+      },
+      "expected": {
+        "merge": true
+      }
+    },
+    {
+      "id": "merges-store-ancestor",
+      "op": "merges",
+      "facts": {
+        "source": "",
+        "hermes_requires": "",
+        "current_version": "0.1.0",
+        "path_parts": [
+          "platforms"
+        ],
+        "path_is_private": false,
+        "path_contains_private_store": true,
+        "path_is_dir": true,
+        "path_is_container": false,
+        "distribution_owned_present": false,
+        "entry_present": false,
+        "env_requires": []
+      },
+      "expected": {
+        "merge": true
+      }
+    },
+    {
+      "id": "env-template-required-and-optional",
+      "op": "env_template",
+      "facts": {
+        "source": "",
+        "hermes_requires": "",
+        "current_version": "0.1.0",
+        "path_parts": [],
+        "path_is_private": false,
+        "path_contains_private_store": true,
+        "path_is_dir": false,
+        "path_is_container": false,
+        "distribution_owned_present": false,
+        "entry_present": false,
+        "env_requires": [
+          {
+            "name": "API_KEY",
+            "description": "opaque key description",
+            "required": true,
+            "default": null
+          },
+          {
+            "name": "PORT",
+            "description": "",
+            "required": false,
+            "default": "opaque-default"
+          }
+        ]
+      },
+      "expected": {
+        "body": "# Environment variables required by this Hermes distribution.\n# Copy to `.env` and fill in your own values before running.\n\n# opaque key description\n# (required)\nAPI_KEY=\n\n# (optional)\n# PORT=opaque-default\n"
+      }
+    },
+    {
+      "id": "env-template-empty",
+      "op": "env_template",
+      "facts": {
+        "source": "",
+        "hermes_requires": "",
+        "current_version": "0.1.0",
+        "path_parts": [],
+        "path_is_private": false,
+        "path_contains_private_store": true,
+        "path_is_dir": false,
+        "path_is_container": false,
+        "distribution_owned_present": false,
+        "entry_present": false,
+        "env_requires": []
+      },
+      "expected": {
+        "body": "# Environment variables required by this Hermes distribution.\n# Copy to `.env` and fill in your own values before running.\n"
+      }
+    }
+  ]
+}

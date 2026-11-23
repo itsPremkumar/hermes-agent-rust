@@ -1,0 +1,684 @@
+{
+  "scope_notes": "Pure config diagnostics replayed from hermes_cli.config_check_diagnostics + config_issues (+ their pure callees config_value_checks._validate_voice and toolset_validation.validate_platform_toolsets); every registry/env/config input injected.",
+  "voice_cases": [
+    {
+      "name": "voice_valid_all_direct",
+      "facts": {
+        "config": {
+          "voice": {
+            "auto_tts_mode": "all",
+            "submit_mode": "direct"
+          }
+        },
+        "valid_toolsets": [],
+        "allowed_toolsets": [],
+        "platform_defaults": {},
+        "known_platforms": [],
+        "registered_platforms": [],
+        "bundled_platforms": [],
+        "disabled_plugins": [],
+        "env_values": {}
+      },
+      "issues": [],
+      "lines": []
+    },
+    {
+      "name": "voice_normalized_spaces_case",
+      "facts": {
+        "config": {
+          "voice": {
+            "auto_tts_mode": " VOICE_ONLY ",
+            "submit_mode": " DRAFT "
+          }
+        },
+        "valid_toolsets": [],
+        "allowed_toolsets": [],
+        "platform_defaults": {},
+        "known_platforms": [],
+        "registered_platforms": [],
+        "bundled_platforms": [],
+        "disabled_plugins": [],
+        "env_values": {}
+      },
+      "issues": [],
+      "lines": []
+    },
+    {
+      "name": "voice_bad_auto_mode",
+      "facts": {
+        "config": {
+          "voice": {
+            "auto_tts_mode": "auto",
+            "submit_mode": "direct"
+          }
+        },
+        "valid_toolsets": [],
+        "allowed_toolsets": [],
+        "platform_defaults": {},
+        "known_platforms": [],
+        "registered_platforms": [],
+        "bundled_platforms": [],
+        "disabled_plugins": [],
+        "env_values": {}
+      },
+      "issues": [
+        {
+          "severity": "error",
+          "message": "voice.auto_tts_mode must be 'all' or 'voice_only', got 'auto'",
+          "hint": "Set voice.auto_tts_mode to all (audio with every reply) or voice_only (audio only after voice input)"
+        }
+      ],
+      "lines": [
+        "voice.auto_tts_mode must be 'all' or 'voice_only', got 'auto'. Set voice.auto_tts_mode to all (audio with every reply) or voice_only (audio only after voice input)."
+      ]
+    },
+    {
+      "name": "voice_bad_submit_mode",
+      "facts": {
+        "config": {
+          "voice": {
+            "auto_tts_mode": "all",
+            "submit_mode": "send"
+          }
+        },
+        "valid_toolsets": [],
+        "allowed_toolsets": [],
+        "platform_defaults": {},
+        "known_platforms": [],
+        "registered_platforms": [],
+        "bundled_platforms": [],
+        "disabled_plugins": [],
+        "env_values": {}
+      },
+      "issues": [
+        {
+          "severity": "error",
+          "message": "voice.submit_mode must be 'direct' or 'draft', got 'send'",
+          "hint": "Set voice.submit_mode to direct (submit immediately) or draft (edit before sending)"
+        }
+      ],
+      "lines": [
+        "voice.submit_mode must be 'direct' or 'draft', got 'send'. Set voice.submit_mode to direct (submit immediately) or draft (edit before sending)."
+      ]
+    },
+    {
+      "name": "voice_both_bad_null_and_int",
+      "facts": {
+        "config": {
+          "voice": {
+            "auto_tts_mode": null,
+            "submit_mode": 42
+          }
+        },
+        "valid_toolsets": [],
+        "allowed_toolsets": [],
+        "platform_defaults": {},
+        "known_platforms": [],
+        "registered_platforms": [],
+        "bundled_platforms": [],
+        "disabled_plugins": [],
+        "env_values": {}
+      },
+      "issues": [
+        {
+          "severity": "error",
+          "message": "voice.auto_tts_mode must be 'all' or 'voice_only', got None",
+          "hint": "Set voice.auto_tts_mode to all (audio with every reply) or voice_only (audio only after voice input)"
+        },
+        {
+          "severity": "error",
+          "message": "voice.submit_mode must be 'direct' or 'draft', got 42",
+          "hint": "Set voice.submit_mode to direct (submit immediately) or draft (edit before sending)"
+        }
+      ],
+      "lines": [
+        "voice.auto_tts_mode must be 'all' or 'voice_only', got None. Set voice.auto_tts_mode to all (audio with every reply) or voice_only (audio only after voice input).",
+        "voice.submit_mode must be 'direct' or 'draft', got 42. Set voice.submit_mode to direct (submit immediately) or draft (edit before sending)."
+      ]
+    },
+    {
+      "name": "voice_missing_keys",
+      "facts": {
+        "config": {
+          "voice": {}
+        },
+        "valid_toolsets": [],
+        "allowed_toolsets": [],
+        "platform_defaults": {},
+        "known_platforms": [],
+        "registered_platforms": [],
+        "bundled_platforms": [],
+        "disabled_plugins": [],
+        "env_values": {}
+      },
+      "issues": [],
+      "lines": []
+    },
+    {
+      "name": "voice_non_string_modes",
+      "facts": {
+        "config": {
+          "voice": {
+            "auto_tts_mode": true,
+            "submit_mode": [
+              "draft"
+            ]
+          }
+        },
+        "valid_toolsets": [],
+        "allowed_toolsets": [],
+        "platform_defaults": {},
+        "known_platforms": [],
+        "registered_platforms": [],
+        "bundled_platforms": [],
+        "disabled_plugins": [],
+        "env_values": {}
+      },
+      "issues": [
+        {
+          "severity": "error",
+          "message": "voice.auto_tts_mode must be 'all' or 'voice_only', got True",
+          "hint": "Set voice.auto_tts_mode to all (audio with every reply) or voice_only (audio only after voice input)"
+        },
+        {
+          "severity": "error",
+          "message": "voice.submit_mode must be 'direct' or 'draft', got ['draft']",
+          "hint": "Set voice.submit_mode to direct (submit immediately) or draft (edit before sending)"
+        }
+      ],
+      "lines": [
+        "voice.auto_tts_mode must be 'all' or 'voice_only', got True. Set voice.auto_tts_mode to all (audio with every reply) or voice_only (audio only after voice input).",
+        "voice.submit_mode must be 'direct' or 'draft', got ['draft']. Set voice.submit_mode to direct (submit immediately) or draft (edit before sending)."
+      ]
+    },
+    {
+      "name": "voice_not_a_dict",
+      "facts": {
+        "config": {
+          "voice": "all"
+        },
+        "valid_toolsets": [],
+        "allowed_toolsets": [],
+        "platform_defaults": {},
+        "known_platforms": [],
+        "registered_platforms": [],
+        "bundled_platforms": [],
+        "disabled_plugins": [],
+        "env_values": {}
+      },
+      "issues": [],
+      "lines": []
+    }
+  ],
+  "toolset_cases": [
+    {
+      "name": "toolsets_empty_mapping",
+      "facts": {
+        "config": {},
+        "valid_toolsets": [],
+        "allowed_toolsets": [],
+        "platform_defaults": {},
+        "known_platforms": [],
+        "registered_platforms": [],
+        "bundled_platforms": [],
+        "disabled_plugins": [],
+        "env_values": {}
+      },
+      "expected": []
+    },
+    {
+      "name": "toolsets_not_a_mapping",
+      "facts": {
+        "config": {
+          "platform_toolsets": [
+            "x"
+          ]
+        },
+        "valid_toolsets": [],
+        "allowed_toolsets": [],
+        "platform_defaults": {},
+        "known_platforms": [],
+        "registered_platforms": [],
+        "bundled_platforms": [],
+        "disabled_plugins": [],
+        "env_values": {}
+      },
+      "expected": []
+    },
+    {
+      "name": "toolsets_valid_list",
+      "facts": {
+        "config": {
+          "platform_toolsets": {
+            "cli": [
+              "web",
+              "terminal"
+            ]
+          }
+        },
+        "valid_toolsets": [
+          "web",
+          "terminal"
+        ],
+        "allowed_toolsets": [
+          [
+            "web",
+            "cli"
+          ],
+          [
+            "terminal",
+            "cli"
+          ]
+        ],
+        "platform_defaults": {},
+        "known_platforms": [],
+        "registered_platforms": [],
+        "bundled_platforms": [],
+        "disabled_plugins": [],
+        "env_values": {}
+      },
+      "expected": []
+    },
+    {
+      "name": "toolsets_unknown_name",
+      "facts": {
+        "config": {
+          "platform_toolsets": {
+            "cli": [
+              "nope"
+            ]
+          }
+        },
+        "valid_toolsets": [
+          "web"
+        ],
+        "allowed_toolsets": [],
+        "platform_defaults": {
+          "cli": "hermes-cli"
+        },
+        "known_platforms": [
+          "cli"
+        ],
+        "registered_platforms": [],
+        "bundled_platforms": [],
+        "disabled_plugins": [],
+        "env_values": {}
+      },
+      "expected": [
+        "platform 'cli' references unknown toolset 'nope'",
+        "platform 'cli' has no valid toolsets configured — the agent will have no tools on this platform. Run `hermes tools` to reconfigure.",
+        "platform_toolsets resolves to zero valid toolsets — the agent will have no tools. Run `hermes tools` to reconfigure."
+      ]
+    },
+    {
+      "name": "toolsets_empty_list",
+      "facts": {
+        "config": {
+          "platform_toolsets": {
+            "cli": []
+          }
+        },
+        "valid_toolsets": [],
+        "allowed_toolsets": [],
+        "platform_defaults": {},
+        "known_platforms": [],
+        "registered_platforms": [],
+        "bundled_platforms": [],
+        "disabled_plugins": [],
+        "env_values": {}
+      },
+      "expected": [
+        "platform 'cli' is configured with an empty toolset list — the agent will have no tools on this platform. Run `hermes tools` to reconfigure.",
+        "platform_toolsets resolves to zero valid toolsets — the agent will have no tools. Run `hermes tools` to reconfigure."
+      ]
+    },
+    {
+      "name": "toolsets_null_raw",
+      "facts": {
+        "config": {
+          "platform_toolsets": {
+            "cli": null
+          }
+        },
+        "valid_toolsets": [],
+        "allowed_toolsets": [],
+        "platform_defaults": {},
+        "known_platforms": [],
+        "registered_platforms": [],
+        "bundled_platforms": [],
+        "disabled_plugins": [],
+        "env_values": {}
+      },
+      "expected": [
+        "platform 'cli' has a null toolset value — falling back to unknown default 'hermes-cli'. Run `hermes tools` to configure explicitly.",
+        "platform 'cli' has no valid toolsets configured — the agent will have no tools on this platform. Run `hermes tools` to reconfigure.",
+        "platform_toolsets resolves to zero valid toolsets — the agent will have no tools. Run `hermes tools` to reconfigure."
+      ]
+    },
+    {
+      "name": "toolsets_string_list",
+      "facts": {
+        "config": {
+          "platform_toolsets": {
+            "cli": "[\"web\", \"terminal\"]"
+          }
+        },
+        "valid_toolsets": [
+          "web",
+          "terminal"
+        ],
+        "allowed_toolsets": [
+          [
+            "web",
+            "cli"
+          ],
+          [
+            "terminal",
+            "cli"
+          ]
+        ],
+        "platform_defaults": {},
+        "known_platforms": [],
+        "registered_platforms": [],
+        "bundled_platforms": [],
+        "disabled_plugins": [],
+        "env_values": {}
+      },
+      "expected": []
+    },
+    {
+      "name": "toolsets_invalid_string",
+      "facts": {
+        "config": {
+          "platform_toolsets": {
+            "cli": "[oops"
+          }
+        },
+        "valid_toolsets": [],
+        "allowed_toolsets": [],
+        "platform_defaults": {},
+        "known_platforms": [],
+        "registered_platforms": [],
+        "bundled_platforms": [],
+        "disabled_plugins": [],
+        "env_values": {}
+      },
+      "expected": [
+        "platform 'cli' has invalid toolset value '[oops' — falling back to unknown default 'hermes-cli'. Run `hermes tools` to configure explicitly.",
+        "platform 'cli' has no valid toolsets configured — the agent will have no tools on this platform. Run `hermes tools` to reconfigure.",
+        "platform_toolsets resolves to zero valid toolsets — the agent will have no tools. Run `hermes tools` to reconfigure."
+      ]
+    },
+    {
+      "name": "toolsets_not_allowed_for_platform",
+      "facts": {
+        "config": {
+          "platform_toolsets": {
+            "cli": [
+              "web"
+            ]
+          }
+        },
+        "valid_toolsets": [
+          "web"
+        ],
+        "allowed_toolsets": [],
+        "platform_defaults": {},
+        "known_platforms": [],
+        "registered_platforms": [],
+        "bundled_platforms": [],
+        "disabled_plugins": [],
+        "env_values": {}
+      },
+      "expected": [
+        "platform 'cli' references toolset 'web' which is not available on this platform",
+        "platform 'cli' has no valid toolsets configured — the agent will have no tools on this platform. Run `hermes tools` to reconfigure.",
+        "platform_toolsets resolves to zero valid toolsets — the agent will have no tools. Run `hermes tools` to reconfigure."
+      ]
+    }
+  ],
+  "platform_cases": [
+    {
+      "name": "platform_disabled_with_creds",
+      "facts": {
+        "config": {},
+        "valid_toolsets": [],
+        "allowed_toolsets": [],
+        "platform_defaults": {},
+        "known_platforms": [],
+        "registered_platforms": [],
+        "bundled_platforms": [
+          {
+            "name": "telegram",
+            "manifest_name": "platform-telegram",
+            "required_env": [
+              "TELEGRAM_TOKEN"
+            ]
+          }
+        ],
+        "disabled_plugins": [
+          "platforms/telegram"
+        ],
+        "env_values": {
+          "TELEGRAM_TOKEN": "set"
+        }
+      },
+      "expected": [
+        "platform plugin 'platforms/telegram' is disabled while its required credentials are configured. Run `hermes plugins enable platforms/telegram` if you want it active."
+      ]
+    },
+    {
+      "name": "platform_enabled_with_creds",
+      "facts": {
+        "config": {},
+        "valid_toolsets": [],
+        "allowed_toolsets": [],
+        "platform_defaults": {},
+        "known_platforms": [],
+        "registered_platforms": [],
+        "bundled_platforms": [
+          {
+            "name": "telegram",
+            "manifest_name": "platform-telegram",
+            "required_env": [
+              "TELEGRAM_TOKEN"
+            ]
+          }
+        ],
+        "disabled_plugins": [],
+        "env_values": {
+          "TELEGRAM_TOKEN": "set"
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "platform_disabled_missing_creds",
+      "facts": {
+        "config": {},
+        "valid_toolsets": [],
+        "allowed_toolsets": [],
+        "platform_defaults": {},
+        "known_platforms": [],
+        "registered_platforms": [],
+        "bundled_platforms": [
+          {
+            "name": "telegram",
+            "manifest_name": "platform-telegram",
+            "required_env": [
+              "TELEGRAM_TOKEN"
+            ]
+          }
+        ],
+        "disabled_plugins": [
+          "platforms/telegram"
+        ],
+        "env_values": {
+          "TELEGRAM_TOKEN": ""
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "platform_disabled_by_manifest_name",
+      "facts": {
+        "config": {},
+        "valid_toolsets": [],
+        "allowed_toolsets": [],
+        "platform_defaults": {},
+        "known_platforms": [],
+        "registered_platforms": [],
+        "bundled_platforms": [
+          {
+            "name": "telegram",
+            "manifest_name": "platform-telegram",
+            "required_env": [
+              "TELEGRAM_TOKEN"
+            ]
+          },
+          {
+            "name": "slack",
+            "manifest_name": "platform-slack",
+            "required_env": []
+          }
+        ],
+        "disabled_plugins": [
+          "platform-telegram",
+          "platforms/slack"
+        ],
+        "env_values": {
+          "TELEGRAM_TOKEN": "set"
+        }
+      },
+      "expected": [
+        "platform plugin 'platforms/telegram' is disabled while its required credentials are configured. Run `hermes plugins enable platforms/telegram` if you want it active."
+      ]
+    }
+  ],
+  "full_cases": [
+    {
+      "name": "full_all_sections",
+      "facts": {
+        "config": {
+          "voice": {
+            "auto_tts_mode": "nope",
+            "submit_mode": "draft"
+          },
+          "platform_toolsets": {
+            "cli": [
+              "nope"
+            ]
+          }
+        },
+        "valid_toolsets": [
+          "web"
+        ],
+        "allowed_toolsets": [],
+        "platform_defaults": {
+          "cli": "hermes-cli"
+        },
+        "known_platforms": [
+          "cli"
+        ],
+        "registered_platforms": [],
+        "bundled_platforms": [
+          {
+            "name": "telegram",
+            "manifest_name": "platform-telegram",
+            "required_env": [
+              "TELEGRAM_TOKEN"
+            ]
+          }
+        ],
+        "disabled_plugins": [
+          "platforms/telegram"
+        ],
+        "env_values": {
+          "TELEGRAM_TOKEN": "set"
+        }
+      },
+      "expected": [
+        "platform 'cli' references unknown toolset 'nope'",
+        "platform 'cli' has no valid toolsets configured — the agent will have no tools on this platform. Run `hermes tools` to reconfigure.",
+        "platform_toolsets resolves to zero valid toolsets — the agent will have no tools. Run `hermes tools` to reconfigure.",
+        "voice.auto_tts_mode must be 'all' or 'voice_only', got 'nope'. Set voice.auto_tts_mode to all (audio with every reply) or voice_only (audio only after voice input).",
+        "platform plugin 'platforms/telegram' is disabled while its required credentials are configured. Run `hermes plugins enable platforms/telegram` if you want it active."
+      ]
+    },
+    {
+      "name": "full_clean",
+      "facts": {
+        "config": {
+          "voice": {
+            "auto_tts_mode": "all",
+            "submit_mode": "direct"
+          }
+        },
+        "valid_toolsets": [],
+        "allowed_toolsets": [],
+        "platform_defaults": {},
+        "known_platforms": [],
+        "registered_platforms": [],
+        "bundled_platforms": [],
+        "disabled_plugins": [],
+        "env_values": {}
+      },
+      "expected": []
+    },
+    {
+      "name": "full_multi_platform",
+      "facts": {
+        "config": {
+          "platform_toolsets": {
+            "cli": [
+              "web"
+            ],
+            "discord": [
+              "nope"
+            ]
+          }
+        },
+        "valid_toolsets": [
+          "web"
+        ],
+        "allowed_toolsets": [
+          [
+            "web",
+            "cli"
+          ]
+        ],
+        "platform_defaults": {
+          "cli": "hermes-cli",
+          "discord": "hermes-discord"
+        },
+        "known_platforms": [
+          "cli",
+          "discord"
+        ],
+        "registered_platforms": [],
+        "bundled_platforms": [],
+        "disabled_plugins": [],
+        "env_values": {}
+      },
+      "expected": [
+        "platform 'discord' references unknown toolset 'nope'",
+        "platform 'discord' has no valid toolsets configured — the agent will have no tools on this platform. Run `hermes tools` to reconfigure."
+      ]
+    },
+    {
+      "name": "full_no_config",
+      "facts": {
+        "config": {},
+        "valid_toolsets": [],
+        "allowed_toolsets": [],
+        "platform_defaults": {},
+        "known_platforms": [],
+        "registered_platforms": [],
+        "bundled_platforms": [],
+        "disabled_plugins": [],
+        "env_values": {}
+      },
+      "expected": []
+    }
+  ]
+}

@@ -1,0 +1,194 @@
+{
+  "platform_default_home": [
+    {
+      "name": "win-localappdata",
+      "platform": "win32",
+      "local_appdata": "C:\\Users\\Pre\\AppData\\Local",
+      "user_home": "C:\\Users\\Pre",
+      "suffix": "",
+      "expected": "C:\\Users\\Pre\\AppData\\Local\\hermes"
+    },
+    {
+      "name": "win-appdata-fallback",
+      "platform": "win32",
+      "local_appdata": "",
+      "user_home": "C:\\Users\\Pre",
+      "suffix": "",
+      "expected": "C:\\Users\\Pre\\AppData\\Local\\hermes"
+    },
+    {
+      "name": "win-data-dir-suffix",
+      "platform": "win32",
+      "local_appdata": "C:\\Users\\Pre\\AppData\\Local",
+      "user_home": "C:\\Users\\Pre",
+      "suffix": "-dev",
+      "expected": "C:\\Users\\Pre\\AppData\\Local\\hermes-dev"
+    },
+    {
+      "name": "posix-default",
+      "platform": "posix",
+      "local_appdata": null,
+      "user_home": "/home/pre",
+      "suffix": "",
+      "expected": "/home/pre/.hermes"
+    },
+    {
+      "name": "posix-data-dir-suffix",
+      "platform": "posix",
+      "local_appdata": null,
+      "user_home": "/home/pre",
+      "suffix": "-dev",
+      "expected": "/home/pre/.hermes-dev"
+    }
+  ],
+  "hermes_root": [
+    {
+      "name": "no-env-path",
+      "platform": "win32",
+      "native_home": "C:\\hh\\native",
+      "env_path": null,
+      "expected": "C:\\hh\\native"
+    },
+    {
+      "name": "env-path-under-native",
+      "platform": "win32",
+      "native_home": "C:\\hh\\native",
+      "env_path": "C:\\hh\\native\\profiles\\work",
+      "expected": "C:\\hh\\native"
+    },
+    {
+      "name": "env-path-in-profiles",
+      "platform": "win32",
+      "native_home": "C:\\hh\\native",
+      "env_path": "C:\\custom\\profiles\\work",
+      "expected": "C:\\custom"
+    },
+    {
+      "name": "env-path-custom-root",
+      "platform": "win32",
+      "native_home": "C:\\hh\\native",
+      "env_path": "C:\\custom\\other\\home",
+      "expected": "C:\\custom\\other\\home"
+    }
+  ],
+  "dependency_home_root": [
+    {
+      "name": "no-override",
+      "platform": "win32",
+      "native_home": "C:\\hh\\native",
+      "home_override": null,
+      "expected": "C:\\hh\\native"
+    },
+    {
+      "name": "home-under-native",
+      "platform": "win32",
+      "native_home": "C:\\hh\\native",
+      "home_override": "C:\\hh\\native\\profiles\\work",
+      "expected": "C:\\hh\\native"
+    },
+    {
+      "name": "override-custom-root",
+      "platform": "win32",
+      "native_home": "C:\\hh\\native",
+      "home_override": "C:\\override\\root",
+      "expected": "C:\\override\\root"
+    }
+  ],
+  "install_paths": [
+    {
+      "name": "basic",
+      "platform": "win32",
+      "home_root": "C:\\hh\\root",
+      "install_key": "0123456789abcdef",
+      "project_root": "C:\\repo",
+      "install_state_dir": "C:\\hh\\root\\installs\\0123456789abcdef",
+      "runtime_facts_path": "C:\\hh\\root\\installs\\0123456789abcdef\\facts.json",
+      "activation_inputs_dir": "C:\\hh\\root\\installs\\0123456789abcdef\\inputs"
+    },
+    {
+      "name": "trailing-separator",
+      "platform": "win32",
+      "home_root": "C:\\hh\\root\\",
+      "install_key": "ffffffffffffffff",
+      "project_root": "C:\\repo",
+      "install_state_dir": "C:\\hh\\root\\installs\\ffffffffffffffff",
+      "runtime_facts_path": "C:\\hh\\root\\installs\\ffffffffffffffff\\facts.json",
+      "activation_inputs_dir": "C:\\hh\\root\\installs\\ffffffffffffffff\\inputs"
+    },
+    {
+      "name": "dot-segment",
+      "platform": "win32",
+      "home_root": "C:\\hh\\root\\.",
+      "install_key": "abc123deadbeef00",
+      "project_root": "C:\\repo\\.\\checkout",
+      "install_state_dir": "C:\\hh\\root\\installs\\abc123deadbeef00",
+      "runtime_facts_path": "C:\\hh\\root\\installs\\abc123deadbeef00\\facts.json",
+      "activation_inputs_dir": "C:\\hh\\root\\installs\\abc123deadbeef00\\inputs"
+    }
+  ],
+  "venv_layout": [
+    {
+      "name": "win-default",
+      "platform": "win32",
+      "venv": "C:\\hh\\venv",
+      "python_version": null,
+      "bin_dir": "C:\\hh\\venv\\Scripts",
+      "python": "C:\\hh\\venv\\Scripts\\python.exe",
+      "site_packages": "C:\\hh\\venv\\Lib\\site-packages"
+    },
+    {
+      "name": "win-dot-venv",
+      "platform": "win32",
+      "venv": "C:\\hh\\build\\.venv",
+      "python_version": null,
+      "bin_dir": "C:\\hh\\build\\.venv\\Scripts",
+      "python": "C:\\hh\\build\\.venv\\Scripts\\python.exe",
+      "site_packages": "C:\\hh\\build\\.venv\\Lib\\site-packages"
+    },
+    {
+      "name": "win-trailing-separator",
+      "platform": "win32",
+      "venv": "C:\\hh\\venv\\",
+      "python_version": null,
+      "bin_dir": "C:\\hh\\venv\\Scripts",
+      "python": "C:\\hh\\venv\\Scripts\\python.exe",
+      "site_packages": "C:\\hh\\venv\\Lib\\site-packages"
+    },
+    {
+      "name": "posix-311",
+      "platform": "posix",
+      "venv": "/hh/venv",
+      "python_version": [
+        3,
+        11
+      ],
+      "bin_dir": "/hh/venv/bin",
+      "python": "/hh/venv/bin/python",
+      "site_packages": "/hh/venv/lib/python3.11/site-packages"
+    },
+    {
+      "name": "posix-314",
+      "platform": "posix",
+      "venv": "/hh/venv",
+      "python_version": [
+        3,
+        14
+      ],
+      "bin_dir": "/hh/venv/bin",
+      "python": "/hh/venv/bin/python",
+      "site_packages": "/hh/venv/lib/python3.14/site-packages"
+    },
+    {
+      "name": "posix-nested",
+      "platform": "posix",
+      "venv": "/hh/.venvs/build/",
+      "python_version": [
+        3,
+        12
+      ],
+      "bin_dir": "/hh/.venvs/build/bin",
+      "python": "/hh/.venvs/build/bin/python",
+      "site_packages": "/hh/.venvs/build/lib/python3.12/site-packages"
+    }
+  ]
+}

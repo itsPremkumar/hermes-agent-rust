@@ -25,11 +25,15 @@ pub mod gateway_progress;
 pub mod gateway_runtime;
 pub mod gateway_tickets;
 pub mod handoff_policy;
+pub mod kanban_policy;
+pub mod lineage_adoption;
 pub mod llm;
 pub mod mcp_security;
 pub mod plugin_host;
+pub mod profile_distribution;
 pub mod profile_identity;
 pub mod quota_hold;
+pub mod safe_worker_policy;
 pub mod scheduler_delivery;
 pub mod scheduler_policy;
 pub mod scheduler_prompt;
@@ -37,6 +41,7 @@ pub mod secret_scope;
 pub mod session;
 pub mod session_lifecycle;
 pub mod session_meta;
+pub mod session_retention;
 pub mod structured_output;
 pub mod time;
 pub mod tools;
@@ -107,6 +112,20 @@ pub use handoff_policy::{
     HandoffTargetSelection, HandoffVerdict, build_handoff_payload, claim_due, classify_claim,
     handoff_eligible, normalize_fail_reason, normalize_platform, select_handoff_target,
 };
+pub use kanban_policy::{
+    BoardArgVerdict, BoardSwitchVerdict, DEFAULT_CLAIM_HEARTBEAT_MAX_STALE_SECONDS, KanbanFacts,
+    KanbanVerdict, ReclaimVerdict, ResumeAllowReason, ResumeVerdict, SlugVerdict,
+    UNVERIFIED_WORKER_FINGERPRINT, board_arg_rc, board_arg_verdict, board_switch_rc,
+    board_switch_verdict, bound_interpreter_gone, dispatcher_owned_run, managed_run_exit_code,
+    normalize_board_slug, owner_attempt_note, owner_attempt_provably_over, owner_process_gone,
+    owner_reclaim_blocked, owner_reclaim_blocked_after_kill, owner_reclaim_paused, pid_recycled,
+    reclaim_error, resume_refusal_message, resume_verdict, worker_alive,
+};
+pub use lineage_adoption::{
+    DEFAULT_RETIRE_DONOR, END_REASON_ADOPTED, ImportResultView, LineageFacts, LineageVerdict,
+    SegmentFacts, adoption_complete, adoption_verdict, donor_is_ahead, import_entry, result_dict,
+    retire_segment_allowed,
+};
 pub use llm::{LlmClient, Message, ToolSpec};
 pub use mcp_security::{
     EnvPolicy, McpFacts, McpVerdict, command_allowed, env_var_policy, trust_verdict,
@@ -114,6 +133,12 @@ pub use mcp_security::{
 pub use plugin_host::{
     InstallState, PluginCatalogEntry, build_catalog, find_plugin, plugins_by_kind,
     resolve_install_state,
+};
+pub use profile_distribution::{
+    CRON_STORE_REL, DEFAULT_DIST_OWNED, DistributionFacts, DistributionVerdict,
+    ENV_EXAMPLE_FILENAME, ENV_TEMPLATE_FILENAME, EnvRequirementFact, MANIFEST_FILENAME, VersionOp,
+    env_template, hermes_requires_verdict, is_installer_owned_path, looks_like_git_url,
+    merges_per_root, owned_entry_included, parse_semver,
 };
 pub use profile_identity::{
     ConfigMigrationVerdict, ConfigValue, ControlAnswer, ProfileFacts, ProfileRoute, ProfileVerdict,
@@ -125,6 +150,10 @@ pub use profile_identity::{
 pub use quota_hold::{
     HOLD_SLACK_SECONDS, QuotaDecision, QuotaFacts, QuotaScheduleKind, QuotaVerdict, hold_eligible,
     is_recovery_fire, plan_hold, release_verdict, window_end_ms,
+};
+pub use safe_worker_policy::{
+    BindKind, ConfigShape, FlagValue, RUNTIME_IMPORTS, WorkerFacts, WorkerVerdict, bind_verdict,
+    current_policy_verdict, has_config_snapshot, safe_worker_enabled,
 };
 pub use scheduler_delivery::{
     DeliverValue, DeliveryFacts, DeliveryOrigin, DeliveryTarget, DeliveryVerdict, FailureCopy,
@@ -160,6 +189,10 @@ pub use session_meta::{
     DEFAULT_HEX_LEN, MAX_DERIVED_TITLE_CHARS, STAMP_LEN, SessionId, is_valid_profile_name,
     profile_sessions_dir, session_file_name, session_id_from_facts, session_stamp,
     title_from_first_message, validate_session_id,
+};
+pub use session_retention::{
+    ArchiveCriteria, IdInput, RetentionFacts, RetentionVerdict, VacuumDecision, archive_criteria,
+    archive_throttle_elapsed, normalize_deleted_ids, payload_primary, prune_verdict, seconds_since,
 };
 pub use structured_output::{
     OutputValidation, StripResult, StructuredFacts, StructuredVerdict, strip_format,

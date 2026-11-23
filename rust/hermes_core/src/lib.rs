@@ -10,6 +10,7 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+pub mod activity_tracking;
 pub mod api_call;
 pub mod api_error_recovery;
 pub mod api_request;
@@ -33,6 +34,7 @@ pub mod response_check;
 pub mod response_intake;
 pub mod retry_state;
 pub mod scripted_prelude;
+pub mod search_policy;
 pub mod skill_catalog;
 pub mod skill_curator;
 pub mod skill_frontmatter;
@@ -40,10 +42,17 @@ pub mod stop_gates;
 pub mod tokens;
 pub mod tool_result_classification;
 pub mod tool_search;
+pub mod tool_search_validation;
 pub mod turn_liveness;
 pub mod turn_preflight;
 pub mod turn_summary;
 
+pub use activity_tracking::{
+    ACTIVITY_DESCRIPTION_MAX, ActivityFacts, ActivityLabels, ActivityProvenance, ActivityVerdict,
+    SESSION_ACTIVITY_HEARTBEAT_MIN_INTERVAL_SECONDS, TouchOutcome, activity_verdict,
+    bound_activity_description, build_activity_snapshot, is_terminal_compression_provenance,
+    labels_after_turn, normalize_activity_provenance, persist_activity_due, touch_activity,
+};
 pub use api_call::{
     ApiCallFacts, ApiCallVerdict, CallDecision, CallRole, InterruptDecision, NousRateDecision,
     call_role, handle_api_interrupt_decision, nous_rate_guard_decision, perform_api_call_decision,
@@ -176,6 +185,14 @@ pub use scripted_prelude::{
     ToolCall, build_prelude_message, build_tool_call, deterministic_call_id, play_prelude,
     prelude_call_id, prompt_shape, py_json_dumps, should_break_loop, tool_result_from_tail,
 };
+pub use search_policy::{
+    SEARCH_PRUNE_DIR_NAMES, SearchPolicyFacts, SearchPolicyKind, SearchPolicyVerdict,
+    compact_unreadable_paths, evaluate_search_policy, extract_unreadable_paths, find_exit_verdict,
+    find_literal_path_expressions, hidden_prune_expr, is_line_oriented_newline_error,
+    is_permission_only_error, is_pruned_dir_name, macos_protected_search_exclusions,
+    omitted_diagnostic_count, pattern_has_regex_newline, posix_roots, prune_glob_args,
+    skipped_unreadable_warning, split_find_output, split_tool_diagnostics,
+};
 pub use skill_catalog::{
     SkillIndexEntry, build_index, filter_by_category, find_skill, is_valid_namespace,
     list_categories,
@@ -201,6 +218,14 @@ pub use tool_result_classification::{
 pub use tool_search::{
     CatalogEntry, CorpusStats, bm25_score, corpus_stats, gate_token, required_term_coverage,
     search, search_with_scores, tokenize,
+};
+// `ValidationVerdict` is already re-exported from inline_tool_policy; this module's verdict is
+// named `SearchValidationVerdict` so no crate-root alias is needed.
+pub use tool_search_validation::{
+    BRIDGE_TOOL_NAMES, NormalizedCalls, SearchValidationVerdict, VALIDATION_HINT, ValidationFacts,
+    local_batch_error, normalize_tool_call_entries, py_json_load_error,
+    schema_for_local_validation, schema_has_external_ref, unavailable_in_session_reason,
+    validate_deferred_args_facts, validation_error, validation_path,
 };
 pub use turn_liveness::{
     ActivitySnapshot, CONFIG_POLL_KEY, CONFIG_TIMEOUT_KEY, DEFAULT_TURN_LIVENESS_POLL_S,

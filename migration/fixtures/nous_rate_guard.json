@@ -1,0 +1,550 @@
+{
+  "parse_reset_seconds": [
+    {
+      "name": "hourly_header_wins",
+      "facts": {
+        "headers": [
+          [
+            "X-Ratelimit-Reset-Requests-1h",
+            "1200"
+          ]
+        ]
+      },
+      "expected": {
+        "reset_seconds": 1200.0
+      }
+    },
+    {
+      "name": "per_minute_fallback",
+      "facts": {
+        "headers": [
+          [
+            "x-ratelimit-reset-requests",
+            "45"
+          ]
+        ]
+      },
+      "expected": {
+        "reset_seconds": 45.0
+      }
+    },
+    {
+      "name": "retry_after_fallback",
+      "facts": {
+        "headers": [
+          [
+            "Retry-After",
+            "600"
+          ]
+        ]
+      },
+      "expected": {
+        "reset_seconds": 600.0
+      }
+    },
+    {
+      "name": "empty_headers",
+      "facts": {
+        "headers": []
+      },
+      "expected": {
+        "reset_seconds": null
+      }
+    },
+    {
+      "name": "zero_and_invalid_are_ignored",
+      "facts": {
+        "headers": [
+          [
+            "x-ratelimit-reset-requests-1h",
+            "0"
+          ],
+          [
+            "x-ratelimit-reset-requests",
+            "abc"
+          ],
+          [
+            "retry-after",
+            "0"
+          ]
+        ]
+      },
+      "expected": {
+        "reset_seconds": null
+      }
+    }
+  ],
+  "bucket_parsing": [
+    {
+      "name": "four_buckets_mixed_case",
+      "facts": {
+        "headers": [
+          [
+            "X-Ratelimit-Limit-Requests",
+            "200"
+          ],
+          [
+            "x-ratelimit-remaining-requests",
+            "198"
+          ],
+          [
+            "x-ratelimit-reset-requests",
+            "40"
+          ],
+          [
+            "x-ratelimit-limit-requests-1h",
+            "800"
+          ],
+          [
+            "x-ratelimit-remaining-requests-1h",
+            "0"
+          ],
+          [
+            "x-ratelimit-reset-requests-1h",
+            "3100"
+          ],
+          [
+            "x-ratelimit-limit-tokens",
+            "800000"
+          ],
+          [
+            "x-ratelimit-remaining-tokens",
+            "790000"
+          ],
+          [
+            "x-ratelimit-reset-tokens",
+            "30"
+          ],
+          [
+            "x-ratelimit-limit-tokens-1h",
+            "8000000"
+          ],
+          [
+            "x-ratelimit-remaining-tokens-1h",
+            "0"
+          ],
+          [
+            "x-ratelimit-reset-tokens-1h",
+            "2000"
+          ]
+        ]
+      },
+      "expected": {
+        "buckets": [
+          {
+            "tag": "requests",
+            "remaining": 198,
+            "reset": 40.0
+          },
+          {
+            "tag": "requests-1h",
+            "remaining": 0,
+            "reset": 3100.0
+          },
+          {
+            "tag": "tokens",
+            "remaining": 790000,
+            "reset": 30.0
+          },
+          {
+            "tag": "tokens-1h",
+            "remaining": 0,
+            "reset": 2000.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "no_rate_limit_headers",
+      "facts": {
+        "headers": [
+          [
+            "content-type",
+            "application/json"
+          ]
+        ]
+      },
+      "expected": {
+        "buckets": []
+      }
+    },
+    {
+      "name": "malformed_values_skipped",
+      "facts": {
+        "headers": [
+          [
+            "x-ratelimit-remaining-requests",
+            "abc"
+          ],
+          [
+            "x-ratelimit-reset-requests",
+            "12"
+          ],
+          [
+            "x-ratelimit-remaining-tokens",
+            "3.9"
+          ]
+        ]
+      },
+      "expected": {
+        "buckets": [
+          {
+            "tag": "requests",
+            "remaining": null,
+            "reset": 12.0
+          },
+          {
+            "tag": "tokens",
+            "remaining": 3,
+            "reset": null
+          }
+        ]
+      }
+    }
+  ],
+  "genuine_verdict": [
+    {
+      "name": "exhausted_hourly_in_headers",
+      "facts": {
+        "headers": [
+          [
+            "x-ratelimit-limit-requests-1h",
+            "800"
+          ],
+          [
+            "x-ratelimit-remaining-requests-1h",
+            "0"
+          ],
+          [
+            "x-ratelimit-reset-requests-1h",
+            "3100"
+          ],
+          [
+            "x-ratelimit-remaining-requests",
+            "198"
+          ],
+          [
+            "x-ratelimit-reset-requests",
+            "40"
+          ]
+        ],
+        "state": null
+      },
+      "expected": {
+        "genuine": true,
+        "exhausted_from_headers": true,
+        "exhausted_from_state": false
+      }
+    },
+    {
+      "name": "short_reset_in_headers_is_upstream",
+      "facts": {
+        "headers": [
+          [
+            "x-ratelimit-remaining-requests",
+            "0"
+          ],
+          [
+            "x-ratelimit-reset-requests",
+            "40"
+          ]
+        ],
+        "state": null
+      },
+      "expected": {
+        "genuine": false,
+        "exhausted_from_headers": false,
+        "exhausted_from_state": false
+      }
+    },
+    {
+      "name": "bare_429_no_headers",
+      "facts": {
+        "headers": [
+          [
+            "content-type",
+            "application/json"
+          ]
+        ],
+        "state": null
+      },
+      "expected": {
+        "genuine": false,
+        "exhausted_from_headers": false,
+        "exhausted_from_state": false
+      }
+    },
+    {
+      "name": "last_known_state_exhausted",
+      "facts": {
+        "headers": [
+          [
+            "content-type",
+            "application/json"
+          ]
+        ],
+        "state": {
+          "requests_hour": {
+            "limit": 800,
+            "remaining": 0,
+            "reset_seconds": 900.0,
+            "remaining_seconds_now": 600.0
+          }
+        }
+      },
+      "expected": {
+        "genuine": true,
+        "exhausted_from_headers": false,
+        "exhausted_from_state": true
+      }
+    }
+  ],
+  "welcome_long_wait": [
+    {
+      "name": "rate_limited_long_wait",
+      "facts": {
+        "welcome_refusal": {
+          "reason": "rate_limited",
+          "retry_after": 410.0
+        }
+      },
+      "expected": {
+        "long_wait": true
+      }
+    },
+    {
+      "name": "rate_limited_short_wait",
+      "facts": {
+        "welcome_refusal": {
+          "reason": "rate_limited",
+          "retry_after": 5.0
+        }
+      },
+      "expected": {
+        "long_wait": false
+      }
+    },
+    {
+      "name": "at_capacity_long_wait",
+      "facts": {
+        "welcome_refusal": {
+          "reason": "at_capacity",
+          "retry_after": 600.0
+        }
+      },
+      "expected": {
+        "long_wait": false
+      }
+    },
+    {
+      "name": "missing_refusal",
+      "facts": {
+        "welcome_refusal": null
+      },
+      "expected": {
+        "long_wait": false
+      }
+    }
+  ],
+  "welcome_from_headers": [
+    {
+      "name": "exhausted_hourly_beats_header_wait",
+      "facts": {
+        "headers": [
+          [
+            "x-ratelimit-remaining-requests-1h",
+            "0"
+          ],
+          [
+            "x-ratelimit-reset-requests-1h",
+            "600"
+          ],
+          [
+            "retry-after",
+            "5"
+          ]
+        ],
+        "body_wait": null
+      },
+      "expected": {
+        "reason": "rate_limited",
+        "retry_after": 600
+      }
+    },
+    {
+      "name": "healthy_bucket_uses_retry_after",
+      "facts": {
+        "headers": [
+          [
+            "x-ratelimit-remaining-requests",
+            "50"
+          ],
+          [
+            "x-ratelimit-reset-requests",
+            "30"
+          ],
+          [
+            "retry-after",
+            "5"
+          ]
+        ],
+        "body_wait": null
+      },
+      "expected": {
+        "reason": "at_capacity",
+        "retry_after": 5
+      }
+    },
+    {
+      "name": "empty_bucket_short_reset",
+      "facts": {
+        "headers": [
+          [
+            "x-ratelimit-remaining-requests",
+            "0"
+          ],
+          [
+            "x-ratelimit-reset-requests",
+            "10"
+          ]
+        ],
+        "body_wait": null
+      },
+      "expected": {
+        "reason": "rate_limited",
+        "retry_after": 10
+      }
+    },
+    {
+      "name": "body_wait_used_without_headers",
+      "facts": {
+        "headers": [
+          [
+            "content-type",
+            "application/json"
+          ]
+        ],
+        "body_wait": 410.0
+      },
+      "expected": {
+        "reason": "rate_limited",
+        "retry_after": 410
+      }
+    }
+  ],
+  "format_remaining": [
+    {
+      "name": "sub_minute",
+      "facts": {
+        "seconds": 58.0
+      },
+      "expected": {
+        "text": "58s"
+      }
+    },
+    {
+      "name": "minutes_and_seconds",
+      "facts": {
+        "seconds": 134.0
+      },
+      "expected": {
+        "text": "2m 14s"
+      }
+    },
+    {
+      "name": "hours_and_minutes",
+      "facts": {
+        "seconds": 3720.0
+      },
+      "expected": {
+        "text": "1h 2m"
+      }
+    }
+  ],
+  "combined_verdict": [
+    {
+      "name": "all_signals",
+      "facts": {
+        "headers": [
+          [
+            "x-ratelimit-limit-requests-1h",
+            "800"
+          ],
+          [
+            "x-ratelimit-remaining-requests-1h",
+            "0"
+          ],
+          [
+            "x-ratelimit-reset-requests-1h",
+            "3100"
+          ],
+          [
+            "x-ratelimit-remaining-requests",
+            "198"
+          ],
+          [
+            "x-ratelimit-reset-requests",
+            "40"
+          ]
+        ],
+        "body_wait": null,
+        "state": {
+          "requests_hour": {
+            "limit": 800,
+            "remaining": 0,
+            "reset_seconds": 900.0,
+            "remaining_seconds_now": 300.0
+          }
+        },
+        "welcome_refusal": {
+          "reason": "rate_limited",
+          "retry_after": 410.0
+        }
+      },
+      "expected": {
+        "genuine_rate_limit": true,
+        "exhausted_from_headers": true,
+        "exhausted_from_state": true,
+        "welcome_long_wait": true,
+        "welcome_reason": "rate_limited",
+        "welcome_retry_after": 3100
+      }
+    },
+    {
+      "name": "upstream_only",
+      "facts": {
+        "headers": [
+          [
+            "x-ratelimit-remaining-requests",
+            "50"
+          ],
+          [
+            "x-ratelimit-reset-requests",
+            "30"
+          ]
+        ],
+        "body_wait": null,
+        "state": {
+          "requests_hour": {
+            "limit": 800,
+            "remaining": 10,
+            "reset_seconds": 900.0,
+            "remaining_seconds_now": 30.0
+          }
+        },
+        "welcome_refusal": {
+          "reason": "at_capacity",
+          "retry_after": 5.0
+        }
+      },
+      "expected": {
+        "genuine_rate_limit": false,
+        "exhausted_from_headers": false,
+        "exhausted_from_state": false,
+        "welcome_long_wait": false,
+        "welcome_reason": "at_capacity",
+        "welcome_retry_after": 0
+      }
+    }
+  ]
+}

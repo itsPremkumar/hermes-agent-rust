@@ -1,0 +1,409 @@
+{
+  "schema": 1,
+  "source": "agent/billing_view.py",
+  "money": [
+    {
+      "name": "none",
+      "value": null,
+      "expected": {
+        "wire": null,
+        "display": "—",
+        "grouped": "—"
+      }
+    },
+    {
+      "name": "whole_thousands",
+      "value": "1000",
+      "expected": {
+        "wire": "1000",
+        "display": "$1000",
+        "grouped": "$1,000"
+      }
+    },
+    {
+      "name": "fractional",
+      "value": "142.5",
+      "expected": {
+        "wire": "142.5",
+        "display": "$142.50",
+        "grouped": "$142.50"
+      }
+    },
+    {
+      "name": "large_grouped",
+      "value": "1234567.891",
+      "expected": {
+        "wire": "1234567.891",
+        "display": "$1234567.89",
+        "grouped": "$1,234,567.89"
+      }
+    },
+    {
+      "name": "sub_cent",
+      "value": "0.001",
+      "expected": {
+        "wire": "0.001",
+        "display": "$0.00",
+        "grouped": "$0.00"
+      }
+    },
+    {
+      "name": "negative",
+      "value": "-1234.5",
+      "expected": {
+        "wire": "-1234.5",
+        "display": "$-1234.50",
+        "grouped": "$-1,234.50"
+      }
+    },
+    {
+      "name": "exponent_form",
+      "value": "1E+3",
+      "expected": {
+        "wire": "1E+3",
+        "display": "$1000",
+        "grouped": "$1,000"
+      }
+    },
+    {
+      "name": "not_money",
+      "value": "not-a-number",
+      "expected": {
+        "wire": null,
+        "display": "—",
+        "grouped": "—"
+      }
+    }
+  ],
+  "card": [
+    {
+      "name": "sub_pin_visa",
+      "raw": {
+        "brand": "Visa",
+        "last4": "4242",
+        "resolvedVia": "subPin"
+      },
+      "expected": {
+        "masked": "Visa ····4242",
+        "provenance": "the card on your subscription",
+        "display": "Visa ····4242 — the card on your subscription"
+      }
+    },
+    {
+      "name": "link_no_number",
+      "raw": {
+        "brand": "Link",
+        "last4": ""
+      },
+      "expected": {
+        "masked": "Link",
+        "provenance": null,
+        "display": "Link"
+      }
+    },
+    {
+      "name": "customer_default",
+      "raw": {
+        "brand": "Mastercard",
+        "last4": "1881",
+        "resolvedVia": "customerDefault"
+      },
+      "expected": {
+        "masked": "Mastercard ····1881",
+        "provenance": "your default card saved on the portal",
+        "display": "Mastercard ····1881 — your default card saved on the portal"
+      }
+    },
+    {
+      "name": "unknown_rung",
+      "raw": {
+        "brand": "Amex",
+        "last4": "1005",
+        "resolvedVia": "futureRung"
+      },
+      "expected": {
+        "masked": "Amex ····1005",
+        "provenance": null,
+        "display": "Amex ····1005"
+      }
+    }
+  ],
+  "status": [
+    {
+      "name": "owner_billing_on",
+      "role": "OWNER",
+      "can_change_plan": null,
+      "cli_billing_enabled": true,
+      "expected": {
+        "is_admin": true,
+        "can_change_plan": true,
+        "can_charge": true
+      }
+    },
+    {
+      "name": "admin_ccp_revoked",
+      "role": "ADMIN",
+      "can_change_plan": false,
+      "cli_billing_enabled": true,
+      "expected": {
+        "is_admin": true,
+        "can_change_plan": false,
+        "can_charge": false
+      }
+    },
+    {
+      "name": "member_ccp_granted",
+      "role": "MEMBER",
+      "can_change_plan": true,
+      "cli_billing_enabled": true,
+      "expected": {
+        "is_admin": false,
+        "can_change_plan": true,
+        "can_charge": true
+      }
+    },
+    {
+      "name": "finance_admin_role_fallback",
+      "role": "FINANCE_ADMIN",
+      "can_change_plan": null,
+      "cli_billing_enabled": true,
+      "expected": {
+        "is_admin": false,
+        "can_change_plan": false,
+        "can_charge": false
+      }
+    }
+  ],
+  "validate": [
+    {
+      "name": "valid_100",
+      "raw": "100",
+      "min": "5",
+      "max": "500",
+      "expected": {
+        "ok": true,
+        "amount_wire": "100",
+        "error": null
+      }
+    },
+    {
+      "name": "empty",
+      "raw": "",
+      "min": "5",
+      "max": "500",
+      "expected": {
+        "ok": false,
+        "amount_wire": null,
+        "error": "Enter a dollar amount, e.g. 100"
+      }
+    },
+    {
+      "name": "sub_cent",
+      "raw": "12.345",
+      "min": "5",
+      "max": "500",
+      "expected": {
+        "ok": false,
+        "amount_wire": null,
+        "error": "Amount can't be smaller than a cent"
+      }
+    },
+    {
+      "name": "below_min",
+      "raw": "$ 4 ",
+      "min": "5",
+      "max": "500",
+      "expected": {
+        "ok": false,
+        "amount_wire": null,
+        "error": "Minimum is $5"
+      }
+    },
+    {
+      "name": "above_max",
+      "raw": "501",
+      "min": "5",
+      "max": "500",
+      "expected": {
+        "ok": false,
+        "amount_wire": null,
+        "error": "Maximum is $500"
+      }
+    }
+  ],
+  "state": [
+    {
+      "name": "full_state",
+      "payload": {
+        "org": {
+          "id": "org_acme",
+          "slug": "acme",
+          "name": "Acme Inc",
+          "role": "OWNER"
+        },
+        "canChangePlan": true,
+        "balanceUsd": "142.5",
+        "cliBillingEnabled": true,
+        "chargePresets": [
+          "10",
+          "25.50",
+          "50"
+        ],
+        "bounds": {
+          "minUsd": "5",
+          "maxUsd": "500"
+        },
+        "card": {
+          "brand": "Visa",
+          "last4": "4242",
+          "resolvedVia": "subPin"
+        },
+        "paymentMethod": {
+          "kind": "card",
+          "brand": "Visa",
+          "last4": "4242",
+          "wallet": "visa",
+          "resolvedVia": "subPin"
+        },
+        "monthlyCap": {
+          "limitUsd": "200",
+          "spentThisMonthUsd": "57.25",
+          "isDefaultCeiling": true
+        },
+        "autoReload": {
+          "enabled": true,
+          "thresholdUsd": "5",
+          "reloadToUsd": "25",
+          "card": {
+            "kind": "distinct",
+            "paymentMethodId": "pm_1",
+            "brand": "Visa",
+            "last4": "1881"
+          }
+        },
+        "keepGoingOnCredits": {
+          "enabled": true
+        },
+        "portalUrl": "https://portal.example.test/billing"
+      },
+      "portal_url": "https://portal.example.test/billing?topup=open",
+      "expected": {
+        "logged_in": true,
+        "is_admin": true,
+        "can_change_plan": true,
+        "can_charge": true,
+        "balance_wire": "142.5",
+        "balance_display": "$142.50",
+        "card_masked": "Visa ····4242",
+        "card_provenance": "the card on your subscription",
+        "card_display": "Visa ····4242 — the card on your subscription",
+        "payment_method_kind": "card",
+        "monthly_cap_limit_display": "$200",
+        "auto_reload_threshold_display": "$5",
+        "auto_reload_target_display": "$25",
+        "charge_presets_display": [
+          "$10",
+          "$25.50",
+          "$50"
+        ],
+        "min_wire": "5",
+        "max_wire": "500",
+        "keep_going_on_credits": true
+      }
+    },
+    {
+      "name": "minimal_state",
+      "payload": {
+        "org": {
+          "role": "member"
+        },
+        "cliBillingEnabled": false,
+        "paymentMethod": {
+          "kind": "link",
+          "email": "user@example.test"
+        },
+        "card": {
+          "brand": "Visa",
+          "last4": "",
+          "resolvedVia": "autoRefill"
+        }
+      },
+      "portal_url": null,
+      "expected": {
+        "logged_in": true,
+        "is_admin": false,
+        "can_change_plan": false,
+        "can_charge": false,
+        "balance_wire": null,
+        "balance_display": "—",
+        "card_masked": "Visa",
+        "card_provenance": "your auto-reload card",
+        "card_display": "Visa — your auto-reload card",
+        "payment_method_kind": "link",
+        "monthly_cap_limit_display": null,
+        "auto_reload_threshold_display": null,
+        "auto_reload_target_display": null,
+        "charge_presets_display": [],
+        "min_wire": null,
+        "max_wire": null,
+        "keep_going_on_credits": null
+      }
+    },
+    {
+      "name": "malformed_state",
+      "payload": {
+        "org": "not-a-dict",
+        "canChangePlan": "yes",
+        "bounds": [],
+        "chargePresets": [
+          "7",
+          "bogus",
+          "8.5",
+          null
+        ],
+        "balanceUsd": true,
+        "card": "not-a-dict",
+        "paymentMethod": {
+          "kind": "mystery",
+          "resolvedVia": "subPin"
+        },
+        "monthlyCap": {
+          "limitUsd": "nope",
+          "spentThisMonthUsd": "9.9"
+        },
+        "autoReload": {
+          "enabled": 1,
+          "card": {
+            "kind": "canonical"
+          }
+        },
+        "keepGoingOnCredits": {
+          "enabled": "true"
+        }
+      },
+      "portal_url": null,
+      "expected": {
+        "logged_in": true,
+        "is_admin": false,
+        "can_change_plan": false,
+        "can_charge": false,
+        "balance_wire": null,
+        "balance_display": "—",
+        "card_masked": null,
+        "card_provenance": null,
+        "card_display": null,
+        "payment_method_kind": "unknown",
+        "monthly_cap_limit_display": "—",
+        "auto_reload_threshold_display": "—",
+        "auto_reload_target_display": "—",
+        "charge_presets_display": [
+          "$7",
+          "$8.50"
+        ],
+        "min_wire": null,
+        "max_wire": null,
+        "keep_going_on_credits": null
+      }
+    }
+  ]
+}

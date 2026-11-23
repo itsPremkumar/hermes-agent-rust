@@ -6,17 +6,28 @@
 //! `atomic_roundtrip_yaml_save`), the `.env` tokenizer and the secrets
 //! precedence ladder ([`env_file`], [`secrets`]).
 //!
+//! F1 config-effective pure helpers ([`config_effective`]) port the CLI's effective
+//! config pipeline (env expansion → managed overlay → model canon), defaults merge
+//! and value verdicts over injected dictionaries — no file/env reads.
+//!
 //! The JSON `Config` below is the typed config of the native backend slice
 //! (`hermes_backend`); the real `config.yaml` surface is YAML.
 
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+pub mod config_effective;
 pub mod env_file;
 pub mod secrets;
 pub mod yaml_doc;
 pub mod yaml_edit;
 pub mod yaml_scan;
+
+pub use config_effective::{
+    EffectiveFacts, EffectiveVerdict, deep_merge, effective, effective_verdict, expand_env_vars,
+    merge_file_config, normalize_root_model_keys, parse_reasoning_effort, parse_service_tier,
+    resolve_prefill_messages_file, root_is_mapping,
+};
 
 use std::env;
 use std::fs;

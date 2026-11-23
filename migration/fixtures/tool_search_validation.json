@@ -1,0 +1,927 @@
+[
+  {
+    "name": "batch_ok",
+    "tool_name": "read_file",
+    "args": {
+      "calls": [
+        {
+          "arguments": {},
+          "name": "read_file"
+        }
+      ]
+    },
+    "deferred_args": {},
+    "schema": null,
+    "schema_node": null,
+    "batch_entries": [
+      {
+        "arguments": {},
+        "name": "read_file"
+      }
+    ],
+    "expected": {
+      "normalize_entries": [
+        {
+          "name": "read_file",
+          "arguments": {}
+        }
+      ],
+      "normalize_error": null,
+      "schema_for_local_validation": null,
+      "schema_has_external_ref": false,
+      "deferred_verdict": "fail_open",
+      "deferred_error": null,
+      "local_batch_error": "tool_call takes exactly one entry for local tools; you sent 1. Retry with only: {\"calls\":[{\"name\":\"read_file\",\"arguments\":{}}]}. Only connectors__ names may be batched together.",
+      "unavailable_reason": "'read_file' is not available in this execution context. Don't retry it — state the assumption and proceed with the work."
+    }
+  },
+  {
+    "name": "legacy_single",
+    "tool_name": "read_file",
+    "args": {
+      "arguments": {
+        "path": "x"
+      },
+      "name": "read_file"
+    },
+    "deferred_args": {
+      "path": "x"
+    },
+    "schema": null,
+    "schema_node": null,
+    "batch_entries": [
+      {
+        "arguments": {
+          "path": "x"
+        },
+        "name": "read_file"
+      }
+    ],
+    "expected": {
+      "normalize_entries": [
+        {
+          "name": "read_file",
+          "arguments": {
+            "path": "x"
+          }
+        }
+      ],
+      "normalize_error": null,
+      "schema_for_local_validation": null,
+      "schema_has_external_ref": false,
+      "deferred_verdict": "fail_open",
+      "deferred_error": null,
+      "local_batch_error": "tool_call takes exactly one entry for local tools; you sent 1. Retry with only: {\"calls\":[{\"name\":\"read_file\",\"arguments\":{\"path\":\"x\"}}]}. Only connectors__ names may be batched together.",
+      "unavailable_reason": "'read_file' is not available in this execution context. Don't retry it — state the assumption and proceed with the work."
+    }
+  },
+  {
+    "name": "legacy_no_name",
+    "tool_name": "read_file",
+    "args": {
+      "arguments": {}
+    },
+    "deferred_args": {},
+    "schema": null,
+    "schema_node": null,
+    "batch_entries": [
+      {
+        "arguments": {},
+        "name": "read_file"
+      }
+    ],
+    "expected": {
+      "normalize_entries": [],
+      "normalize_error": "tool_call requires 'calls' (an array of {name, arguments})",
+      "schema_for_local_validation": null,
+      "schema_has_external_ref": false,
+      "deferred_verdict": "fail_open",
+      "deferred_error": null,
+      "local_batch_error": "tool_call takes exactly one entry for local tools; you sent 1. Retry with only: {\"calls\":[{\"name\":\"read_file\",\"arguments\":{}}]}. Only connectors__ names may be batched together.",
+      "unavailable_reason": "'read_file' is not available in this execution context. Don't retry it — state the assumption and proceed with the work."
+    }
+  },
+  {
+    "name": "envelope_json_string",
+    "tool_name": "read_file",
+    "args": {
+      "calls": "[{\"name\":\"read_file\",\"arguments\":{\"path\":\"x\"}}]"
+    },
+    "deferred_args": {
+      "path": "x"
+    },
+    "schema": null,
+    "schema_node": null,
+    "batch_entries": [
+      {
+        "arguments": {
+          "path": "x"
+        },
+        "name": "read_file"
+      }
+    ],
+    "expected": {
+      "normalize_entries": [
+        {
+          "name": "read_file",
+          "arguments": {
+            "path": "x"
+          }
+        }
+      ],
+      "normalize_error": null,
+      "schema_for_local_validation": null,
+      "schema_has_external_ref": false,
+      "deferred_verdict": "fail_open",
+      "deferred_error": null,
+      "local_batch_error": "tool_call takes exactly one entry for local tools; you sent 1. Retry with only: {\"calls\":[{\"name\":\"read_file\",\"arguments\":{\"path\":\"x\"}}]}. Only connectors__ names may be batched together.",
+      "unavailable_reason": "'read_file' is not available in this execution context. Don't retry it — state the assumption and proceed with the work."
+    }
+  },
+  {
+    "name": "envelope_bad_json",
+    "tool_name": "read_file",
+    "args": {
+      "calls": "{bad"
+    },
+    "deferred_args": {},
+    "schema": null,
+    "schema_node": null,
+    "batch_entries": [
+      {
+        "arguments": {},
+        "name": "read_file"
+      }
+    ],
+    "expected": {
+      "normalize_entries": [],
+      "normalize_error": "tool_call 'calls' is not valid JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+      "schema_for_local_validation": null,
+      "schema_has_external_ref": false,
+      "deferred_verdict": "fail_open",
+      "deferred_error": null,
+      "local_batch_error": "tool_call takes exactly one entry for local tools; you sent 1. Retry with only: {\"calls\":[{\"name\":\"read_file\",\"arguments\":{}}]}. Only connectors__ names may be batched together.",
+      "unavailable_reason": "'read_file' is not available in this execution context. Don't retry it — state the assumption and proceed with the work."
+    }
+  },
+  {
+    "name": "calls_empty_list",
+    "tool_name": "read_file",
+    "args": {
+      "calls": []
+    },
+    "deferred_args": {},
+    "schema": null,
+    "schema_node": null,
+    "batch_entries": [
+      {
+        "arguments": {},
+        "name": "read_file"
+      }
+    ],
+    "expected": {
+      "normalize_entries": [],
+      "normalize_error": "tool_call 'calls' must be a non-empty array of {name, arguments}",
+      "schema_for_local_validation": null,
+      "schema_has_external_ref": false,
+      "deferred_verdict": "fail_open",
+      "deferred_error": null,
+      "local_batch_error": "tool_call takes exactly one entry for local tools; you sent 1. Retry with only: {\"calls\":[{\"name\":\"read_file\",\"arguments\":{}}]}. Only connectors__ names may be batched together.",
+      "unavailable_reason": "'read_file' is not available in this execution context. Don't retry it — state the assumption and proceed with the work."
+    }
+  },
+  {
+    "name": "calls_wrong_type",
+    "tool_name": "read_file",
+    "args": {
+      "calls": 5
+    },
+    "deferred_args": {},
+    "schema": null,
+    "schema_node": null,
+    "batch_entries": [
+      {
+        "arguments": {},
+        "name": "read_file"
+      }
+    ],
+    "expected": {
+      "normalize_entries": [],
+      "normalize_error": "tool_call 'calls' must be a non-empty array of {name, arguments}",
+      "schema_for_local_validation": null,
+      "schema_has_external_ref": false,
+      "deferred_verdict": "fail_open",
+      "deferred_error": null,
+      "local_batch_error": "tool_call takes exactly one entry for local tools; you sent 1. Retry with only: {\"calls\":[{\"name\":\"read_file\",\"arguments\":{}}]}. Only connectors__ names may be batched together.",
+      "unavailable_reason": "'read_file' is not available in this execution context. Don't retry it — state the assumption and proceed with the work."
+    }
+  },
+  {
+    "name": "entry_not_dict",
+    "tool_name": "read_file",
+    "args": {
+      "calls": [
+        "hello"
+      ]
+    },
+    "deferred_args": {},
+    "schema": null,
+    "schema_node": null,
+    "batch_entries": [
+      {
+        "arguments": {},
+        "name": "read_file"
+      }
+    ],
+    "expected": {
+      "normalize_entries": [],
+      "normalize_error": "tool_call calls[0] must be an object with 'name' and 'arguments'",
+      "schema_for_local_validation": null,
+      "schema_has_external_ref": false,
+      "deferred_verdict": "fail_open",
+      "deferred_error": null,
+      "local_batch_error": "tool_call takes exactly one entry for local tools; you sent 1. Retry with only: {\"calls\":[{\"name\":\"read_file\",\"arguments\":{}}]}. Only connectors__ names may be batched together.",
+      "unavailable_reason": "'read_file' is not available in this execution context. Don't retry it — state the assumption and proceed with the work."
+    }
+  },
+  {
+    "name": "entry_no_name",
+    "tool_name": "read_file",
+    "args": {
+      "calls": [
+        {
+          "arguments": {}
+        }
+      ]
+    },
+    "deferred_args": {},
+    "schema": null,
+    "schema_node": null,
+    "batch_entries": [
+      {
+        "arguments": {},
+        "name": "read_file"
+      }
+    ],
+    "expected": {
+      "normalize_entries": [],
+      "normalize_error": "tool_call calls[0] requires a 'name'",
+      "schema_for_local_validation": null,
+      "schema_has_external_ref": false,
+      "deferred_verdict": "fail_open",
+      "deferred_error": null,
+      "local_batch_error": "tool_call takes exactly one entry for local tools; you sent 1. Retry with only: {\"calls\":[{\"name\":\"read_file\",\"arguments\":{}}]}. Only connectors__ names may be batched together.",
+      "unavailable_reason": "'read_file' is not available in this execution context. Don't retry it — state the assumption and proceed with the work."
+    }
+  },
+  {
+    "name": "bridge_name",
+    "tool_name": "read_file",
+    "args": {
+      "calls": [
+        {
+          "arguments": {},
+          "name": "tool_search"
+        }
+      ]
+    },
+    "deferred_args": {},
+    "schema": null,
+    "schema_node": null,
+    "batch_entries": [
+      {
+        "arguments": {},
+        "name": "read_file"
+      }
+    ],
+    "expected": {
+      "normalize_entries": [],
+      "normalize_error": "tool_call cannot invoke 'tool_search' (it is itself a bridge tool)",
+      "schema_for_local_validation": null,
+      "schema_has_external_ref": false,
+      "deferred_verdict": "fail_open",
+      "deferred_error": null,
+      "local_batch_error": "tool_call takes exactly one entry for local tools; you sent 1. Retry with only: {\"calls\":[{\"name\":\"read_file\",\"arguments\":{}}]}. Only connectors__ names may be batched together.",
+      "unavailable_reason": "'read_file' is not available in this execution context. Don't retry it — state the assumption and proceed with the work."
+    }
+  },
+  {
+    "name": "args_none",
+    "tool_name": "read_file",
+    "args": {
+      "calls": [
+        {
+          "name": "read_file"
+        }
+      ]
+    },
+    "deferred_args": {},
+    "schema": null,
+    "schema_node": null,
+    "batch_entries": [
+      {
+        "arguments": {},
+        "name": "read_file"
+      }
+    ],
+    "expected": {
+      "normalize_entries": [
+        {
+          "name": "read_file",
+          "arguments": {}
+        }
+      ],
+      "normalize_error": null,
+      "schema_for_local_validation": null,
+      "schema_has_external_ref": false,
+      "deferred_verdict": "fail_open",
+      "deferred_error": null,
+      "local_batch_error": "tool_call takes exactly one entry for local tools; you sent 1. Retry with only: {\"calls\":[{\"name\":\"read_file\",\"arguments\":{}}]}. Only connectors__ names may be batched together.",
+      "unavailable_reason": "'read_file' is not available in this execution context. Don't retry it — state the assumption and proceed with the work."
+    }
+  },
+  {
+    "name": "args_empty_string",
+    "tool_name": "read_file",
+    "args": {
+      "calls": [
+        {
+          "arguments": "   ",
+          "name": "read_file"
+        }
+      ]
+    },
+    "deferred_args": {},
+    "schema": null,
+    "schema_node": null,
+    "batch_entries": [
+      {
+        "arguments": {},
+        "name": "read_file"
+      }
+    ],
+    "expected": {
+      "normalize_entries": [
+        {
+          "name": "read_file",
+          "arguments": {}
+        }
+      ],
+      "normalize_error": null,
+      "schema_for_local_validation": null,
+      "schema_has_external_ref": false,
+      "deferred_verdict": "fail_open",
+      "deferred_error": null,
+      "local_batch_error": "tool_call takes exactly one entry for local tools; you sent 1. Retry with only: {\"calls\":[{\"name\":\"read_file\",\"arguments\":{}}]}. Only connectors__ names may be batched together.",
+      "unavailable_reason": "'read_file' is not available in this execution context. Don't retry it — state the assumption and proceed with the work."
+    }
+  },
+  {
+    "name": "args_json_string",
+    "tool_name": "read_file",
+    "args": {
+      "calls": [
+        {
+          "arguments": "{\"path\":\"x\"}",
+          "name": "read_file"
+        }
+      ]
+    },
+    "deferred_args": {
+      "path": "x"
+    },
+    "schema": null,
+    "schema_node": null,
+    "batch_entries": [
+      {
+        "arguments": {
+          "path": "x"
+        },
+        "name": "read_file"
+      }
+    ],
+    "expected": {
+      "normalize_entries": [
+        {
+          "name": "read_file",
+          "arguments": {
+            "path": "x"
+          }
+        }
+      ],
+      "normalize_error": null,
+      "schema_for_local_validation": null,
+      "schema_has_external_ref": false,
+      "deferred_verdict": "fail_open",
+      "deferred_error": null,
+      "local_batch_error": "tool_call takes exactly one entry for local tools; you sent 1. Retry with only: {\"calls\":[{\"name\":\"read_file\",\"arguments\":{\"path\":\"x\"}}]}. Only connectors__ names may be batched together.",
+      "unavailable_reason": "'read_file' is not available in this execution context. Don't retry it — state the assumption and proceed with the work."
+    }
+  },
+  {
+    "name": "args_bad_json",
+    "tool_name": "read_file",
+    "args": {
+      "calls": [
+        {
+          "arguments": "not json",
+          "name": "read_file"
+        }
+      ]
+    },
+    "deferred_args": {},
+    "schema": null,
+    "schema_node": null,
+    "batch_entries": [
+      {
+        "arguments": {},
+        "name": "read_file"
+      }
+    ],
+    "expected": {
+      "normalize_entries": [],
+      "normalize_error": "tool_call calls[0].arguments is not valid JSON: Expecting value: line 1 column 1 (char 0)",
+      "schema_for_local_validation": null,
+      "schema_has_external_ref": false,
+      "deferred_verdict": "fail_open",
+      "deferred_error": null,
+      "local_batch_error": "tool_call takes exactly one entry for local tools; you sent 1. Retry with only: {\"calls\":[{\"name\":\"read_file\",\"arguments\":{}}]}. Only connectors__ names may be batched together.",
+      "unavailable_reason": "'read_file' is not available in this execution context. Don't retry it — state the assumption and proceed with the work."
+    }
+  },
+  {
+    "name": "args_list",
+    "tool_name": "read_file",
+    "args": {
+      "calls": [
+        {
+          "arguments": [
+            1,
+            2
+          ],
+          "name": "read_file"
+        }
+      ]
+    },
+    "deferred_args": {},
+    "schema": null,
+    "schema_node": null,
+    "batch_entries": [
+      {
+        "arguments": {},
+        "name": "read_file"
+      }
+    ],
+    "expected": {
+      "normalize_entries": [],
+      "normalize_error": "tool_call calls[0].arguments must be an object",
+      "schema_for_local_validation": null,
+      "schema_has_external_ref": false,
+      "deferred_verdict": "fail_open",
+      "deferred_error": null,
+      "local_batch_error": "tool_call takes exactly one entry for local tools; you sent 1. Retry with only: {\"calls\":[{\"name\":\"read_file\",\"arguments\":{}}]}. Only connectors__ names may be batched together.",
+      "unavailable_reason": "'read_file' is not available in this execution context. Don't retry it — state the assumption and proceed with the work."
+    }
+  },
+  {
+    "name": "calls_dict_shape",
+    "tool_name": "read_file",
+    "args": {
+      "calls": {
+        "arguments": {},
+        "name": "read_file"
+      }
+    },
+    "deferred_args": {},
+    "schema": null,
+    "schema_node": null,
+    "batch_entries": [
+      {
+        "arguments": {},
+        "name": "read_file"
+      }
+    ],
+    "expected": {
+      "normalize_entries": [
+        {
+          "name": "read_file",
+          "arguments": {}
+        }
+      ],
+      "normalize_error": null,
+      "schema_for_local_validation": null,
+      "schema_has_external_ref": false,
+      "deferred_verdict": "fail_open",
+      "deferred_error": null,
+      "local_batch_error": "tool_call takes exactly one entry for local tools; you sent 1. Retry with only: {\"calls\":[{\"name\":\"read_file\",\"arguments\":{}}]}. Only connectors__ names may be batched together.",
+      "unavailable_reason": "'read_file' is not available in this execution context. Don't retry it — state the assumption and proceed with the work."
+    }
+  },
+  {
+    "name": "two_entries",
+    "tool_name": "read_file",
+    "args": {
+      "calls": [
+        {
+          "arguments": {},
+          "name": "read_file"
+        },
+        {
+          "arguments": {
+            "path": "y"
+          },
+          "name": "write_file"
+        }
+      ]
+    },
+    "deferred_args": {},
+    "schema": null,
+    "schema_node": null,
+    "batch_entries": [
+      {
+        "arguments": {},
+        "name": "read_file"
+      },
+      {
+        "arguments": {
+          "path": "y"
+        },
+        "name": "write_file"
+      }
+    ],
+    "expected": {
+      "normalize_entries": [
+        {
+          "name": "read_file",
+          "arguments": {}
+        },
+        {
+          "name": "write_file",
+          "arguments": {
+            "path": "y"
+          }
+        }
+      ],
+      "normalize_error": null,
+      "schema_for_local_validation": null,
+      "schema_has_external_ref": false,
+      "deferred_verdict": "fail_open",
+      "deferred_error": null,
+      "local_batch_error": "tool_call takes exactly one entry for local tools; you sent 2. Retry with only: {\"calls\":[{\"name\":\"read_file\",\"arguments\":{}}]} then issue the remaining 1 call(s) as separate tool_call invocations. Only connectors__ names may be batched together.",
+      "unavailable_reason": "'read_file' is not available in this execution context. Don't retry it — state the assumption and proceed with the work."
+    }
+  },
+  {
+    "name": "missing_required",
+    "tool_name": "write_file",
+    "args": {
+      "calls": [
+        {
+          "arguments": {},
+          "name": "write_file"
+        }
+      ]
+    },
+    "deferred_args": {
+      "path": "x"
+    },
+    "schema": {
+      "function": {
+        "name": "x",
+        "parameters": {
+          "required": [
+            "path",
+            "content"
+          ],
+          "type": "object"
+        }
+      },
+      "type": "function"
+    },
+    "schema_node": {
+      "required": [
+        "path",
+        "content"
+      ],
+      "type": "object"
+    },
+    "batch_entries": [
+      {
+        "arguments": {},
+        "name": "write_file"
+      }
+    ],
+    "expected": {
+      "normalize_entries": [
+        {
+          "name": "write_file",
+          "arguments": {}
+        }
+      ],
+      "normalize_error": null,
+      "schema_for_local_validation": {
+        "required": [
+          "path",
+          "content"
+        ],
+        "type": "object"
+      },
+      "schema_has_external_ref": false,
+      "deferred_verdict": "missing_required",
+      "deferred_error": "{\"error\": \"tool_call to 'write_file' is missing required argument(s): content. The tool was NOT invoked.\", \"path\": \"arguments\", \"constraint\": \"required\", \"parameters\": {\"required\": [\"path\", \"content\"], \"type\": \"object\"}, \"hint\": \"Retry tool_call with 'arguments' matching the parameters schema above.\"}",
+      "local_batch_error": "tool_call takes exactly one entry for local tools; you sent 1. Retry with only: {\"calls\":[{\"name\":\"write_file\",\"arguments\":{}}]}. Only connectors__ names may be batched together.",
+      "unavailable_reason": "'write_file' is not available in this execution context. Don't retry it — state the assumption and proceed with the work."
+    }
+  },
+  {
+    "name": "external_ref_fail_open",
+    "tool_name": "read_file",
+    "args": {
+      "calls": [
+        {
+          "arguments": {},
+          "name": "read_file"
+        }
+      ]
+    },
+    "deferred_args": {},
+    "schema": {
+      "function": {
+        "name": "x",
+        "parameters": {
+          "properties": {
+            "a": {
+              "$ref": "http://x/y"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "function"
+    },
+    "schema_node": {
+      "properties": {
+        "a": {
+          "$ref": "http://x/y"
+        }
+      },
+      "type": "object"
+    },
+    "batch_entries": [
+      {
+        "arguments": {},
+        "name": "read_file"
+      }
+    ],
+    "expected": {
+      "normalize_entries": [
+        {
+          "name": "read_file",
+          "arguments": {}
+        }
+      ],
+      "normalize_error": null,
+      "schema_for_local_validation": {
+        "properties": {
+          "a": {
+            "$ref": "http://x/y"
+          }
+        },
+        "type": "object"
+      },
+      "schema_has_external_ref": true,
+      "deferred_verdict": "fail_open",
+      "deferred_error": null,
+      "local_batch_error": "tool_call takes exactly one entry for local tools; you sent 1. Retry with only: {\"calls\":[{\"name\":\"read_file\",\"arguments\":{}}]}. Only connectors__ names may be batched together.",
+      "unavailable_reason": "'read_file' is not available in this execution context. Don't retry it — state the assumption and proceed with the work."
+    }
+  },
+  {
+    "name": "nullable_schema_validate",
+    "tool_name": "read_file",
+    "args": {
+      "calls": [
+        {
+          "arguments": {},
+          "name": "read_file"
+        }
+      ]
+    },
+    "deferred_args": {},
+    "schema": {
+      "function": {
+        "name": "x",
+        "parameters": {
+          "properties": {
+            "a": {
+              "nullable": true,
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "function"
+    },
+    "schema_node": {
+      "properties": {
+        "a": {
+          "nullable": true,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "batch_entries": [
+      {
+        "arguments": {},
+        "name": "read_file"
+      }
+    ],
+    "expected": {
+      "normalize_entries": [
+        {
+          "name": "read_file",
+          "arguments": {}
+        }
+      ],
+      "normalize_error": null,
+      "schema_for_local_validation": {
+        "properties": {
+          "a": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "schema_has_external_ref": false,
+      "deferred_verdict": "validate",
+      "deferred_error": null,
+      "local_batch_error": "tool_call takes exactly one entry for local tools; you sent 1. Retry with only: {\"calls\":[{\"name\":\"read_file\",\"arguments\":{}}]}. Only connectors__ names may be batched together.",
+      "unavailable_reason": "'read_file' is not available in this execution context. Don't retry it — state the assumption and proceed with the work."
+    }
+  },
+  {
+    "name": "no_schema_fail_open",
+    "tool_name": "read_file",
+    "args": {
+      "calls": [
+        {
+          "arguments": {},
+          "name": "read_file"
+        }
+      ]
+    },
+    "deferred_args": {},
+    "schema": null,
+    "schema_node": null,
+    "batch_entries": [
+      {
+        "arguments": {},
+        "name": "read_file"
+      }
+    ],
+    "expected": {
+      "normalize_entries": [
+        {
+          "name": "read_file",
+          "arguments": {}
+        }
+      ],
+      "normalize_error": null,
+      "schema_for_local_validation": null,
+      "schema_has_external_ref": false,
+      "deferred_verdict": "fail_open",
+      "deferred_error": null,
+      "local_batch_error": "tool_call takes exactly one entry for local tools; you sent 1. Retry with only: {\"calls\":[{\"name\":\"read_file\",\"arguments\":{}}]}. Only connectors__ names may be batched together.",
+      "unavailable_reason": "'read_file' is not available in this execution context. Don't retry it — state the assumption and proceed with the work."
+    }
+  },
+  {
+    "name": "malformed_schema_fail_open",
+    "tool_name": "read_file",
+    "args": {
+      "calls": [
+        {
+          "arguments": {},
+          "name": "read_file"
+        }
+      ]
+    },
+    "deferred_args": {},
+    "schema": {
+      "type": "object"
+    },
+    "schema_node": null,
+    "batch_entries": [
+      {
+        "arguments": {},
+        "name": "read_file"
+      }
+    ],
+    "expected": {
+      "normalize_entries": [
+        {
+          "name": "read_file",
+          "arguments": {}
+        }
+      ],
+      "normalize_error": null,
+      "schema_for_local_validation": null,
+      "schema_has_external_ref": false,
+      "deferred_verdict": "fail_open",
+      "deferred_error": null,
+      "local_batch_error": "tool_call takes exactly one entry for local tools; you sent 1. Retry with only: {\"calls\":[{\"name\":\"read_file\",\"arguments\":{}}]}. Only connectors__ names may be batched together.",
+      "unavailable_reason": "'read_file' is not available in this execution context. Don't retry it — state the assumption and proceed with the work."
+    }
+  },
+  {
+    "name": "local_batch_long_args",
+    "tool_name": "read_file",
+    "args": {
+      "calls": [
+        {
+          "arguments": {},
+          "name": "read_file"
+        }
+      ]
+    },
+    "deferred_args": {},
+    "schema": null,
+    "schema_node": null,
+    "batch_entries": [
+      {
+        "arguments": {
+          "blob": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        "name": "read_file"
+      }
+    ],
+    "expected": {
+      "normalize_entries": [
+        {
+          "name": "read_file",
+          "arguments": {}
+        }
+      ],
+      "normalize_error": null,
+      "schema_for_local_validation": null,
+      "schema_has_external_ref": false,
+      "deferred_verdict": "fail_open",
+      "deferred_error": null,
+      "local_batch_error": "tool_call takes exactly one entry for local tools; you sent 1. Retry with only: {\"calls\":[{\"name\":\"read_file\",\"arguments\":{...}}]}. Only connectors__ names may be batched together.",
+      "unavailable_reason": "'read_file' is not available in this execution context. Don't retry it — state the assumption and proceed with the work."
+    }
+  },
+  {
+    "name": "unicode_name",
+    "tool_name": "café_tool",
+    "args": {
+      "calls": [
+        {
+          "arguments": {},
+          "name": "café_tool"
+        }
+      ]
+    },
+    "deferred_args": {},
+    "schema": {
+      "function": {
+        "name": "x",
+        "parameters": {
+          "type": "object"
+        }
+      },
+      "type": "function"
+    },
+    "schema_node": {
+      "type": "object"
+    },
+    "batch_entries": [
+      {
+        "arguments": {},
+        "name": "café_tool"
+      }
+    ],
+    "expected": {
+      "normalize_entries": [
+        {
+          "name": "café_tool",
+          "arguments": {}
+        }
+      ],
+      "normalize_error": null,
+      "schema_for_local_validation": {
+        "type": "object"
+      },
+      "schema_has_external_ref": false,
+      "deferred_verdict": "validate",
+      "deferred_error": null,
+      "local_batch_error": "tool_call takes exactly one entry for local tools; you sent 1. Retry with only: {\"calls\":[{\"name\":\"café_tool\",\"arguments\":{}}]}. Only connectors__ names may be batched together.",
+      "unavailable_reason": "'café_tool' is not available in this execution context. Don't retry it — state the assumption and proceed with the work."
+    }
+  }
+]

@@ -1,0 +1,214 @@
+{
+  "normalize": [
+    {
+      "raw": "  sk-new-1  ",
+      "expected": "sk-new-1"
+    },
+    {
+      "raw": "sk-new-2",
+      "expected": "sk-new-2"
+    },
+    {
+      "raw": "",
+      "expected": ""
+    },
+    {
+      "raw": "   ",
+      "expected": ""
+    },
+    {
+      "raw": null,
+      "expected": ""
+    },
+    {
+      "raw": 12345,
+      "expected": ""
+    },
+    {
+      "raw": true,
+      "expected": ""
+    },
+    {
+      "raw": "\t sk-new-8 \n",
+      "expected": "sk-new-8"
+    }
+  ],
+  "rotate": [
+    {
+      "runtime": {
+        "api_key": "sk-old-1"
+      },
+      "old": "sk-old-1",
+      "new": "  sk-new-1  ",
+      "expected_eligible": true,
+      "expected_changed": true,
+      "expected_normalized_new": "sk-new-1",
+      "expected_runtime": {
+        "api_key": "sk-new-1"
+      }
+    },
+    {
+      "runtime": {
+        "api_key": "sk-old-2",
+        "model": "m"
+      },
+      "old": "sk-old-2",
+      "new": "sk-new-2",
+      "expected_eligible": true,
+      "expected_changed": true,
+      "expected_normalized_new": "sk-new-2",
+      "expected_runtime": {
+        "api_key": "sk-new-2",
+        "model": "m"
+      }
+    },
+    {
+      "runtime": {
+        "api_key": "different"
+      },
+      "old": "sk-old-3",
+      "new": "sk-new-3",
+      "expected_eligible": false,
+      "expected_changed": false,
+      "expected_normalized_new": "sk-new-3",
+      "expected_runtime": {
+        "api_key": "different"
+      }
+    },
+    {
+      "runtime": {
+        "model": "m"
+      },
+      "old": null,
+      "new": "sk-new-4",
+      "expected_eligible": true,
+      "expected_changed": true,
+      "expected_normalized_new": "sk-new-4",
+      "expected_runtime": {
+        "model": "m",
+        "api_key": "sk-new-4"
+      }
+    },
+    {
+      "runtime": {
+        "api_key": null
+      },
+      "old": null,
+      "new": "sk-new-5",
+      "expected_eligible": true,
+      "expected_changed": true,
+      "expected_normalized_new": "sk-new-5",
+      "expected_runtime": {
+        "api_key": "sk-new-5"
+      }
+    },
+    {
+      "runtime": "not-a-dict",
+      "old": "x",
+      "new": "y",
+      "expected_eligible": false,
+      "expected_changed": false,
+      "expected_normalized_new": "y",
+      "expected_runtime": "not-a-dict"
+    },
+    {
+      "runtime": null,
+      "old": null,
+      "new": "z",
+      "expected_eligible": false,
+      "expected_changed": false,
+      "expected_normalized_new": "z",
+      "expected_runtime": null
+    },
+    {
+      "runtime": {
+        "api_key": "sk-old"
+      },
+      "old": "sk-old",
+      "new": null,
+      "expected_eligible": true,
+      "expected_changed": true,
+      "expected_normalized_new": "",
+      "expected_runtime": {
+        "api_key": ""
+      }
+    },
+    {
+      "runtime": {
+        "api_key": "sk-old"
+      },
+      "old": "sk-old",
+      "new": 123,
+      "expected_eligible": true,
+      "expected_changed": true,
+      "expected_normalized_new": "",
+      "expected_runtime": {
+        "api_key": ""
+      }
+    },
+    {
+      "runtime": {
+        "api_key": "sk-old"
+      },
+      "old": "sk-old",
+      "new": "   ",
+      "expected_eligible": true,
+      "expected_changed": true,
+      "expected_normalized_new": "",
+      "expected_runtime": {
+        "api_key": ""
+      }
+    },
+    {
+      "runtime": {
+        "api_key": "sk-old"
+      },
+      "old": "sk-OLD",
+      "new": "x",
+      "expected_eligible": false,
+      "expected_changed": false,
+      "expected_normalized_new": "x",
+      "expected_runtime": {
+        "api_key": "sk-old"
+      }
+    },
+    {
+      "runtime": {
+        "api_key": "sk-old",
+        "base_url": "http://localhost:11434"
+      },
+      "old": "sk-old",
+      "new": "sk-new-12",
+      "expected_eligible": true,
+      "expected_changed": true,
+      "expected_normalized_new": "sk-new-12",
+      "expected_runtime": {
+        "api_key": "sk-new-12",
+        "base_url": "http://localhost:11434"
+      }
+    },
+    {
+      "runtime": {},
+      "old": "anything",
+      "new": "y",
+      "expected_eligible": false,
+      "expected_changed": false,
+      "expected_normalized_new": "y",
+      "expected_runtime": {}
+    },
+    {
+      "runtime": {
+        "other": "v"
+      },
+      "old": null,
+      "new": "sk-new-14",
+      "expected_eligible": true,
+      "expected_changed": true,
+      "expected_normalized_new": "sk-new-14",
+      "expected_runtime": {
+        "other": "v",
+        "api_key": "sk-new-14"
+      }
+    }
+  ]
+}

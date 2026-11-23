@@ -14,6 +14,7 @@ pub mod acp;
 pub mod backend_catalogs;
 pub mod catalog_query;
 pub mod cli_catalog;
+pub mod config_diagnostics;
 pub mod config_keys;
 pub mod dashboard_routes;
 pub mod gateway_adapters;
@@ -21,6 +22,11 @@ pub mod mcp_catalog;
 pub mod rpc_dispatch;
 pub mod rpc_methods;
 pub mod tool_schemas;
+
+pub use config_diagnostics::{
+    DiagnosticVerdict, DiagnosticsFacts, config_check_diagnostics, validate_platform_toolsets,
+    validate_voice,
+};
 
 /// OpenAI-style function tool definition.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

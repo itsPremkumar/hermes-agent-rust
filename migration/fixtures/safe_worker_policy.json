@@ -1,0 +1,546 @@
+{
+  "schema": "hermes-safe-worker-policy-v1",
+  "partial": "pure decisions only: no subprocess, env read, clock, filesystem, network or secret values",
+  "source": "agent.safe_worker_policy::_bind* + _current_policy + safe_worker_enabled + worker_config_snapshot",
+  "cases": [
+    {
+      "id": "ordinary_clean_bind",
+      "facts": {
+        "bind_kind": "ordinary",
+        "requested_safe_mode": "bool:false",
+        "requested_ignore_user_config": "bool:false",
+        "config_shape": "object",
+        "config_serializable": true,
+        "policy_already_bound": false,
+        "imported_runtime_modules": [],
+        "policy_in_effect": false,
+        "policy_safe_mode": false,
+        "policy_pid": 100,
+        "current_pid": 100
+      },
+      "expected": {
+        "bind": "bound_ordinary",
+        "fork": "readable",
+        "enabled": false,
+        "snapshot": false
+      }
+    },
+    {
+      "id": "ordinary_true_flag_is_ignored",
+      "facts": {
+        "bind_kind": "ordinary",
+        "requested_safe_mode": "bool:true",
+        "requested_ignore_user_config": "bool:false",
+        "config_shape": "object",
+        "config_serializable": true,
+        "policy_already_bound": false,
+        "imported_runtime_modules": [],
+        "policy_in_effect": false,
+        "policy_safe_mode": false,
+        "policy_pid": 100,
+        "current_pid": 100
+      },
+      "expected": {
+        "bind": "bound_ordinary",
+        "fork": "readable",
+        "enabled": false,
+        "snapshot": false
+      }
+    },
+    {
+      "id": "ordinary_non_bool_flags_are_ignored",
+      "facts": {
+        "bind_kind": "ordinary",
+        "requested_safe_mode": "non_bool",
+        "requested_ignore_user_config": "non_bool",
+        "config_shape": "object",
+        "config_serializable": true,
+        "policy_already_bound": false,
+        "imported_runtime_modules": [],
+        "policy_in_effect": false,
+        "policy_safe_mode": false,
+        "policy_pid": 100,
+        "current_pid": 100
+      },
+      "expected": {
+        "bind": "bound_ordinary",
+        "fork": "readable",
+        "enabled": false,
+        "snapshot": false
+      }
+    },
+    {
+      "id": "bypass_safe_mode_only",
+      "facts": {
+        "bind_kind": "bypass",
+        "requested_safe_mode": "bool:true",
+        "requested_ignore_user_config": "bool:false",
+        "config_shape": "object",
+        "config_serializable": true,
+        "policy_already_bound": false,
+        "imported_runtime_modules": [],
+        "policy_in_effect": true,
+        "policy_safe_mode": true,
+        "policy_pid": 100,
+        "current_pid": 100
+      },
+      "expected": {
+        "bind": "bound_bypass",
+        "fork": "readable",
+        "enabled": true,
+        "snapshot": true
+      }
+    },
+    {
+      "id": "bypass_ignore_user_config_only",
+      "facts": {
+        "bind_kind": "bypass",
+        "requested_safe_mode": "bool:false",
+        "requested_ignore_user_config": "bool:true",
+        "config_shape": "object",
+        "config_serializable": true,
+        "policy_already_bound": false,
+        "imported_runtime_modules": [],
+        "policy_in_effect": true,
+        "policy_safe_mode": false,
+        "policy_pid": 100,
+        "current_pid": 100
+      },
+      "expected": {
+        "bind": "bound_bypass",
+        "fork": "readable",
+        "enabled": false,
+        "snapshot": true
+      }
+    },
+    {
+      "id": "bypass_both_flags",
+      "facts": {
+        "bind_kind": "bypass",
+        "requested_safe_mode": "bool:true",
+        "requested_ignore_user_config": "bool:true",
+        "config_shape": "object",
+        "config_serializable": true,
+        "policy_already_bound": false,
+        "imported_runtime_modules": [],
+        "policy_in_effect": true,
+        "policy_safe_mode": true,
+        "policy_pid": 100,
+        "current_pid": 100
+      },
+      "expected": {
+        "bind": "bound_bypass",
+        "fork": "readable",
+        "enabled": true,
+        "snapshot": true
+      }
+    },
+    {
+      "id": "bypass_no_flags_refused",
+      "facts": {
+        "bind_kind": "bypass",
+        "requested_safe_mode": "bool:false",
+        "requested_ignore_user_config": "bool:false",
+        "config_shape": "object",
+        "config_serializable": true,
+        "policy_already_bound": false,
+        "imported_runtime_modules": [],
+        "policy_in_effect": false,
+        "policy_safe_mode": false,
+        "policy_pid": 100,
+        "current_pid": 100
+      },
+      "expected": {
+        "bind": "bypass_needs_flag",
+        "fork": "readable",
+        "enabled": false,
+        "snapshot": false
+      }
+    },
+    {
+      "id": "bypass_non_bool_safe_mode",
+      "facts": {
+        "bind_kind": "bypass",
+        "requested_safe_mode": "non_bool",
+        "requested_ignore_user_config": "bool:true",
+        "config_shape": "object",
+        "config_serializable": true,
+        "policy_already_bound": false,
+        "imported_runtime_modules": [],
+        "policy_in_effect": false,
+        "policy_safe_mode": false,
+        "policy_pid": 100,
+        "current_pid": 100
+      },
+      "expected": {
+        "bind": "invalid_flag_type",
+        "fork": "readable",
+        "enabled": false,
+        "snapshot": false
+      }
+    },
+    {
+      "id": "bypass_non_bool_ignore_flag",
+      "facts": {
+        "bind_kind": "bypass",
+        "requested_safe_mode": "bool:true",
+        "requested_ignore_user_config": "non_bool",
+        "config_shape": "object",
+        "config_serializable": true,
+        "policy_already_bound": false,
+        "imported_runtime_modules": [],
+        "policy_in_effect": false,
+        "policy_safe_mode": false,
+        "policy_pid": 100,
+        "current_pid": 100
+      },
+      "expected": {
+        "bind": "invalid_flag_type",
+        "fork": "readable",
+        "enabled": false,
+        "snapshot": false
+      }
+    },
+    {
+      "id": "ordinary_non_object_config",
+      "facts": {
+        "bind_kind": "ordinary",
+        "requested_safe_mode": "bool:false",
+        "requested_ignore_user_config": "bool:false",
+        "config_shape": "non_object",
+        "config_serializable": true,
+        "policy_already_bound": false,
+        "imported_runtime_modules": [],
+        "policy_in_effect": false,
+        "policy_safe_mode": false,
+        "policy_pid": 100,
+        "current_pid": 100
+      },
+      "expected": {
+        "bind": "invalid_config_type",
+        "fork": "readable",
+        "enabled": false,
+        "snapshot": false
+      }
+    },
+    {
+      "id": "ordinary_non_finite_config",
+      "facts": {
+        "bind_kind": "ordinary",
+        "requested_safe_mode": "bool:false",
+        "requested_ignore_user_config": "bool:false",
+        "config_shape": "object",
+        "config_serializable": false,
+        "policy_already_bound": false,
+        "imported_runtime_modules": [],
+        "policy_in_effect": false,
+        "policy_safe_mode": false,
+        "policy_pid": 100,
+        "current_pid": 100
+      },
+      "expected": {
+        "bind": "non_finite_config",
+        "fork": "readable",
+        "enabled": false,
+        "snapshot": false
+      }
+    },
+    {
+      "id": "bypass_non_finite_config",
+      "facts": {
+        "bind_kind": "bypass",
+        "requested_safe_mode": "bool:true",
+        "requested_ignore_user_config": "bool:false",
+        "config_shape": "object",
+        "config_serializable": false,
+        "policy_already_bound": false,
+        "imported_runtime_modules": [],
+        "policy_in_effect": false,
+        "policy_safe_mode": false,
+        "policy_pid": 100,
+        "current_pid": 100
+      },
+      "expected": {
+        "bind": "non_finite_config",
+        "fork": "readable",
+        "enabled": false,
+        "snapshot": false
+      }
+    },
+    {
+      "id": "ordinary_already_bound",
+      "facts": {
+        "bind_kind": "ordinary",
+        "requested_safe_mode": "bool:false",
+        "requested_ignore_user_config": "bool:false",
+        "config_shape": "object",
+        "config_serializable": true,
+        "policy_already_bound": true,
+        "imported_runtime_modules": [],
+        "policy_in_effect": false,
+        "policy_safe_mode": false,
+        "policy_pid": 100,
+        "current_pid": 100
+      },
+      "expected": {
+        "bind": "already_bound",
+        "fork": "readable",
+        "enabled": false,
+        "snapshot": false
+      }
+    },
+    {
+      "id": "bypass_already_bound",
+      "facts": {
+        "bind_kind": "bypass",
+        "requested_safe_mode": "bool:true",
+        "requested_ignore_user_config": "bool:false",
+        "config_shape": "object",
+        "config_serializable": true,
+        "policy_already_bound": true,
+        "imported_runtime_modules": [],
+        "policy_in_effect": false,
+        "policy_safe_mode": false,
+        "policy_pid": 100,
+        "current_pid": 100
+      },
+      "expected": {
+        "bind": "already_bound",
+        "fork": "readable",
+        "enabled": false,
+        "snapshot": false
+      }
+    },
+    {
+      "id": "bypass_no_flags_beats_already_bound",
+      "facts": {
+        "bind_kind": "bypass",
+        "requested_safe_mode": "bool:false",
+        "requested_ignore_user_config": "bool:false",
+        "config_shape": "object",
+        "config_serializable": true,
+        "policy_already_bound": true,
+        "imported_runtime_modules": [],
+        "policy_in_effect": false,
+        "policy_safe_mode": false,
+        "policy_pid": 100,
+        "current_pid": 100
+      },
+      "expected": {
+        "bind": "bypass_needs_flag",
+        "fork": "readable",
+        "enabled": false,
+        "snapshot": false
+      }
+    },
+    {
+      "id": "non_object_config_beats_already_bound",
+      "facts": {
+        "bind_kind": "ordinary",
+        "requested_safe_mode": "bool:false",
+        "requested_ignore_user_config": "bool:false",
+        "config_shape": "non_object",
+        "config_serializable": true,
+        "policy_already_bound": true,
+        "imported_runtime_modules": [],
+        "policy_in_effect": false,
+        "policy_safe_mode": false,
+        "policy_pid": 100,
+        "current_pid": 100
+      },
+      "expected": {
+        "bind": "invalid_config_type",
+        "fork": "readable",
+        "enabled": false,
+        "snapshot": false
+      }
+    },
+    {
+      "id": "non_finite_config_beats_already_bound",
+      "facts": {
+        "bind_kind": "ordinary",
+        "requested_safe_mode": "bool:false",
+        "requested_ignore_user_config": "bool:false",
+        "config_shape": "object",
+        "config_serializable": false,
+        "policy_already_bound": true,
+        "imported_runtime_modules": [],
+        "policy_in_effect": false,
+        "policy_safe_mode": false,
+        "policy_pid": 100,
+        "current_pid": 100
+      },
+      "expected": {
+        "bind": "non_finite_config",
+        "fork": "readable",
+        "enabled": false,
+        "snapshot": false
+      }
+    },
+    {
+      "id": "ordinary_runtime_import_blocks",
+      "facts": {
+        "bind_kind": "ordinary",
+        "requested_safe_mode": "bool:false",
+        "requested_ignore_user_config": "bool:false",
+        "config_shape": "object",
+        "config_serializable": true,
+        "policy_already_bound": false,
+        "imported_runtime_modules": [
+          "run_agent"
+        ],
+        "policy_in_effect": false,
+        "policy_safe_mode": false,
+        "policy_pid": 100,
+        "current_pid": 100
+      },
+      "expected": {
+        "bind": "runtime_imports_present",
+        "fork": "readable",
+        "enabled": false,
+        "snapshot": false
+      }
+    },
+    {
+      "id": "bypass_runtime_import_blocks",
+      "facts": {
+        "bind_kind": "bypass",
+        "requested_safe_mode": "bool:true",
+        "requested_ignore_user_config": "bool:false",
+        "config_shape": "object",
+        "config_serializable": true,
+        "policy_already_bound": false,
+        "imported_runtime_modules": [
+          "model_tools"
+        ],
+        "policy_in_effect": false,
+        "policy_safe_mode": false,
+        "policy_pid": 100,
+        "current_pid": 100
+      },
+      "expected": {
+        "bind": "runtime_imports_present",
+        "fork": "readable",
+        "enabled": false,
+        "snapshot": false
+      }
+    },
+    {
+      "id": "unrelated_import_is_inert",
+      "facts": {
+        "bind_kind": "ordinary",
+        "requested_safe_mode": "bool:false",
+        "requested_ignore_user_config": "bool:false",
+        "config_shape": "object",
+        "config_serializable": true,
+        "policy_already_bound": false,
+        "imported_runtime_modules": [
+          "some_third_party_lib"
+        ],
+        "policy_in_effect": false,
+        "policy_safe_mode": false,
+        "policy_pid": 100,
+        "current_pid": 100
+      },
+      "expected": {
+        "bind": "bound_ordinary",
+        "fork": "readable",
+        "enabled": false,
+        "snapshot": false
+      }
+    },
+    {
+      "id": "multiple_runtime_imports_block",
+      "facts": {
+        "bind_kind": "ordinary",
+        "requested_safe_mode": "bool:false",
+        "requested_ignore_user_config": "bool:false",
+        "config_shape": "object",
+        "config_serializable": true,
+        "policy_already_bound": false,
+        "imported_runtime_modules": [
+          "providers",
+          "agent.agent_init"
+        ],
+        "policy_in_effect": false,
+        "policy_safe_mode": false,
+        "policy_pid": 100,
+        "current_pid": 100
+      },
+      "expected": {
+        "bind": "runtime_imports_present",
+        "fork": "readable",
+        "enabled": false,
+        "snapshot": false
+      }
+    },
+    {
+      "id": "already_bound_beats_runtime_import",
+      "facts": {
+        "bind_kind": "ordinary",
+        "requested_safe_mode": "bool:false",
+        "requested_ignore_user_config": "bool:false",
+        "config_shape": "object",
+        "config_serializable": true,
+        "policy_already_bound": true,
+        "imported_runtime_modules": [
+          "providers"
+        ],
+        "policy_in_effect": false,
+        "policy_safe_mode": false,
+        "policy_pid": 100,
+        "current_pid": 100
+      },
+      "expected": {
+        "bind": "already_bound",
+        "fork": "readable",
+        "enabled": false,
+        "snapshot": false
+      }
+    },
+    {
+      "id": "cross_fork_record_unreadable",
+      "facts": {
+        "bind_kind": "ordinary",
+        "requested_safe_mode": "bool:false",
+        "requested_ignore_user_config": "bool:false",
+        "config_shape": "object",
+        "config_serializable": true,
+        "policy_already_bound": false,
+        "imported_runtime_modules": [],
+        "policy_in_effect": true,
+        "policy_safe_mode": true,
+        "policy_pid": 100,
+        "current_pid": 200
+      },
+      "expected": {
+        "bind": "bound_ordinary",
+        "fork": "cross_fork",
+        "enabled": false,
+        "snapshot": false
+      }
+    },
+    {
+      "id": "snapshot_without_safe_mode",
+      "facts": {
+        "bind_kind": "ordinary",
+        "requested_safe_mode": "bool:false",
+        "requested_ignore_user_config": "bool:false",
+        "config_shape": "object",
+        "config_serializable": true,
+        "policy_already_bound": false,
+        "imported_runtime_modules": [],
+        "policy_in_effect": true,
+        "policy_safe_mode": false,
+        "policy_pid": 100,
+        "current_pid": 100
+      },
+      "expected": {
+        "bind": "bound_ordinary",
+        "fork": "readable",
+        "enabled": false,
+        "snapshot": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,800 @@
+{
+  "scope_notes": "pure session-lineage adoption/eligibility decisions over injected facts; no clock, FS, env, DB, network or threads. Expected values are produced by the real pinned lineage_adoption helpers driven with fake stores.",
+  "constants": {
+    "end_reason": "adopted_by_profile",
+    "default_retire_donor": true
+  },
+  "result_dicts": [
+    {
+      "id": "clean_success",
+      "result": {
+        "ok": true,
+        "imported": 3,
+        "skipped": 0,
+        "detached": 1,
+        "imported_ids": [
+          "a1",
+          "b2",
+          "c3"
+        ],
+        "skipped_ids": [],
+        "errors": []
+      },
+      "expected": {
+        "ok": true,
+        "imported": 3,
+        "skipped": 0,
+        "detached": 1,
+        "imported_ids": [
+          "a1",
+          "b2",
+          "c3"
+        ],
+        "skipped_ids": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "idempotent_all_skipped",
+      "result": {
+        "ok": true,
+        "imported": 0,
+        "skipped": 2,
+        "detached": 0,
+        "imported_ids": [],
+        "skipped_ids": [
+          "a1",
+          "b2"
+        ],
+        "errors": []
+      },
+      "expected": {
+        "ok": true,
+        "imported": 0,
+        "skipped": 2,
+        "detached": 0,
+        "imported_ids": [],
+        "skipped_ids": [
+          "a1",
+          "b2"
+        ],
+        "errors": []
+      }
+    },
+    {
+      "id": "refused_hides_id_lists",
+      "result": {
+        "ok": false,
+        "imported": 1,
+        "skipped": 0,
+        "detached": 0,
+        "imported_ids": [
+          "a1"
+        ],
+        "skipped_ids": [
+          "b2"
+        ],
+        "errors": [
+          "bad payload"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "imported": 1,
+        "skipped": 0,
+        "detached": 0,
+        "imported_ids": null,
+        "skipped_ids": null,
+        "errors": [
+          "bad payload"
+        ]
+      }
+    },
+    {
+      "id": "detached_only",
+      "result": {
+        "ok": true,
+        "imported": 1,
+        "skipped": 1,
+        "detached": 2,
+        "imported_ids": [
+          "a1"
+        ],
+        "skipped_ids": [
+          "b2"
+        ],
+        "errors": []
+      },
+      "expected": {
+        "ok": true,
+        "imported": 1,
+        "skipped": 1,
+        "detached": 2,
+        "imported_ids": [
+          "a1"
+        ],
+        "skipped_ids": [
+          "b2"
+        ],
+        "errors": []
+      }
+    },
+    {
+      "id": "refused_with_errors",
+      "result": {
+        "ok": false,
+        "imported": 0,
+        "skipped": 0,
+        "detached": 0,
+        "imported_ids": [],
+        "skipped_ids": [],
+        "errors": [
+          "duplicate id",
+          "message limit"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "imported": 0,
+        "skipped": 0,
+        "detached": 0,
+        "imported_ids": null,
+        "skipped_ids": null,
+        "errors": [
+          "duplicate id",
+          "message limit"
+        ]
+      }
+    }
+  ],
+  "import_entries": [
+    {
+      "id": "attaches_wire_rows",
+      "session": {
+        "id": "a1",
+        "source": "import",
+        "archived": 0
+      },
+      "messages": [
+        {
+          "role": "user",
+          "text": "hi"
+        },
+        {
+          "role": "assistant",
+          "text": "hello"
+        }
+      ],
+      "expected": {
+        "id": "a1",
+        "source": "import",
+        "archived": 0,
+        "messages": [
+          {
+            "role": "user",
+            "text": "hi"
+          },
+          {
+            "role": "assistant",
+            "text": "hello"
+          }
+        ]
+      }
+    },
+    {
+      "id": "empty_messages",
+      "session": {
+        "id": "b2",
+        "source": "tui"
+      },
+      "messages": [],
+      "expected": {
+        "id": "b2",
+        "source": "tui",
+        "messages": []
+      }
+    },
+    {
+      "id": "overwrites_existing_messages_key",
+      "session": {
+        "id": "c3",
+        "messages": "stale"
+      },
+      "messages": [
+        {
+          "role": "user",
+          "text": "fresh"
+        }
+      ],
+      "expected": {
+        "id": "c3",
+        "messages": [
+          {
+            "role": "user",
+            "text": "fresh"
+          }
+        ]
+      }
+    }
+  ],
+  "verdicts": [
+    {
+      "id": "not_found",
+      "facts": {
+        "session_id": "20260102_030405_a1b2c3",
+        "donor_found": false,
+        "import_ok": true,
+        "imported": 0,
+        "skipped": 0,
+        "detached": 0,
+        "imported_ids": [],
+        "skipped_ids": [],
+        "errors": [],
+        "retire_donor": true,
+        "segments": []
+      },
+      "expected": {
+        "ok": false,
+        "imported": 0,
+        "skipped": 0,
+        "detached": 0,
+        "imported_ids": null,
+        "skipped_ids": null,
+        "errors": [],
+        "adopted": false,
+        "donor_retired": false,
+        "error": "session '20260102_030405_a1b2c3' not found in donor store"
+      }
+    },
+    {
+      "id": "clean_full_adoption_retires_donor",
+      "facts": {
+        "session_id": "20260102_030405_a1b2c3",
+        "donor_found": true,
+        "import_ok": true,
+        "imported": 3,
+        "skipped": 0,
+        "detached": 0,
+        "imported_ids": [
+          "a1",
+          "b2",
+          "c3"
+        ],
+        "skipped_ids": [],
+        "errors": [],
+        "retire_donor": true,
+        "segments": [
+          {
+            "id": "a1",
+            "present_locally": false,
+            "donor_export_count": 1,
+            "local_export_count": 1,
+            "retire_donor_now": 1,
+            "retire_local_now": 1,
+            "retire_raises": false
+          },
+          {
+            "id": "b2",
+            "present_locally": false,
+            "donor_export_count": 2,
+            "local_export_count": 2,
+            "retire_donor_now": 2,
+            "retire_local_now": 2,
+            "retire_raises": false
+          },
+          {
+            "id": "c3",
+            "present_locally": false,
+            "donor_export_count": 3,
+            "local_export_count": 3,
+            "retire_donor_now": 3,
+            "retire_local_now": 3,
+            "retire_raises": false
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "imported": 3,
+        "skipped": 0,
+        "detached": 0,
+        "imported_ids": [
+          "a1",
+          "b2",
+          "c3"
+        ],
+        "skipped_ids": [],
+        "errors": [],
+        "adopted": true,
+        "donor_retired": true,
+        "error": null
+      }
+    },
+    {
+      "id": "idempotent_all_skipped",
+      "facts": {
+        "session_id": "20260102_030405_a1b2c3",
+        "donor_found": true,
+        "import_ok": true,
+        "imported": 0,
+        "skipped": 2,
+        "detached": 0,
+        "imported_ids": [],
+        "skipped_ids": [
+          "a1",
+          "b2"
+        ],
+        "errors": [],
+        "retire_donor": true,
+        "segments": [
+          {
+            "id": "a1",
+            "present_locally": true,
+            "donor_export_count": 2,
+            "local_export_count": 2,
+            "retire_donor_now": 2,
+            "retire_local_now": 2,
+            "retire_raises": false
+          },
+          {
+            "id": "b2",
+            "present_locally": true,
+            "donor_export_count": 1,
+            "local_export_count": 1,
+            "retire_donor_now": 1,
+            "retire_local_now": 1,
+            "retire_raises": false
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "imported": 0,
+        "skipped": 2,
+        "detached": 0,
+        "imported_ids": [],
+        "skipped_ids": [
+          "a1",
+          "b2"
+        ],
+        "errors": [],
+        "adopted": true,
+        "donor_retired": true,
+        "error": null
+      }
+    },
+    {
+      "id": "partial_import_not_adopted",
+      "facts": {
+        "session_id": "20260102_030405_a1b2c3",
+        "donor_found": true,
+        "import_ok": true,
+        "imported": 1,
+        "skipped": 0,
+        "detached": 0,
+        "imported_ids": [
+          "a1"
+        ],
+        "skipped_ids": [],
+        "errors": [],
+        "retire_donor": true,
+        "segments": [
+          {
+            "id": "a1",
+            "present_locally": false,
+            "donor_export_count": 1,
+            "local_export_count": 0,
+            "retire_donor_now": 1,
+            "retire_local_now": 0,
+            "retire_raises": false
+          },
+          {
+            "id": "b2",
+            "present_locally": false,
+            "donor_export_count": 1,
+            "local_export_count": 0,
+            "retire_donor_now": 1,
+            "retire_local_now": 0,
+            "retire_raises": false
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "imported": 1,
+        "skipped": 0,
+        "detached": 0,
+        "imported_ids": [
+          "a1"
+        ],
+        "skipped_ids": [],
+        "errors": [],
+        "adopted": false,
+        "donor_retired": false,
+        "error": null
+      }
+    },
+    {
+      "id": "import_failure_blocks_adoption",
+      "facts": {
+        "session_id": "20260102_030405_a1b2c3",
+        "donor_found": true,
+        "import_ok": false,
+        "imported": 1,
+        "skipped": 1,
+        "detached": 0,
+        "imported_ids": [],
+        "skipped_ids": [],
+        "errors": [
+          "bad payload"
+        ],
+        "retire_donor": true,
+        "segments": [
+          {
+            "id": "a1",
+            "present_locally": false,
+            "donor_export_count": 1,
+            "local_export_count": 0,
+            "retire_donor_now": 0,
+            "retire_local_now": 0,
+            "retire_raises": false
+          },
+          {
+            "id": "b2",
+            "present_locally": false,
+            "donor_export_count": 1,
+            "local_export_count": 0,
+            "retire_donor_now": 0,
+            "retire_local_now": 0,
+            "retire_raises": false
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "imported": 1,
+        "skipped": 1,
+        "detached": 0,
+        "imported_ids": null,
+        "skipped_ids": null,
+        "errors": [
+          "bad payload"
+        ],
+        "adopted": false,
+        "donor_retired": false,
+        "error": null
+      }
+    },
+    {
+      "id": "export_time_donor_ahead_blocks_retire",
+      "facts": {
+        "session_id": "20260102_030405_a1b2c3",
+        "donor_found": true,
+        "import_ok": true,
+        "imported": 0,
+        "skipped": 1,
+        "detached": 0,
+        "imported_ids": [],
+        "skipped_ids": [
+          "a1"
+        ],
+        "errors": [],
+        "retire_donor": true,
+        "segments": [
+          {
+            "id": "a1",
+            "present_locally": true,
+            "donor_export_count": 5,
+            "local_export_count": 3,
+            "retire_donor_now": 5,
+            "retire_local_now": 5,
+            "retire_raises": false
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "imported": 0,
+        "skipped": 1,
+        "detached": 0,
+        "imported_ids": [],
+        "skipped_ids": [
+          "a1"
+        ],
+        "errors": [],
+        "adopted": true,
+        "donor_retired": false,
+        "error": null
+      }
+    },
+    {
+      "id": "retire_donor_false_keeps_donor",
+      "facts": {
+        "session_id": "20260102_030405_a1b2c3",
+        "donor_found": true,
+        "import_ok": true,
+        "imported": 1,
+        "skipped": 0,
+        "detached": 0,
+        "imported_ids": [
+          "a1"
+        ],
+        "skipped_ids": [],
+        "errors": [],
+        "retire_donor": false,
+        "segments": [
+          {
+            "id": "a1",
+            "present_locally": false,
+            "donor_export_count": 2,
+            "local_export_count": 0,
+            "retire_donor_now": 2,
+            "retire_local_now": 0,
+            "retire_raises": false
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "imported": 1,
+        "skipped": 0,
+        "detached": 0,
+        "imported_ids": [
+          "a1"
+        ],
+        "skipped_ids": [],
+        "errors": [],
+        "adopted": true,
+        "donor_retired": false,
+        "error": null
+      }
+    },
+    {
+      "id": "retire_time_donor_growth_blocks_retire",
+      "facts": {
+        "session_id": "20260102_030405_a1b2c3",
+        "donor_found": true,
+        "import_ok": true,
+        "imported": 1,
+        "skipped": 0,
+        "detached": 0,
+        "imported_ids": [
+          "a1"
+        ],
+        "skipped_ids": [],
+        "errors": [],
+        "retire_donor": true,
+        "segments": [
+          {
+            "id": "a1",
+            "present_locally": false,
+            "donor_export_count": 2,
+            "local_export_count": 2,
+            "retire_donor_now": 5,
+            "retire_local_now": 2,
+            "retire_raises": false
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "imported": 1,
+        "skipped": 0,
+        "detached": 0,
+        "imported_ids": [
+          "a1"
+        ],
+        "skipped_ids": [],
+        "errors": [],
+        "adopted": true,
+        "donor_retired": false,
+        "error": null
+      }
+    },
+    {
+      "id": "retire_exception_blocks_retire",
+      "facts": {
+        "session_id": "20260102_030405_a1b2c3",
+        "donor_found": true,
+        "import_ok": true,
+        "imported": 2,
+        "skipped": 0,
+        "detached": 0,
+        "imported_ids": [
+          "a1",
+          "b2"
+        ],
+        "skipped_ids": [],
+        "errors": [],
+        "retire_donor": true,
+        "segments": [
+          {
+            "id": "a1",
+            "present_locally": false,
+            "donor_export_count": 1,
+            "local_export_count": 1,
+            "retire_donor_now": 1,
+            "retire_local_now": 1,
+            "retire_raises": false
+          },
+          {
+            "id": "b2",
+            "present_locally": false,
+            "donor_export_count": 1,
+            "local_export_count": 1,
+            "retire_donor_now": 1,
+            "retire_local_now": 1,
+            "retire_raises": true
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "imported": 2,
+        "skipped": 0,
+        "detached": 0,
+        "imported_ids": [
+          "a1",
+          "b2"
+        ],
+        "skipped_ids": [],
+        "errors": [],
+        "adopted": true,
+        "donor_retired": false,
+        "error": null
+      }
+    },
+    {
+      "id": "detached_rows_do_not_change_adoption",
+      "facts": {
+        "session_id": "20260102_030405_a1b2c3",
+        "donor_found": true,
+        "import_ok": true,
+        "imported": 1,
+        "skipped": 1,
+        "detached": 2,
+        "imported_ids": [
+          "a1"
+        ],
+        "skipped_ids": [
+          "b2"
+        ],
+        "errors": [],
+        "retire_donor": true,
+        "segments": [
+          {
+            "id": "a1",
+            "present_locally": false,
+            "donor_export_count": 1,
+            "local_export_count": 1,
+            "retire_donor_now": 1,
+            "retire_local_now": 1,
+            "retire_raises": false
+          },
+          {
+            "id": "b2",
+            "present_locally": false,
+            "donor_export_count": 1,
+            "local_export_count": 1,
+            "retire_donor_now": 1,
+            "retire_local_now": 1,
+            "retire_raises": false
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "imported": 1,
+        "skipped": 1,
+        "detached": 2,
+        "imported_ids": [
+          "a1"
+        ],
+        "skipped_ids": [
+          "b2"
+        ],
+        "errors": [],
+        "adopted": true,
+        "donor_retired": true,
+        "error": null
+      }
+    },
+    {
+      "id": "equal_count_divergence_is_accepted",
+      "facts": {
+        "session_id": "20260102_030405_a1b2c3",
+        "donor_found": true,
+        "import_ok": true,
+        "imported": 0,
+        "skipped": 1,
+        "detached": 0,
+        "imported_ids": [],
+        "skipped_ids": [
+          "a1"
+        ],
+        "errors": [],
+        "retire_donor": true,
+        "segments": [
+          {
+            "id": "a1",
+            "present_locally": true,
+            "donor_export_count": 4,
+            "local_export_count": 4,
+            "retire_donor_now": 4,
+            "retire_local_now": 4,
+            "retire_raises": false
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "imported": 0,
+        "skipped": 1,
+        "detached": 0,
+        "imported_ids": [],
+        "skipped_ids": [
+          "a1"
+        ],
+        "errors": [],
+        "adopted": true,
+        "donor_retired": true,
+        "error": null
+      }
+    },
+    {
+      "id": "absent_segment_ahead_is_ignored",
+      "facts": {
+        "session_id": "20260102_030405_a1b2c3",
+        "donor_found": true,
+        "import_ok": true,
+        "imported": 1,
+        "skipped": 1,
+        "detached": 0,
+        "imported_ids": [
+          "a1"
+        ],
+        "skipped_ids": [
+          "b2"
+        ],
+        "errors": [],
+        "retire_donor": true,
+        "segments": [
+          {
+            "id": "a1",
+            "present_locally": false,
+            "donor_export_count": 10,
+            "local_export_count": 10,
+            "retire_donor_now": 10,
+            "retire_local_now": 10,
+            "retire_raises": false
+          },
+          {
+            "id": "b2",
+            "present_locally": true,
+            "donor_export_count": 1,
+            "local_export_count": 1,
+            "retire_donor_now": 1,
+            "retire_local_now": 1,
+            "retire_raises": false
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "imported": 1,
+        "skipped": 1,
+        "detached": 0,
+        "imported_ids": [
+          "a1"
+        ],
+        "skipped_ids": [
+          "b2"
+        ],
+        "errors": [],
+        "adopted": true,
+        "donor_retired": true,
+        "error": null
+      }
+    }
+  ]
+}

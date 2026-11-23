@@ -1,0 +1,505 @@
+{
+  "marker_sync": [
+    {
+      "name": "stamp_only",
+      "written": {
+        "role": "user",
+        "content": "hi"
+      },
+      "row": {},
+      "expected": {
+        "role": "user",
+        "content": "hi",
+        "_db_persisted": true
+      }
+    },
+    {
+      "name": "row_id_int",
+      "written": {
+        "role": "user"
+      },
+      "row": {
+        "_row_id": 42
+      },
+      "expected": {
+        "role": "user",
+        "_db_persisted": true,
+        "_row_id": 42
+      }
+    },
+    {
+      "name": "row_id_bool",
+      "written": {},
+      "row": {
+        "_row_id": true
+      },
+      "expected": {
+        "_db_persisted": true,
+        "_row_id": true
+      }
+    },
+    {
+      "name": "row_id_str_ignored",
+      "written": {},
+      "row": {
+        "_row_id": "42"
+      },
+      "expected": {
+        "_db_persisted": true
+      }
+    },
+    {
+      "name": "identity_all",
+      "written": {
+        "role": "assistant"
+      },
+      "row": {
+        "message_uid": "uid-1",
+        "_absorbed_message_uids": [
+          "a",
+          "b"
+        ],
+        "_tool_call_uids": {
+          "call_1": "tcu-1"
+        },
+        "_tool_call_uid": "tcu-2"
+      },
+      "expected": {
+        "role": "assistant",
+        "_db_persisted": true,
+        "message_uid": "uid-1",
+        "_absorbed_message_uids": [
+          "a",
+          "b"
+        ],
+        "_tool_call_uids": {
+          "call_1": "tcu-1"
+        },
+        "_tool_call_uid": "tcu-2"
+      }
+    },
+    {
+      "name": "identity_bad",
+      "written": {
+        "message_uid": "live-uid"
+      },
+      "row": {
+        "message_uid": "",
+        "_absorbed_message_uids": [],
+        "_tool_call_uids": {},
+        "_tool_call_uid": 123
+      },
+      "expected": {
+        "message_uid": "live-uid",
+        "_db_persisted": true
+      }
+    },
+    {
+      "name": "timestamp_int",
+      "written": {},
+      "row": {
+        "timestamp": 1700000000
+      },
+      "expected": {
+        "_db_persisted": true,
+        "timestamp": 1700000000
+      }
+    },
+    {
+      "name": "timestamp_float",
+      "written": {},
+      "row": {
+        "timestamp": 1700000000.5
+      },
+      "expected": {
+        "_db_persisted": true,
+        "timestamp": 1700000000.5
+      }
+    },
+    {
+      "name": "snapshot",
+      "written": {},
+      "row": {
+        "_db_row_snapshot": "digest-abc"
+      },
+      "expected": {
+        "_db_persisted": true,
+        "_db_row_snapshot": "digest-abc"
+      }
+    },
+    {
+      "name": "metadata_only",
+      "written": {
+        "role": "assistant",
+        "content": "payload",
+        "display_kind": "live"
+      },
+      "row": {
+        "_canonical_row": {
+          "_metadata_only": true,
+          "display_kind": "from-row",
+          "display_metadata": {
+            "x": 1
+          },
+          "content": "SHOULD_NOT_COPY"
+        }
+      },
+      "expected": {
+        "role": "assistant",
+        "content": "payload",
+        "display_kind": "live",
+        "_db_persisted": true,
+        "display_metadata": {
+          "x": 1
+        }
+      }
+    },
+    {
+      "name": "content_only",
+      "written": {
+        "role": "assistant",
+        "content": "old",
+        "reasoning": "keep"
+      },
+      "row": {
+        "_canonical_row": {
+          "_content_only": true,
+          "content": "new",
+          "reasoning": "SHOULD_NOT_COPY"
+        }
+      },
+      "expected": {
+        "role": "assistant",
+        "content": "new",
+        "reasoning": "keep",
+        "_db_persisted": true
+      }
+    },
+    {
+      "name": "canonical_full",
+      "written": {
+        "role": "user",
+        "content": "live",
+        "reasoning": "will-pop",
+        "finish_reason": "stop",
+        "token_count": 7
+      },
+      "row": {
+        "_canonical_row": {
+          "role": "user",
+          "content": "durable",
+          "reasoning": null,
+          "finish_reason": "length",
+          "tool_name": "t"
+        }
+      },
+      "expected": {
+        "role": "user",
+        "content": "durable",
+        "finish_reason": "length",
+        "_db_persisted": true,
+        "tool_name": "t"
+      }
+    },
+    {
+      "name": "batch_two",
+      "written": [
+        {
+          "role": "user"
+        },
+        {
+          "role": "assistant"
+        }
+      ],
+      "row": [
+        {
+          "_row_id": 1,
+          "timestamp": 1
+        },
+        {
+          "_row_id": 2
+        }
+      ],
+      "expected": [
+        {
+          "role": "user",
+          "_db_persisted": true,
+          "_row_id": 1,
+          "timestamp": 1
+        },
+        {
+          "role": "assistant",
+          "_db_persisted": true,
+          "_row_id": 2
+        }
+      ]
+    }
+  ],
+  "text_of": [
+    {
+      "name": "str",
+      "content": "hello",
+      "expected": "hello"
+    },
+    {
+      "name": "none",
+      "content": null,
+      "expected": ""
+    },
+    {
+      "name": "parts",
+      "content": [
+        "a",
+        {
+          "type": "text",
+          "text": "b"
+        },
+        {
+          "type": "image",
+          "text": "c"
+        },
+        {
+          "type": "text",
+          "text": ""
+        },
+        123
+      ],
+      "expected": "a\nb\n[non-text content]\n\n[non-text content]"
+    },
+    {
+      "name": "text_no_type",
+      "content": [
+        {
+          "text": "x"
+        },
+        {
+          "type": null,
+          "text": "y"
+        },
+        {}
+      ],
+      "expected": "x\ny\n"
+    },
+    {
+      "name": "scalar_bool",
+      "content": true,
+      "expected": "True"
+    }
+  ],
+  "tool_history": [
+    {
+      "name": "tools_present_keeps_blocks",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"p\":1}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_1",
+          "content": "file body"
+        }
+      ],
+      "tools_truthy": true,
+      "tool_choice": null,
+      "expected": [
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"p\":1}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_1",
+          "content": "file body"
+        }
+      ]
+    },
+    {
+      "name": "tool_choice_none_forces_rewrite",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "function": {
+                "name": "read_file",
+                "arguments": "{\"p\":1}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_1",
+          "content": "file body"
+        }
+      ],
+      "tools_truthy": true,
+      "tool_choice": "none",
+      "expected": [
+        {
+          "role": "assistant",
+          "content": "[Tool calls:\n  read_file({\"p\":1})\n]"
+        },
+        {
+          "role": "assistant",
+          "content": "[Tool result call_1]: file body"
+        }
+      ]
+    },
+    {
+      "name": "no_toolish_unchanged",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hi"
+        },
+        {
+          "role": "assistant",
+          "content": "yo"
+        }
+      ],
+      "tools_truthy": false,
+      "tool_choice": null,
+      "expected": [
+        {
+          "role": "user",
+          "content": "hi"
+        },
+        {
+          "role": "assistant",
+          "content": "yo"
+        }
+      ]
+    },
+    {
+      "name": "tool_result_to_assistant",
+      "messages": [
+        {
+          "role": "tool",
+          "tool_call_id": "",
+          "content": [
+            {
+              "type": "text",
+              "text": "done"
+            }
+          ]
+        }
+      ],
+      "tools_truthy": false,
+      "tool_choice": null,
+      "expected": [
+        {
+          "role": "assistant",
+          "content": "[Tool result ]: done"
+        }
+      ]
+    },
+    {
+      "name": "assistant_calls_to_text",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "thinking",
+          "tool_calls": [
+            {
+              "function": {
+                "name": "echo",
+                "arguments": "hi"
+              }
+            },
+            {
+              "function": {}
+            },
+            {
+              "not_function": true
+            }
+          ]
+        }
+      ],
+      "tools_truthy": false,
+      "tool_choice": null,
+      "expected": [
+        {
+          "role": "assistant",
+          "content": "thinking\n[Tool calls:\n  echo(hi)\n  tool()\n  tool()\n]"
+        }
+      ]
+    },
+    {
+      "name": "mixed_conversation",
+      "messages": [
+        {
+          "role": "system",
+          "content": "sys"
+        },
+        {
+          "role": "user",
+          "content": "q"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "function": {
+                "name": "terminal",
+                "arguments": "ls"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call_9",
+          "content": "a\nb"
+        },
+        {
+          "role": "assistant",
+          "content": "final"
+        }
+      ],
+      "tools_truthy": false,
+      "tool_choice": "none",
+      "expected": [
+        {
+          "role": "system",
+          "content": "sys"
+        },
+        {
+          "role": "user",
+          "content": "q"
+        },
+        {
+          "role": "assistant",
+          "content": "[Tool calls:\n  terminal(ls)\n]"
+        },
+        {
+          "role": "assistant",
+          "content": "[Tool result call_9]: a\nb"
+        },
+        {
+          "role": "assistant",
+          "content": "final"
+        }
+      ]
+    }
+  ]
+}

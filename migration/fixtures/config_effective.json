@@ -1,0 +1,521 @@
+{
+  "cases": [
+    {
+      "kind": "merge_file_config",
+      "defaults": {
+        "model": {},
+        "agent": {
+          "max_turns": 10
+        }
+      },
+      "file_config": {
+        "model": "openai/gpt-4o"
+      },
+      "expected": {
+        "model": {
+          "default": "openai/gpt-4o"
+        },
+        "agent": {
+          "max_turns": 10
+        }
+      }
+    },
+    {
+      "kind": "merge_file_config",
+      "defaults": {
+        "model": {
+          "default": "old",
+          "provider": "auto"
+        },
+        "agent": {
+          "max_turns": 5
+        }
+      },
+      "file_config": {
+        "model": {
+          "model": "new-id",
+          "provider": "custom"
+        },
+        "agent": {
+          "verbose": true
+        }
+      },
+      "expected": {
+        "model": {
+          "default": "new-id",
+          "provider": "custom",
+          "model": "new-id"
+        },
+        "agent": {
+          "max_turns": 5,
+          "verbose": true
+        }
+      }
+    },
+    {
+      "kind": "merge_file_config",
+      "defaults": {
+        "model": {},
+        "agent": {
+          "max_turns": 10
+        },
+        "display": {
+          "compact": false,
+          "skin": "default"
+        }
+      },
+      "file_config": {
+        "display": {
+          "compact": true
+        },
+        "max_turns": 42,
+        "custom_root": "kept"
+      },
+      "expected": {
+        "model": {},
+        "agent": {
+          "max_turns": 42
+        },
+        "display": {
+          "compact": true,
+          "skin": "default"
+        },
+        "max_turns": 42,
+        "custom_root": "kept"
+      }
+    },
+    {
+      "kind": "merge_file_config",
+      "defaults": {
+        "model": {},
+        "agent": {
+          "max_turns": 10
+        },
+        "display": {
+          "compact": true
+        }
+      },
+      "file_config": {
+        "agent": null,
+        "display": null
+      },
+      "expected": {
+        "model": {},
+        "agent": {
+          "max_turns": 10
+        },
+        "display": {
+          "compact": true
+        }
+      }
+    },
+    {
+      "kind": "merge_file_config",
+      "defaults": {
+        "model": {},
+        "agent": {
+          "max_turns": 10
+        }
+      },
+      "file_config": {
+        "max_turns": 77,
+        "agent": {
+          "max_turns": 3
+        }
+      },
+      "expected": {
+        "model": {},
+        "agent": {
+          "max_turns": 3
+        },
+        "max_turns": 77
+      }
+    },
+    {
+      "kind": "deep_merge",
+      "base": {
+        "model": {
+          "default": "a",
+          "provider": "auto"
+        },
+        "display": {
+          "x": 1
+        }
+      },
+      "override": {
+        "model": {
+          "default": "b"
+        },
+        "display": null,
+        "extra": true
+      },
+      "expected": {
+        "model": {
+          "default": "b",
+          "provider": "auto"
+        },
+        "display": {
+          "x": 1
+        },
+        "extra": true
+      }
+    },
+    {
+      "kind": "deep_merge",
+      "base": {
+        "a": {
+          "b": {
+            "c": 1
+          }
+        },
+        "s": "old"
+      },
+      "override": {
+        "a": {
+          "b": {
+            "d": 2
+          }
+        },
+        "s": "new"
+      },
+      "expected": {
+        "a": {
+          "b": {
+            "c": 1,
+            "d": 2
+          }
+        },
+        "s": "new"
+      }
+    },
+    {
+      "kind": "expand_env_vars",
+      "value": {
+        "api_key": "${TESTCFG_TOKEN}",
+        "label": "pre-${TESTCFG_MODEL}-post"
+      },
+      "env": {
+        "TESTCFG_TOKEN": "s3cret-value",
+        "TESTCFG_MODEL": "provider/model-x"
+      },
+      "expected": {
+        "api_key": "s3cret-value",
+        "label": "pre-provider/model-x-post"
+      }
+    },
+    {
+      "kind": "expand_env_vars",
+      "value": {
+        "a": "${env:TESTCFG_TOKEN}",
+        "b": "${bitwarden:TOKEN}",
+        "c": "${env:}"
+      },
+      "env": {
+        "TESTCFG_TOKEN": "s3cret-value",
+        "TESTCFG_MODEL": "provider/model-x"
+      },
+      "expected": {
+        "a": "s3cret-value",
+        "b": "${bitwarden:TOKEN}",
+        "c": "${env:}"
+      }
+    },
+    {
+      "kind": "expand_env_vars",
+      "value": {
+        "nested": [
+          {
+            "k": "${TESTCFG_MISSING}"
+          },
+          "${TESTCFG_TOKEN}"
+        ]
+      },
+      "env": {
+        "TESTCFG_TOKEN": "s3cret-value",
+        "TESTCFG_MODEL": "provider/model-x"
+      },
+      "expected": {
+        "nested": [
+          {
+            "k": "${TESTCFG_MISSING}"
+          },
+          "s3cret-value"
+        ]
+      }
+    },
+    {
+      "kind": "expand_env_vars",
+      "value": {
+        "plain": 7,
+        "flag": true,
+        "nothing": null,
+        "mix": "x${TESTCFG_TOKEN}y${TESTCFG_TOKEN}"
+      },
+      "env": {
+        "TESTCFG_TOKEN": "s3cret-value",
+        "TESTCFG_MODEL": "provider/model-x"
+      },
+      "expected": {
+        "plain": 7,
+        "flag": true,
+        "nothing": null,
+        "mix": "xs3cret-valueys3cret-value"
+      }
+    },
+    {
+      "kind": "normalize_root_model_keys",
+      "config": {
+        "model": "openai/gpt-4o",
+        "provider": "openai",
+        "base_url": "https://x/v1"
+      },
+      "expected": {
+        "model": {
+          "default": "openai/gpt-4o",
+          "provider": "openai",
+          "base_url": "https://x/v1"
+        }
+      }
+    },
+    {
+      "kind": "normalize_root_model_keys",
+      "config": {
+        "model": {
+          "name": "claude-x",
+          "provider": 2
+        },
+        "api_base": "https://alias/v1"
+      },
+      "expected": {
+        "model": {
+          "provider": "2",
+          "base_url": "https://alias/v1",
+          "default": "claude-x"
+        }
+      }
+    },
+    {
+      "kind": "normalize_root_model_keys",
+      "config": {
+        "model": {
+          "default": {
+            "model": "inner",
+            "provider": "custom",
+            "junk": 1
+          }
+        },
+        "context_length": 8192
+      },
+      "expected": {
+        "model": {
+          "default": "inner",
+          "provider": "custom",
+          "context_length": 8192
+        }
+      }
+    },
+    {
+      "kind": "effective",
+      "raw": {
+        "model": "user-model",
+        "api_key": "${TESTCFG_TOKEN}"
+      },
+      "managed": {},
+      "env": {
+        "TESTCFG_TOKEN": "s3cret-value",
+        "TESTCFG_MODEL": "provider/model-x"
+      },
+      "expected": {
+        "model": "user-model",
+        "api_key": "s3cret-value"
+      }
+    },
+    {
+      "kind": "effective",
+      "raw": {
+        "model": {
+          "default": "user",
+          "provider": "openai"
+        },
+        "agent": {
+          "max_turns": 9
+        }
+      },
+      "managed": {
+        "model": {
+          "default": "pinned"
+        },
+        "agent": {
+          "verbose": true
+        }
+      },
+      "env": {
+        "TESTCFG_TOKEN": "s3cret-value",
+        "TESTCFG_MODEL": "provider/model-x"
+      },
+      "expected": {
+        "model": {
+          "default": "pinned",
+          "provider": "openai"
+        },
+        "agent": {
+          "max_turns": 9,
+          "verbose": true
+        }
+      }
+    },
+    {
+      "kind": "effective",
+      "raw": {
+        "model": {
+          "default": "user"
+        }
+      },
+      "managed": {
+        "model": "pinned/plain",
+        "api_key": "${TESTCFG_TOKEN}"
+      },
+      "env": {
+        "TESTCFG_TOKEN": "s3cret-value",
+        "TESTCFG_MODEL": "provider/model-x"
+      },
+      "expected": {
+        "model": {
+          "default": "pinned/plain"
+        },
+        "api_key": "s3cret-value"
+      }
+    },
+    {
+      "kind": "resolve_prefill_messages_file",
+      "config": {
+        "prefill_messages_file": "top.json",
+        "agent": {
+          "prefill_messages_file": "legacy.json"
+        }
+      },
+      "prefill_env": "env.json",
+      "expected": "env.json"
+    },
+    {
+      "kind": "resolve_prefill_messages_file",
+      "config": {
+        "prefill_messages_file": "top.json",
+        "agent": "not-a-dict"
+      },
+      "prefill_env": "",
+      "expected": "top.json"
+    },
+    {
+      "kind": "parse_service_tier",
+      "raw": "fast",
+      "expected": "priority"
+    },
+    {
+      "kind": "parse_service_tier",
+      "raw": "garbage-tier",
+      "expected": null
+    },
+    {
+      "kind": "parse_reasoning_effort",
+      "effort": "high",
+      "expected": {
+        "enabled": true,
+        "effort": "high"
+      }
+    },
+    {
+      "kind": "parse_reasoning_effort",
+      "effort": "hgih",
+      "expected": null
+    },
+    {
+      "kind": "effective_verdict",
+      "raw": {
+        "model": "user"
+      },
+      "managed": {},
+      "env": {
+        "HERMES_PREFILL_MESSAGES_FILE": "verdict.json"
+      },
+      "defaults": {
+        "model": {},
+        "agent": {
+          "max_turns": 10
+        }
+      },
+      "file_config": {
+        "model": "file-model"
+      },
+      "prefill_env": "verdict.json",
+      "reasoning_effort": "high",
+      "service_tier": "fast",
+      "fail_closed": false,
+      "expected": {
+        "effective": {
+          "model": "user"
+        },
+        "merged": {
+          "model": {
+            "default": "file-model"
+          },
+          "agent": {
+            "max_turns": 10
+          }
+        },
+        "prefill_file": "verdict.json",
+        "reasoning": {
+          "enabled": true,
+          "effort": "high"
+        },
+        "service_tier": "priority",
+        "root_is_mapping": true,
+        "fail_closed_error": null
+      }
+    },
+    {
+      "kind": "effective_verdict",
+      "raw": [
+        "not",
+        "a",
+        "mapping"
+      ],
+      "managed": {},
+      "env": {
+        "HERMES_PREFILL_MESSAGES_FILE": "verdict.json"
+      },
+      "defaults": {
+        "model": {},
+        "agent": {
+          "max_turns": 10
+        }
+      },
+      "file_config": {
+        "model": "file-model"
+      },
+      "prefill_env": "verdict.json",
+      "reasoning_effort": "high",
+      "service_tier": "fast",
+      "fail_closed": true,
+      "expected": {
+        "effective": {},
+        "merged": {
+          "model": {
+            "default": "file-model"
+          },
+          "agent": {
+            "max_turns": 10
+          }
+        },
+        "prefill_file": "verdict.json",
+        "reasoning": {
+          "enabled": true,
+          "effort": "high"
+        },
+        "service_tier": "priority",
+        "root_is_mapping": false,
+        "fail_closed_error": "config.yaml root is not a mapping"
+      }
+    }
+  ]
+}
