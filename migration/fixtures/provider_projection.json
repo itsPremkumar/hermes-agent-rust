@@ -1,0 +1,522 @@
+{
+  "scope_notes": "pure projection decisions of agent.provider_projection.py::splice_provider_projection; append_message/log/agent mutation stay Python-owned; JSON null = absent-or-None",
+  "cases": [
+    {
+      "name": "absent_attributes",
+      "projected_messages": null,
+      "provider_tool_iterations": null,
+      "initial_counter": 0,
+      "has_initial_counter": true,
+      "absent_projected": true,
+      "absent_iterations": true,
+      "expected": {
+        "rows": [],
+        "normalized": 0,
+        "delta": 0,
+        "verdict": "noop",
+        "returned": 0,
+        "after_counter": 0
+      }
+    },
+    {
+      "name": "none_attributes",
+      "projected_messages": null,
+      "provider_tool_iterations": null,
+      "initial_counter": 5,
+      "has_initial_counter": true,
+      "absent_projected": false,
+      "absent_iterations": false,
+      "expected": {
+        "rows": [],
+        "normalized": 0,
+        "delta": 0,
+        "verdict": "noop",
+        "returned": 0,
+        "after_counter": 5
+      }
+    },
+    {
+      "name": "empty_projected_list",
+      "projected_messages": [],
+      "provider_tool_iterations": null,
+      "initial_counter": 0,
+      "has_initial_counter": true,
+      "absent_projected": false,
+      "absent_iterations": false,
+      "expected": {
+        "rows": [],
+        "normalized": 0,
+        "delta": 0,
+        "verdict": "noop",
+        "returned": 0,
+        "after_counter": 0
+      }
+    },
+    {
+      "name": "non_list_projected_dict",
+      "projected_messages": {
+        "role": "user",
+        "content": "hi"
+      },
+      "provider_tool_iterations": null,
+      "initial_counter": 0,
+      "has_initial_counter": true,
+      "absent_projected": false,
+      "absent_iterations": false,
+      "expected": {
+        "rows": [],
+        "normalized": 0,
+        "delta": 0,
+        "verdict": "noop",
+        "returned": 0,
+        "after_counter": 0
+      }
+    },
+    {
+      "name": "non_list_projected_string",
+      "projected_messages": "not a list",
+      "provider_tool_iterations": null,
+      "initial_counter": 0,
+      "has_initial_counter": true,
+      "absent_projected": false,
+      "absent_iterations": false,
+      "expected": {
+        "rows": [],
+        "normalized": 0,
+        "delta": 0,
+        "verdict": "noop",
+        "returned": 0,
+        "after_counter": 0
+      }
+    },
+    {
+      "name": "one_row",
+      "projected_messages": [
+        {
+          "role": "user",
+          "content": "hi"
+        }
+      ],
+      "provider_tool_iterations": null,
+      "initial_counter": 0,
+      "has_initial_counter": true,
+      "absent_projected": false,
+      "absent_iterations": false,
+      "expected": {
+        "rows": [
+          {
+            "role": "user",
+            "content": "hi"
+          }
+        ],
+        "normalized": 0,
+        "delta": 0,
+        "verdict": "rows",
+        "returned": 1,
+        "after_counter": 0
+      }
+    },
+    {
+      "name": "two_rows",
+      "projected_messages": [
+        {
+          "role": "user",
+          "content": "hi"
+        },
+        {
+          "role": "assistant",
+          "content": "ok"
+        }
+      ],
+      "provider_tool_iterations": null,
+      "initial_counter": 0,
+      "has_initial_counter": true,
+      "absent_projected": false,
+      "absent_iterations": false,
+      "expected": {
+        "rows": [
+          {
+            "role": "user",
+            "content": "hi"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          }
+        ],
+        "normalized": 0,
+        "delta": 0,
+        "verdict": "rows",
+        "returned": 2,
+        "after_counter": 0
+      }
+    },
+    {
+      "name": "mixed_rows_dicts_only",
+      "projected_messages": [
+        {
+          "role": "user",
+          "content": "hi"
+        },
+        "junk",
+        7,
+        null,
+        [],
+        {
+          "role": "tool",
+          "content": "done"
+        }
+      ],
+      "provider_tool_iterations": null,
+      "initial_counter": 0,
+      "has_initial_counter": true,
+      "absent_projected": false,
+      "absent_iterations": false,
+      "expected": {
+        "rows": [
+          {
+            "role": "user",
+            "content": "hi"
+          },
+          {
+            "role": "tool",
+            "content": "done"
+          }
+        ],
+        "normalized": 0,
+        "delta": 0,
+        "verdict": "rows",
+        "returned": 2,
+        "after_counter": 0
+      }
+    },
+    {
+      "name": "non_dict_rows_only",
+      "projected_messages": [
+        "junk",
+        7,
+        null,
+        []
+      ],
+      "provider_tool_iterations": null,
+      "initial_counter": 0,
+      "has_initial_counter": true,
+      "absent_projected": false,
+      "absent_iterations": false,
+      "expected": {
+        "rows": [],
+        "normalized": 0,
+        "delta": 0,
+        "verdict": "noop",
+        "returned": 0,
+        "after_counter": 0
+      }
+    },
+    {
+      "name": "zero_iterations_with_row",
+      "projected_messages": [
+        {
+          "role": "tool",
+          "content": "done"
+        }
+      ],
+      "provider_tool_iterations": 0,
+      "initial_counter": 0,
+      "has_initial_counter": true,
+      "absent_projected": false,
+      "absent_iterations": false,
+      "expected": {
+        "rows": [
+          {
+            "role": "tool",
+            "content": "done"
+          }
+        ],
+        "normalized": 0,
+        "delta": 0,
+        "verdict": "rows",
+        "returned": 1,
+        "after_counter": 0
+      }
+    },
+    {
+      "name": "negative_iterations_with_row",
+      "projected_messages": [
+        {
+          "role": "tool",
+          "content": "done"
+        }
+      ],
+      "provider_tool_iterations": -3,
+      "initial_counter": 10,
+      "has_initial_counter": true,
+      "absent_projected": false,
+      "absent_iterations": false,
+      "expected": {
+        "rows": [
+          {
+            "role": "tool",
+            "content": "done"
+          }
+        ],
+        "normalized": -3,
+        "delta": 0,
+        "verdict": "rows",
+        "returned": 1,
+        "after_counter": 10
+      }
+    },
+    {
+      "name": "tick_integer",
+      "projected_messages": [],
+      "provider_tool_iterations": 4,
+      "initial_counter": 0,
+      "has_initial_counter": true,
+      "absent_projected": false,
+      "absent_iterations": false,
+      "expected": {
+        "rows": [],
+        "normalized": 4,
+        "delta": 4,
+        "verdict": "tick",
+        "returned": 0,
+        "after_counter": 4
+      }
+    },
+    {
+      "name": "tick_numeric_string",
+      "projected_messages": [],
+      "provider_tool_iterations": "5",
+      "initial_counter": 0,
+      "has_initial_counter": true,
+      "absent_projected": false,
+      "absent_iterations": false,
+      "expected": {
+        "rows": [],
+        "normalized": 5,
+        "delta": 5,
+        "verdict": "tick",
+        "returned": 0,
+        "after_counter": 5
+      }
+    },
+    {
+      "name": "tick_whitespace_string",
+      "projected_messages": [],
+      "provider_tool_iterations": " 7 ",
+      "initial_counter": 0,
+      "has_initial_counter": true,
+      "absent_projected": false,
+      "absent_iterations": false,
+      "expected": {
+        "rows": [],
+        "normalized": 7,
+        "delta": 7,
+        "verdict": "tick",
+        "returned": 0,
+        "after_counter": 7
+      }
+    },
+    {
+      "name": "tick_underscore_string",
+      "projected_messages": [],
+      "provider_tool_iterations": "5_0",
+      "initial_counter": 0,
+      "has_initial_counter": true,
+      "absent_projected": false,
+      "absent_iterations": false,
+      "expected": {
+        "rows": [],
+        "normalized": 50,
+        "delta": 50,
+        "verdict": "tick",
+        "returned": 0,
+        "after_counter": 50
+      }
+    },
+    {
+      "name": "tick_float_truncates",
+      "projected_messages": [],
+      "provider_tool_iterations": 2.7,
+      "initial_counter": 0,
+      "has_initial_counter": true,
+      "absent_projected": false,
+      "absent_iterations": false,
+      "expected": {
+        "rows": [],
+        "normalized": 2,
+        "delta": 2,
+        "verdict": "tick",
+        "returned": 0,
+        "after_counter": 2
+      }
+    },
+    {
+      "name": "tick_bool_true",
+      "projected_messages": [],
+      "provider_tool_iterations": true,
+      "initial_counter": 0,
+      "has_initial_counter": true,
+      "absent_projected": false,
+      "absent_iterations": false,
+      "expected": {
+        "rows": [],
+        "normalized": 1,
+        "delta": 1,
+        "verdict": "tick",
+        "returned": 0,
+        "after_counter": 1
+      }
+    },
+    {
+      "name": "tick_missing_initial_counter",
+      "projected_messages": [],
+      "provider_tool_iterations": 3,
+      "initial_counter": 0,
+      "has_initial_counter": false,
+      "absent_projected": false,
+      "absent_iterations": false,
+      "expected": {
+        "rows": [],
+        "normalized": 3,
+        "delta": 3,
+        "verdict": "tick",
+        "returned": 0,
+        "after_counter": 3
+      }
+    },
+    {
+      "name": "garbage_string",
+      "projected_messages": [],
+      "provider_tool_iterations": "abc",
+      "initial_counter": 6,
+      "has_initial_counter": true,
+      "absent_projected": false,
+      "absent_iterations": false,
+      "expected": {
+        "rows": [],
+        "normalized": 0,
+        "delta": 0,
+        "verdict": "noop",
+        "returned": 0,
+        "after_counter": 6
+      }
+    },
+    {
+      "name": "float_string",
+      "projected_messages": [],
+      "provider_tool_iterations": "5.0",
+      "initial_counter": 6,
+      "has_initial_counter": true,
+      "absent_projected": false,
+      "absent_iterations": false,
+      "expected": {
+        "rows": [],
+        "normalized": 0,
+        "delta": 0,
+        "verdict": "noop",
+        "returned": 0,
+        "after_counter": 6
+      }
+    },
+    {
+      "name": "negative_float",
+      "projected_messages": [],
+      "provider_tool_iterations": -2.7,
+      "initial_counter": 6,
+      "has_initial_counter": true,
+      "absent_projected": false,
+      "absent_iterations": false,
+      "expected": {
+        "rows": [],
+        "normalized": -2,
+        "delta": 0,
+        "verdict": "noop",
+        "returned": 0,
+        "after_counter": 6
+      }
+    },
+    {
+      "name": "bool_false",
+      "projected_messages": [],
+      "provider_tool_iterations": false,
+      "initial_counter": 6,
+      "has_initial_counter": true,
+      "absent_projected": false,
+      "absent_iterations": false,
+      "expected": {
+        "rows": [],
+        "normalized": 0,
+        "delta": 0,
+        "verdict": "noop",
+        "returned": 0,
+        "after_counter": 6
+      }
+    },
+    {
+      "name": "nonempty_list_iterations",
+      "projected_messages": [],
+      "provider_tool_iterations": [
+        1
+      ],
+      "initial_counter": 6,
+      "has_initial_counter": true,
+      "absent_projected": false,
+      "absent_iterations": false,
+      "expected": {
+        "rows": [],
+        "normalized": 0,
+        "delta": 0,
+        "verdict": "noop",
+        "returned": 0,
+        "after_counter": 6
+      }
+    },
+    {
+      "name": "nonempty_dict_iterations",
+      "projected_messages": [],
+      "provider_tool_iterations": {
+        "n": 1
+      },
+      "initial_counter": 6,
+      "has_initial_counter": true,
+      "absent_projected": false,
+      "absent_iterations": false,
+      "expected": {
+        "rows": [],
+        "normalized": 0,
+        "delta": 0,
+        "verdict": "noop",
+        "returned": 0,
+        "after_counter": 6
+      }
+    },
+    {
+      "name": "rows_and_tick",
+      "projected_messages": [
+        {
+          "role": "assistant",
+          "content": "ran tools"
+        }
+      ],
+      "provider_tool_iterations": 3,
+      "initial_counter": 2,
+      "has_initial_counter": true,
+      "absent_projected": false,
+      "absent_iterations": false,
+      "expected": {
+        "rows": [
+          {
+            "role": "assistant",
+            "content": "ran tools"
+          }
+        ],
+        "normalized": 3,
+        "delta": 3,
+        "verdict": "rows_and_tick",
+        "returned": 1,
+        "after_counter": 5
+      }
+    }
+  ]
+}

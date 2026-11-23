@@ -1,0 +1,1249 @@
+[
+  {
+    "name": "baseline_continue",
+    "input": {
+      "session_id": "chat-1",
+      "name": "setup_beat",
+      "args": {
+        "beat": "name"
+      },
+      "index": 1,
+      "content": "Let's set up.",
+      "tail": {
+        "role": "tool",
+        "content": "Ada"
+      },
+      "verdict": {
+        "action": "continue",
+        "result": null
+      },
+      "has_prelude": true,
+      "steps": 1
+    },
+    "expected": {
+      "call_id": "call_0d50fb58fc63",
+      "tool_call": {
+        "id": "call_0d50fb58fc63",
+        "name": "setup_beat",
+        "arguments": "{\"beat\": \"name\"}",
+        "provider_data": null
+      },
+      "message": {
+        "role": "assistant",
+        "content": "Let's set up.",
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          {
+            "id": "call_0d50fb58fc63",
+            "name": "setup_beat",
+            "arguments": "{\"beat\": \"name\"}",
+            "provider_data": null
+          }
+        ]
+      },
+      "tool_result": "Ada",
+      "should_break": false,
+      "verdict": "run",
+      "outcome_result": null,
+      "prompt_shape": [
+        "user",
+        "assistant",
+        "tool",
+        "assistant"
+      ]
+    }
+  },
+  {
+    "name": "rerun_identical_inputs",
+    "input": {
+      "session_id": "chat-1",
+      "name": "setup_beat",
+      "args": {
+        "beat": "name"
+      },
+      "index": 1,
+      "content": "Let's set up.",
+      "tail": {
+        "role": "tool",
+        "content": "Ada"
+      },
+      "verdict": {
+        "action": "continue",
+        "result": null
+      },
+      "has_prelude": true,
+      "steps": 1
+    },
+    "expected": {
+      "call_id": "call_0d50fb58fc63",
+      "tool_call": {
+        "id": "call_0d50fb58fc63",
+        "name": "setup_beat",
+        "arguments": "{\"beat\": \"name\"}",
+        "provider_data": null
+      },
+      "message": {
+        "role": "assistant",
+        "content": "Let's set up.",
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          {
+            "id": "call_0d50fb58fc63",
+            "name": "setup_beat",
+            "arguments": "{\"beat\": \"name\"}",
+            "provider_data": null
+          }
+        ]
+      },
+      "tool_result": "Ada",
+      "should_break": false,
+      "verdict": "run",
+      "outcome_result": null,
+      "prompt_shape": [
+        "user",
+        "assistant",
+        "tool",
+        "assistant"
+      ]
+    }
+  },
+  {
+    "name": "different_session_id",
+    "input": {
+      "session_id": "chat-2",
+      "name": "setup_beat",
+      "args": {
+        "beat": "name"
+      },
+      "index": 1,
+      "content": "Let's set up.",
+      "tail": {
+        "role": "tool",
+        "content": "Ada"
+      },
+      "verdict": {
+        "action": "continue",
+        "result": null
+      },
+      "has_prelude": true,
+      "steps": 1
+    },
+    "expected": {
+      "call_id": "call_769b0ae5dd6e",
+      "tool_call": {
+        "id": "call_769b0ae5dd6e",
+        "name": "setup_beat",
+        "arguments": "{\"beat\": \"name\"}",
+        "provider_data": null
+      },
+      "message": {
+        "role": "assistant",
+        "content": "Let's set up.",
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          {
+            "id": "call_769b0ae5dd6e",
+            "name": "setup_beat",
+            "arguments": "{\"beat\": \"name\"}",
+            "provider_data": null
+          }
+        ]
+      },
+      "tool_result": "Ada",
+      "should_break": false,
+      "verdict": "run",
+      "outcome_result": null,
+      "prompt_shape": [
+        "user",
+        "assistant",
+        "tool",
+        "assistant"
+      ]
+    }
+  },
+  {
+    "name": "later_message_index",
+    "input": {
+      "session_id": "chat-1",
+      "name": "setup_beat",
+      "args": {
+        "beat": "name"
+      },
+      "index": 4,
+      "content": "Let's set up.",
+      "tail": {
+        "role": "tool",
+        "content": "Ada"
+      },
+      "verdict": {
+        "action": "continue",
+        "result": null
+      },
+      "has_prelude": true,
+      "steps": 1
+    },
+    "expected": {
+      "call_id": "call_8386a4d1618f",
+      "tool_call": {
+        "id": "call_8386a4d1618f",
+        "name": "setup_beat",
+        "arguments": "{\"beat\": \"name\"}",
+        "provider_data": null
+      },
+      "message": {
+        "role": "assistant",
+        "content": "Let's set up.",
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          {
+            "id": "call_8386a4d1618f",
+            "name": "setup_beat",
+            "arguments": "{\"beat\": \"name\"}",
+            "provider_data": null
+          }
+        ]
+      },
+      "tool_result": "Ada",
+      "should_break": false,
+      "verdict": "run",
+      "outcome_result": null,
+      "prompt_shape": [
+        "user",
+        "assistant",
+        "tool",
+        "assistant"
+      ]
+    }
+  },
+  {
+    "name": "different_tool_name",
+    "input": {
+      "session_id": "chat-1",
+      "name": "set_theme",
+      "args": {
+        "beat": "name"
+      },
+      "index": 1,
+      "content": "Let's set up.",
+      "tail": {
+        "role": "tool",
+        "content": "Ada"
+      },
+      "verdict": {
+        "action": "continue",
+        "result": null
+      },
+      "has_prelude": true,
+      "steps": 1
+    },
+    "expected": {
+      "call_id": "call_9463d8071902",
+      "tool_call": {
+        "id": "call_9463d8071902",
+        "name": "set_theme",
+        "arguments": "{\"beat\": \"name\"}",
+        "provider_data": null
+      },
+      "message": {
+        "role": "assistant",
+        "content": "Let's set up.",
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          {
+            "id": "call_9463d8071902",
+            "name": "set_theme",
+            "arguments": "{\"beat\": \"name\"}",
+            "provider_data": null
+          }
+        ]
+      },
+      "tool_result": "Ada",
+      "should_break": false,
+      "verdict": "run",
+      "outcome_result": null,
+      "prompt_shape": [
+        "user",
+        "assistant",
+        "tool",
+        "assistant"
+      ]
+    }
+  },
+  {
+    "name": "different_args",
+    "input": {
+      "session_id": "chat-1",
+      "name": "setup_beat",
+      "args": {
+        "beat": "color"
+      },
+      "index": 1,
+      "content": "Let's set up.",
+      "tail": {
+        "role": "tool",
+        "content": "Ada"
+      },
+      "verdict": {
+        "action": "continue",
+        "result": null
+      },
+      "has_prelude": true,
+      "steps": 1
+    },
+    "expected": {
+      "call_id": "call_b1baa9c3be14",
+      "tool_call": {
+        "id": "call_b1baa9c3be14",
+        "name": "setup_beat",
+        "arguments": "{\"beat\": \"color\"}",
+        "provider_data": null
+      },
+      "message": {
+        "role": "assistant",
+        "content": "Let's set up.",
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          {
+            "id": "call_b1baa9c3be14",
+            "name": "setup_beat",
+            "arguments": "{\"beat\": \"color\"}",
+            "provider_data": null
+          }
+        ]
+      },
+      "tool_result": "Ada",
+      "should_break": false,
+      "verdict": "run",
+      "outcome_result": null,
+      "prompt_shape": [
+        "user",
+        "assistant",
+        "tool",
+        "assistant"
+      ]
+    }
+  },
+  {
+    "name": "unicode_args_ensure_ascii",
+    "input": {
+      "session_id": "chat-1",
+      "name": "setup_beat",
+      "args": {
+        "name": "José",
+        "note": "café"
+      },
+      "index": 1,
+      "content": "Let's set up.",
+      "tail": {
+        "role": "tool",
+        "content": "Ada"
+      },
+      "verdict": {
+        "action": "continue",
+        "result": null
+      },
+      "has_prelude": true,
+      "steps": 1
+    },
+    "expected": {
+      "call_id": "call_ec7dc9bbba6a",
+      "tool_call": {
+        "id": "call_ec7dc9bbba6a",
+        "name": "setup_beat",
+        "arguments": "{\"name\": \"Jos\\u00e9\", \"note\": \"caf\\u00e9\"}",
+        "provider_data": null
+      },
+      "message": {
+        "role": "assistant",
+        "content": "Let's set up.",
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          {
+            "id": "call_ec7dc9bbba6a",
+            "name": "setup_beat",
+            "arguments": "{\"name\": \"Jos\\u00e9\", \"note\": \"caf\\u00e9\"}",
+            "provider_data": null
+          }
+        ]
+      },
+      "tool_result": "Ada",
+      "should_break": false,
+      "verdict": "run",
+      "outcome_result": null,
+      "prompt_shape": [
+        "user",
+        "assistant",
+        "tool",
+        "assistant"
+      ]
+    }
+  },
+  {
+    "name": "non_bmp_emoji_args",
+    "input": {
+      "session_id": "chat-1",
+      "name": "setup_beat",
+      "args": {
+        "emoji": "😀"
+      },
+      "index": 1,
+      "content": "Let's set up.",
+      "tail": {
+        "role": "tool",
+        "content": "Ada"
+      },
+      "verdict": {
+        "action": "continue",
+        "result": null
+      },
+      "has_prelude": true,
+      "steps": 1
+    },
+    "expected": {
+      "call_id": "call_ff8a8d84a814",
+      "tool_call": {
+        "id": "call_ff8a8d84a814",
+        "name": "setup_beat",
+        "arguments": "{\"emoji\": \"\\ud83d\\ude00\"}",
+        "provider_data": null
+      },
+      "message": {
+        "role": "assistant",
+        "content": "Let's set up.",
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          {
+            "id": "call_ff8a8d84a814",
+            "name": "setup_beat",
+            "arguments": "{\"emoji\": \"\\ud83d\\ude00\"}",
+            "provider_data": null
+          }
+        ]
+      },
+      "tool_result": "Ada",
+      "should_break": false,
+      "verdict": "run",
+      "outcome_result": null,
+      "prompt_shape": [
+        "user",
+        "assistant",
+        "tool",
+        "assistant"
+      ]
+    }
+  },
+  {
+    "name": "nested_sorted_args",
+    "input": {
+      "session_id": "chat-1",
+      "name": "setup_beat",
+      "args": {
+        "beat": "x",
+        "cfg": {
+          "k": 2,
+          "v": [
+            1,
+            3
+          ]
+        }
+      },
+      "index": 1,
+      "content": "Let's set up.",
+      "tail": {
+        "role": "tool",
+        "content": "Ada"
+      },
+      "verdict": {
+        "action": "continue",
+        "result": null
+      },
+      "has_prelude": true,
+      "steps": 1
+    },
+    "expected": {
+      "call_id": "call_b992d0a084b4",
+      "tool_call": {
+        "id": "call_b992d0a084b4",
+        "name": "setup_beat",
+        "arguments": "{\"beat\": \"x\", \"cfg\": {\"k\": 2, \"v\": [1, 3]}}",
+        "provider_data": null
+      },
+      "message": {
+        "role": "assistant",
+        "content": "Let's set up.",
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          {
+            "id": "call_b992d0a084b4",
+            "name": "setup_beat",
+            "arguments": "{\"beat\": \"x\", \"cfg\": {\"k\": 2, \"v\": [1, 3]}}",
+            "provider_data": null
+          }
+        ]
+      },
+      "tool_result": "Ada",
+      "should_break": false,
+      "verdict": "run",
+      "outcome_result": null,
+      "prompt_shape": [
+        "user",
+        "assistant",
+        "tool",
+        "assistant"
+      ]
+    }
+  },
+  {
+    "name": "empty_args",
+    "input": {
+      "session_id": "chat-1",
+      "name": "setup_beat",
+      "args": {},
+      "index": 1,
+      "content": "Let's set up.",
+      "tail": {
+        "role": "tool",
+        "content": "Ada"
+      },
+      "verdict": {
+        "action": "continue",
+        "result": null
+      },
+      "has_prelude": true,
+      "steps": 1
+    },
+    "expected": {
+      "call_id": "call_05992bc72eae",
+      "tool_call": {
+        "id": "call_05992bc72eae",
+        "name": "setup_beat",
+        "arguments": "{}",
+        "provider_data": null
+      },
+      "message": {
+        "role": "assistant",
+        "content": "Let's set up.",
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          {
+            "id": "call_05992bc72eae",
+            "name": "setup_beat",
+            "arguments": "{}",
+            "provider_data": null
+          }
+        ]
+      },
+      "tool_result": "Ada",
+      "should_break": false,
+      "verdict": "run",
+      "outcome_result": null,
+      "prompt_shape": [
+        "user",
+        "assistant",
+        "tool",
+        "assistant"
+      ]
+    }
+  },
+  {
+    "name": "break_verdict",
+    "input": {
+      "session_id": "chat-1",
+      "name": "setup_beat",
+      "args": {
+        "beat": "name"
+      },
+      "index": 1,
+      "content": "Let's set up.",
+      "tail": {
+        "role": "tool",
+        "content": "Ada"
+      },
+      "verdict": {
+        "action": "break",
+        "result": null
+      },
+      "has_prelude": true,
+      "steps": 1
+    },
+    "expected": {
+      "call_id": "call_0d50fb58fc63",
+      "tool_call": {
+        "id": "call_0d50fb58fc63",
+        "name": "setup_beat",
+        "arguments": "{\"beat\": \"name\"}",
+        "provider_data": null
+      },
+      "message": {
+        "role": "assistant",
+        "content": "Let's set up.",
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          {
+            "id": "call_0d50fb58fc63",
+            "name": "setup_beat",
+            "arguments": "{\"beat\": \"name\"}",
+            "provider_data": null
+          }
+        ]
+      },
+      "tool_result": "Ada",
+      "should_break": true,
+      "verdict": "break",
+      "outcome_result": null,
+      "prompt_shape": [
+        "user",
+        "assistant",
+        "tool",
+        "assistant"
+      ]
+    }
+  },
+  {
+    "name": "return_verdict_with_result",
+    "input": {
+      "session_id": "chat-1",
+      "name": "setup_beat",
+      "args": {
+        "beat": "name"
+      },
+      "index": 1,
+      "content": "Let's set up.",
+      "tail": {
+        "role": "tool",
+        "content": "Ada"
+      },
+      "verdict": {
+        "action": "return",
+        "result": {
+          "ok": true
+        }
+      },
+      "has_prelude": true,
+      "steps": 1
+    },
+    "expected": {
+      "call_id": "call_0d50fb58fc63",
+      "tool_call": {
+        "id": "call_0d50fb58fc63",
+        "name": "setup_beat",
+        "arguments": "{\"beat\": \"name\"}",
+        "provider_data": null
+      },
+      "message": {
+        "role": "assistant",
+        "content": "Let's set up.",
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          {
+            "id": "call_0d50fb58fc63",
+            "name": "setup_beat",
+            "arguments": "{\"beat\": \"name\"}",
+            "provider_data": null
+          }
+        ]
+      },
+      "tool_result": "Ada",
+      "should_break": true,
+      "verdict": "return",
+      "outcome_result": {
+        "ok": true
+      },
+      "prompt_shape": [
+        "user",
+        "assistant",
+        "tool",
+        "assistant"
+      ]
+    }
+  },
+  {
+    "name": "continue_verdict_ignores_result",
+    "input": {
+      "session_id": "chat-1",
+      "name": "setup_beat",
+      "args": {
+        "beat": "name"
+      },
+      "index": 1,
+      "content": "Let's set up.",
+      "tail": {
+        "role": "tool",
+        "content": "Ada"
+      },
+      "verdict": {
+        "action": "continue",
+        "result": "ignored"
+      },
+      "has_prelude": true,
+      "steps": 1
+    },
+    "expected": {
+      "call_id": "call_0d50fb58fc63",
+      "tool_call": {
+        "id": "call_0d50fb58fc63",
+        "name": "setup_beat",
+        "arguments": "{\"beat\": \"name\"}",
+        "provider_data": null
+      },
+      "message": {
+        "role": "assistant",
+        "content": "Let's set up.",
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          {
+            "id": "call_0d50fb58fc63",
+            "name": "setup_beat",
+            "arguments": "{\"beat\": \"name\"}",
+            "provider_data": null
+          }
+        ]
+      },
+      "tool_result": "Ada",
+      "should_break": false,
+      "verdict": "run",
+      "outcome_result": null,
+      "prompt_shape": [
+        "user",
+        "assistant",
+        "tool",
+        "assistant"
+      ]
+    }
+  },
+  {
+    "name": "no_prelude",
+    "input": {
+      "session_id": "chat-1",
+      "name": "setup_beat",
+      "args": {
+        "beat": "name"
+      },
+      "index": 1,
+      "content": "Let's set up.",
+      "tail": {
+        "role": "tool",
+        "content": "Ada"
+      },
+      "verdict": null,
+      "has_prelude": false,
+      "steps": 1
+    },
+    "expected": {
+      "call_id": "call_0d50fb58fc63",
+      "tool_call": {
+        "id": "call_0d50fb58fc63",
+        "name": "setup_beat",
+        "arguments": "{\"beat\": \"name\"}",
+        "provider_data": null
+      },
+      "message": {
+        "role": "assistant",
+        "content": "Let's set up.",
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          {
+            "id": "call_0d50fb58fc63",
+            "name": "setup_beat",
+            "arguments": "{\"beat\": \"name\"}",
+            "provider_data": null
+          }
+        ]
+      },
+      "tool_result": "Ada",
+      "should_break": true,
+      "verdict": "run",
+      "outcome_result": null,
+      "prompt_shape": [
+        "user",
+        "assistant",
+        "tool",
+        "assistant"
+      ]
+    }
+  },
+  {
+    "name": "zero_steps_no_verdict",
+    "input": {
+      "session_id": "chat-1",
+      "name": "setup_beat",
+      "args": {
+        "beat": "name"
+      },
+      "index": 1,
+      "content": "Let's set up.",
+      "tail": {
+        "role": "tool",
+        "content": "Ada"
+      },
+      "verdict": null,
+      "has_prelude": true,
+      "steps": 0
+    },
+    "expected": {
+      "call_id": "call_0d50fb58fc63",
+      "tool_call": {
+        "id": "call_0d50fb58fc63",
+        "name": "setup_beat",
+        "arguments": "{\"beat\": \"name\"}",
+        "provider_data": null
+      },
+      "message": {
+        "role": "assistant",
+        "content": "Let's set up.",
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          {
+            "id": "call_0d50fb58fc63",
+            "name": "setup_beat",
+            "arguments": "{\"beat\": \"name\"}",
+            "provider_data": null
+          }
+        ]
+      },
+      "tool_result": "Ada",
+      "should_break": true,
+      "verdict": "run",
+      "outcome_result": null,
+      "prompt_shape": [
+        "user",
+        "assistant"
+      ]
+    }
+  },
+  {
+    "name": "two_steps_prompt_shape",
+    "input": {
+      "session_id": "chat-1",
+      "name": "setup_beat",
+      "args": {
+        "beat": "name"
+      },
+      "index": 1,
+      "content": "Let's set up.",
+      "tail": {
+        "role": "tool",
+        "content": "Ada"
+      },
+      "verdict": {
+        "action": "continue",
+        "result": null
+      },
+      "has_prelude": true,
+      "steps": 2
+    },
+    "expected": {
+      "call_id": "call_0d50fb58fc63",
+      "tool_call": {
+        "id": "call_0d50fb58fc63",
+        "name": "setup_beat",
+        "arguments": "{\"beat\": \"name\"}",
+        "provider_data": null
+      },
+      "message": {
+        "role": "assistant",
+        "content": "Let's set up.",
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          {
+            "id": "call_0d50fb58fc63",
+            "name": "setup_beat",
+            "arguments": "{\"beat\": \"name\"}",
+            "provider_data": null
+          }
+        ]
+      },
+      "tool_result": "Ada",
+      "should_break": false,
+      "verdict": "run",
+      "outcome_result": null,
+      "prompt_shape": [
+        "user",
+        "assistant",
+        "tool",
+        "assistant",
+        "tool",
+        "assistant"
+      ]
+    }
+  },
+  {
+    "name": "tail_non_tool_row",
+    "input": {
+      "session_id": "chat-1",
+      "name": "setup_beat",
+      "args": {
+        "beat": "name"
+      },
+      "index": 1,
+      "content": "Let's set up.",
+      "tail": {
+        "role": "user",
+        "content": "not a tool"
+      },
+      "verdict": {
+        "action": "continue",
+        "result": null
+      },
+      "has_prelude": true,
+      "steps": 1
+    },
+    "expected": {
+      "call_id": "call_0d50fb58fc63",
+      "tool_call": {
+        "id": "call_0d50fb58fc63",
+        "name": "setup_beat",
+        "arguments": "{\"beat\": \"name\"}",
+        "provider_data": null
+      },
+      "message": {
+        "role": "assistant",
+        "content": "Let's set up.",
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          {
+            "id": "call_0d50fb58fc63",
+            "name": "setup_beat",
+            "arguments": "{\"beat\": \"name\"}",
+            "provider_data": null
+          }
+        ]
+      },
+      "tool_result": null,
+      "should_break": false,
+      "verdict": "run",
+      "outcome_result": null,
+      "prompt_shape": [
+        "user",
+        "assistant",
+        "tool",
+        "assistant"
+      ]
+    }
+  },
+  {
+    "name": "tail_tool_null_content",
+    "input": {
+      "session_id": "chat-1",
+      "name": "setup_beat",
+      "args": {
+        "beat": "name"
+      },
+      "index": 1,
+      "content": "Let's set up.",
+      "tail": {
+        "role": "tool",
+        "content": null
+      },
+      "verdict": {
+        "action": "continue",
+        "result": null
+      },
+      "has_prelude": true,
+      "steps": 1
+    },
+    "expected": {
+      "call_id": "call_0d50fb58fc63",
+      "tool_call": {
+        "id": "call_0d50fb58fc63",
+        "name": "setup_beat",
+        "arguments": "{\"beat\": \"name\"}",
+        "provider_data": null
+      },
+      "message": {
+        "role": "assistant",
+        "content": "Let's set up.",
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          {
+            "id": "call_0d50fb58fc63",
+            "name": "setup_beat",
+            "arguments": "{\"beat\": \"name\"}",
+            "provider_data": null
+          }
+        ]
+      },
+      "tool_result": null,
+      "should_break": false,
+      "verdict": "run",
+      "outcome_result": null,
+      "prompt_shape": [
+        "user",
+        "assistant",
+        "tool",
+        "assistant"
+      ]
+    }
+  },
+  {
+    "name": "tail_tool_object_content",
+    "input": {
+      "session_id": "chat-1",
+      "name": "setup_beat",
+      "args": {
+        "beat": "name"
+      },
+      "index": 1,
+      "content": "Let's set up.",
+      "tail": {
+        "role": "tool",
+        "content": {
+          "x": 1
+        }
+      },
+      "verdict": {
+        "action": "continue",
+        "result": null
+      },
+      "has_prelude": true,
+      "steps": 1
+    },
+    "expected": {
+      "call_id": "call_0d50fb58fc63",
+      "tool_call": {
+        "id": "call_0d50fb58fc63",
+        "name": "setup_beat",
+        "arguments": "{\"beat\": \"name\"}",
+        "provider_data": null
+      },
+      "message": {
+        "role": "assistant",
+        "content": "Let's set up.",
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          {
+            "id": "call_0d50fb58fc63",
+            "name": "setup_beat",
+            "arguments": "{\"beat\": \"name\"}",
+            "provider_data": null
+          }
+        ]
+      },
+      "tool_result": {
+        "x": 1
+      },
+      "should_break": false,
+      "verdict": "run",
+      "outcome_result": null,
+      "prompt_shape": [
+        "user",
+        "assistant",
+        "tool",
+        "assistant"
+      ]
+    }
+  },
+  {
+    "name": "tail_empty_object",
+    "input": {
+      "session_id": "chat-1",
+      "name": "setup_beat",
+      "args": {
+        "beat": "name"
+      },
+      "index": 1,
+      "content": "Let's set up.",
+      "tail": {},
+      "verdict": {
+        "action": "continue",
+        "result": null
+      },
+      "has_prelude": true,
+      "steps": 1
+    },
+    "expected": {
+      "call_id": "call_0d50fb58fc63",
+      "tool_call": {
+        "id": "call_0d50fb58fc63",
+        "name": "setup_beat",
+        "arguments": "{\"beat\": \"name\"}",
+        "provider_data": null
+      },
+      "message": {
+        "role": "assistant",
+        "content": "Let's set up.",
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          {
+            "id": "call_0d50fb58fc63",
+            "name": "setup_beat",
+            "arguments": "{\"beat\": \"name\"}",
+            "provider_data": null
+          }
+        ]
+      },
+      "tool_result": null,
+      "should_break": false,
+      "verdict": "run",
+      "outcome_result": null,
+      "prompt_shape": [
+        "user",
+        "assistant",
+        "tool",
+        "assistant"
+      ]
+    }
+  },
+  {
+    "name": "null_content_step",
+    "input": {
+      "session_id": "chat-1",
+      "name": "setup_beat",
+      "args": {
+        "beat": "name"
+      },
+      "index": 1,
+      "content": null,
+      "tail": {
+        "role": "tool",
+        "content": "Ada"
+      },
+      "verdict": {
+        "action": "continue",
+        "result": null
+      },
+      "has_prelude": true,
+      "steps": 1
+    },
+    "expected": {
+      "call_id": "call_0d50fb58fc63",
+      "tool_call": {
+        "id": "call_0d50fb58fc63",
+        "name": "setup_beat",
+        "arguments": "{\"beat\": \"name\"}",
+        "provider_data": null
+      },
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          {
+            "id": "call_0d50fb58fc63",
+            "name": "setup_beat",
+            "arguments": "{\"beat\": \"name\"}",
+            "provider_data": null
+          }
+        ]
+      },
+      "tool_result": "Ada",
+      "should_break": false,
+      "verdict": "run",
+      "outcome_result": null,
+      "prompt_shape": [
+        "user",
+        "assistant",
+        "tool",
+        "assistant"
+      ]
+    }
+  },
+  {
+    "name": "empty_tool_name",
+    "input": {
+      "session_id": "chat-1",
+      "name": "",
+      "args": {
+        "beat": "name"
+      },
+      "index": 1,
+      "content": "Let's set up.",
+      "tail": {
+        "role": "tool",
+        "content": "Ada"
+      },
+      "verdict": {
+        "action": "continue",
+        "result": null
+      },
+      "has_prelude": true,
+      "steps": 1
+    },
+    "expected": {
+      "call_id": "call_c97a42230004",
+      "tool_call": {
+        "id": "call_c97a42230004",
+        "name": "",
+        "arguments": "{\"beat\": \"name\"}",
+        "provider_data": null
+      },
+      "message": {
+        "role": "assistant",
+        "content": "Let's set up.",
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          {
+            "id": "call_c97a42230004",
+            "name": "",
+            "arguments": "{\"beat\": \"name\"}",
+            "provider_data": null
+          }
+        ]
+      },
+      "tool_result": "Ada",
+      "should_break": false,
+      "verdict": "run",
+      "outcome_result": null,
+      "prompt_shape": [
+        "user",
+        "assistant",
+        "tool",
+        "assistant"
+      ]
+    }
+  },
+  {
+    "name": "index_zero",
+    "input": {
+      "session_id": "chat-1",
+      "name": "setup_beat",
+      "args": {
+        "beat": "name"
+      },
+      "index": 0,
+      "content": "Let's set up.",
+      "tail": {
+        "role": "tool",
+        "content": "Ada"
+      },
+      "verdict": {
+        "action": "continue",
+        "result": null
+      },
+      "has_prelude": true,
+      "steps": 1
+    },
+    "expected": {
+      "call_id": "call_a4e98ea3990c",
+      "tool_call": {
+        "id": "call_a4e98ea3990c",
+        "name": "setup_beat",
+        "arguments": "{\"beat\": \"name\"}",
+        "provider_data": null
+      },
+      "message": {
+        "role": "assistant",
+        "content": "Let's set up.",
+        "finish_reason": "tool_calls",
+        "tool_calls": [
+          {
+            "id": "call_a4e98ea3990c",
+            "name": "setup_beat",
+            "arguments": "{\"beat\": \"name\"}",
+            "provider_data": null
+          }
+        ]
+      },
+      "tool_result": "Ada",
+      "should_break": false,
+      "verdict": "run",
+      "outcome_result": null,
+      "prompt_shape": [
+        "user",
+        "assistant",
+        "tool",
+        "assistant"
+      ]
+    }
+  }
+]

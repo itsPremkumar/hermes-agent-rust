@@ -24,6 +24,7 @@ pub mod prompt_assembly;
 pub mod prompt_cache_boundary;
 pub mod query_safety;
 pub mod response_check;
+pub mod scripted_prelude;
 pub mod skill_catalog;
 pub mod skill_curator;
 pub mod skill_frontmatter;
@@ -113,6 +114,11 @@ pub use response_check::{
     handle_content_policy_refusal_action, invalid_response_failure_reason, is_machinery_turn,
     latest_user_display_kind, response_action, retry_invalid_response_action,
     validate_response_shape,
+};
+pub use scripted_prelude::{
+    FINISH_REASON_TOOL_CALLS, PreludeFacts, PreludeMessage, PreludeOutcome, PreludeVerdict,
+    ToolCall, build_prelude_message, build_tool_call, deterministic_call_id, play_prelude,
+    prelude_call_id, prompt_shape, py_json_dumps, should_break_loop, tool_result_from_tail,
 };
 pub use skill_catalog::{
     SkillIndexEntry, build_index, filter_by_category, find_skill, is_valid_namespace,

@@ -29,6 +29,7 @@ pub mod model_meta;
 pub mod policy;
 pub mod profile_helpers;
 pub mod prompt_cache_ttl;
+pub mod provider_projection;
 pub mod reasoning_effort;
 pub mod relay;
 pub mod request_headers;
@@ -177,6 +178,11 @@ pub use prompt_cache_ttl::{
     refresh_openai, refresh_restart, rule_anthropic_gateway, rule_anthropic_native, rule_implicit,
     rule_openai_retention, rule_openai_ttl, rule_openrouter_claude, rule_route_ceiling,
     saved_route_changed, ttl_seconds, verdict_for, written_tiers,
+};
+
+pub use provider_projection::{
+    ProjectionFacts, ProjectionVerdict, normalize_iterations, project, projected_row_count,
+    projected_rows,
 };
 
 pub use profile_helpers::{

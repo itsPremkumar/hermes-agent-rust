@@ -1,0 +1,535 @@
+[
+  {
+    "kind": "attach",
+    "name": "at_start_ready",
+    "facts": {
+      "start": true,
+      "recover": false,
+      "timeout": 17.0,
+      "home": "/homes/alice",
+      "discovered": {
+        "state": "absent",
+        "reason_code": null,
+        "detail": null,
+        "endpoint": false,
+        "api_origin": "",
+        "control_home": null
+      },
+      "ensured": {
+        "state": "ready",
+        "reason_code": null,
+        "detail": null,
+        "endpoint": true,
+        "api_origin": "http://127.0.0.1:9",
+        "control_home": null
+      },
+      "ticket": "tk-1",
+      "refuse_restart_wait": false
+    },
+    "expected": {
+      "verdict": "attach",
+      "attachable": true,
+      "ticket": "tk-1",
+      "message": "gateway ready: not ready",
+      "ensured": true,
+      "minted": true,
+      "calls": [
+        "ensure",
+        "mint"
+      ]
+    }
+  },
+  {
+    "kind": "attach",
+    "name": "at_discover_ready",
+    "facts": {
+      "start": false,
+      "recover": true,
+      "timeout": 17.0,
+      "home": "/homes/alice",
+      "discovered": {
+        "state": "ready",
+        "reason_code": null,
+        "detail": null,
+        "endpoint": true,
+        "api_origin": "http://127.0.0.1:9",
+        "control_home": null
+      },
+      "ensured": {
+        "state": "absent",
+        "reason_code": null,
+        "detail": null,
+        "endpoint": false,
+        "api_origin": "",
+        "control_home": null
+      },
+      "ticket": "tk-1",
+      "refuse_restart_wait": false
+    },
+    "expected": {
+      "verdict": "attach",
+      "attachable": true,
+      "ticket": "tk-1",
+      "message": "gateway ready: not ready",
+      "ensured": false,
+      "minted": true,
+      "calls": [
+        "discover",
+        "mint"
+      ]
+    }
+  },
+  {
+    "kind": "attach",
+    "name": "at_recover_unready",
+    "facts": {
+      "start": false,
+      "recover": true,
+      "timeout": 17.0,
+      "home": "/homes/alice",
+      "discovered": {
+        "state": "starting",
+        "reason_code": null,
+        "detail": null,
+        "endpoint": false,
+        "api_origin": "",
+        "control_home": null
+      },
+      "ensured": {
+        "state": "ready",
+        "reason_code": null,
+        "detail": null,
+        "endpoint": true,
+        "api_origin": "http://127.0.0.1:9",
+        "control_home": null
+      },
+      "ticket": "tk-1",
+      "refuse_restart_wait": false
+    },
+    "expected": {
+      "verdict": "attach",
+      "attachable": true,
+      "ticket": "tk-1",
+      "message": "gateway ready: not ready",
+      "ensured": true,
+      "minted": true,
+      "calls": [
+        "discover",
+        "ensure",
+        "mint"
+      ]
+    }
+  },
+  {
+    "kind": "attach",
+    "name": "at_no_recover_unready",
+    "facts": {
+      "start": false,
+      "recover": false,
+      "timeout": 17.0,
+      "home": "/homes/alice",
+      "discovered": {
+        "state": "starting",
+        "reason_code": null,
+        "detail": null,
+        "endpoint": false,
+        "api_origin": "",
+        "control_home": null
+      },
+      "ensured": {
+        "state": "ready",
+        "reason_code": null,
+        "detail": null,
+        "endpoint": true,
+        "api_origin": "http://127.0.0.1:9",
+        "control_home": null
+      },
+      "ticket": null,
+      "refuse_restart_wait": false
+    },
+    "expected": {
+      "verdict": "not_attachable",
+      "attachable": false,
+      "ticket": null,
+      "message": "gateway starting: not ready",
+      "ensured": false,
+      "minted": false,
+      "calls": [
+        "discover"
+      ]
+    }
+  },
+  {
+    "kind": "attach",
+    "name": "at_restart_wait_attachable",
+    "facts": {
+      "start": false,
+      "recover": false,
+      "timeout": 17.0,
+      "home": "/homes/alice",
+      "discovered": {
+        "state": "draining",
+        "reason_code": "restart_wait",
+        "detail": null,
+        "endpoint": true,
+        "api_origin": "http://127.0.0.1:9",
+        "control_home": null
+      },
+      "ensured": {
+        "state": "absent",
+        "reason_code": null,
+        "detail": null,
+        "endpoint": false,
+        "api_origin": "",
+        "control_home": null
+      },
+      "ticket": "tk-1",
+      "refuse_restart_wait": false
+    },
+    "expected": {
+      "verdict": "attach",
+      "attachable": true,
+      "ticket": "tk-1",
+      "message": "gateway draining: restart_wait",
+      "ensured": false,
+      "minted": true,
+      "calls": [
+        "discover",
+        "mint"
+      ]
+    }
+  },
+  {
+    "kind": "attach",
+    "name": "at_restart_wait_refused",
+    "facts": {
+      "start": false,
+      "recover": false,
+      "timeout": 17.0,
+      "home": "/homes/alice",
+      "discovered": {
+        "state": "draining",
+        "reason_code": "restart_wait",
+        "detail": null,
+        "endpoint": true,
+        "api_origin": "http://127.0.0.1:9",
+        "control_home": null
+      },
+      "ensured": {
+        "state": "absent",
+        "reason_code": null,
+        "detail": null,
+        "endpoint": false,
+        "api_origin": "",
+        "control_home": null
+      },
+      "ticket": "tk-1",
+      "refuse_restart_wait": true
+    },
+    "expected": {
+      "verdict": "restart_wait_refused",
+      "attachable": true,
+      "ticket": "tk-1",
+      "message": "gateway draining: restart_wait",
+      "ensured": false,
+      "minted": true,
+      "calls": [
+        "discover",
+        "mint"
+      ]
+    }
+  },
+  {
+    "kind": "attach",
+    "name": "at_start_unready",
+    "facts": {
+      "start": true,
+      "recover": false,
+      "timeout": 17.0,
+      "home": "/homes/alice",
+      "discovered": {
+        "state": "absent",
+        "reason_code": null,
+        "detail": null,
+        "endpoint": false,
+        "api_origin": "",
+        "control_home": null
+      },
+      "ensured": {
+        "state": "incompatible",
+        "reason_code": "runtime_protocol",
+        "detail": "older owner",
+        "endpoint": false,
+        "api_origin": "",
+        "control_home": null
+      },
+      "ticket": null,
+      "refuse_restart_wait": false
+    },
+    "expected": {
+      "verdict": "not_attachable",
+      "attachable": false,
+      "ticket": null,
+      "message": "gateway incompatible: runtime_protocol\ngateway incompatible: older owner",
+      "ensured": true,
+      "minted": false,
+      "calls": [
+        "ensure"
+      ]
+    }
+  },
+  {
+    "kind": "message",
+    "name": "msg_no_detail",
+    "facts": {
+      "state": "inaccessible",
+      "reason_code": "authorization",
+      "detail": null,
+      "endpoint": false,
+      "api_origin": "",
+      "control_home": null
+    },
+    "expected": {
+      "message": "gateway inaccessible: authorization"
+    }
+  },
+  {
+    "kind": "message",
+    "name": "msg_no_reason",
+    "facts": {
+      "state": "absent",
+      "reason_code": null,
+      "detail": null,
+      "endpoint": false,
+      "api_origin": "",
+      "control_home": null
+    },
+    "expected": {
+      "message": "gateway absent: not ready"
+    }
+  },
+  {
+    "kind": "message",
+    "name": "msg_runtime_exited",
+    "facts": {
+      "state": "draining",
+      "reason_code": "runtime_exited",
+      "detail": "traceback\nsecond line",
+      "endpoint": false,
+      "api_origin": "",
+      "control_home": null
+    },
+    "expected": {
+      "message": "gateway draining: runtime_exited\ntraceback\nsecond line"
+    }
+  },
+  {
+    "kind": "message",
+    "name": "msg_multiline",
+    "facts": {
+      "state": "starting",
+      "reason_code": "control_timeout",
+      "detail": "  first  \n\n second ",
+      "endpoint": false,
+      "api_origin": "",
+      "control_home": null
+    },
+    "expected": {
+      "message": "gateway starting: control_timeout\ngateway starting: first\ngateway starting: second"
+    }
+  },
+  {
+    "kind": "state",
+    "name": "sa_ready",
+    "facts": {
+      "state": "ready",
+      "installed_service": false,
+      "service_may_start": false,
+      "update_paused": false
+    },
+    "expected": {
+      "code": "attach"
+    }
+  },
+  {
+    "kind": "state",
+    "name": "sa_starting",
+    "facts": {
+      "state": "starting",
+      "installed_service": false,
+      "service_may_start": false,
+      "update_paused": false
+    },
+    "expected": {
+      "code": "wait-owner"
+    }
+  },
+  {
+    "kind": "state",
+    "name": "sa_update_paused",
+    "facts": {
+      "state": "ready",
+      "installed_service": false,
+      "service_may_start": false,
+      "update_paused": true
+    },
+    "expected": {
+      "code": "wait-update"
+    }
+  },
+  {
+    "kind": "state",
+    "name": "sa_absent_installed",
+    "facts": {
+      "state": "absent",
+      "installed_service": true,
+      "service_may_start": false,
+      "update_paused": false
+    },
+    "expected": {
+      "code": "start-service"
+    }
+  },
+  {
+    "kind": "state",
+    "name": "sa_absent_service_may_start",
+    "facts": {
+      "state": "absent",
+      "installed_service": false,
+      "service_may_start": true,
+      "update_paused": false
+    },
+    "expected": {
+      "code": "wait-service"
+    }
+  },
+  {
+    "kind": "state",
+    "name": "sa_incompatible",
+    "facts": {
+      "state": "incompatible",
+      "installed_service": false,
+      "service_may_start": false,
+      "update_paused": false
+    },
+    "expected": {
+      "code": "reject-version"
+    }
+  },
+  {
+    "kind": "state",
+    "name": "sa_conflict",
+    "facts": {
+      "state": "conflict",
+      "installed_service": false,
+      "service_may_start": false,
+      "update_paused": false
+    },
+    "expected": {
+      "code": "reject-conflict"
+    }
+  },
+  {
+    "kind": "state",
+    "name": "sa_unknown",
+    "facts": {
+      "state": "invalid",
+      "installed_service": false,
+      "service_may_start": false,
+      "update_paused": false
+    },
+    "expected": {
+      "code": "invalid_state"
+    }
+  },
+  {
+    "kind": "target",
+    "name": "tg_http",
+    "facts": {
+      "api_origin": "http://127.0.0.1:9",
+      "ticket": "t1",
+      "home": "/homes/alice",
+      "control_home": null
+    },
+    "expected": {
+      "url": "ws://127.0.0.1:9/api/ws",
+      "subprotocols": [
+        "hermes-gateway-v1",
+        "hermes-gateway-ticket.t1"
+      ],
+      "control_home": "/homes/alice"
+    }
+  },
+  {
+    "kind": "target",
+    "name": "tg_https_control_home",
+    "facts": {
+      "api_origin": "https://owner.local",
+      "ticket": "t2",
+      "home": "/homes/alice",
+      "control_home": "/homes/default"
+    },
+    "expected": {
+      "url": "wss://owner.local/api/ws",
+      "subprotocols": [
+        "hermes-gateway-v1",
+        "hermes-gateway-ticket.t2"
+      ],
+      "control_home": "/homes/default"
+    }
+  },
+  {
+    "kind": "target",
+    "name": "tg_https_no_control",
+    "facts": {
+      "api_origin": "https://127.0.0.1:9443",
+      "ticket": "t3",
+      "home": "/homes/alice",
+      "control_home": ""
+    },
+    "expected": {
+      "url": "wss://127.0.0.1:9443/api/ws",
+      "subprotocols": [
+        "hermes-gateway-v1",
+        "hermes-gateway-ticket.t3"
+      ],
+      "control_home": "/homes/alice"
+    }
+  },
+  {
+    "kind": "session",
+    "name": "ss_session0_elevated",
+    "facts": {
+      "windows_session_id": 0,
+      "process_elevated": true,
+      "session_facts_readable": true
+    },
+    "expected": {
+      "warning": true
+    }
+  },
+  {
+    "kind": "session",
+    "name": "ss_session1_elevated",
+    "facts": {
+      "windows_session_id": 1,
+      "process_elevated": true,
+      "session_facts_readable": true
+    },
+    "expected": {
+      "warning": false
+    }
+  },
+  {
+    "kind": "session",
+    "name": "ss_probe_unreadable",
+    "facts": {
+      "windows_session_id": 0,
+      "process_elevated": true,
+      "session_facts_readable": false
+    },
+    "expected": {
+      "warning": false
+    }
+  }
+]

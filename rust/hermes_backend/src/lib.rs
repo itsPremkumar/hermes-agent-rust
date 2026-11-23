@@ -18,6 +18,7 @@ pub mod cron_timezone;
 pub mod delegation_runtime;
 pub mod dispatch;
 pub mod error;
+pub mod gateway_attach;
 pub mod gateway_multiplex;
 pub mod gateway_runtime;
 pub mod gateway_tickets;
@@ -61,6 +62,13 @@ pub use delegation_runtime::{
 };
 pub use dispatch::{coerce_args, resolve_alias, tool_error};
 pub use error::{BackendError, Result};
+pub use gateway_attach::{
+    AttachFacts, AttachTarget, AttachVerdict, CLIENT_LAUNCH_ENV, DISCOVER_TIMEOUT,
+    GATEWAY_WS_PROTOCOL, GATEWAY_WS_TICKET_PREFIX, RESTART_WAIT_REASON, ReceiptFacts, RuntimeState,
+    SERVICE_SESSION_START_WARNING, StartAction, attach_message, attach_target, attach_verdict,
+    attachable, failure_message, final_receipt, reattach_allowed, service_session_warning,
+    start_action, state_verdict,
+};
 pub use gateway_multiplex::{
     MultiplexFacts, MultiplexVerdict, cross_profile_allowed, host_serves_named_profile,
     profile_for_route, route_root, route_verdict, settled_explicit_flag,
