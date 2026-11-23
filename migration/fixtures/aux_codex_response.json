@@ -1,0 +1,1333 @@
+[
+  {
+    "name": "completed_output_text",
+    "facts": {
+      "output": [],
+      "output_text": "Final answer",
+      "status": "completed",
+      "incomplete_reason": null,
+      "error_present": false,
+      "issuer_kind": null,
+      "issuer_model": null,
+      "normalized": {
+        "content": "Final answer",
+        "tool_calls": [],
+        "finish_reason": "stop"
+      },
+      "usage": null,
+      "usage_is_dict": false
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "message",
+          "content": []
+        }
+      ],
+      "text_parts": [
+        "Final answer"
+      ],
+      "tool_calls": [],
+      "usage": null,
+      "finish_reason": "stop"
+    }
+  },
+  {
+    "name": "completed_message",
+    "facts": {
+      "output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "hello"
+            }
+          ]
+        }
+      ],
+      "output_text": null,
+      "status": "completed",
+      "incomplete_reason": null,
+      "error_present": false,
+      "issuer_kind": null,
+      "issuer_model": null,
+      "normalized": {
+        "content": "hello",
+        "tool_calls": [],
+        "finish_reason": "stop"
+      },
+      "usage": null,
+      "usage_is_dict": false
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "hello"
+            }
+          ]
+        }
+      ],
+      "text_parts": [
+        "hello"
+      ],
+      "tool_calls": [],
+      "usage": null,
+      "finish_reason": "stop"
+    }
+  },
+  {
+    "name": "completed_dict_items",
+    "facts": {
+      "output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "dict item"
+            }
+          ]
+        },
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "second"
+            }
+          ]
+        }
+      ],
+      "output_text": null,
+      "status": "completed",
+      "incomplete_reason": null,
+      "error_present": false,
+      "issuer_kind": null,
+      "issuer_model": null,
+      "normalized": {
+        "content": "dict item\nsecond",
+        "tool_calls": [],
+        "finish_reason": "stop"
+      },
+      "usage": null,
+      "usage_is_dict": false
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "dict item"
+            }
+          ]
+        },
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "second"
+            }
+          ]
+        }
+      ],
+      "text_parts": [
+        "dict item\nsecond"
+      ],
+      "tool_calls": [],
+      "usage": null,
+      "finish_reason": "stop"
+    }
+  },
+  {
+    "name": "status_incomplete_remaps_to_length",
+    "facts": {
+      "output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "partial"
+            }
+          ]
+        }
+      ],
+      "output_text": null,
+      "status": "incomplete",
+      "incomplete_reason": null,
+      "error_present": false,
+      "issuer_kind": null,
+      "issuer_model": null,
+      "normalized": {
+        "content": "partial",
+        "tool_calls": [],
+        "finish_reason": "incomplete"
+      },
+      "usage": null,
+      "usage_is_dict": false
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "partial"
+            }
+          ]
+        }
+      ],
+      "text_parts": [
+        "partial"
+      ],
+      "tool_calls": [],
+      "usage": null,
+      "finish_reason": "length"
+    }
+  },
+  {
+    "name": "item_queued_remaps_to_length",
+    "facts": {
+      "output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "queued",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "partial"
+            }
+          ]
+        }
+      ],
+      "output_text": null,
+      "status": null,
+      "incomplete_reason": null,
+      "error_present": false,
+      "issuer_kind": null,
+      "issuer_model": null,
+      "normalized": {
+        "content": "partial",
+        "tool_calls": [],
+        "finish_reason": "incomplete"
+      },
+      "usage": null,
+      "usage_is_dict": false
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "queued",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "partial"
+            }
+          ]
+        }
+      ],
+      "text_parts": [
+        "partial"
+      ],
+      "tool_calls": [],
+      "usage": null,
+      "finish_reason": "length"
+    }
+  },
+  {
+    "name": "function_call_stays_tool_calls",
+    "facts": {
+      "output": [
+        {
+          "type": "function_call",
+          "name": "do_thing",
+          "arguments": "{\"x\": 1}",
+          "call_id": "call-1",
+          "id": "fc-1"
+        }
+      ],
+      "output_text": null,
+      "status": "incomplete",
+      "incomplete_reason": null,
+      "error_present": false,
+      "issuer_kind": null,
+      "issuer_model": null,
+      "normalized": {
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "call-1",
+            "call_id": "call-1",
+            "response_item_id": "fc_call-1",
+            "type": "function",
+            "function": {
+              "name": "do_thing",
+              "arguments": "{\"x\": 1}"
+            }
+          }
+        ],
+        "finish_reason": "tool_calls"
+      },
+      "usage": null,
+      "usage_is_dict": false
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "function_call",
+          "name": "do_thing",
+          "arguments": "{\"x\": 1}",
+          "call_id": "call-1",
+          "id": "fc-1"
+        }
+      ],
+      "text_parts": [],
+      "tool_calls": [
+        {
+          "id": "call-1",
+          "call_id": "call-1",
+          "response_item_id": "fc_call-1",
+          "type": "function",
+          "function": {
+            "name": "do_thing",
+            "arguments": "{\"x\": 1}"
+          }
+        }
+      ],
+      "usage": null,
+      "finish_reason": "tool_calls"
+    }
+  },
+  {
+    "name": "custom_tool_call_stays_tool_calls",
+    "facts": {
+      "output": [
+        {
+          "type": "custom_tool_call",
+          "name": "custom_thing",
+          "input": "custom input",
+          "call_id": "call-2",
+          "id": "ctc-1"
+        }
+      ],
+      "output_text": null,
+      "status": "completed",
+      "incomplete_reason": null,
+      "error_present": false,
+      "issuer_kind": null,
+      "issuer_model": null,
+      "normalized": {
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "call-2",
+            "call_id": "call-2",
+            "response_item_id": "fc_call-2",
+            "type": "function",
+            "function": {
+              "name": "custom_thing",
+              "arguments": "custom input"
+            }
+          }
+        ],
+        "finish_reason": "tool_calls"
+      },
+      "usage": null,
+      "usage_is_dict": false
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "custom_tool_call",
+          "name": "custom_thing",
+          "input": "custom input",
+          "call_id": "call-2",
+          "id": "ctc-1"
+        }
+      ],
+      "text_parts": [],
+      "tool_calls": [
+        {
+          "id": "call-2",
+          "call_id": "call-2",
+          "response_item_id": "fc_call-2",
+          "type": "function",
+          "function": {
+            "name": "custom_thing",
+            "arguments": "custom input"
+          }
+        }
+      ],
+      "usage": null,
+      "finish_reason": "tool_calls"
+    }
+  },
+  {
+    "name": "content_filter_with_tool_call_keeps_tool_calls",
+    "facts": {
+      "output": [
+        {
+          "type": "function_call",
+          "name": "do_thing",
+          "arguments": "{\"x\": 1}",
+          "call_id": "call-1",
+          "id": "fc-1"
+        }
+      ],
+      "output_text": null,
+      "status": "incomplete",
+      "incomplete_reason": "content_filter",
+      "error_present": false,
+      "issuer_kind": null,
+      "issuer_model": null,
+      "normalized": {
+        "content": "",
+        "tool_calls": [
+          {
+            "id": "call-1",
+            "call_id": "call-1",
+            "response_item_id": "fc_call-1",
+            "type": "function",
+            "function": {
+              "name": "do_thing",
+              "arguments": "{\"x\": 1}"
+            }
+          }
+        ],
+        "finish_reason": "tool_calls"
+      },
+      "usage": null,
+      "usage_is_dict": false
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "function_call",
+          "name": "do_thing",
+          "arguments": "{\"x\": 1}",
+          "call_id": "call-1",
+          "id": "fc-1"
+        }
+      ],
+      "text_parts": [],
+      "tool_calls": [
+        {
+          "id": "call-1",
+          "call_id": "call-1",
+          "response_item_id": "fc_call-1",
+          "type": "function",
+          "function": {
+            "name": "do_thing",
+            "arguments": "{\"x\": 1}"
+          }
+        }
+      ],
+      "usage": null,
+      "finish_reason": "tool_calls"
+    }
+  },
+  {
+    "name": "content_filter_empty_output",
+    "facts": {
+      "output": [],
+      "output_text": null,
+      "status": "incomplete",
+      "incomplete_reason": "content_filter",
+      "error_present": false,
+      "issuer_kind": null,
+      "issuer_model": null,
+      "normalized": {
+        "content": "",
+        "tool_calls": [],
+        "finish_reason": "content_filter"
+      },
+      "usage": null,
+      "usage_is_dict": false
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "message",
+          "content": []
+        }
+      ],
+      "text_parts": [],
+      "tool_calls": [],
+      "usage": null,
+      "finish_reason": "length"
+    }
+  },
+  {
+    "name": "commentary_only_incomplete",
+    "facts": {
+      "output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "thinking"
+            }
+          ],
+          "phase": "commentary"
+        }
+      ],
+      "output_text": null,
+      "status": "completed",
+      "incomplete_reason": null,
+      "error_present": false,
+      "issuer_kind": null,
+      "issuer_model": null,
+      "normalized": {
+        "content": "",
+        "tool_calls": [],
+        "finish_reason": "incomplete"
+      },
+      "usage": null,
+      "usage_is_dict": false
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "thinking"
+            }
+          ],
+          "phase": "commentary"
+        }
+      ],
+      "text_parts": [],
+      "tool_calls": [],
+      "usage": null,
+      "finish_reason": "length"
+    }
+  },
+  {
+    "name": "final_answer_phase_stops",
+    "facts": {
+      "output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "done"
+            }
+          ],
+          "phase": "final_answer"
+        }
+      ],
+      "output_text": null,
+      "status": "completed",
+      "incomplete_reason": null,
+      "error_present": false,
+      "issuer_kind": null,
+      "issuer_model": null,
+      "normalized": {
+        "content": "done",
+        "tool_calls": [],
+        "finish_reason": "stop"
+      },
+      "usage": null,
+      "usage_is_dict": false
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "done"
+            }
+          ],
+          "phase": "final_answer"
+        }
+      ],
+      "text_parts": [
+        "done"
+      ],
+      "tool_calls": [],
+      "usage": null,
+      "finish_reason": "stop"
+    }
+  },
+  {
+    "name": "analysis_then_final_answer",
+    "facts": {
+      "output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "thinking"
+            }
+          ],
+          "phase": "analysis"
+        },
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "answer"
+            }
+          ],
+          "phase": "final_answer"
+        }
+      ],
+      "output_text": null,
+      "status": "completed",
+      "incomplete_reason": null,
+      "error_present": false,
+      "issuer_kind": null,
+      "issuer_model": null,
+      "normalized": {
+        "content": "answer",
+        "tool_calls": [],
+        "finish_reason": "stop"
+      },
+      "usage": null,
+      "usage_is_dict": false
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "thinking"
+            }
+          ],
+          "phase": "analysis"
+        },
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "answer"
+            }
+          ],
+          "phase": "final_answer"
+        }
+      ],
+      "text_parts": [
+        "answer"
+      ],
+      "tool_calls": [],
+      "usage": null,
+      "finish_reason": "stop"
+    }
+  },
+  {
+    "name": "multiple_messages_joined",
+    "facts": {
+      "output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "first"
+            }
+          ]
+        },
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "second"
+            }
+          ]
+        }
+      ],
+      "output_text": null,
+      "status": "completed",
+      "incomplete_reason": null,
+      "error_present": false,
+      "issuer_kind": null,
+      "issuer_model": null,
+      "normalized": {
+        "content": "first\nsecond",
+        "tool_calls": [],
+        "finish_reason": "stop"
+      },
+      "usage": null,
+      "usage_is_dict": false
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "first"
+            }
+          ]
+        },
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "second"
+            }
+          ]
+        }
+      ],
+      "text_parts": [
+        "first\nsecond"
+      ],
+      "tool_calls": [],
+      "usage": null,
+      "finish_reason": "stop"
+    }
+  },
+  {
+    "name": "reasoning_only_generic_trusted",
+    "facts": {
+      "output": [
+        {
+          "type": "reasoning",
+          "summary": [
+            {
+              "type": "summary_text",
+              "text": "thought"
+            }
+          ]
+        }
+      ],
+      "output_text": null,
+      "status": "completed",
+      "incomplete_reason": null,
+      "error_present": false,
+      "issuer_kind": null,
+      "issuer_model": null,
+      "normalized": {
+        "content": "",
+        "tool_calls": [],
+        "finish_reason": "stop"
+      },
+      "usage": null,
+      "usage_is_dict": false
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "reasoning",
+          "summary": [
+            {
+              "type": "summary_text",
+              "text": "thought"
+            }
+          ]
+        }
+      ],
+      "text_parts": [],
+      "tool_calls": [],
+      "usage": null,
+      "finish_reason": "stop"
+    }
+  },
+  {
+    "name": "reasoning_only_codex_backend_untrusted",
+    "facts": {
+      "output": [
+        {
+          "type": "reasoning",
+          "summary": [
+            {
+              "type": "summary_text",
+              "text": "thought"
+            }
+          ]
+        }
+      ],
+      "output_text": null,
+      "status": "completed",
+      "incomplete_reason": null,
+      "error_present": false,
+      "issuer_kind": "codex_backend",
+      "issuer_model": "gpt-5.4",
+      "normalized": {
+        "content": "",
+        "tool_calls": [],
+        "finish_reason": "incomplete"
+      },
+      "usage": null,
+      "usage_is_dict": false
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "reasoning",
+          "summary": [
+            {
+              "type": "summary_text",
+              "text": "thought"
+            }
+          ]
+        }
+      ],
+      "text_parts": [],
+      "tool_calls": [],
+      "usage": null,
+      "finish_reason": "length"
+    }
+  },
+  {
+    "name": "reasoning_only_xai_untrusted",
+    "facts": {
+      "output": [
+        {
+          "type": "reasoning",
+          "summary": [
+            {
+              "type": "summary_text",
+              "text": "thought"
+            }
+          ]
+        }
+      ],
+      "output_text": null,
+      "status": "completed",
+      "incomplete_reason": null,
+      "error_present": false,
+      "issuer_kind": "xai_responses",
+      "issuer_model": null,
+      "normalized": {
+        "content": "",
+        "tool_calls": [],
+        "finish_reason": "incomplete"
+      },
+      "usage": null,
+      "usage_is_dict": false
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "reasoning",
+          "summary": [
+            {
+              "type": "summary_text",
+              "text": "thought"
+            }
+          ]
+        }
+      ],
+      "text_parts": [],
+      "tool_calls": [],
+      "usage": null,
+      "finish_reason": "length"
+    }
+  },
+  {
+    "name": "xai_response_delimiter_salvage",
+    "facts": {
+      "output": [
+        {
+          "type": "reasoning",
+          "text": "thinking <response>salvaged answer</response>"
+        }
+      ],
+      "output_text": null,
+      "status": "completed",
+      "incomplete_reason": null,
+      "error_present": false,
+      "issuer_kind": "xai_responses",
+      "issuer_model": null,
+      "normalized": {
+        "content": "salvaged answer",
+        "tool_calls": [],
+        "finish_reason": "stop"
+      },
+      "usage": null,
+      "usage_is_dict": false
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "reasoning",
+          "text": "thinking <response>salvaged answer</response>"
+        }
+      ],
+      "text_parts": [
+        "salvaged answer"
+      ],
+      "tool_calls": [],
+      "usage": null,
+      "finish_reason": "stop"
+    }
+  },
+  {
+    "name": "empty_output_synthesizes_message",
+    "facts": {
+      "output": null,
+      "output_text": "  padded  ",
+      "status": "completed",
+      "incomplete_reason": null,
+      "error_present": false,
+      "issuer_kind": null,
+      "issuer_model": null,
+      "normalized": {
+        "content": "padded",
+        "tool_calls": [],
+        "finish_reason": "stop"
+      },
+      "usage": null,
+      "usage_is_dict": false
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "message",
+          "content": []
+        }
+      ],
+      "text_parts": [
+        "padded"
+      ],
+      "tool_calls": [],
+      "usage": null,
+      "finish_reason": "stop"
+    }
+  },
+  {
+    "name": "empty_content_no_text_parts",
+    "facts": {
+      "output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "output_text": null,
+      "status": "completed",
+      "incomplete_reason": null,
+      "error_present": false,
+      "issuer_kind": null,
+      "issuer_model": null,
+      "normalized": {
+        "content": "",
+        "tool_calls": [],
+        "finish_reason": "stop"
+      },
+      "usage": null,
+      "usage_is_dict": false
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": ""
+            }
+          ]
+        }
+      ],
+      "text_parts": [],
+      "tool_calls": [],
+      "usage": null,
+      "finish_reason": "stop"
+    }
+  },
+  {
+    "name": "usage_dict_full",
+    "facts": {
+      "output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "ok"
+            }
+          ]
+        }
+      ],
+      "output_text": null,
+      "status": "completed",
+      "incomplete_reason": null,
+      "error_present": false,
+      "issuer_kind": null,
+      "issuer_model": null,
+      "normalized": {
+        "content": "ok",
+        "tool_calls": [],
+        "finish_reason": "stop"
+      },
+      "usage": {
+        "input_tokens": 7,
+        "output_tokens": 3,
+        "total_tokens": 10
+      },
+      "usage_is_dict": true
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "ok"
+            }
+          ]
+        }
+      ],
+      "text_parts": [
+        "ok"
+      ],
+      "tool_calls": [],
+      "usage": {
+        "prompt_tokens": 7,
+        "completion_tokens": 3,
+        "total_tokens": 10
+      },
+      "finish_reason": "stop"
+    }
+  },
+  {
+    "name": "usage_namespace_full",
+    "facts": {
+      "output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "ok"
+            }
+          ]
+        }
+      ],
+      "output_text": null,
+      "status": "completed",
+      "incomplete_reason": null,
+      "error_present": false,
+      "issuer_kind": null,
+      "issuer_model": null,
+      "normalized": {
+        "content": "ok",
+        "tool_calls": [],
+        "finish_reason": "stop"
+      },
+      "usage": {
+        "input_tokens": 5,
+        "output_tokens": 2,
+        "total_tokens": 7
+      },
+      "usage_is_dict": false
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "ok"
+            }
+          ]
+        }
+      ],
+      "text_parts": [
+        "ok"
+      ],
+      "tool_calls": [],
+      "usage": {
+        "prompt_tokens": 5,
+        "completion_tokens": 2,
+        "total_tokens": 7
+      },
+      "finish_reason": "stop"
+    }
+  },
+  {
+    "name": "usage_empty_dict_is_none",
+    "facts": {
+      "output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "ok"
+            }
+          ]
+        }
+      ],
+      "output_text": null,
+      "status": "completed",
+      "incomplete_reason": null,
+      "error_present": false,
+      "issuer_kind": null,
+      "issuer_model": null,
+      "normalized": {
+        "content": "ok",
+        "tool_calls": [],
+        "finish_reason": "stop"
+      },
+      "usage": {},
+      "usage_is_dict": true
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "ok"
+            }
+          ]
+        }
+      ],
+      "text_parts": [
+        "ok"
+      ],
+      "tool_calls": [],
+      "usage": null,
+      "finish_reason": "stop"
+    }
+  },
+  {
+    "name": "usage_namespace_falsy_values",
+    "facts": {
+      "output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "ok"
+            }
+          ]
+        }
+      ],
+      "output_text": null,
+      "status": "completed",
+      "incomplete_reason": null,
+      "error_present": false,
+      "issuer_kind": null,
+      "issuer_model": null,
+      "normalized": {
+        "content": "ok",
+        "tool_calls": [],
+        "finish_reason": "stop"
+      },
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": null,
+        "total_tokens": 4
+      },
+      "usage_is_dict": false
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "ok"
+            }
+          ]
+        }
+      ],
+      "text_parts": [
+        "ok"
+      ],
+      "tool_calls": [],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 4
+      },
+      "finish_reason": "stop"
+    }
+  },
+  {
+    "name": "leaked_tool_call_text_stays_content",
+    "facts": {
+      "output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "to=functions.do_thing {\"x\": 1}"
+            }
+          ]
+        }
+      ],
+      "output_text": null,
+      "status": "completed",
+      "incomplete_reason": null,
+      "error_present": false,
+      "issuer_kind": null,
+      "issuer_model": null,
+      "normalized": {
+        "content": "to=functions.do_thing {\"x\": 1}",
+        "tool_calls": [],
+        "finish_reason": "stop"
+      },
+      "usage": null,
+      "usage_is_dict": false
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "message",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "to=functions.do_thing {\"x\": 1}"
+            }
+          ]
+        }
+      ],
+      "text_parts": [
+        "to=functions.do_thing {\"x\": 1}"
+      ],
+      "tool_calls": [],
+      "usage": null,
+      "finish_reason": "stop"
+    }
+  },
+  {
+    "name": "in_progress_function_call_not_tool_call",
+    "facts": {
+      "output": [
+        {
+          "type": "function_call",
+          "name": "do_thing",
+          "arguments": "{\"x\": 1}",
+          "call_id": "call-1",
+          "id": "fc-1",
+          "status": "in_progress"
+        }
+      ],
+      "output_text": null,
+      "status": null,
+      "incomplete_reason": null,
+      "error_present": false,
+      "issuer_kind": null,
+      "issuer_model": null,
+      "normalized": {
+        "content": "",
+        "tool_calls": [],
+        "finish_reason": "incomplete"
+      },
+      "usage": null,
+      "usage_is_dict": false
+    },
+    "expected": {
+      "prepared_output": [
+        {
+          "type": "function_call",
+          "name": "do_thing",
+          "arguments": "{\"x\": 1}",
+          "call_id": "call-1",
+          "id": "fc-1",
+          "status": "in_progress"
+        }
+      ],
+      "text_parts": [],
+      "tool_calls": [],
+      "usage": null,
+      "finish_reason": "length"
+    }
+  }
+]

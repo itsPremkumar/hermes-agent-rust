@@ -1,0 +1,548 @@
+[
+  {
+    "kind": "plan",
+    "name": "interval_blocked_coalesces_to_boundary",
+    "facts": {
+      "now_ms": 1789732860000,
+      "hold_seconds": 7200,
+      "kind": "interval",
+      "paused": false,
+      "natural_next_ms": 1789733400000,
+      "cadence_seconds": 1800,
+      "hold_until_ms": null,
+      "expr_fingerprint": null,
+      "expr": null,
+      "extra_fire_queued": false,
+      "recover_consumed_fire": false,
+      "coalesced_next_ms": 1789741920000,
+      "terminal": false,
+      "schedule_changed": false
+    },
+    "expected": {
+      "verdict": "boundary_park",
+      "parked": true,
+      "parked_ms": 1789740120000,
+      "window_end_ms": 1789740120000,
+      "recovery": false,
+      "recovery_before": false,
+      "hold_active_before": false,
+      "hold_active_after": true
+    }
+  },
+  {
+    "kind": "plan",
+    "name": "cron_blocked_weekly_pinned_zone_first_legal_slot",
+    "facts": {
+      "now_ms": 1789732860000,
+      "hold_seconds": 72000,
+      "kind": "cron",
+      "paused": false,
+      "natural_next_ms": 1789732800000,
+      "cadence_seconds": 604800,
+      "hold_until_ms": null,
+      "expr_fingerprint": null,
+      "expr": "0 12 * * 5",
+      "extra_fire_queued": false,
+      "recover_consumed_fire": false,
+      "coalesced_next_ms": 1790352000000,
+      "terminal": false,
+      "schedule_changed": false
+    },
+    "expected": {
+      "verdict": "coalesced",
+      "parked": true,
+      "parked_ms": 1790352000000,
+      "window_end_ms": 1789804920000,
+      "recovery": false,
+      "recovery_before": false,
+      "hold_active_before": false,
+      "hold_active_after": true
+    }
+  },
+  {
+    "kind": "plan",
+    "name": "cron_blocked_queued_run_now_waits_at_boundary",
+    "facts": {
+      "now_ms": 1789732860000,
+      "hold_seconds": 72000,
+      "kind": "cron",
+      "paused": false,
+      "natural_next_ms": 1789732800000,
+      "cadence_seconds": 604800,
+      "hold_until_ms": null,
+      "expr_fingerprint": null,
+      "expr": "0 12 * * 5",
+      "extra_fire_queued": true,
+      "recover_consumed_fire": false,
+      "coalesced_next_ms": 1790337600000,
+      "terminal": false,
+      "schedule_changed": false
+    },
+    "expected": {
+      "verdict": "boundary_park",
+      "parked": true,
+      "parked_ms": 1789804920000,
+      "window_end_ms": 1789804920000,
+      "recovery": false,
+      "recovery_before": false,
+      "hold_active_before": false,
+      "hold_active_after": true
+    }
+  },
+  {
+    "kind": "plan",
+    "name": "cron_not_blocked_no_recovery_clears_marker",
+    "facts": {
+      "now_ms": 1789732860000,
+      "hold_seconds": 3600,
+      "kind": "cron",
+      "paused": false,
+      "natural_next_ms": 1790337660000,
+      "cadence_seconds": 604800,
+      "hold_until_ms": 1789729260000,
+      "expr_fingerprint": "0 12 * * 5",
+      "expr": "0 12 * * 5",
+      "extra_fire_queued": false,
+      "recover_consumed_fire": false,
+      "coalesced_next_ms": 1790337600000,
+      "terminal": false,
+      "schedule_changed": false
+    },
+    "expected": {
+      "verdict": "no_hold",
+      "parked": false,
+      "parked_ms": null,
+      "window_end_ms": 1789736520000,
+      "recovery": false,
+      "recovery_before": false,
+      "hold_active_before": false,
+      "hold_active_after": false
+    }
+  },
+  {
+    "kind": "plan",
+    "name": "cron_sparse_recovers_consumed_fire_at_window_end",
+    "facts": {
+      "now_ms": 1789732860000,
+      "hold_seconds": 72000,
+      "kind": "cron",
+      "paused": false,
+      "natural_next_ms": 1790337660000,
+      "cadence_seconds": 604800,
+      "hold_until_ms": null,
+      "expr_fingerprint": null,
+      "expr": "0 12 * * 5",
+      "extra_fire_queued": false,
+      "recover_consumed_fire": true,
+      "coalesced_next_ms": 1790337600000,
+      "terminal": false,
+      "schedule_changed": false
+    },
+    "expected": {
+      "verdict": "recovery_fire",
+      "parked": true,
+      "parked_ms": 1789804920000,
+      "window_end_ms": 1789804920000,
+      "recovery": true,
+      "recovery_before": false,
+      "hold_active_before": false,
+      "hold_active_after": true
+    }
+  },
+  {
+    "kind": "plan",
+    "name": "cron_dense_skips_near_duplicate_recovery",
+    "facts": {
+      "now_ms": 1789732860000,
+      "hold_seconds": 3360,
+      "kind": "cron",
+      "paused": false,
+      "natural_next_ms": 1789736400000,
+      "cadence_seconds": 3600,
+      "hold_until_ms": null,
+      "expr_fingerprint": null,
+      "expr": "0 * * * *",
+      "extra_fire_queued": false,
+      "recover_consumed_fire": true,
+      "coalesced_next_ms": 1789736400000,
+      "terminal": false,
+      "schedule_changed": false
+    },
+    "expected": {
+      "verdict": "no_hold",
+      "parked": false,
+      "parked_ms": null,
+      "window_end_ms": 1789736280000,
+      "recovery": false,
+      "recovery_before": false,
+      "hold_active_before": false,
+      "hold_active_after": false
+    }
+  },
+  {
+    "kind": "plan",
+    "name": "cron_recovery_fire_failing_again_is_not_reparked",
+    "facts": {
+      "now_ms": 1789732860000,
+      "hold_seconds": 72000,
+      "kind": "cron",
+      "paused": false,
+      "natural_next_ms": 1790337660000,
+      "cadence_seconds": 604800,
+      "hold_until_ms": 1789736460000,
+      "expr_fingerprint": "0 12 * * 5",
+      "expr": "0 12 * * 5",
+      "extra_fire_queued": false,
+      "recover_consumed_fire": true,
+      "coalesced_next_ms": 1790337600000,
+      "terminal": false,
+      "schedule_changed": false
+    },
+    "expected": {
+      "verdict": "no_hold",
+      "parked": false,
+      "parked_ms": null,
+      "window_end_ms": 1789804920000,
+      "recovery": false,
+      "recovery_before": false,
+      "hold_active_before": true,
+      "hold_active_after": false
+    }
+  },
+  {
+    "kind": "plan",
+    "name": "paused_cron_is_ineligible",
+    "facts": {
+      "now_ms": 1789732860000,
+      "hold_seconds": 7200,
+      "kind": "cron",
+      "paused": true,
+      "natural_next_ms": 1789732800000,
+      "cadence_seconds": 604800,
+      "hold_until_ms": null,
+      "expr_fingerprint": null,
+      "expr": "0 12 * * 5",
+      "extra_fire_queued": false,
+      "recover_consumed_fire": false,
+      "coalesced_next_ms": 1790337600000,
+      "terminal": false,
+      "schedule_changed": false
+    },
+    "expected": {
+      "verdict": "ineligible",
+      "parked": false,
+      "parked_ms": null,
+      "window_end_ms": 1789740120000,
+      "recovery": false,
+      "recovery_before": false,
+      "hold_active_before": false,
+      "hold_active_after": false
+    }
+  },
+  {
+    "kind": "plan",
+    "name": "one_shot_is_ineligible",
+    "facts": {
+      "now_ms": 1789732860000,
+      "hold_seconds": 3600,
+      "kind": "other",
+      "paused": false,
+      "natural_next_ms": 1789732800000,
+      "cadence_seconds": null,
+      "hold_until_ms": null,
+      "expr_fingerprint": null,
+      "expr": null,
+      "extra_fire_queued": false,
+      "recover_consumed_fire": false,
+      "coalesced_next_ms": null,
+      "terminal": false,
+      "schedule_changed": false
+    },
+    "expected": {
+      "verdict": "ineligible",
+      "parked": false,
+      "parked_ms": null,
+      "window_end_ms": 1789736520000,
+      "recovery": false,
+      "recovery_before": false,
+      "hold_active_before": false,
+      "hold_active_after": false
+    }
+  },
+  {
+    "kind": "plan",
+    "name": "interval_not_blocked_keeps_natural_schedule",
+    "facts": {
+      "now_ms": 1789732860000,
+      "hold_seconds": 3600,
+      "kind": "interval",
+      "paused": false,
+      "natural_next_ms": 1789740000000,
+      "cadence_seconds": 1800,
+      "hold_until_ms": null,
+      "expr_fingerprint": null,
+      "expr": null,
+      "extra_fire_queued": false,
+      "recover_consumed_fire": false,
+      "coalesced_next_ms": 1789738320000,
+      "terminal": false,
+      "schedule_changed": false
+    },
+    "expected": {
+      "verdict": "no_hold",
+      "parked": false,
+      "parked_ms": null,
+      "window_end_ms": 1789736520000,
+      "recovery": false,
+      "recovery_before": false,
+      "hold_active_before": false,
+      "hold_active_after": false
+    }
+  },
+  {
+    "kind": "plan",
+    "name": "cron_blocked_with_existing_marker_recoalesces",
+    "facts": {
+      "now_ms": 1789732860000,
+      "hold_seconds": 72000,
+      "kind": "cron",
+      "paused": false,
+      "natural_next_ms": 1789732800000,
+      "cadence_seconds": 604800,
+      "hold_until_ms": 1789736460000,
+      "expr_fingerprint": "0 12 * * 5",
+      "expr": "0 12 * * 5",
+      "extra_fire_queued": false,
+      "recover_consumed_fire": false,
+      "coalesced_next_ms": 1790337600000,
+      "terminal": false,
+      "schedule_changed": false
+    },
+    "expected": {
+      "verdict": "coalesced",
+      "parked": true,
+      "parked_ms": 1790337600000,
+      "window_end_ms": 1789804920000,
+      "recovery": false,
+      "recovery_before": false,
+      "hold_active_before": true,
+      "hold_active_after": true
+    }
+  },
+  {
+    "kind": "plan",
+    "name": "cron_blocked_without_first_legal_slot_uses_boundary",
+    "facts": {
+      "now_ms": 1789732860000,
+      "hold_seconds": 72000,
+      "kind": "cron",
+      "paused": false,
+      "natural_next_ms": 1789732800000,
+      "cadence_seconds": 604800,
+      "hold_until_ms": null,
+      "expr_fingerprint": null,
+      "expr": "0 12 * * 5",
+      "extra_fire_queued": false,
+      "recover_consumed_fire": false,
+      "coalesced_next_ms": null,
+      "terminal": false,
+      "schedule_changed": false
+    },
+    "expected": {
+      "verdict": "coalesced",
+      "parked": true,
+      "parked_ms": 1789804920000,
+      "window_end_ms": 1789804920000,
+      "recovery": false,
+      "recovery_before": false,
+      "hold_active_before": false,
+      "hold_active_after": true
+    }
+  },
+  {
+    "kind": "plan",
+    "name": "cron_blocked_daily_pinned_kolkata_slot",
+    "facts": {
+      "now_ms": 1789732860000,
+      "hold_seconds": 21600,
+      "kind": "cron",
+      "paused": false,
+      "natural_next_ms": 1789722000000,
+      "cadence_seconds": 86400,
+      "hold_until_ms": null,
+      "expr_fingerprint": null,
+      "expr": "0 9 * * *",
+      "extra_fire_queued": false,
+      "recover_consumed_fire": false,
+      "coalesced_next_ms": 1789788600000,
+      "terminal": false,
+      "schedule_changed": false
+    },
+    "expected": {
+      "verdict": "coalesced",
+      "parked": true,
+      "parked_ms": 1789788600000,
+      "window_end_ms": 1789754520000,
+      "recovery": false,
+      "recovery_before": false,
+      "hold_active_before": false,
+      "hold_active_after": true
+    }
+  },
+  {
+    "kind": "hold",
+    "name": "active_marker_in_future",
+    "facts": {
+      "now_ms": 1789732860000,
+      "hold_until_ms": 1789736460000
+    },
+    "expected": {
+      "active": true
+    }
+  },
+  {
+    "kind": "hold",
+    "name": "expired_marker_is_inert",
+    "facts": {
+      "now_ms": 1789732860000,
+      "hold_until_ms": 1789729260000
+    },
+    "expected": {
+      "active": false
+    }
+  },
+  {
+    "kind": "hold",
+    "name": "absent_marker_is_inert",
+    "facts": {
+      "now_ms": 1789732860000,
+      "hold_until_ms": null
+    },
+    "expected": {
+      "active": false
+    }
+  },
+  {
+    "kind": "hold",
+    "name": "marker_exactly_now_is_inert",
+    "facts": {
+      "now_ms": 1789732860000,
+      "hold_until_ms": 1789732860000
+    },
+    "expected": {
+      "active": false
+    }
+  },
+  {
+    "kind": "release",
+    "name": "model_reached_releases_hold",
+    "facts": {
+      "now_ms": 1789732860000,
+      "hold_until_ms": 1789736460000,
+      "hold_seconds": 0,
+      "terminal": false,
+      "schedule_changed": false
+    },
+    "expected": {
+      "verdict": "released",
+      "active_before": true,
+      "active_after": false
+    }
+  },
+  {
+    "kind": "release",
+    "name": "schedule_edit_releases_hold",
+    "facts": {
+      "now_ms": 1789732860000,
+      "hold_until_ms": 1789736460000,
+      "hold_seconds": 7200,
+      "terminal": false,
+      "schedule_changed": true
+    },
+    "expected": {
+      "verdict": "released",
+      "active_before": true,
+      "active_after": false
+    }
+  },
+  {
+    "kind": "release",
+    "name": "terminal_job_releases_hold",
+    "facts": {
+      "now_ms": 1789732860000,
+      "hold_until_ms": 1789736460000,
+      "hold_seconds": 7200,
+      "terminal": true,
+      "schedule_changed": false
+    },
+    "expected": {
+      "verdict": "released",
+      "active_before": true,
+      "active_after": false
+    }
+  },
+  {
+    "kind": "release",
+    "name": "zero_hint_releases_hold",
+    "facts": {
+      "now_ms": 1789732860000,
+      "hold_until_ms": 1789736460000,
+      "hold_seconds": 0,
+      "terminal": false,
+      "schedule_changed": false
+    },
+    "expected": {
+      "verdict": "released",
+      "active_before": true,
+      "active_after": false
+    }
+  },
+  {
+    "kind": "release",
+    "name": "active_hold_stays_kept",
+    "facts": {
+      "now_ms": 1789732860000,
+      "hold_until_ms": 1789736460000,
+      "hold_seconds": 7200,
+      "terminal": false,
+      "schedule_changed": false
+    },
+    "expected": {
+      "verdict": "hold_kept",
+      "active_before": true,
+      "active_after": true
+    }
+  },
+  {
+    "kind": "release",
+    "name": "expired_marker_reports_expired",
+    "facts": {
+      "now_ms": 1789732860000,
+      "hold_until_ms": 1789729260000,
+      "hold_seconds": 7200,
+      "terminal": false,
+      "schedule_changed": false
+    },
+    "expected": {
+      "verdict": "expired",
+      "active_before": false,
+      "active_after": false
+    }
+  },
+  {
+    "kind": "release",
+    "name": "no_marker_reports_absent",
+    "facts": {
+      "now_ms": 1789732860000,
+      "hold_until_ms": null,
+      "hold_seconds": 7200,
+      "terminal": false,
+      "schedule_changed": false
+    },
+    "expected": {
+      "verdict": "no_hold_marker",
+      "active_before": false,
+      "active_after": false
+    }
+  }
+]

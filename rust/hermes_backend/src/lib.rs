@@ -28,6 +28,7 @@ pub mod llm;
 pub mod mcp_security;
 pub mod plugin_host;
 pub mod profile_identity;
+pub mod quota_hold;
 pub mod scheduler_delivery;
 pub mod scheduler_policy;
 pub mod scheduler_prompt;
@@ -110,6 +111,10 @@ pub use profile_identity::{
     derive_profile_home, derive_profile_id, is_whatsapp_non_user_chat, match_profile_route,
     merged_config, normalize_profile_name, resolve_config_value, route_for_profile,
     should_migrate_profile_config, validate_profile_name,
+};
+pub use quota_hold::{
+    HOLD_SLACK_SECONDS, QuotaDecision, QuotaFacts, QuotaScheduleKind, QuotaVerdict, hold_eligible,
+    is_recovery_fire, plan_hold, release_verdict, window_end_ms,
 };
 pub use scheduler_delivery::{
     DeliverValue, DeliveryFacts, DeliveryOrigin, DeliveryTarget, DeliveryVerdict, FailureCopy,

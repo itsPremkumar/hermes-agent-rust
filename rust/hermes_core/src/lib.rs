@@ -17,6 +17,7 @@ pub mod compression_plan;
 pub mod context_compaction;
 pub mod cron_model;
 pub mod cron_store;
+pub mod final_response;
 pub mod hooks_rules;
 pub mod inline_tool_policy;
 pub mod iteration_budget;
@@ -68,6 +69,13 @@ pub use context_compaction::{
     compression_made_progress, compression_warrants_another_preflight_pass, pass_progress_verdict,
     preflight_verdict, rearm_uncompressed_overflow_warn, refund_api_call, should_idle_compact,
     should_run_preflight_estimate,
+};
+pub use final_response::{
+    AckMode, ContinuationKind, EPHEMERAL_SCAFFOLDING_FLAGS, FinalFacts, FinalVerdict,
+    MARKER_REPLY_EXIT_REASON, MAX_ACK_CONTINUATIONS, MAX_DROPPED_TOOLCALL_RETRIES,
+    STOP_PATH_MIN_CHARS, bare_marker_after_reply, continuation_kind,
+    dropped_toolcall_reprompt_needed, extract_final_response, finish_verdict,
+    pop_ephemeral_scaffolding, runaway_repetition_stop,
 };
 pub use hooks_rules::{
     HookAction, HookDecision, HookEvent, HookRule, evaluate_hooks, merge_hook_results,

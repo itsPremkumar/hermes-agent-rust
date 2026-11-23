@@ -14,6 +14,7 @@
 pub mod anthropic;
 pub mod auth;
 pub mod auth_flow;
+pub mod aux_codex_response;
 pub mod aux_hooks;
 pub mod auxiliary;
 pub mod bedrock;
@@ -94,6 +95,12 @@ pub use transport::{ApiMode, RetryAction, Transport, TransportError, decide_retr
 pub use auxiliary::{
     AuxCompletion, AuxResponse, AuxRoute, AuxTask, AuxTransport, NoAuxTransport, RouteSource,
     SinkAuxTransport, build_aux_request, parse_aux_completion, resolve_aux_route,
+};
+
+pub use aux_codex_response::{
+    AuxCodexFacts, AuxCodexOutcome, AuxCodexVerdict, AuxNormalized, AuxUsage,
+    finish_reason_for_aux, lower_or_none, parse_codex_final_response, prepare_output, text_parts,
+    usage_for_aux,
 };
 
 pub use aux_hooks::{
