@@ -29,6 +29,7 @@ pub mod prompt_cache_boundary;
 pub mod query_safety;
 pub mod response_check;
 pub mod response_intake;
+pub mod retry_state;
 pub mod scripted_prelude;
 pub mod skill_catalog;
 pub mod skill_curator;
@@ -150,6 +151,11 @@ pub use response_check::{
 pub use response_intake::{
     CodexContinuation, IntakeFacts, IntakeVerdict, coerce_content_text, has_incomplete_scratchpad,
     reasoning_preview, reasoning_tags_stripped, response_intake_verdict, thinking_first_line,
+};
+pub use retry_state::{
+    RetryRestartOutcome, RetryStateFacts, RetryStateVerdict, apply_retry_restarts,
+    boosted_output_cap, interrupted_during_api_call_reason, one_shot_visit_spent,
+    rearmed_route_visit, restart_budget_exceeded, route_visit,
 };
 pub use scripted_prelude::{
     FINISH_REASON_TOOL_CALLS, PreludeFacts, PreludeMessage, PreludeOutcome, PreludeVerdict,

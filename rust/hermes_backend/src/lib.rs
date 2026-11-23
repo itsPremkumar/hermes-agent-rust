@@ -37,6 +37,7 @@ pub mod secret_scope;
 pub mod session;
 pub mod session_lifecycle;
 pub mod session_meta;
+pub mod structured_output;
 pub mod time;
 pub mod tools;
 pub mod turn_lease;
@@ -158,6 +159,10 @@ pub use session_meta::{
     DEFAULT_HEX_LEN, MAX_DERIVED_TITLE_CHARS, STAMP_LEN, SessionId, is_valid_profile_name,
     profile_sessions_dir, session_file_name, session_id_from_facts, session_stamp,
     title_from_first_message, validate_session_id,
+};
+pub use structured_output::{
+    OutputValidation, StripResult, StructuredFacts, StructuredVerdict, strip_format,
+    structure_verdict, validate_output,
 };
 pub use tools::{Registry, ToolContext};
 pub use turn_lease::{

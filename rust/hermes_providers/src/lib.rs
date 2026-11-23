@@ -15,6 +15,7 @@ pub mod anthropic;
 pub mod auth;
 pub mod auth_flow;
 pub mod aux_codex_response;
+pub mod aux_error_policy;
 pub mod aux_fallback_recovery;
 pub mod aux_hooks;
 pub mod auxiliary;
@@ -102,6 +103,19 @@ pub use aux_codex_response::{
     AuxCodexFacts, AuxCodexOutcome, AuxCodexVerdict, AuxNormalized, AuxUsage,
     finish_reason_for_aux, lower_or_none, parse_codex_final_response, prepare_output, text_parts,
     usage_for_aux,
+};
+
+// `resend_cannot_help`, `benches_provider`, `fallback_label` and `ladder_accepts`
+// already exist on the crate root from `aux_fallback_recovery` (same Python
+// helpers, ported there for the parameter ladder). The dedicated error-policy
+// module re-exports them with a `policy_` prefix so both surfaces stay addressable.
+pub use aux_error_policy::{
+    AuxErrorDecision, AuxErrorFacts, AuxErrorVerdict, auth_refresh as policy_auth_refresh,
+    benches_provider as policy_benches_provider, fallback_label as policy_fallback_label,
+    ladder_accepts as policy_ladder_accepts, policy_verdict,
+    resend_cannot_help as policy_resend_cannot_help, same_key_retry as policy_same_key_retry,
+    same_provider_retry as policy_same_provider_retry,
+    stream_negotiation_reraises as policy_stream_negotiation_reraises,
 };
 
 pub use aux_fallback_recovery::{

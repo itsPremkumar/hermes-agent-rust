@@ -1,0 +1,727 @@
+[
+  {
+    "expected": {
+      "auth_refresh": false,
+      "benches_provider": false,
+      "fallback_label": "request timed out",
+      "ladder_accepts": true,
+      "resend_cannot_help": false,
+      "same_key_retry": false,
+      "same_provider_retry": true,
+      "stream_negotiation_reraises": true
+    },
+    "facts": {
+      "hook_declines_fallback": false,
+      "interrupted": false,
+      "quota_exhausted": false,
+      "reason": "timeout",
+      "rejects_parameter": false,
+      "retryable": true,
+      "route_rejects_model": false,
+      "rung_spent": false,
+      "should_fallback": false,
+      "should_rotate_credential": false,
+      "status_code": null,
+      "statusless_structured": false,
+      "transport_connection": false,
+      "welcome_refusal": false
+    },
+    "name": "timeout_retryable"
+  },
+  {
+    "expected": {
+      "auth_refresh": false,
+      "benches_provider": false,
+      "fallback_label": "connection error",
+      "ladder_accepts": true,
+      "resend_cannot_help": false,
+      "same_key_retry": false,
+      "same_provider_retry": true,
+      "stream_negotiation_reraises": true
+    },
+    "facts": {
+      "hook_declines_fallback": false,
+      "interrupted": false,
+      "quota_exhausted": false,
+      "reason": "timeout",
+      "rejects_parameter": false,
+      "retryable": true,
+      "route_rejects_model": false,
+      "rung_spent": false,
+      "should_fallback": false,
+      "should_rotate_credential": false,
+      "status_code": null,
+      "statusless_structured": false,
+      "transport_connection": true,
+      "welcome_refusal": false
+    },
+    "name": "timeout_connection"
+  },
+  {
+    "expected": {
+      "auth_refresh": false,
+      "benches_provider": false,
+      "fallback_label": "provider overloaded",
+      "ladder_accepts": true,
+      "resend_cannot_help": false,
+      "same_key_retry": false,
+      "same_provider_retry": true,
+      "stream_negotiation_reraises": true
+    },
+    "facts": {
+      "hook_declines_fallback": false,
+      "interrupted": false,
+      "quota_exhausted": false,
+      "reason": "overloaded",
+      "rejects_parameter": false,
+      "retryable": true,
+      "route_rejects_model": false,
+      "rung_spent": false,
+      "should_fallback": false,
+      "should_rotate_credential": false,
+      "status_code": null,
+      "statusless_structured": false,
+      "transport_connection": false,
+      "welcome_refusal": false
+    },
+    "name": "overloaded_retryable"
+  },
+  {
+    "expected": {
+      "auth_refresh": false,
+      "benches_provider": false,
+      "fallback_label": "server error",
+      "ladder_accepts": true,
+      "resend_cannot_help": false,
+      "same_key_retry": false,
+      "same_provider_retry": false,
+      "stream_negotiation_reraises": true
+    },
+    "facts": {
+      "hook_declines_fallback": false,
+      "interrupted": false,
+      "quota_exhausted": false,
+      "reason": "server_error",
+      "rejects_parameter": false,
+      "retryable": false,
+      "route_rejects_model": false,
+      "rung_spent": false,
+      "should_fallback": false,
+      "should_rotate_credential": false,
+      "status_code": null,
+      "statusless_structured": false,
+      "transport_connection": false,
+      "welcome_refusal": false
+    },
+    "name": "server_error_not_retryable"
+  },
+  {
+    "expected": {
+      "auth_refresh": true,
+      "benches_provider": false,
+      "fallback_label": "auth error",
+      "ladder_accepts": true,
+      "resend_cannot_help": false,
+      "same_key_retry": false,
+      "same_provider_retry": false,
+      "stream_negotiation_reraises": true
+    },
+    "facts": {
+      "hook_declines_fallback": false,
+      "interrupted": false,
+      "quota_exhausted": false,
+      "reason": "auth",
+      "rejects_parameter": false,
+      "retryable": false,
+      "route_rejects_model": false,
+      "rung_spent": false,
+      "should_fallback": false,
+      "should_rotate_credential": true,
+      "status_code": null,
+      "statusless_structured": false,
+      "transport_connection": false,
+      "welcome_refusal": false
+    },
+    "name": "auth_rotate"
+  },
+  {
+    "expected": {
+      "auth_refresh": false,
+      "benches_provider": false,
+      "fallback_label": "auth error",
+      "ladder_accepts": true,
+      "resend_cannot_help": false,
+      "same_key_retry": false,
+      "same_provider_retry": false,
+      "stream_negotiation_reraises": true
+    },
+    "facts": {
+      "hook_declines_fallback": false,
+      "interrupted": false,
+      "quota_exhausted": false,
+      "reason": "auth_permanent",
+      "rejects_parameter": false,
+      "retryable": false,
+      "route_rejects_model": false,
+      "rung_spent": false,
+      "should_fallback": false,
+      "should_rotate_credential": true,
+      "status_code": null,
+      "statusless_structured": false,
+      "transport_connection": false,
+      "welcome_refusal": false
+    },
+    "name": "auth_permanent"
+  },
+  {
+    "expected": {
+      "auth_refresh": false,
+      "benches_provider": true,
+      "fallback_label": "payment error",
+      "ladder_accepts": true,
+      "resend_cannot_help": false,
+      "same_key_retry": false,
+      "same_provider_retry": false,
+      "stream_negotiation_reraises": true
+    },
+    "facts": {
+      "hook_declines_fallback": false,
+      "interrupted": false,
+      "quota_exhausted": false,
+      "reason": "billing",
+      "rejects_parameter": false,
+      "retryable": false,
+      "route_rejects_model": false,
+      "rung_spent": false,
+      "should_fallback": true,
+      "should_rotate_credential": false,
+      "status_code": null,
+      "statusless_structured": false,
+      "transport_connection": false,
+      "welcome_refusal": false
+    },
+    "name": "billing"
+  },
+  {
+    "expected": {
+      "auth_refresh": false,
+      "benches_provider": true,
+      "fallback_label": "payment error",
+      "ladder_accepts": true,
+      "resend_cannot_help": false,
+      "same_key_retry": false,
+      "same_provider_retry": false,
+      "stream_negotiation_reraises": true
+    },
+    "facts": {
+      "hook_declines_fallback": false,
+      "interrupted": false,
+      "quota_exhausted": true,
+      "reason": "rate_limit",
+      "rejects_parameter": false,
+      "retryable": true,
+      "route_rejects_model": false,
+      "rung_spent": false,
+      "should_fallback": false,
+      "should_rotate_credential": false,
+      "status_code": null,
+      "statusless_structured": false,
+      "transport_connection": false,
+      "welcome_refusal": false
+    },
+    "name": "quota_exhausted_rate_limit"
+  },
+  {
+    "expected": {
+      "auth_refresh": false,
+      "benches_provider": false,
+      "fallback_label": "rate limit",
+      "ladder_accepts": true,
+      "resend_cannot_help": false,
+      "same_key_retry": true,
+      "same_provider_retry": false,
+      "stream_negotiation_reraises": true
+    },
+    "facts": {
+      "hook_declines_fallback": false,
+      "interrupted": false,
+      "quota_exhausted": false,
+      "reason": "rate_limit",
+      "rejects_parameter": false,
+      "retryable": true,
+      "route_rejects_model": false,
+      "rung_spent": false,
+      "should_fallback": false,
+      "should_rotate_credential": false,
+      "status_code": null,
+      "statusless_structured": false,
+      "transport_connection": false,
+      "welcome_refusal": false
+    },
+    "name": "rate_limit_retryable"
+  },
+  {
+    "expected": {
+      "auth_refresh": false,
+      "benches_provider": false,
+      "fallback_label": "rate limit",
+      "ladder_accepts": true,
+      "resend_cannot_help": false,
+      "same_key_retry": false,
+      "same_provider_retry": false,
+      "stream_negotiation_reraises": true
+    },
+    "facts": {
+      "hook_declines_fallback": false,
+      "interrupted": false,
+      "quota_exhausted": false,
+      "reason": "upstream_rate_limit",
+      "rejects_parameter": false,
+      "retryable": true,
+      "route_rejects_model": false,
+      "rung_spent": false,
+      "should_fallback": false,
+      "should_rotate_credential": false,
+      "status_code": null,
+      "statusless_structured": false,
+      "transport_connection": false,
+      "welcome_refusal": false
+    },
+    "name": "upstream_rate_limit"
+  },
+  {
+    "expected": {
+      "auth_refresh": false,
+      "benches_provider": false,
+      "fallback_label": null,
+      "ladder_accepts": false,
+      "resend_cannot_help": true,
+      "same_key_retry": false,
+      "same_provider_retry": false,
+      "stream_negotiation_reraises": true
+    },
+    "facts": {
+      "hook_declines_fallback": false,
+      "interrupted": true,
+      "quota_exhausted": false,
+      "reason": "unknown",
+      "rejects_parameter": false,
+      "retryable": false,
+      "route_rejects_model": false,
+      "rung_spent": false,
+      "should_fallback": false,
+      "should_rotate_credential": false,
+      "status_code": null,
+      "statusless_structured": false,
+      "transport_connection": false,
+      "welcome_refusal": false
+    },
+    "name": "interrupted"
+  },
+  {
+    "expected": {
+      "auth_refresh": false,
+      "benches_provider": false,
+      "fallback_label": null,
+      "ladder_accepts": false,
+      "resend_cannot_help": true,
+      "same_key_retry": false,
+      "same_provider_retry": false,
+      "stream_negotiation_reraises": true
+    },
+    "facts": {
+      "hook_declines_fallback": false,
+      "interrupted": false,
+      "quota_exhausted": false,
+      "reason": "data_policy_denied",
+      "rejects_parameter": false,
+      "retryable": true,
+      "route_rejects_model": false,
+      "rung_spent": false,
+      "should_fallback": false,
+      "should_rotate_credential": false,
+      "status_code": null,
+      "statusless_structured": false,
+      "transport_connection": false,
+      "welcome_refusal": false
+    },
+    "name": "data_policy_denied"
+  },
+  {
+    "expected": {
+      "auth_refresh": false,
+      "benches_provider": false,
+      "fallback_label": null,
+      "ladder_accepts": false,
+      "resend_cannot_help": true,
+      "same_key_retry": false,
+      "same_provider_retry": false,
+      "stream_negotiation_reraises": true
+    },
+    "facts": {
+      "hook_declines_fallback": false,
+      "interrupted": false,
+      "quota_exhausted": false,
+      "reason": "content_policy_blocked",
+      "rejects_parameter": false,
+      "retryable": true,
+      "route_rejects_model": false,
+      "rung_spent": false,
+      "should_fallback": true,
+      "should_rotate_credential": false,
+      "status_code": null,
+      "statusless_structured": false,
+      "transport_connection": false,
+      "welcome_refusal": false
+    },
+    "name": "content_policy_blocked_retryable"
+  },
+  {
+    "expected": {
+      "auth_refresh": false,
+      "benches_provider": false,
+      "fallback_label": null,
+      "ladder_accepts": false,
+      "resend_cannot_help": true,
+      "same_key_retry": false,
+      "same_provider_retry": false,
+      "stream_negotiation_reraises": true
+    },
+    "facts": {
+      "hook_declines_fallback": false,
+      "interrupted": false,
+      "quota_exhausted": false,
+      "reason": "guardrail_blocked",
+      "rejects_parameter": false,
+      "retryable": true,
+      "route_rejects_model": false,
+      "rung_spent": false,
+      "should_fallback": false,
+      "should_rotate_credential": false,
+      "status_code": null,
+      "statusless_structured": false,
+      "transport_connection": false,
+      "welcome_refusal": false
+    },
+    "name": "guardrail_blocked"
+  },
+  {
+    "expected": {
+      "auth_refresh": false,
+      "benches_provider": false,
+      "fallback_label": "model not found",
+      "ladder_accepts": true,
+      "resend_cannot_help": false,
+      "same_key_retry": false,
+      "same_provider_retry": false,
+      "stream_negotiation_reraises": false
+    },
+    "facts": {
+      "hook_declines_fallback": false,
+      "interrupted": false,
+      "quota_exhausted": false,
+      "reason": "model_not_found",
+      "rejects_parameter": false,
+      "retryable": true,
+      "route_rejects_model": false,
+      "rung_spent": false,
+      "should_fallback": false,
+      "should_rotate_credential": false,
+      "status_code": null,
+      "statusless_structured": false,
+      "transport_connection": false,
+      "welcome_refusal": false
+    },
+    "name": "model_not_found"
+  },
+  {
+    "expected": {
+      "auth_refresh": false,
+      "benches_provider": false,
+      "fallback_label": "model incompatible with route",
+      "ladder_accepts": true,
+      "resend_cannot_help": false,
+      "same_key_retry": false,
+      "same_provider_retry": false,
+      "stream_negotiation_reraises": false
+    },
+    "facts": {
+      "hook_declines_fallback": false,
+      "interrupted": false,
+      "quota_exhausted": false,
+      "reason": "model_entitlement",
+      "rejects_parameter": false,
+      "retryable": true,
+      "route_rejects_model": false,
+      "rung_spent": false,
+      "should_fallback": false,
+      "should_rotate_credential": false,
+      "status_code": null,
+      "statusless_structured": false,
+      "transport_connection": false,
+      "welcome_refusal": false
+    },
+    "name": "model_entitlement"
+  },
+  {
+    "expected": {
+      "auth_refresh": false,
+      "benches_provider": false,
+      "fallback_label": "model incompatible with route",
+      "ladder_accepts": true,
+      "resend_cannot_help": false,
+      "same_key_retry": false,
+      "same_provider_retry": false,
+      "stream_negotiation_reraises": false
+    },
+    "facts": {
+      "hook_declines_fallback": false,
+      "interrupted": false,
+      "quota_exhausted": false,
+      "reason": "format_error",
+      "rejects_parameter": true,
+      "retryable": true,
+      "route_rejects_model": false,
+      "rung_spent": true,
+      "should_fallback": true,
+      "should_rotate_credential": false,
+      "status_code": null,
+      "statusless_structured": false,
+      "transport_connection": false,
+      "welcome_refusal": false
+    },
+    "name": "parameter_reject_rung_spent"
+  },
+  {
+    "expected": {
+      "auth_refresh": false,
+      "benches_provider": false,
+      "fallback_label": null,
+      "ladder_accepts": false,
+      "resend_cannot_help": false,
+      "same_key_retry": false,
+      "same_provider_retry": false,
+      "stream_negotiation_reraises": false
+    },
+    "facts": {
+      "hook_declines_fallback": false,
+      "interrupted": false,
+      "quota_exhausted": false,
+      "reason": "format_error",
+      "rejects_parameter": true,
+      "retryable": true,
+      "route_rejects_model": false,
+      "rung_spent": false,
+      "should_fallback": true,
+      "should_rotate_credential": false,
+      "status_code": null,
+      "statusless_structured": false,
+      "transport_connection": false,
+      "welcome_refusal": false
+    },
+    "name": "parameter_reject_no_rung"
+  },
+  {
+    "expected": {
+      "auth_refresh": false,
+      "benches_provider": false,
+      "fallback_label": "structured provider error",
+      "ladder_accepts": true,
+      "resend_cannot_help": false,
+      "same_key_retry": false,
+      "same_provider_retry": false,
+      "stream_negotiation_reraises": false
+    },
+    "facts": {
+      "hook_declines_fallback": false,
+      "interrupted": false,
+      "quota_exhausted": false,
+      "reason": "format_error",
+      "rejects_parameter": false,
+      "retryable": true,
+      "route_rejects_model": false,
+      "rung_spent": false,
+      "should_fallback": false,
+      "should_rotate_credential": false,
+      "status_code": null,
+      "statusless_structured": true,
+      "transport_connection": false,
+      "welcome_refusal": false
+    },
+    "name": "request_shape_structured"
+  },
+  {
+    "expected": {
+      "auth_refresh": false,
+      "benches_provider": false,
+      "fallback_label": "model incompatible with route",
+      "ladder_accepts": true,
+      "resend_cannot_help": false,
+      "same_key_retry": false,
+      "same_provider_retry": false,
+      "stream_negotiation_reraises": false
+    },
+    "facts": {
+      "hook_declines_fallback": false,
+      "interrupted": false,
+      "quota_exhausted": false,
+      "reason": "format_error",
+      "rejects_parameter": false,
+      "retryable": true,
+      "route_rejects_model": false,
+      "rung_spent": true,
+      "should_fallback": false,
+      "should_rotate_credential": false,
+      "status_code": null,
+      "statusless_structured": false,
+      "transport_connection": false,
+      "welcome_refusal": false
+    },
+    "name": "request_shape_rung_spent"
+  },
+  {
+    "expected": {
+      "auth_refresh": false,
+      "benches_provider": false,
+      "fallback_label": "model incompatible with route",
+      "ladder_accepts": true,
+      "resend_cannot_help": false,
+      "same_key_retry": false,
+      "same_provider_retry": false,
+      "stream_negotiation_reraises": false
+    },
+    "facts": {
+      "hook_declines_fallback": false,
+      "interrupted": false,
+      "quota_exhausted": false,
+      "reason": "unknown",
+      "rejects_parameter": false,
+      "retryable": true,
+      "route_rejects_model": true,
+      "rung_spent": false,
+      "should_fallback": true,
+      "should_rotate_credential": false,
+      "status_code": null,
+      "statusless_structured": false,
+      "transport_connection": false,
+      "welcome_refusal": false
+    },
+    "name": "route_rejects_model"
+  },
+  {
+    "expected": {
+      "auth_refresh": false,
+      "benches_provider": false,
+      "fallback_label": "upstream blocked",
+      "ladder_accepts": true,
+      "resend_cannot_help": false,
+      "same_key_retry": false,
+      "same_provider_retry": false,
+      "stream_negotiation_reraises": false
+    },
+    "facts": {
+      "hook_declines_fallback": false,
+      "interrupted": false,
+      "quota_exhausted": false,
+      "reason": "upstream_blocked",
+      "rejects_parameter": false,
+      "retryable": false,
+      "route_rejects_model": false,
+      "rung_spent": false,
+      "should_fallback": true,
+      "should_rotate_credential": false,
+      "status_code": null,
+      "statusless_structured": false,
+      "transport_connection": false,
+      "welcome_refusal": false
+    },
+    "name": "should_fallback_dynamic_label"
+  },
+  {
+    "expected": {
+      "auth_refresh": false,
+      "benches_provider": false,
+      "fallback_label": null,
+      "ladder_accepts": false,
+      "resend_cannot_help": false,
+      "same_key_retry": true,
+      "same_provider_retry": false,
+      "stream_negotiation_reraises": true
+    },
+    "facts": {
+      "hook_declines_fallback": true,
+      "interrupted": false,
+      "quota_exhausted": false,
+      "reason": "rate_limit",
+      "rejects_parameter": false,
+      "retryable": true,
+      "route_rejects_model": false,
+      "rung_spent": false,
+      "should_fallback": false,
+      "should_rotate_credential": false,
+      "status_code": null,
+      "statusless_structured": false,
+      "transport_connection": false,
+      "welcome_refusal": false
+    },
+    "name": "hook_declines_fallback"
+  },
+  {
+    "expected": {
+      "auth_refresh": false,
+      "benches_provider": false,
+      "fallback_label": null,
+      "ladder_accepts": false,
+      "resend_cannot_help": false,
+      "same_key_retry": false,
+      "same_provider_retry": false,
+      "stream_negotiation_reraises": true
+    },
+    "facts": {
+      "hook_declines_fallback": false,
+      "interrupted": false,
+      "quota_exhausted": false,
+      "reason": "ssl_cert_verification",
+      "rejects_parameter": false,
+      "retryable": true,
+      "route_rejects_model": false,
+      "rung_spent": false,
+      "should_fallback": false,
+      "should_rotate_credential": false,
+      "status_code": 429,
+      "statusless_structured": false,
+      "transport_connection": false,
+      "welcome_refusal": false
+    },
+    "name": "ssl_cert_429"
+  },
+  {
+    "expected": {
+      "auth_refresh": false,
+      "benches_provider": false,
+      "fallback_label": null,
+      "ladder_accepts": false,
+      "resend_cannot_help": false,
+      "same_key_retry": false,
+      "same_provider_retry": false,
+      "stream_negotiation_reraises": true
+    },
+    "facts": {
+      "hook_declines_fallback": false,
+      "interrupted": false,
+      "quota_exhausted": false,
+      "reason": "unknown",
+      "rejects_parameter": false,
+      "retryable": false,
+      "route_rejects_model": false,
+      "rung_spent": false,
+      "should_fallback": false,
+      "should_rotate_credential": false,
+      "status_code": null,
+      "statusless_structured": false,
+      "transport_connection": false,
+      "welcome_refusal": true
+    },
+    "name": "welcome_refusal"
+  }
+]
