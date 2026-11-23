@@ -37,6 +37,7 @@ pub mod profile_helpers;
 pub mod prompt_cache_ttl;
 pub mod provider_projection;
 pub mod reasoning_effort;
+pub mod reasoning_floor;
 pub mod relay;
 pub mod request_headers;
 pub mod rotation;
@@ -214,6 +215,11 @@ pub use reasoning_effort::{
     generic_nested_reasoning, is_astra_model, kimi_supported_efforts, normalize_effort,
     ox_alpha_reasoning_extras, requested_effort, supports_effort, thinking_toggle_extras,
     tokenhub_effort,
+};
+
+pub use reasoning_floor::{
+    FloorVerdict, ReasoningFloorFacts, catalog_marks_mandatory, floor_pair_key,
+    floor_reasoning_config, is_disabled, is_disabled_effort, known_reasoning_floor, route_key,
 };
 
 pub use registry::{ProviderProfile, Registry};

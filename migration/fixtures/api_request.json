@@ -1,0 +1,863 @@
+[
+  {
+    "name": "default_plain_fallthrough",
+    "facts": {
+      "provider": "generic",
+      "api_mode": "chat_completions",
+      "base_url": "https://provider.invalid/v1",
+      "model": "fixture-model",
+      "base_extra_headers": [],
+      "tools_for_api_is_agent_tools": true,
+      "empty_content_retries": 0,
+      "is_openrouter_url": false,
+      "drops_replay_item_ids": false,
+      "is_codex_backend": false,
+      "is_user_initiated_turn": false,
+      "request_headers": [],
+      "middleware_succeeded": true,
+      "moa_prepared_request_present": false,
+      "moa_client_consumes_prepared_request": false
+    },
+    "expected": {
+      "action": "fallthrough",
+      "extra_headers": [],
+      "pass_tools_override": false,
+      "codex_preflight": false,
+      "drop_replay_item_ids": false,
+      "sanitize_harmony_tokens": false,
+      "openrouter_cache_bypass": false,
+      "consumed_user_turn_flag": false,
+      "middleware_fallback": false,
+      "attach_moa_prepared_request": false
+    }
+  },
+  {
+    "name": "tools_override_custom",
+    "facts": {
+      "provider": "generic",
+      "api_mode": "chat_completions",
+      "base_url": "https://provider.invalid/v1",
+      "model": "fixture-model",
+      "base_extra_headers": [],
+      "tools_for_api_is_agent_tools": false,
+      "empty_content_retries": 0,
+      "is_openrouter_url": false,
+      "drops_replay_item_ids": false,
+      "is_codex_backend": false,
+      "is_user_initiated_turn": false,
+      "request_headers": [],
+      "middleware_succeeded": true,
+      "moa_prepared_request_present": false,
+      "moa_client_consumes_prepared_request": false
+    },
+    "expected": {
+      "action": "fallthrough",
+      "extra_headers": [],
+      "pass_tools_override": true,
+      "codex_preflight": false,
+      "drop_replay_item_ids": false,
+      "sanitize_harmony_tokens": false,
+      "openrouter_cache_bypass": false,
+      "consumed_user_turn_flag": false,
+      "middleware_fallback": false,
+      "attach_moa_prepared_request": false
+    }
+  },
+  {
+    "name": "tools_alias_no_override",
+    "facts": {
+      "provider": "generic",
+      "api_mode": "chat_completions",
+      "base_url": "https://provider.invalid/v1",
+      "model": "fixture-model",
+      "base_extra_headers": [],
+      "tools_for_api_is_agent_tools": true,
+      "empty_content_retries": 0,
+      "is_openrouter_url": false,
+      "drops_replay_item_ids": false,
+      "is_codex_backend": false,
+      "is_user_initiated_turn": false,
+      "request_headers": [],
+      "middleware_succeeded": true,
+      "moa_prepared_request_present": false,
+      "moa_client_consumes_prepared_request": false
+    },
+    "expected": {
+      "action": "fallthrough",
+      "extra_headers": [],
+      "pass_tools_override": false,
+      "codex_preflight": false,
+      "drop_replay_item_ids": false,
+      "sanitize_harmony_tokens": false,
+      "openrouter_cache_bypass": false,
+      "consumed_user_turn_flag": false,
+      "middleware_fallback": false,
+      "attach_moa_prepared_request": false
+    }
+  },
+  {
+    "name": "codex_preflight_default",
+    "facts": {
+      "provider": "generic",
+      "api_mode": "codex_responses",
+      "base_url": "https://provider.invalid/v1",
+      "model": "fixture-model",
+      "base_extra_headers": [],
+      "tools_for_api_is_agent_tools": true,
+      "empty_content_retries": 0,
+      "is_openrouter_url": false,
+      "drops_replay_item_ids": false,
+      "is_codex_backend": false,
+      "is_user_initiated_turn": false,
+      "request_headers": [],
+      "middleware_succeeded": true,
+      "moa_prepared_request_present": false,
+      "moa_client_consumes_prepared_request": false
+    },
+    "expected": {
+      "action": "fallthrough",
+      "extra_headers": [],
+      "pass_tools_override": false,
+      "codex_preflight": true,
+      "drop_replay_item_ids": false,
+      "sanitize_harmony_tokens": false,
+      "openrouter_cache_bypass": false,
+      "consumed_user_turn_flag": false,
+      "middleware_fallback": false,
+      "attach_moa_prepared_request": false
+    }
+  },
+  {
+    "name": "codex_preflight_with_args",
+    "facts": {
+      "provider": "generic",
+      "api_mode": "codex_responses",
+      "base_url": "https://provider.invalid/v1",
+      "model": "fixture-model",
+      "base_extra_headers": [],
+      "tools_for_api_is_agent_tools": true,
+      "empty_content_retries": 0,
+      "is_openrouter_url": false,
+      "drops_replay_item_ids": true,
+      "is_codex_backend": true,
+      "is_user_initiated_turn": false,
+      "request_headers": [],
+      "middleware_succeeded": true,
+      "moa_prepared_request_present": false,
+      "moa_client_consumes_prepared_request": false
+    },
+    "expected": {
+      "action": "fallthrough",
+      "extra_headers": [],
+      "pass_tools_override": false,
+      "codex_preflight": true,
+      "drop_replay_item_ids": true,
+      "sanitize_harmony_tokens": true,
+      "openrouter_cache_bypass": false,
+      "consumed_user_turn_flag": false,
+      "middleware_fallback": false,
+      "attach_moa_prepared_request": false
+    }
+  },
+  {
+    "name": "codex_args_ignored_on_chat_mode",
+    "facts": {
+      "provider": "generic",
+      "api_mode": "chat_completions",
+      "base_url": "https://provider.invalid/v1",
+      "model": "fixture-model",
+      "base_extra_headers": [],
+      "tools_for_api_is_agent_tools": true,
+      "empty_content_retries": 0,
+      "is_openrouter_url": false,
+      "drops_replay_item_ids": true,
+      "is_codex_backend": true,
+      "is_user_initiated_turn": false,
+      "request_headers": [],
+      "middleware_succeeded": true,
+      "moa_prepared_request_present": false,
+      "moa_client_consumes_prepared_request": false
+    },
+    "expected": {
+      "action": "fallthrough",
+      "extra_headers": [],
+      "pass_tools_override": false,
+      "codex_preflight": false,
+      "drop_replay_item_ids": false,
+      "sanitize_harmony_tokens": false,
+      "openrouter_cache_bypass": false,
+      "consumed_user_turn_flag": false,
+      "middleware_fallback": false,
+      "attach_moa_prepared_request": false
+    }
+  },
+  {
+    "name": "openrouter_retry_cache_bypass",
+    "facts": {
+      "provider": "generic",
+      "api_mode": "chat_completions",
+      "base_url": "https://provider.invalid/v1",
+      "model": "fixture-model",
+      "base_extra_headers": [],
+      "tools_for_api_is_agent_tools": true,
+      "empty_content_retries": 2,
+      "is_openrouter_url": true,
+      "drops_replay_item_ids": false,
+      "is_codex_backend": false,
+      "is_user_initiated_turn": false,
+      "request_headers": [],
+      "middleware_succeeded": true,
+      "moa_prepared_request_present": false,
+      "moa_client_consumes_prepared_request": false
+    },
+    "expected": {
+      "action": "fallthrough",
+      "extra_headers": [
+        [
+          "X-OpenRouter-Cache",
+          "false"
+        ]
+      ],
+      "pass_tools_override": false,
+      "codex_preflight": false,
+      "drop_replay_item_ids": false,
+      "sanitize_harmony_tokens": false,
+      "openrouter_cache_bypass": true,
+      "consumed_user_turn_flag": false,
+      "middleware_fallback": false,
+      "attach_moa_prepared_request": false
+    }
+  },
+  {
+    "name": "openrouter_no_retry",
+    "facts": {
+      "provider": "generic",
+      "api_mode": "chat_completions",
+      "base_url": "https://provider.invalid/v1",
+      "model": "fixture-model",
+      "base_extra_headers": [],
+      "tools_for_api_is_agent_tools": true,
+      "empty_content_retries": 0,
+      "is_openrouter_url": true,
+      "drops_replay_item_ids": false,
+      "is_codex_backend": false,
+      "is_user_initiated_turn": false,
+      "request_headers": [],
+      "middleware_succeeded": true,
+      "moa_prepared_request_present": false,
+      "moa_client_consumes_prepared_request": false
+    },
+    "expected": {
+      "action": "fallthrough",
+      "extra_headers": [],
+      "pass_tools_override": false,
+      "codex_preflight": false,
+      "drop_replay_item_ids": false,
+      "sanitize_harmony_tokens": false,
+      "openrouter_cache_bypass": false,
+      "consumed_user_turn_flag": false,
+      "middleware_fallback": false,
+      "attach_moa_prepared_request": false
+    }
+  },
+  {
+    "name": "openrouter_retry_wrong_url",
+    "facts": {
+      "provider": "generic",
+      "api_mode": "chat_completions",
+      "base_url": "https://provider.invalid/v1",
+      "model": "fixture-model",
+      "base_extra_headers": [],
+      "tools_for_api_is_agent_tools": true,
+      "empty_content_retries": 3,
+      "is_openrouter_url": false,
+      "drops_replay_item_ids": false,
+      "is_codex_backend": false,
+      "is_user_initiated_turn": false,
+      "request_headers": [],
+      "middleware_succeeded": true,
+      "moa_prepared_request_present": false,
+      "moa_client_consumes_prepared_request": false
+    },
+    "expected": {
+      "action": "fallthrough",
+      "extra_headers": [],
+      "pass_tools_override": false,
+      "codex_preflight": false,
+      "drop_replay_item_ids": false,
+      "sanitize_harmony_tokens": false,
+      "openrouter_cache_bypass": false,
+      "consumed_user_turn_flag": false,
+      "middleware_fallback": false,
+      "attach_moa_prepared_request": false
+    }
+  },
+  {
+    "name": "openrouter_overwrites_existing_cache_header",
+    "facts": {
+      "provider": "generic",
+      "api_mode": "chat_completions",
+      "base_url": "https://provider.invalid/v1",
+      "model": "fixture-model",
+      "base_extra_headers": [
+        [
+          "X-OpenRouter-Cache",
+          "true"
+        ],
+        [
+          "X-Keep",
+          "1"
+        ]
+      ],
+      "tools_for_api_is_agent_tools": true,
+      "empty_content_retries": 1,
+      "is_openrouter_url": true,
+      "drops_replay_item_ids": false,
+      "is_codex_backend": false,
+      "is_user_initiated_turn": false,
+      "request_headers": [],
+      "middleware_succeeded": true,
+      "moa_prepared_request_present": false,
+      "moa_client_consumes_prepared_request": false
+    },
+    "expected": {
+      "action": "fallthrough",
+      "extra_headers": [
+        [
+          "X-OpenRouter-Cache",
+          "false"
+        ],
+        [
+          "X-Keep",
+          "1"
+        ]
+      ],
+      "pass_tools_override": false,
+      "codex_preflight": false,
+      "drop_replay_item_ids": false,
+      "sanitize_harmony_tokens": false,
+      "openrouter_cache_bypass": true,
+      "consumed_user_turn_flag": false,
+      "middleware_fallback": false,
+      "attach_moa_prepared_request": false
+    }
+  },
+  {
+    "name": "user_turn_single_header",
+    "facts": {
+      "provider": "generic",
+      "api_mode": "chat_completions",
+      "base_url": "https://provider.invalid/v1",
+      "model": "fixture-model",
+      "base_extra_headers": [],
+      "tools_for_api_is_agent_tools": true,
+      "empty_content_retries": 0,
+      "is_openrouter_url": false,
+      "drops_replay_item_ids": false,
+      "is_codex_backend": false,
+      "is_user_initiated_turn": true,
+      "request_headers": [
+        [
+          "X-Trace",
+          "abc"
+        ]
+      ],
+      "middleware_succeeded": true,
+      "moa_prepared_request_present": false,
+      "moa_client_consumes_prepared_request": false
+    },
+    "expected": {
+      "action": "fallthrough",
+      "extra_headers": [
+        [
+          "X-Trace",
+          "abc"
+        ]
+      ],
+      "pass_tools_override": false,
+      "codex_preflight": false,
+      "drop_replay_item_ids": false,
+      "sanitize_harmony_tokens": false,
+      "openrouter_cache_bypass": false,
+      "consumed_user_turn_flag": true,
+      "middleware_fallback": false,
+      "attach_moa_prepared_request": false
+    }
+  },
+  {
+    "name": "user_turn_no_flag_ignores_headers",
+    "facts": {
+      "provider": "generic",
+      "api_mode": "chat_completions",
+      "base_url": "https://provider.invalid/v1",
+      "model": "fixture-model",
+      "base_extra_headers": [],
+      "tools_for_api_is_agent_tools": true,
+      "empty_content_retries": 0,
+      "is_openrouter_url": false,
+      "drops_replay_item_ids": false,
+      "is_codex_backend": false,
+      "is_user_initiated_turn": false,
+      "request_headers": [
+        [
+          "X-Trace",
+          "abc"
+        ]
+      ],
+      "middleware_succeeded": true,
+      "moa_prepared_request_present": false,
+      "moa_client_consumes_prepared_request": false
+    },
+    "expected": {
+      "action": "fallthrough",
+      "extra_headers": [],
+      "pass_tools_override": false,
+      "codex_preflight": false,
+      "drop_replay_item_ids": false,
+      "sanitize_harmony_tokens": false,
+      "openrouter_cache_bypass": false,
+      "consumed_user_turn_flag": false,
+      "middleware_fallback": false,
+      "attach_moa_prepared_request": false
+    }
+  },
+  {
+    "name": "user_turn_multiple_headers",
+    "facts": {
+      "provider": "generic",
+      "api_mode": "chat_completions",
+      "base_url": "https://provider.invalid/v1",
+      "model": "fixture-model",
+      "base_extra_headers": [],
+      "tools_for_api_is_agent_tools": true,
+      "empty_content_retries": 0,
+      "is_openrouter_url": false,
+      "drops_replay_item_ids": false,
+      "is_codex_backend": false,
+      "is_user_initiated_turn": true,
+      "request_headers": [
+        [
+          "X-Trace",
+          "abc"
+        ],
+        [
+          "X-Tenant",
+          "t-7"
+        ]
+      ],
+      "middleware_succeeded": true,
+      "moa_prepared_request_present": false,
+      "moa_client_consumes_prepared_request": false
+    },
+    "expected": {
+      "action": "fallthrough",
+      "extra_headers": [
+        [
+          "X-Trace",
+          "abc"
+        ],
+        [
+          "X-Tenant",
+          "t-7"
+        ]
+      ],
+      "pass_tools_override": false,
+      "codex_preflight": false,
+      "drop_replay_item_ids": false,
+      "sanitize_harmony_tokens": false,
+      "openrouter_cache_bypass": false,
+      "consumed_user_turn_flag": true,
+      "middleware_fallback": false,
+      "attach_moa_prepared_request": false
+    }
+  },
+  {
+    "name": "user_turn_overwrites_existing_header",
+    "facts": {
+      "provider": "generic",
+      "api_mode": "chat_completions",
+      "base_url": "https://provider.invalid/v1",
+      "model": "fixture-model",
+      "base_extra_headers": [
+        [
+          "X-Trace",
+          "old"
+        ],
+        [
+          "X-Keep",
+          "1"
+        ]
+      ],
+      "tools_for_api_is_agent_tools": true,
+      "empty_content_retries": 0,
+      "is_openrouter_url": false,
+      "drops_replay_item_ids": false,
+      "is_codex_backend": false,
+      "is_user_initiated_turn": true,
+      "request_headers": [
+        [
+          "X-Trace",
+          "new"
+        ]
+      ],
+      "middleware_succeeded": true,
+      "moa_prepared_request_present": false,
+      "moa_client_consumes_prepared_request": false
+    },
+    "expected": {
+      "action": "fallthrough",
+      "extra_headers": [
+        [
+          "X-Trace",
+          "new"
+        ],
+        [
+          "X-Keep",
+          "1"
+        ]
+      ],
+      "pass_tools_override": false,
+      "codex_preflight": false,
+      "drop_replay_item_ids": false,
+      "sanitize_harmony_tokens": false,
+      "openrouter_cache_bypass": false,
+      "consumed_user_turn_flag": true,
+      "middleware_fallback": false,
+      "attach_moa_prepared_request": false
+    }
+  },
+  {
+    "name": "user_turn_empty_headers_consumes_flag",
+    "facts": {
+      "provider": "generic",
+      "api_mode": "chat_completions",
+      "base_url": "https://provider.invalid/v1",
+      "model": "fixture-model",
+      "base_extra_headers": [],
+      "tools_for_api_is_agent_tools": true,
+      "empty_content_retries": 0,
+      "is_openrouter_url": false,
+      "drops_replay_item_ids": false,
+      "is_codex_backend": false,
+      "is_user_initiated_turn": true,
+      "request_headers": [],
+      "middleware_succeeded": true,
+      "moa_prepared_request_present": false,
+      "moa_client_consumes_prepared_request": false
+    },
+    "expected": {
+      "action": "fallthrough",
+      "extra_headers": [],
+      "pass_tools_override": false,
+      "codex_preflight": false,
+      "drop_replay_item_ids": false,
+      "sanitize_harmony_tokens": false,
+      "openrouter_cache_bypass": false,
+      "consumed_user_turn_flag": true,
+      "middleware_fallback": false,
+      "attach_moa_prepared_request": false
+    }
+  },
+  {
+    "name": "combined_header_order",
+    "facts": {
+      "provider": "generic",
+      "api_mode": "chat_completions",
+      "base_url": "https://provider.invalid/v1",
+      "model": "fixture-model",
+      "base_extra_headers": [
+        [
+          "X-Trace",
+          "old"
+        ]
+      ],
+      "tools_for_api_is_agent_tools": true,
+      "empty_content_retries": 1,
+      "is_openrouter_url": true,
+      "drops_replay_item_ids": false,
+      "is_codex_backend": false,
+      "is_user_initiated_turn": true,
+      "request_headers": [
+        [
+          "X-Trace",
+          "new"
+        ],
+        [
+          "X-Tenant",
+          "t-7"
+        ]
+      ],
+      "middleware_succeeded": true,
+      "moa_prepared_request_present": false,
+      "moa_client_consumes_prepared_request": false
+    },
+    "expected": {
+      "action": "fallthrough",
+      "extra_headers": [
+        [
+          "X-Trace",
+          "new"
+        ],
+        [
+          "X-OpenRouter-Cache",
+          "false"
+        ],
+        [
+          "X-Tenant",
+          "t-7"
+        ]
+      ],
+      "pass_tools_override": false,
+      "codex_preflight": false,
+      "drop_replay_item_ids": false,
+      "sanitize_harmony_tokens": false,
+      "openrouter_cache_bypass": true,
+      "consumed_user_turn_flag": true,
+      "middleware_fallback": false,
+      "attach_moa_prepared_request": false
+    }
+  },
+  {
+    "name": "middleware_success_uses_payload",
+    "facts": {
+      "provider": "generic",
+      "api_mode": "chat_completions",
+      "base_url": "https://provider.invalid/v1",
+      "model": "fixture-model",
+      "base_extra_headers": [],
+      "tools_for_api_is_agent_tools": true,
+      "empty_content_retries": 0,
+      "is_openrouter_url": false,
+      "drops_replay_item_ids": false,
+      "is_codex_backend": false,
+      "is_user_initiated_turn": false,
+      "request_headers": [],
+      "middleware_succeeded": true,
+      "moa_prepared_request_present": false,
+      "moa_client_consumes_prepared_request": false
+    },
+    "expected": {
+      "action": "fallthrough",
+      "extra_headers": [],
+      "pass_tools_override": false,
+      "codex_preflight": false,
+      "drop_replay_item_ids": false,
+      "sanitize_harmony_tokens": false,
+      "openrouter_cache_bypass": false,
+      "consumed_user_turn_flag": false,
+      "middleware_fallback": false,
+      "attach_moa_prepared_request": false
+    }
+  },
+  {
+    "name": "middleware_failure_uses_original",
+    "facts": {
+      "provider": "generic",
+      "api_mode": "chat_completions",
+      "base_url": "https://provider.invalid/v1",
+      "model": "fixture-model",
+      "base_extra_headers": [],
+      "tools_for_api_is_agent_tools": true,
+      "empty_content_retries": 0,
+      "is_openrouter_url": false,
+      "drops_replay_item_ids": false,
+      "is_codex_backend": false,
+      "is_user_initiated_turn": false,
+      "request_headers": [],
+      "middleware_succeeded": false,
+      "moa_prepared_request_present": false,
+      "moa_client_consumes_prepared_request": false
+    },
+    "expected": {
+      "action": "fallthrough",
+      "extra_headers": [],
+      "pass_tools_override": false,
+      "codex_preflight": false,
+      "drop_replay_item_ids": false,
+      "sanitize_harmony_tokens": false,
+      "openrouter_cache_bypass": false,
+      "consumed_user_turn_flag": false,
+      "middleware_fallback": true,
+      "attach_moa_prepared_request": false
+    }
+  },
+  {
+    "name": "moa_prepared_attached",
+    "facts": {
+      "provider": "moa",
+      "api_mode": "chat_completions",
+      "base_url": "https://provider.invalid/v1",
+      "model": "fixture-model",
+      "base_extra_headers": [],
+      "tools_for_api_is_agent_tools": true,
+      "empty_content_retries": 0,
+      "is_openrouter_url": false,
+      "drops_replay_item_ids": false,
+      "is_codex_backend": false,
+      "is_user_initiated_turn": false,
+      "request_headers": [],
+      "middleware_succeeded": true,
+      "moa_prepared_request_present": true,
+      "moa_client_consumes_prepared_request": true
+    },
+    "expected": {
+      "action": "fallthrough",
+      "extra_headers": [],
+      "pass_tools_override": false,
+      "codex_preflight": false,
+      "drop_replay_item_ids": false,
+      "sanitize_harmony_tokens": false,
+      "openrouter_cache_bypass": false,
+      "consumed_user_turn_flag": false,
+      "middleware_fallback": false,
+      "attach_moa_prepared_request": true
+    }
+  },
+  {
+    "name": "moa_prepared_client_rejects",
+    "facts": {
+      "provider": "moa",
+      "api_mode": "chat_completions",
+      "base_url": "https://provider.invalid/v1",
+      "model": "fixture-model",
+      "base_extra_headers": [],
+      "tools_for_api_is_agent_tools": true,
+      "empty_content_retries": 0,
+      "is_openrouter_url": false,
+      "drops_replay_item_ids": false,
+      "is_codex_backend": false,
+      "is_user_initiated_turn": false,
+      "request_headers": [],
+      "middleware_succeeded": true,
+      "moa_prepared_request_present": true,
+      "moa_client_consumes_prepared_request": false
+    },
+    "expected": {
+      "action": "fallthrough",
+      "extra_headers": [],
+      "pass_tools_override": false,
+      "codex_preflight": false,
+      "drop_replay_item_ids": false,
+      "sanitize_harmony_tokens": false,
+      "openrouter_cache_bypass": false,
+      "consumed_user_turn_flag": false,
+      "middleware_fallback": false,
+      "attach_moa_prepared_request": false
+    }
+  },
+  {
+    "name": "moa_prepared_other_provider",
+    "facts": {
+      "provider": "openai",
+      "api_mode": "chat_completions",
+      "base_url": "https://provider.invalid/v1",
+      "model": "fixture-model",
+      "base_extra_headers": [],
+      "tools_for_api_is_agent_tools": true,
+      "empty_content_retries": 0,
+      "is_openrouter_url": false,
+      "drops_replay_item_ids": false,
+      "is_codex_backend": false,
+      "is_user_initiated_turn": false,
+      "request_headers": [],
+      "middleware_succeeded": true,
+      "moa_prepared_request_present": true,
+      "moa_client_consumes_prepared_request": true
+    },
+    "expected": {
+      "action": "fallthrough",
+      "extra_headers": [],
+      "pass_tools_override": false,
+      "codex_preflight": false,
+      "drop_replay_item_ids": false,
+      "sanitize_harmony_tokens": false,
+      "openrouter_cache_bypass": false,
+      "consumed_user_turn_flag": false,
+      "middleware_fallback": false,
+      "attach_moa_prepared_request": false
+    }
+  },
+  {
+    "name": "moa_no_prepared_request",
+    "facts": {
+      "provider": "moa",
+      "api_mode": "chat_completions",
+      "base_url": "https://provider.invalid/v1",
+      "model": "fixture-model",
+      "base_extra_headers": [],
+      "tools_for_api_is_agent_tools": true,
+      "empty_content_retries": 0,
+      "is_openrouter_url": false,
+      "drops_replay_item_ids": false,
+      "is_codex_backend": false,
+      "is_user_initiated_turn": false,
+      "request_headers": [],
+      "middleware_succeeded": true,
+      "moa_prepared_request_present": false,
+      "moa_client_consumes_prepared_request": false
+    },
+    "expected": {
+      "action": "fallthrough",
+      "extra_headers": [],
+      "pass_tools_override": false,
+      "codex_preflight": false,
+      "drop_replay_item_ids": false,
+      "sanitize_harmony_tokens": false,
+      "openrouter_cache_bypass": false,
+      "consumed_user_turn_flag": false,
+      "middleware_fallback": false,
+      "attach_moa_prepared_request": false
+    }
+  },
+  {
+    "name": "all_decisions_combined",
+    "facts": {
+      "provider": "moa",
+      "api_mode": "codex_responses",
+      "base_url": "https://provider.invalid/v1",
+      "model": "fixture-model",
+      "base_extra_headers": [
+        [
+          "X-Trace",
+          "old"
+        ]
+      ],
+      "tools_for_api_is_agent_tools": false,
+      "empty_content_retries": 4,
+      "is_openrouter_url": true,
+      "drops_replay_item_ids": true,
+      "is_codex_backend": true,
+      "is_user_initiated_turn": true,
+      "request_headers": [
+        [
+          "X-Trace",
+          "new"
+        ]
+      ],
+      "middleware_succeeded": false,
+      "moa_prepared_request_present": true,
+      "moa_client_consumes_prepared_request": true
+    },
+    "expected": {
+      "action": "fallthrough",
+      "extra_headers": [
+        [
+          "X-Trace",
+          "new"
+        ],
+        [
+          "X-OpenRouter-Cache",
+          "false"
+        ]
+      ],
+      "pass_tools_override": true,
+      "codex_preflight": true,
+      "drop_replay_item_ids": true,
+      "sanitize_harmony_tokens": true,
+      "openrouter_cache_bypass": true,
+      "consumed_user_turn_flag": true,
+      "middleware_fallback": true,
+      "attach_moa_prepared_request": true
+    }
+  }
+]

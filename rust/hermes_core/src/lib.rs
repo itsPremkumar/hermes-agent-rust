@@ -12,6 +12,7 @@
 
 pub mod api_call;
 pub mod api_error_recovery;
+pub mod api_request;
 pub mod autorecover_ladder;
 pub mod compression;
 pub mod compression_plan;
@@ -39,12 +40,17 @@ pub mod tokens;
 pub mod tool_result_classification;
 pub mod tool_search;
 pub mod turn_liveness;
+pub mod turn_preflight;
 pub mod turn_summary;
 
 pub use api_call::{
     ApiCallFacts, ApiCallVerdict, CallDecision, CallRole, InterruptDecision, NousRateDecision,
     call_role, handle_api_interrupt_decision, nous_rate_guard_decision, perform_api_call_decision,
     should_stream,
+};
+pub use api_request::{
+    ApiRequestAction, ApiRequestFacts, ApiRequestVerdict, apply_extra_header,
+    build_request_decision,
 };
 // `RecoveryVerdict` is already re-exported from autorecover_ladder; alias this module's action
 // enum at the crate root (same pattern as BudgetFacts / AlternationMessageFact).
@@ -193,6 +199,13 @@ pub use turn_liveness::{
     DEFAULT_TURN_LIVENESS_TIMEOUT_S, LivenessFacts, LivenessSettings, LivenessVerdict,
     MIN_TURN_LIVENESS_POLL_S, awake_idle_seconds, effective_poll_s, liveness_verdict,
     resolve_finite_seconds, resolve_turn_liveness_settings, sample_activity, should_surface_stall,
+};
+pub use turn_preflight::{
+    PostToolVerdict, PreflightAction, PreflightFacts, PreflightVerdict,
+    blocked_compress_reason_for_post_tool, blocked_compress_reason_for_preflight,
+    compress_after_tool_results_decision, compression_gate_open, insufficient_progress_block,
+    post_tool_real_tokens, proactive_prune_commits, provider_overflow_preflight,
+    run_preflight_gate_decision,
 };
 pub use turn_summary::{
     EDIT_VERB, MAX_SEGMENTS, MIN_TOOLLESS_SECONDS, SUMMARY_PREFIX, SummaryFacts, SummaryVerdict,

@@ -1,0 +1,361 @@
+{
+  "catalog": [
+    {
+      "expected": {
+        "mandatory": true
+      },
+      "facts": {
+        "base_url": null,
+        "caps": {
+          "mandatory": true
+        },
+        "model": "m",
+        "provider": "openrouter"
+      },
+      "name": "openrouter_provider"
+    },
+    {
+      "expected": {
+        "mandatory": true
+      },
+      "facts": {
+        "base_url": "https://api.openrouter.ai/v1",
+        "caps": {
+          "mandatory": true
+        },
+        "model": "m",
+        "provider": null
+      },
+      "name": "openrouter_subdomain"
+    },
+    {
+      "expected": {
+        "mandatory": false
+      },
+      "facts": {
+        "base_url": null,
+        "caps": {
+          "mandatory": false
+        },
+        "model": "m",
+        "provider": "Nous"
+      },
+      "name": "nous_not_mandatory"
+    },
+    {
+      "expected": {
+        "mandatory": false
+      },
+      "facts": {
+        "base_url": null,
+        "caps": {
+          "mandatory": true
+        },
+        "model": "m",
+        "provider": "openai"
+      },
+      "name": "unknown_provider_gate"
+    },
+    {
+      "expected": {
+        "mandatory": false
+      },
+      "facts": {
+        "base_url": null,
+        "caps": null,
+        "model": "m",
+        "provider": "openrouter"
+      },
+      "name": "caps_missing"
+    }
+  ],
+  "config": [
+    {
+      "expected": {
+        "floored": {
+          "effort": "low",
+          "enabled": true
+        },
+        "is_disabled": true
+      },
+      "facts": {
+        "config": {
+          "enabled": false
+        }
+      },
+      "name": "disabled_false"
+    },
+    {
+      "expected": {
+        "floored": {
+          "effort": "low",
+          "enabled": true
+        },
+        "is_disabled": true
+      },
+      "facts": {
+        "config": {
+          "effort": "high",
+          "enabled": false,
+          "note": "x"
+        }
+      },
+      "name": "disabled_drops_extra_keys"
+    },
+    {
+      "expected": {
+        "floored": {
+          "effort": "high",
+          "enabled": true
+        },
+        "is_disabled": false
+      },
+      "facts": {
+        "config": {
+          "effort": "high",
+          "enabled": true
+        }
+      },
+      "name": "enabled_true"
+    },
+    {
+      "expected": {
+        "floored": "not-a-dict",
+        "is_disabled": false
+      },
+      "facts": {
+        "config": "not-a-dict"
+      },
+      "name": "non_object"
+    }
+  ],
+  "effort_threshold": [
+    {
+      "expected": {
+        "disabled": true
+      },
+      "facts": {
+        "effort": "none"
+      },
+      "name": "effort_none"
+    },
+    {
+      "expected": {
+        "disabled": true
+      },
+      "facts": {
+        "effort": " OFF "
+      },
+      "name": "effort_off"
+    },
+    {
+      "expected": {
+        "disabled": true
+      },
+      "facts": {
+        "effort": "Disabled"
+      },
+      "name": "effort_disabled"
+    },
+    {
+      "expected": {
+        "disabled": true
+      },
+      "facts": {
+        "effort": "0"
+      },
+      "name": "effort_0"
+    },
+    {
+      "expected": {
+        "disabled": false
+      },
+      "facts": {
+        "effort": "low"
+      },
+      "name": "effort_low"
+    }
+  ],
+  "known": [
+    {
+      "expected": {
+        "config": {
+          "enabled": true
+        },
+        "verdict": "not_disabled"
+      },
+      "facts": {
+        "base_url": null,
+        "caps": {
+          "mandatory": true
+        },
+        "floor_learned": true,
+        "model": "m",
+        "provider": "openrouter",
+        "reasoning_config": {
+          "enabled": true
+        }
+      },
+      "name": "not_disabled_short_circuit"
+    },
+    {
+      "expected": {
+        "config": {
+          "effort": "low",
+          "enabled": true
+        },
+        "verdict": "learned_floor"
+      },
+      "facts": {
+        "base_url": "https://openrouter.ai/v1",
+        "caps": null,
+        "floor_learned": true,
+        "model": "m",
+        "provider": null,
+        "reasoning_config": {
+          "enabled": false
+        }
+      },
+      "name": "learned_floor"
+    },
+    {
+      "expected": {
+        "config": {
+          "effort": "low",
+          "enabled": true
+        },
+        "verdict": "catalog_mandatory"
+      },
+      "facts": {
+        "base_url": null,
+        "caps": {
+          "mandatory": true
+        },
+        "floor_learned": false,
+        "model": "m",
+        "provider": "nous",
+        "reasoning_config": {
+          "enabled": false
+        }
+      },
+      "name": "catalog_mandatory"
+    },
+    {
+      "expected": {
+        "config": {
+          "enabled": false
+        },
+        "verdict": "not_known"
+      },
+      "facts": {
+        "base_url": null,
+        "caps": {
+          "mandatory": true
+        },
+        "floor_learned": false,
+        "model": "m",
+        "provider": "openai",
+        "reasoning_config": {
+          "enabled": false
+        }
+      },
+      "name": "unknown_not_floored"
+    },
+    {
+      "expected": {
+        "config": {
+          "effort": "low",
+          "enabled": true
+        },
+        "verdict": "learned_floor"
+      },
+      "facts": {
+        "base_url": null,
+        "caps": {
+          "mandatory": false
+        },
+        "floor_learned": true,
+        "model": "m",
+        "provider": "openrouter",
+        "reasoning_config": {
+          "enabled": false
+        }
+      },
+      "name": "learned_beats_catalog"
+    },
+    {
+      "expected": {
+        "config": {
+          "effort": "low",
+          "enabled": true
+        },
+        "verdict": "learned_floor"
+      },
+      "facts": {
+        "base_url": null,
+        "caps": null,
+        "floor_learned": true,
+        "model": null,
+        "provider": "nous-portal",
+        "reasoning_config": {
+          "effort": "high",
+          "enabled": false,
+          "note": "x"
+        }
+      },
+      "name": "floor_drops_extra_keys"
+    }
+  ],
+  "route_key": [
+    {
+      "expected": {
+        "key": "nous-portal"
+      },
+      "facts": {
+        "base_url": null,
+        "provider": "Nous-Portal"
+      },
+      "name": "provider_only"
+    },
+    {
+      "expected": {
+        "key": "api.example.test:8443"
+      },
+      "facts": {
+        "base_url": "https://API.Example.test:8443/v1",
+        "provider": "nous"
+      },
+      "name": "host_and_port_override"
+    },
+    {
+      "expected": {
+        "key": "user:pass@openrouter.ai"
+      },
+      "facts": {
+        "base_url": "https://User:Pass@OpenRouter.AI/v1?x=1",
+        "provider": null
+      },
+      "name": "userinfo_and_query"
+    },
+    {
+      "expected": {
+        "key": "custom"
+      },
+      "facts": {
+        "base_url": "openrouter.ai/v1",
+        "provider": "custom"
+      },
+      "name": "schemeless_falls_back"
+    },
+    {
+      "expected": {
+        "key": "provider"
+      },
+      "facts": {
+        "base_url": "",
+        "provider": " PROVIDER "
+      },
+      "name": "empty_base_url"
+    }
+  ]
+}
