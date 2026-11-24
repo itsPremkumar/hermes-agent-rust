@@ -1,0 +1,849 @@
+{
+  "socket_matrix": [
+    {
+      "outcome": "eof",
+      "dead": true
+    },
+    {
+      "outcome": "data",
+      "dead": false
+    },
+    {
+      "outcome": "would_block",
+      "dead": false
+    },
+    {
+      "outcome": "error",
+      "dead": true
+    }
+  ],
+  "count_matrix": [
+    {
+      "sockets": [],
+      "count": 0
+    },
+    {
+      "sockets": [
+        "data"
+      ],
+      "count": 0
+    },
+    {
+      "sockets": [
+        "would_block"
+      ],
+      "count": 0
+    },
+    {
+      "sockets": [
+        "eof"
+      ],
+      "count": 1
+    },
+    {
+      "sockets": [
+        "error"
+      ],
+      "count": 1
+    },
+    {
+      "sockets": [
+        "eof",
+        "data",
+        "error",
+        "would_block",
+        "eof"
+      ],
+      "count": 3
+    },
+    {
+      "sockets": [
+        "error",
+        "error",
+        "data"
+      ],
+      "count": 2
+    }
+  ],
+  "cases": [
+    {
+      "name": "no_clients",
+      "facts": {
+        "has_primary": false,
+        "has_request_client": false,
+        "request_is_primary": false,
+        "primary_probe": {
+          "type": "sockets",
+          "sockets": []
+        },
+        "request_probe": {
+          "type": "sockets",
+          "sockets": []
+        },
+        "primary_cleanup_raises": false,
+        "request_cleanup_raises": false
+      },
+      "expected": {
+        "clients": [],
+        "probe_errors": [],
+        "total_dead": 0,
+        "labels": "",
+        "warning_logged": false,
+        "cleanups": [],
+        "cleanup_errors": [],
+        "returned": false
+      }
+    },
+    {
+      "name": "primary_only_healthy",
+      "facts": {
+        "has_primary": true,
+        "has_request_client": false,
+        "request_is_primary": false,
+        "primary_probe": {
+          "type": "sockets",
+          "sockets": [
+            "data",
+            "would_block"
+          ]
+        },
+        "request_probe": {
+          "type": "sockets",
+          "sockets": []
+        },
+        "primary_cleanup_raises": false,
+        "request_cleanup_raises": false
+      },
+      "expected": {
+        "clients": [
+          "primary"
+        ],
+        "probe_errors": [],
+        "total_dead": 0,
+        "labels": "",
+        "warning_logged": false,
+        "cleanups": [],
+        "cleanup_errors": [],
+        "returned": false
+      }
+    },
+    {
+      "name": "primary_only_eof_dead",
+      "facts": {
+        "has_primary": true,
+        "has_request_client": false,
+        "request_is_primary": false,
+        "primary_probe": {
+          "type": "sockets",
+          "sockets": [
+            "eof"
+          ]
+        },
+        "request_probe": {
+          "type": "sockets",
+          "sockets": []
+        },
+        "primary_cleanup_raises": false,
+        "request_cleanup_raises": false
+      },
+      "expected": {
+        "clients": [
+          "primary"
+        ],
+        "probe_errors": [],
+        "total_dead": 1,
+        "labels": "primary",
+        "warning_logged": true,
+        "cleanups": [
+          "primary"
+        ],
+        "cleanup_errors": [],
+        "returned": true
+      }
+    },
+    {
+      "name": "primary_error_socket_dead",
+      "facts": {
+        "has_primary": true,
+        "has_request_client": false,
+        "request_is_primary": false,
+        "primary_probe": {
+          "type": "sockets",
+          "sockets": [
+            "error"
+          ]
+        },
+        "request_probe": {
+          "type": "sockets",
+          "sockets": []
+        },
+        "primary_cleanup_raises": false,
+        "request_cleanup_raises": false
+      },
+      "expected": {
+        "clients": [
+          "primary"
+        ],
+        "probe_errors": [],
+        "total_dead": 1,
+        "labels": "primary",
+        "warning_logged": true,
+        "cleanups": [
+          "primary"
+        ],
+        "cleanup_errors": [],
+        "returned": true
+      }
+    },
+    {
+      "name": "primary_would_block_healthy",
+      "facts": {
+        "has_primary": true,
+        "has_request_client": false,
+        "request_is_primary": false,
+        "primary_probe": {
+          "type": "sockets",
+          "sockets": [
+            "would_block"
+          ]
+        },
+        "request_probe": {
+          "type": "sockets",
+          "sockets": []
+        },
+        "primary_cleanup_raises": false,
+        "request_cleanup_raises": false
+      },
+      "expected": {
+        "clients": [
+          "primary"
+        ],
+        "probe_errors": [],
+        "total_dead": 0,
+        "labels": "",
+        "warning_logged": false,
+        "cleanups": [],
+        "cleanup_errors": [],
+        "returned": false
+      }
+    },
+    {
+      "name": "primary_mixed_counts",
+      "facts": {
+        "has_primary": true,
+        "has_request_client": false,
+        "request_is_primary": false,
+        "primary_probe": {
+          "type": "sockets",
+          "sockets": [
+            "eof",
+            "data",
+            "error",
+            "would_block",
+            "eof"
+          ]
+        },
+        "request_probe": {
+          "type": "sockets",
+          "sockets": []
+        },
+        "primary_cleanup_raises": false,
+        "request_cleanup_raises": false
+      },
+      "expected": {
+        "clients": [
+          "primary"
+        ],
+        "probe_errors": [],
+        "total_dead": 3,
+        "labels": "primary",
+        "warning_logged": true,
+        "cleanups": [
+          "primary"
+        ],
+        "cleanup_errors": [],
+        "returned": true
+      }
+    },
+    {
+      "name": "request_only",
+      "facts": {
+        "has_primary": false,
+        "has_request_client": true,
+        "request_is_primary": false,
+        "primary_probe": {
+          "type": "sockets",
+          "sockets": []
+        },
+        "request_probe": {
+          "type": "sockets",
+          "sockets": [
+            "eof"
+          ]
+        },
+        "primary_cleanup_raises": false,
+        "request_cleanup_raises": false
+      },
+      "expected": {
+        "clients": [
+          "request"
+        ],
+        "probe_errors": [],
+        "total_dead": 1,
+        "labels": "request",
+        "warning_logged": true,
+        "cleanups": [
+          "request"
+        ],
+        "cleanup_errors": [],
+        "returned": true
+      }
+    },
+    {
+      "name": "request_is_primary_skipped",
+      "facts": {
+        "has_primary": true,
+        "has_request_client": true,
+        "request_is_primary": true,
+        "primary_probe": {
+          "type": "sockets",
+          "sockets": [
+            "eof"
+          ]
+        },
+        "request_probe": {
+          "type": "sockets",
+          "sockets": [
+            "eof",
+            "eof"
+          ]
+        },
+        "primary_cleanup_raises": false,
+        "request_cleanup_raises": false
+      },
+      "expected": {
+        "clients": [
+          "primary"
+        ],
+        "probe_errors": [],
+        "total_dead": 1,
+        "labels": "primary",
+        "warning_logged": true,
+        "cleanups": [
+          "primary"
+        ],
+        "cleanup_errors": [],
+        "returned": true
+      }
+    },
+    {
+      "name": "both_dead",
+      "facts": {
+        "has_primary": true,
+        "has_request_client": true,
+        "request_is_primary": false,
+        "primary_probe": {
+          "type": "sockets",
+          "sockets": [
+            "eof"
+          ]
+        },
+        "request_probe": {
+          "type": "sockets",
+          "sockets": [
+            "error"
+          ]
+        },
+        "primary_cleanup_raises": false,
+        "request_cleanup_raises": false
+      },
+      "expected": {
+        "clients": [
+          "primary",
+          "request"
+        ],
+        "probe_errors": [],
+        "total_dead": 2,
+        "labels": "primary, request",
+        "warning_logged": true,
+        "cleanups": [
+          "primary",
+          "request"
+        ],
+        "cleanup_errors": [],
+        "returned": true
+      }
+    },
+    {
+      "name": "primary_dead_request_healthy",
+      "facts": {
+        "has_primary": true,
+        "has_request_client": true,
+        "request_is_primary": false,
+        "primary_probe": {
+          "type": "sockets",
+          "sockets": [
+            "eof"
+          ]
+        },
+        "request_probe": {
+          "type": "sockets",
+          "sockets": [
+            "data"
+          ]
+        },
+        "primary_cleanup_raises": false,
+        "request_cleanup_raises": false
+      },
+      "expected": {
+        "clients": [
+          "primary",
+          "request"
+        ],
+        "probe_errors": [],
+        "total_dead": 1,
+        "labels": "primary",
+        "warning_logged": true,
+        "cleanups": [
+          "primary"
+        ],
+        "cleanup_errors": [],
+        "returned": true
+      }
+    },
+    {
+      "name": "primary_healthy_request_dead",
+      "facts": {
+        "has_primary": true,
+        "has_request_client": true,
+        "request_is_primary": false,
+        "primary_probe": {
+          "type": "sockets",
+          "sockets": [
+            "data"
+          ]
+        },
+        "request_probe": {
+          "type": "sockets",
+          "sockets": [
+            "eof"
+          ]
+        },
+        "primary_cleanup_raises": false,
+        "request_cleanup_raises": false
+      },
+      "expected": {
+        "clients": [
+          "primary",
+          "request"
+        ],
+        "probe_errors": [],
+        "total_dead": 1,
+        "labels": "request",
+        "warning_logged": true,
+        "cleanups": [
+          "request"
+        ],
+        "cleanup_errors": [],
+        "returned": true
+      }
+    },
+    {
+      "name": "primary_probe_raises_request_dead",
+      "facts": {
+        "has_primary": true,
+        "has_request_client": true,
+        "request_is_primary": false,
+        "primary_probe": {
+          "type": "raised"
+        },
+        "request_probe": {
+          "type": "sockets",
+          "sockets": [
+            "eof"
+          ]
+        },
+        "primary_cleanup_raises": false,
+        "request_cleanup_raises": false
+      },
+      "expected": {
+        "clients": [
+          "primary",
+          "request"
+        ],
+        "probe_errors": [
+          "primary"
+        ],
+        "total_dead": 1,
+        "labels": "request",
+        "warning_logged": true,
+        "cleanups": [
+          "request"
+        ],
+        "cleanup_errors": [],
+        "returned": true
+      }
+    },
+    {
+      "name": "both_probes_raise",
+      "facts": {
+        "has_primary": true,
+        "has_request_client": true,
+        "request_is_primary": false,
+        "primary_probe": {
+          "type": "raised"
+        },
+        "request_probe": {
+          "type": "raised"
+        },
+        "primary_cleanup_raises": false,
+        "request_cleanup_raises": false
+      },
+      "expected": {
+        "clients": [
+          "primary",
+          "request"
+        ],
+        "probe_errors": [
+          "primary",
+          "request"
+        ],
+        "total_dead": 0,
+        "labels": "",
+        "warning_logged": false,
+        "cleanups": [],
+        "cleanup_errors": [],
+        "returned": false
+      }
+    },
+    {
+      "name": "primary_probe_raises_only",
+      "facts": {
+        "has_primary": true,
+        "has_request_client": false,
+        "request_is_primary": false,
+        "primary_probe": {
+          "type": "raised"
+        },
+        "request_probe": {
+          "type": "sockets",
+          "sockets": []
+        },
+        "primary_cleanup_raises": false,
+        "request_cleanup_raises": false
+      },
+      "expected": {
+        "clients": [
+          "primary"
+        ],
+        "probe_errors": [
+          "primary"
+        ],
+        "total_dead": 0,
+        "labels": "",
+        "warning_logged": false,
+        "cleanups": [],
+        "cleanup_errors": [],
+        "returned": false
+      }
+    },
+    {
+      "name": "empty_pool",
+      "facts": {
+        "has_primary": true,
+        "has_request_client": false,
+        "request_is_primary": false,
+        "primary_probe": {
+          "type": "sockets",
+          "sockets": []
+        },
+        "request_probe": {
+          "type": "sockets",
+          "sockets": []
+        },
+        "primary_cleanup_raises": false,
+        "request_cleanup_raises": false
+      },
+      "expected": {
+        "clients": [
+          "primary"
+        ],
+        "probe_errors": [],
+        "total_dead": 0,
+        "labels": "",
+        "warning_logged": false,
+        "cleanups": [],
+        "cleanup_errors": [],
+        "returned": false
+      }
+    },
+    {
+      "name": "cleanup_primary_raises",
+      "facts": {
+        "has_primary": true,
+        "has_request_client": false,
+        "request_is_primary": false,
+        "primary_probe": {
+          "type": "sockets",
+          "sockets": [
+            "eof"
+          ]
+        },
+        "request_probe": {
+          "type": "sockets",
+          "sockets": []
+        },
+        "primary_cleanup_raises": true,
+        "request_cleanup_raises": false
+      },
+      "expected": {
+        "clients": [
+          "primary"
+        ],
+        "probe_errors": [],
+        "total_dead": 1,
+        "labels": "primary",
+        "warning_logged": true,
+        "cleanups": [
+          "primary"
+        ],
+        "cleanup_errors": [
+          "primary"
+        ],
+        "returned": true
+      }
+    },
+    {
+      "name": "cleanup_request_raises",
+      "facts": {
+        "has_primary": true,
+        "has_request_client": true,
+        "request_is_primary": false,
+        "primary_probe": {
+          "type": "sockets",
+          "sockets": []
+        },
+        "request_probe": {
+          "type": "sockets",
+          "sockets": [
+            "eof"
+          ]
+        },
+        "primary_cleanup_raises": false,
+        "request_cleanup_raises": true
+      },
+      "expected": {
+        "clients": [
+          "primary",
+          "request"
+        ],
+        "probe_errors": [],
+        "total_dead": 1,
+        "labels": "request",
+        "warning_logged": true,
+        "cleanups": [
+          "request"
+        ],
+        "cleanup_errors": [
+          "request"
+        ],
+        "returned": true
+      }
+    },
+    {
+      "name": "cleanup_both_raise",
+      "facts": {
+        "has_primary": true,
+        "has_request_client": true,
+        "request_is_primary": false,
+        "primary_probe": {
+          "type": "sockets",
+          "sockets": [
+            "eof"
+          ]
+        },
+        "request_probe": {
+          "type": "sockets",
+          "sockets": [
+            "eof"
+          ]
+        },
+        "primary_cleanup_raises": true,
+        "request_cleanup_raises": true
+      },
+      "expected": {
+        "clients": [
+          "primary",
+          "request"
+        ],
+        "probe_errors": [],
+        "total_dead": 2,
+        "labels": "primary, request",
+        "warning_logged": true,
+        "cleanups": [
+          "primary",
+          "request"
+        ],
+        "cleanup_errors": [
+          "primary",
+          "request"
+        ],
+        "returned": true
+      }
+    },
+    {
+      "name": "probe_raise_and_cleanup_raise",
+      "facts": {
+        "has_primary": true,
+        "has_request_client": true,
+        "request_is_primary": false,
+        "primary_probe": {
+          "type": "raised"
+        },
+        "request_probe": {
+          "type": "sockets",
+          "sockets": [
+            "eof"
+          ]
+        },
+        "primary_cleanup_raises": false,
+        "request_cleanup_raises": true
+      },
+      "expected": {
+        "clients": [
+          "primary",
+          "request"
+        ],
+        "probe_errors": [
+          "primary"
+        ],
+        "total_dead": 1,
+        "labels": "request",
+        "warning_logged": true,
+        "cleanups": [
+          "request"
+        ],
+        "cleanup_errors": [
+          "request"
+        ],
+        "returned": true
+      }
+    },
+    {
+      "name": "request_probe_raises_primary_dead",
+      "facts": {
+        "has_primary": true,
+        "has_request_client": true,
+        "request_is_primary": false,
+        "primary_probe": {
+          "type": "sockets",
+          "sockets": [
+            "eof"
+          ]
+        },
+        "request_probe": {
+          "type": "raised"
+        },
+        "primary_cleanup_raises": false,
+        "request_cleanup_raises": false
+      },
+      "expected": {
+        "clients": [
+          "primary",
+          "request"
+        ],
+        "probe_errors": [
+          "request"
+        ],
+        "total_dead": 1,
+        "labels": "primary",
+        "warning_logged": true,
+        "cleanups": [
+          "primary"
+        ],
+        "cleanup_errors": [],
+        "returned": true
+      }
+    },
+    {
+      "name": "primary_multi_dead_multi_request",
+      "facts": {
+        "has_primary": true,
+        "has_request_client": true,
+        "request_is_primary": false,
+        "primary_probe": {
+          "type": "sockets",
+          "sockets": [
+            "eof",
+            "eof"
+          ]
+        },
+        "request_probe": {
+          "type": "sockets",
+          "sockets": [
+            "error",
+            "eof"
+          ]
+        },
+        "primary_cleanup_raises": false,
+        "request_cleanup_raises": false
+      },
+      "expected": {
+        "clients": [
+          "primary",
+          "request"
+        ],
+        "probe_errors": [],
+        "total_dead": 4,
+        "labels": "primary, request",
+        "warning_logged": true,
+        "cleanups": [
+          "primary",
+          "request"
+        ],
+        "cleanup_errors": [],
+        "returned": true
+      }
+    },
+    {
+      "name": "combined_probe_raise_cap_and_cleanup",
+      "facts": {
+        "has_primary": true,
+        "has_request_client": true,
+        "request_is_primary": false,
+        "primary_probe": {
+          "type": "sockets",
+          "sockets": [
+            "error",
+            "data",
+            "eof"
+          ]
+        },
+        "request_probe": {
+          "type": "raised"
+        },
+        "primary_cleanup_raises": true,
+        "request_cleanup_raises": false
+      },
+      "expected": {
+        "clients": [
+          "primary",
+          "request"
+        ],
+        "probe_errors": [
+          "request"
+        ],
+        "total_dead": 2,
+        "labels": "primary",
+        "warning_logged": true,
+        "cleanups": [
+          "primary"
+        ],
+        "cleanup_errors": [
+          "primary"
+        ],
+        "returned": true
+      }
+    }
+  ]
+}

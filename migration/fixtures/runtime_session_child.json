@@ -1,0 +1,956 @@
+{
+  "schema": "hermes-runtime-session-child-v1",
+  "partial": "pure decisions only: scope rows, create fields, close guard, an opaque secret and the child.reserve reply are injected facts; no process spawn, fs, env, clock, network, LLM, event loop or real secret values",
+  "source": "agent.runtime_session_child::ChildSessionStore.reserved_session_id + create_session + close + reserve_child_store(decision core)",
+  "cases": [
+    {
+      "id": "id_present_string",
+      "kind": "reserved_session_id",
+      "facts": {
+        "scope": {
+          "session_id": "agent:main",
+          "profile_id": "default"
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {},
+        "outbox_closed": false,
+        "failure": false,
+        "reserve_result": {
+          "child": {
+            "session_id": "child-session-1",
+            "execution_id": "agent:main/child:suffix-a",
+            "generation": 3
+          }
+        },
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "session_id_found",
+        "value": "agent:main"
+      }
+    },
+    {
+      "id": "id_present_number",
+      "kind": "reserved_session_id",
+      "facts": {
+        "scope": {
+          "session_id": 42
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {},
+        "outbox_closed": false,
+        "failure": false,
+        "reserve_result": {
+          "child": {
+            "session_id": "child-session-1",
+            "execution_id": "agent:main/child:suffix-a",
+            "generation": 3
+          }
+        },
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "session_id_found",
+        "value": 42
+      }
+    },
+    {
+      "id": "id_missing",
+      "kind": "reserved_session_id",
+      "facts": {
+        "scope": {
+          "profile_id": "default"
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {},
+        "outbox_closed": false,
+        "failure": false,
+        "reserve_result": {
+          "child": {
+            "session_id": "child-session-1",
+            "execution_id": "agent:main/child:suffix-a",
+            "generation": 3
+          }
+        },
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "session_id_missing",
+        "value": null
+      }
+    },
+    {
+      "id": "create_no_fields",
+      "kind": "create_session",
+      "facts": {
+        "scope": {
+          "session_id": "agent:main",
+          "profile_id": "default"
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {},
+        "outbox_closed": false,
+        "failure": false,
+        "reserve_result": {
+          "child": {
+            "session_id": "child-session-1",
+            "execution_id": "agent:main/child:suffix-a",
+            "generation": 3
+          }
+        },
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "subagent_create",
+        "session_id": "child-session-1",
+        "source": "subagent",
+        "model": null,
+        "model_config": null,
+        "system_prompt": null
+      }
+    },
+    {
+      "id": "create_model_and_prompt",
+      "kind": "create_session",
+      "facts": {
+        "scope": {
+          "session_id": "agent:main",
+          "profile_id": "default"
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {
+          "model": "test-model",
+          "system_prompt": "be terse"
+        },
+        "outbox_closed": false,
+        "failure": false,
+        "reserve_result": {
+          "child": {
+            "session_id": "child-session-1",
+            "execution_id": "agent:main/child:suffix-a",
+            "generation": 3
+          }
+        },
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "subagent_create",
+        "session_id": "child-session-1",
+        "source": "subagent",
+        "model": "test-model",
+        "model_config": null,
+        "system_prompt": "be terse"
+      }
+    },
+    {
+      "id": "create_all_constructor_keys",
+      "kind": "create_session",
+      "facts": {
+        "scope": {
+          "session_id": "agent:main",
+          "profile_id": "default"
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {
+          "model_config": {
+            "max_iterations": 250,
+            "max_tokens": 4096,
+            "reasoning_config": {
+              "effort": "high"
+            },
+            "yolo_mode": true
+          }
+        },
+        "outbox_closed": false,
+        "failure": false,
+        "reserve_result": {
+          "child": {
+            "session_id": "child-session-1",
+            "execution_id": "agent:main/child:suffix-a",
+            "generation": 3
+          }
+        },
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "subagent_create",
+        "session_id": "child-session-1",
+        "source": "subagent",
+        "model": null,
+        "model_config": {
+          "max_iterations": 250,
+          "max_tokens": 4096,
+          "reasoning_config": {
+            "effort": "high"
+          },
+          "yolo_mode": true
+        },
+        "system_prompt": null
+      }
+    },
+    {
+      "id": "create_filters_unknown_keys",
+      "kind": "create_session",
+      "facts": {
+        "scope": {
+          "session_id": "agent:main",
+          "profile_id": "default"
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {
+          "model_config": {
+            "max_iterations": 12,
+            "temperature": 0.4,
+            "reasoning_config": null,
+            "yolo_mode": false,
+            "api_key": "should-not-pass"
+          }
+        },
+        "outbox_closed": false,
+        "failure": false,
+        "reserve_result": {
+          "child": {
+            "session_id": "child-session-1",
+            "execution_id": "agent:main/child:suffix-a",
+            "generation": 3
+          }
+        },
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "subagent_create",
+        "session_id": "child-session-1",
+        "source": "subagent",
+        "model": null,
+        "model_config": {
+          "max_iterations": 12,
+          "reasoning_config": null,
+          "yolo_mode": false
+        },
+        "system_prompt": null
+      }
+    },
+    {
+      "id": "create_empty_config_is_null",
+      "kind": "create_session",
+      "facts": {
+        "scope": {
+          "session_id": "agent:main",
+          "profile_id": "default"
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {
+          "model_config": {}
+        },
+        "outbox_closed": false,
+        "failure": false,
+        "reserve_result": {
+          "child": {
+            "session_id": "child-session-1",
+            "execution_id": "agent:main/child:suffix-a",
+            "generation": 3
+          }
+        },
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "subagent_create",
+        "session_id": "child-session-1",
+        "source": "subagent",
+        "model": null,
+        "model_config": null,
+        "system_prompt": null
+      }
+    },
+    {
+      "id": "create_none_config",
+      "kind": "create_session",
+      "facts": {
+        "scope": {
+          "session_id": "agent:main",
+          "profile_id": "default"
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {
+          "model_config": null
+        },
+        "outbox_closed": false,
+        "failure": false,
+        "reserve_result": {
+          "child": {
+            "session_id": "child-session-1",
+            "execution_id": "agent:main/child:suffix-a",
+            "generation": 3
+          }
+        },
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "subagent_create",
+        "session_id": "child-session-1",
+        "source": "subagent",
+        "model": null,
+        "model_config": null,
+        "system_prompt": null
+      }
+    },
+    {
+      "id": "create_extra_fields_dropped",
+      "kind": "create_session",
+      "facts": {
+        "scope": {
+          "session_id": "agent:main",
+          "profile_id": "default"
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {
+          "model": "m1",
+          "user_id": "user-1",
+          "cwd": "/workspace",
+          "model_config": {
+            "max_tokens": 10
+          }
+        },
+        "outbox_closed": false,
+        "failure": false,
+        "reserve_result": {
+          "child": {
+            "session_id": "child-session-1",
+            "execution_id": "agent:main/child:suffix-a",
+            "generation": 3
+          }
+        },
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "subagent_create",
+        "session_id": "child-session-1",
+        "source": "subagent",
+        "model": "m1",
+        "model_config": {
+          "max_tokens": 10
+        },
+        "system_prompt": null
+      }
+    },
+    {
+      "id": "create_falsy_allowed_values",
+      "kind": "create_session",
+      "facts": {
+        "scope": {
+          "session_id": "agent:main",
+          "profile_id": "default"
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {
+          "model_config": {
+            "yolo_mode": false,
+            "max_iterations": 0
+          }
+        },
+        "outbox_closed": false,
+        "failure": false,
+        "reserve_result": {
+          "child": {
+            "session_id": "child-session-1",
+            "execution_id": "agent:main/child:suffix-a",
+            "generation": 3
+          }
+        },
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "subagent_create",
+        "session_id": "child-session-1",
+        "source": "subagent",
+        "model": null,
+        "model_config": {
+          "yolo_mode": false,
+          "max_iterations": 0
+        },
+        "system_prompt": null
+      }
+    },
+    {
+      "id": "close_open_no_failure",
+      "kind": "close",
+      "facts": {
+        "scope": {
+          "session_id": "agent:main",
+          "profile_id": "default"
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {},
+        "outbox_closed": false,
+        "failure": false,
+        "reserve_result": {
+          "child": {
+            "session_id": "child-session-1",
+            "execution_id": "agent:main/child:suffix-a",
+            "generation": 3
+          }
+        },
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "finish_then_close",
+        "finish": true,
+        "close": true
+      }
+    },
+    {
+      "id": "close_closed_no_failure",
+      "kind": "close",
+      "facts": {
+        "scope": {
+          "session_id": "agent:main",
+          "profile_id": "default"
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {},
+        "outbox_closed": true,
+        "failure": false,
+        "reserve_result": {
+          "child": {
+            "session_id": "child-session-1",
+            "execution_id": "agent:main/child:suffix-a",
+            "generation": 3
+          }
+        },
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "close_only",
+        "finish": false,
+        "close": true
+      }
+    },
+    {
+      "id": "close_open_with_failure",
+      "kind": "close",
+      "facts": {
+        "scope": {
+          "session_id": "agent:main",
+          "profile_id": "default"
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {},
+        "outbox_closed": false,
+        "failure": "outbox write failed",
+        "reserve_result": {
+          "child": {
+            "session_id": "child-session-1",
+            "execution_id": "agent:main/child:suffix-a",
+            "generation": 3
+          }
+        },
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "close_only",
+        "finish": false,
+        "close": true
+      }
+    },
+    {
+      "id": "close_closed_with_failure",
+      "kind": "close",
+      "facts": {
+        "scope": {
+          "session_id": "agent:main",
+          "profile_id": "default"
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {},
+        "outbox_closed": true,
+        "failure": "outbox write failed",
+        "reserve_result": {
+          "child": {
+            "session_id": "child-session-1",
+            "execution_id": "agent:main/child:suffix-a",
+            "generation": 3
+          }
+        },
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "close_only",
+        "finish": false,
+        "close": true
+      }
+    },
+    {
+      "id": "close_open_empty_failure",
+      "kind": "close",
+      "facts": {
+        "scope": {
+          "session_id": "agent:main",
+          "profile_id": "default"
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {},
+        "outbox_closed": false,
+        "failure": "",
+        "reserve_result": {
+          "child": {
+            "session_id": "child-session-1",
+            "execution_id": "agent:main/child:suffix-a",
+            "generation": 3
+          }
+        },
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "finish_then_close",
+        "finish": true,
+        "close": true
+      }
+    },
+    {
+      "id": "reserve_success_basic",
+      "kind": "reserve_child_store",
+      "facts": {
+        "scope": {
+          "session_id": "agent:main",
+          "profile_id": "default"
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {},
+        "outbox_closed": false,
+        "failure": false,
+        "reserve_result": {
+          "child": {
+            "session_id": "child-session-1",
+            "execution_id": "agent:main/child:suffix-a",
+            "generation": 3
+          }
+        },
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "child_reserved",
+        "request": {
+          "secret": "opaque-child-secret-fact"
+        },
+        "message": null,
+        "scope": {
+          "session_id": "child-session-1",
+          "profile_id": "default",
+          "secret": "opaque-child-secret-fact",
+          "execution_id": "agent:main/child:suffix-a",
+          "generation": 3
+        },
+        "outbox": "/hermes/sessions/agent-main/child-suffix-a"
+      }
+    },
+    {
+      "id": "reserve_success_scope_override",
+      "kind": "reserve_child_store",
+      "facts": {
+        "scope": {
+          "session_id": "agent:main",
+          "profile_id": "default"
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {},
+        "outbox_closed": false,
+        "failure": false,
+        "reserve_result": {
+          "child": {
+            "session_id": "new-child-session",
+            "execution_id": "agent:main/child:nested:suffix-b",
+            "profile_id": "satellite"
+          }
+        },
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "old-parent-session",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "child_reserved",
+        "request": {
+          "secret": "opaque-child-secret-fact"
+        },
+        "message": null,
+        "scope": {
+          "session_id": "new-child-session",
+          "secret": "opaque-child-secret-fact",
+          "execution_id": "agent:main/child:nested:suffix-b",
+          "profile_id": "satellite"
+        },
+        "outbox": "/hermes/sessions/agent-main/child-suffix-b"
+      }
+    },
+    {
+      "id": "reserve_refusal_capacity",
+      "kind": "reserve_child_store",
+      "facts": {
+        "scope": {
+          "session_id": "agent:main",
+          "profile_id": "default"
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {},
+        "outbox_closed": false,
+        "failure": false,
+        "reserve_result": {
+          "refused": "delegation_capacity"
+        },
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "refused_delegation_capacity",
+        "request": {
+          "secret": "opaque-child-secret-fact"
+        },
+        "message": "the gateway owner refused another subagent: this execution already runs delegation.max_concurrent_children of them",
+        "scope": null,
+        "outbox": null
+      }
+    },
+    {
+      "id": "reserve_refusal_depth",
+      "kind": "reserve_child_store",
+      "facts": {
+        "scope": {
+          "session_id": "agent:main",
+          "profile_id": "default"
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {},
+        "outbox_closed": false,
+        "failure": false,
+        "reserve_result": {
+          "refused": "delegation_depth_exceeded"
+        },
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "refused_delegation_depth_exceeded",
+        "request": {
+          "secret": "opaque-child-secret-fact"
+        },
+        "message": "the gateway owner refused a subagent this deep (delegation.max_spawn_depth)",
+        "scope": null,
+        "outbox": null
+      }
+    },
+    {
+      "id": "reserve_refusal_unknown",
+      "kind": "reserve_child_store",
+      "facts": {
+        "scope": {
+          "session_id": "agent:main",
+          "profile_id": "default"
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {},
+        "outbox_closed": false,
+        "failure": false,
+        "reserve_result": {
+          "refused": "maintenance_draining"
+        },
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "refused_unknown",
+        "request": {
+          "secret": "opaque-child-secret-fact"
+        },
+        "message": "the gateway owner refused a subagent: maintenance_draining",
+        "scope": null,
+        "outbox": null
+      }
+    },
+    {
+      "id": "reserve_refusal_empty_reason",
+      "kind": "reserve_child_store",
+      "facts": {
+        "scope": {
+          "session_id": "agent:main",
+          "profile_id": "default"
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {},
+        "outbox_closed": false,
+        "failure": false,
+        "reserve_result": {
+          "refused": ""
+        },
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "refused_unknown",
+        "request": {
+          "secret": "opaque-child-secret-fact"
+        },
+        "message": "the gateway owner refused a subagent: ",
+        "scope": null,
+        "outbox": null
+      }
+    },
+    {
+      "id": "reserve_execution_id_no_colon",
+      "kind": "reserve_child_store",
+      "facts": {
+        "scope": {
+          "session_id": "agent:main",
+          "profile_id": "default"
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {},
+        "outbox_closed": false,
+        "failure": false,
+        "reserve_result": {
+          "child": {
+            "session_id": "c",
+            "execution_id": "plainid"
+          }
+        },
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "reservation_incomplete",
+        "request": {
+          "secret": "opaque-child-secret-fact"
+        },
+        "message": null,
+        "scope": null,
+        "outbox": null
+      }
+    },
+    {
+      "id": "reserve_multi_colon_suffix",
+      "kind": "reserve_child_store",
+      "facts": {
+        "scope": {
+          "session_id": "agent:main",
+          "profile_id": "default"
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {},
+        "outbox_closed": false,
+        "failure": false,
+        "reserve_result": {
+          "child": {
+            "execution_id": "agent:main/child:nested:tail",
+            "generation": 1
+          }
+        },
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "child_reserved",
+        "request": {
+          "secret": "opaque-child-secret-fact"
+        },
+        "message": null,
+        "scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "opaque-child-secret-fact",
+          "execution_id": "agent:main/child:nested:tail",
+          "generation": 1
+        },
+        "outbox": "/hermes/sessions/agent-main/child-tail"
+      }
+    },
+    {
+      "id": "reserve_missing_child",
+      "kind": "reserve_child_store",
+      "facts": {
+        "scope": {
+          "session_id": "agent:main",
+          "profile_id": "default"
+        },
+        "create_session_id": "child-session-1",
+        "create_source": "webui",
+        "create_fields": {},
+        "outbox_closed": false,
+        "failure": false,
+        "reserve_result": {},
+        "secret": "opaque-child-secret-fact",
+        "parent_scope": {
+          "session_id": "parent-session",
+          "profile_id": "default",
+          "secret": "parent-secret-fact"
+        },
+        "outbox_parent": "/hermes/sessions/agent-main"
+      },
+      "expected": {
+        "verdict": "reservation_incomplete",
+        "request": {
+          "secret": "opaque-child-secret-fact"
+        },
+        "message": null,
+        "scope": null,
+        "outbox": null
+      }
+    }
+  ]
+}

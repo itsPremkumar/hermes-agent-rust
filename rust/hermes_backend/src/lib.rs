@@ -38,6 +38,7 @@ pub mod quota_hold;
 pub mod runtime_cwd;
 pub mod runtime_scope;
 pub mod runtime_self_protection;
+pub mod runtime_session_child;
 pub mod runtime_session_compression;
 pub mod runtime_session_store;
 pub mod safe_worker_policy;

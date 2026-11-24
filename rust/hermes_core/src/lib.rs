@@ -30,11 +30,13 @@ pub mod context_compaction;
 pub mod context_file_sources;
 pub mod cron_model;
 pub mod cron_store;
+pub mod dead_connections;
 pub mod final_response;
 pub mod hooks_rules;
 pub mod inline_tool_policy;
 pub mod iteration_budget;
 pub mod memory_model;
+pub mod memory_provider_init;
 pub mod message_alternation;
 pub mod plan_limits;
 pub mod primary_runtime_snapshot;
@@ -57,6 +59,7 @@ pub mod tool_search_validation;
 pub mod turn_liveness;
 pub mod turn_preflight;
 pub mod turn_summary;
+pub mod turn_usage;
 
 pub use activity_tracking::{
     ACTIVITY_DESCRIPTION_MAX, ActivityFacts, ActivityLabels, ActivityProvenance, ActivityVerdict,
@@ -144,6 +147,10 @@ pub use context_file_sources::{
     DiscoveredSourceFact, SoulSourceFact, SourceFacts, SourceStatus, SourceVerdict, parse_status,
     render_context_file_lines, source_verdict,
 };
+pub use dead_connections::{
+    ClientLabel, DeadConnFacts, DeadConnVerdict, ProbeResult, SocketOutcome,
+    cleanup_dead_connections, count_dead_pool_sockets, socket_is_dead,
+};
 pub use final_response::{
     AckMode, ContinuationKind, EPHEMERAL_SCAFFOLDING_FLAGS, FinalFacts, FinalVerdict,
     MARKER_REPLY_EXIT_REASON, MAX_ACK_CONTINUATIONS, MAX_DROPPED_TOOLCALL_RETRIES,
@@ -162,6 +169,18 @@ pub use inline_tool_policy::{
     deadline_with_floor, declared_deadline_floor, inline_tool_for, invalid_tool_name_error_content,
     invoke_tool_route, is_inline_tool, is_invoke_tool_pre_memory_manager, preview_name,
     validate_tool_call,
+};
+pub use memory_provider_init::{
+    DEFAULT_KIND, MemProviderFacts, MemProviderVerdict, ResolvedProvider, TranscriptKwargs,
+    WarnDecision, mem_provider_verdict, resolve_memory_provider, stored_transcript_kwargs,
+    unavailable_warning_key, unavailable_warning_message, warn_once_decision,
+};
+pub use turn_usage::{
+    BillingRouteVerdict, CanonicalUsageFacts, MoaOutcome, ONESHOT_SOURCE, QueueUsageVerdict,
+    SUBSCRIPTION_INCLUDED, TokenCountsVerdict, UsageBuckets, UsageFacts, UsageVerdict,
+    aggregator_cost_identity, cache_clock_column, cache_line, cache_vprint_line, cost_delta,
+    fold_moa_usage, queue_usage_decision, record_response_usage_decision, response_ident,
+    response_reasoning_tokens, session_source_from, should_rearm_compression_budget, usage_buckets,
 };
 // `BudgetFacts` is already re-exported from prompt_cache_boundary; alias this module's
 // injected-fact bundle at the crate root (same pattern as AlternationMessageFact).
