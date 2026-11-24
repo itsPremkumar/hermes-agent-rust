@@ -12,6 +12,7 @@
 #![deny(warnings)]
 
 pub mod anthropic;
+pub mod anthropic_thinking_policy;
 pub mod auth;
 pub mod auth_flow;
 pub mod aux_call_outcome;
@@ -188,6 +189,13 @@ pub use aux_hooks::{
     start_decision, system_prompt,
 };
 
+// Pure Anthropic thinking-retention policy (agent/anthropic_thinking_policy.py).
+pub use anthropic_thinking_policy::{
+    ClaudeVersion, SIGNED_REPLAY_ROUTES, ThinkingPolicyFacts, ThinkingPolicyVerdict,
+    anthropic_thinking_route, claude_family_version, evaluate as thinking_policy_evaluate,
+    is_off_anthropic, model_preserves_prior_thinking, native_anthropic_preserves_prior_thinking,
+    route_replays_prior_thinking,
+};
 pub use aux_profile_gates::{
     AuxProfileFacts, AuxProfileVerdict, PROFILE_REASONING_KEYS, contains_profile_reasoning_fields,
     evaluate, is_profile_reasoning_key, profile_forwards_max_tokens,

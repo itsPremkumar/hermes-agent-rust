@@ -16,6 +16,7 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+pub mod cli_config_load;
 pub mod config_backups;
 pub mod config_credential_values;
 pub mod config_defaults_auxiliary;
@@ -45,6 +46,11 @@ pub mod yaml_doc;
 pub mod yaml_edit;
 pub mod yaml_scan;
 
+pub use cli_config_load::{
+    CliConfigFacts, CliConfigVerdict, DEFAULT_SANDBOX_IMAGE, EnvWrite, MirrorVerdict,
+    PrefillVerdict, cli_config_defaults, cli_config_loaded, cli_config_verdict, mirror_env_verdict,
+    prefill_messages_verdict,
+};
 pub use config_backups::{
     BACKUPS_SUBDIR, BackupAction, BackupEntry, BackupFacts, BackupVerdict, DEFAULT_KEEP,
     GOOD_REASON, backup_dest_name, backup_verdict, legacy_sweep_eligible, list_config_backups,

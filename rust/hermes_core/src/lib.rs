@@ -11,6 +11,7 @@
 #![deny(warnings)]
 
 pub mod account_usage_cache;
+pub mod acp_client;
 pub mod acp_openai_bridge;
 pub mod activity_tracking;
 pub mod agent_init_fallback;
@@ -19,6 +20,7 @@ pub mod agent_init_params;
 pub mod agent_init_session;
 pub mod api_call;
 pub mod api_error_recovery;
+pub mod api_error_summary;
 pub mod api_request;
 pub mod api_request_hooks;
 pub mod async_utils;
@@ -77,6 +79,13 @@ pub use account_usage_cache::{
     refresh_due_providers, release_refresh, remember_decision, slot_key,
     snapshot_is_stale_decision, usage_cache_verdict,
 };
+pub use acp_client::{
+    AcpClientFacts, AcpClientVerdict, acp_supported, build_subprocess_env, effective_timeout,
+    enabled_id_list, ensure_path_within_cwd, format_messages_as_prompt, fs_read_text_file,
+    fs_write_text_file, jsonrpc_error, jsonrpc_result, legacy_session_model_ids,
+    model_config_option, model_selection_request, never_disabled, render_message_content,
+    resolve_home_dir, session_model_ids,
+};
 pub use acp_openai_bridge::{
     AcpBridgeFacts, AcpBridgeVerdict, BuildCallFact, ChunkChoice, ChunkFact, CompletionFact,
     ExtractResult, FunctionDelta, FunctionInput, MessageInput, NamedFunctionResult, OpenAiToolCall,
@@ -133,6 +142,10 @@ pub use api_error_recovery::{
     ApiErrorFacts, ApiErrorKind, RecoveryOutcome, RecoveryVerdict as ApiErrorRecoveryVerdict,
     attempts_made, fallback_eligible, is_client_error, is_local_validation_error,
     retryable_client_reason, settle_action, settle_retry_count,
+};
+pub use api_error_summary::{
+    ErrorSummaryFacts, ErrorSummaryKind, ErrorSummaryVerdict, PROVIDER_STREAM_PARSE_MARKERS,
+    error_summary_verdict, http_prefix, is_provider_stream_parse_error, is_xai_entitlement_text,
 };
 pub use autorecover_ladder::{
     AutoRecoveryDecision, LADDER_BASE_DELAY_S, LADDER_CAP_S, LadderWait, RETRY_AFTER_CAP_S,
