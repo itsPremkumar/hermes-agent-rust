@@ -106,7 +106,10 @@ fn emit(outcome: cli::CommandOutcome) {
 #[command(
     name = "hermes-backend",
     version,
-    about = "Rust backend core for Hermes Agent"
+    about = "Rust backend core for Hermes Agent",
+    // The `Help` variant below is our own dispatcher command; clap's implicit
+    // `help` subcommand would collide with it and panic on every invocation.
+    disable_help_subcommand = true
 )]
 struct Cli {
     /// Explicit config file for native config writes. Never derived from the
@@ -926,4 +929,18 @@ async fn run() -> Result<()> {
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Clap adds an implicit `help` subcommand by default; with our own `Help`
+    /// variant that collision panicked on *every* invocation of the binary.
+    #[test]
+    fn help_subcommand_is_ours_and_does_not_panic() {
+        let parsed = Cli::try_parse_from(["hermes-backend", "help"]).expect("help parses");
+        assert!(matches!(parsed.command, Command::Help));
+        assert!(Cli::try_parse_from(["hermes-backend", "--help"]).is_err());
+    }
 }
