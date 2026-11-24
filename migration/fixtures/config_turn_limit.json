@@ -1,0 +1,175 @@
+{
+  "cases": [
+    {
+      "kind": "resolve_turn_limit",
+      "raw": 90,
+      "default": 9223372036854775807,
+      "expected": 90
+    },
+    {
+      "kind": "resolve_turn_limit",
+      "raw": 3.7,
+      "default": 9223372036854775807,
+      "expected": 3
+    },
+    {
+      "kind": "resolve_turn_limit",
+      "raw": "120",
+      "default": 9223372036854775807,
+      "expected": 120
+    },
+    {
+      "kind": "resolve_turn_limit",
+      "raw": "3.7",
+      "default": 9223372036854775807,
+      "expected": 3
+    },
+    {
+      "kind": "resolve_turn_limit",
+      "raw": " 42 ",
+      "default": 9223372036854775807,
+      "expected": 42
+    },
+    {
+      "kind": "resolve_turn_limit",
+      "raw": -5,
+      "default": 9223372036854775807,
+      "expected": 9223372036854775807
+    },
+    {
+      "kind": "resolve_turn_limit",
+      "raw": 0,
+      "default": 9223372036854775807,
+      "expected": 9223372036854775807
+    },
+    {
+      "kind": "resolve_turn_limit",
+      "raw": "none",
+      "default": 9223372036854775807,
+      "expected": 9223372036854775807
+    },
+    {
+      "kind": "resolve_turn_limit",
+      "raw": "UNLIMITED",
+      "default": 9223372036854775807,
+      "expected": 9223372036854775807
+    },
+    {
+      "kind": "resolve_turn_limit",
+      "raw": "∞",
+      "default": 9223372036854775807,
+      "expected": 9223372036854775807
+    },
+    {
+      "kind": "resolve_turn_limit",
+      "raw": null,
+      "default": 9223372036854775807,
+      "expected": 9223372036854775807
+    },
+    {
+      "kind": "resolve_turn_limit",
+      "raw": null,
+      "default": 25,
+      "expected": 25
+    },
+    {
+      "kind": "resolve_turn_limit",
+      "raw": "",
+      "default": 9223372036854775807,
+      "expected": 9223372036854775807
+    },
+    {
+      "kind": "resolve_turn_limit",
+      "raw": "garbage",
+      "default": 9223372036854775807,
+      "expected": 9223372036854775807
+    },
+    {
+      "kind": "resolve_turn_limit",
+      "raw": true,
+      "default": 9223372036854775807,
+      "expected": 9223372036854775807
+    },
+    {
+      "kind": "resolve_turn_limit",
+      "raw": [
+        90
+      ],
+      "default": 9223372036854775807,
+      "expected": 9223372036854775807
+    },
+    {
+      "kind": "resolve_turn_limit",
+      "raw": {
+        "max_turns": 90
+      },
+      "default": 9223372036854775807,
+      "expected": 9223372036854775807
+    },
+    {
+      "kind": "turn_limit_label",
+      "limit": 90,
+      "expected": "90"
+    },
+    {
+      "kind": "turn_limit_label",
+      "limit": 1,
+      "expected": "1"
+    },
+    {
+      "kind": "turn_limit_label",
+      "limit": 9223372036854775807,
+      "expected": "unlimited"
+    },
+    {
+      "kind": "turn_limit_verdict",
+      "raw": 90,
+      "default": 9223372036854775807,
+      "ceiling": 10,
+      "expected": {
+        "resolved": 90,
+        "label": "90",
+        "clamped": 10,
+        "unlimited": false
+      }
+    },
+    {
+      "kind": "turn_limit_verdict",
+      "raw": "none",
+      "default": 9223372036854775807,
+      "ceiling": 250,
+      "expected": {
+        "resolved": 9223372036854775807,
+        "label": "unlimited",
+        "clamped": 250,
+        "unlimited": true
+      }
+    },
+    {
+      "kind": "turn_limit_verdict",
+      "raw": -3,
+      "default": 500,
+      "ceiling": null,
+      "expected": {
+        "resolved": 9223372036854775807,
+        "label": "unlimited",
+        "clamped": 9223372036854775807,
+        "unlimited": true
+      }
+    },
+    {
+      "kind": "turn_limit_verdict",
+      "raw": {
+        "oops": true
+      },
+      "default": 25,
+      "ceiling": 9007199254740991,
+      "expected": {
+        "resolved": 25,
+        "label": "25",
+        "clamped": 25,
+        "unlimited": false
+      }
+    }
+  ]
+}

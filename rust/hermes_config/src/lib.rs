@@ -18,11 +18,15 @@
 
 pub mod config_backups;
 pub mod config_defaults_auxiliary;
+pub mod config_defaults_env;
 pub mod config_effective;
 pub mod config_home;
 pub mod config_language;
 pub mod config_migrations;
 pub mod config_model_section;
+pub mod config_secret_refs;
+pub mod config_turn_limit;
+pub mod config_version_stamp;
 pub mod env_file;
 pub mod env_routing;
 pub mod secrets;
@@ -37,6 +41,10 @@ pub use config_backups::{
 };
 pub use config_defaults_auxiliary::{
     AuxDefaultsFacts, AuxDefaultsVerdict, aux_block, aux_defaults_verdict,
+};
+pub use config_defaults_env::{
+    CATEGORY_FACTORIES, CategorySpec, EnvDefaultsFacts, EnvDefaultsVerdict, MESSAGING, PROVIDER,
+    SETTING, SKILL, TOOL, base_url_entry, category_entry, env_defaults_verdict, env_entry,
 };
 pub use config_effective::{
     EffectiveFacts, EffectiveVerdict, deep_merge, effective, effective_verdict, expand_env_vars,
@@ -69,6 +77,23 @@ pub use config_model_section::{
     find_provider_entry, is_provider_enabled, model_section_verdict, normalize_extra_headers,
     normalize_provider_models, provider_base_url, split_model_config_default,
     stringify_provider_map,
+};
+pub use config_secret_refs::{
+    SecretRefFacts, SecretRefVerdict, aux_api_key_env, block_base_url, canonical_endpoint,
+    config_block, config_path_api_key_env, credential_blocks, custom_endpoint_key_env,
+    custom_provider_entry_key_env, dashboard_endpoint_key_env, digest, endpoint_api_key_env,
+    endpoint_identity, env_reference_owners, env_slug, greedy_literal_match, is_env_reference,
+    literal_path, model_api_key_env, provider_name_key_env, secret_ref_value, secret_ref_verdict,
+};
+pub use config_turn_limit::{
+    TURN_LIMIT_UNLIMITED, TurnLimitFacts, TurnLimitVerdict, UNLIMITED_SPELLINGS,
+    resolve_turn_limit, turn_limit_label, turn_limit_verdict,
+};
+pub use config_version_stamp::{
+    CheckedVersion, FirstStamp, MissingStamp, StampDisposition, StampDocument, StampFacts,
+    StampRead, StampVerdict, check_version, coerce_config_version, first_stamp_needed,
+    latest_from_default, missing_stamp_decision, newer_stamp_message, note_first_stamp_core,
+    read_stamp, stamp_disposition, stamp_verdict,
 };
 pub use env_routing::{
     EnvRoutingFacts, EnvRoutingVerdict, env_routing_verdict, is_env_setting_key,

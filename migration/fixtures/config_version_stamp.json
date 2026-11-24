@@ -1,0 +1,478 @@
+{
+  "cases": [
+    {
+      "kind": "latest",
+      "default_values": [
+        53,
+        0,
+        "bogus"
+      ],
+      "expected": [
+        53,
+        1,
+        1
+      ]
+    },
+    {
+      "kind": "coerce",
+      "values": [
+        53,
+        "24",
+        "  +7  ",
+        "1_0",
+        24.9,
+        -5,
+        0,
+        true,
+        false,
+        null,
+        "abc",
+        [],
+        {}
+      ],
+      "expected": [
+        53,
+        24,
+        7,
+        10,
+        24,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "kind": "read_stamp",
+      "label": "no_file",
+      "config_path": "/fake/home/config.yaml",
+      "latest_version": 53,
+      "config_exists": false,
+      "document": {
+        "failed": false,
+        "error": "",
+        "value": null
+      },
+      "raise_on_parse_error": true,
+      "expected": {
+        "stamp": 53,
+        "latest": 53,
+        "refusal": null,
+        "reads_as_latest": true
+      }
+    },
+    {
+      "kind": "read_stamp",
+      "label": "parse_error_tolerant",
+      "config_path": "/fake/home/config.yaml",
+      "latest_version": 53,
+      "config_exists": true,
+      "document": {
+        "failed": true,
+        "error": "bad: yaml",
+        "value": null
+      },
+      "raise_on_parse_error": false,
+      "expected": {
+        "stamp": 53,
+        "latest": 53,
+        "refusal": null,
+        "reads_as_latest": true
+      }
+    },
+    {
+      "kind": "read_stamp",
+      "label": "parse_error_strict",
+      "config_path": "/fake/home/config.yaml",
+      "latest_version": 53,
+      "config_exists": true,
+      "document": {
+        "failed": true,
+        "error": "bad: yaml",
+        "value": null
+      },
+      "raise_on_parse_error": true,
+      "expected": {
+        "stamp": null,
+        "latest": null,
+        "refusal": "Cannot inspect /fake/home/config.yaml: config.yaml is not valid YAML (bad: yaml)",
+        "reads_as_latest": false
+      }
+    },
+    {
+      "kind": "read_stamp",
+      "label": "non_mapping_strict",
+      "config_path": "/fake/home/config.yaml",
+      "latest_version": 53,
+      "config_exists": true,
+      "document": {
+        "failed": false,
+        "error": "",
+        "value": "scalar"
+      },
+      "raise_on_parse_error": true,
+      "expected": {
+        "stamp": null,
+        "latest": null,
+        "refusal": "Cannot inspect /fake/home/config.yaml: config.yaml top-level value must be a mapping, got str",
+        "reads_as_latest": false
+      }
+    },
+    {
+      "kind": "read_stamp",
+      "label": "no_key",
+      "config_path": "/fake/home/config.yaml",
+      "latest_version": 53,
+      "config_exists": true,
+      "document": {
+        "failed": false,
+        "error": "",
+        "value": {
+          "model": "x"
+        }
+      },
+      "raise_on_parse_error": true,
+      "expected": {
+        "stamp": null,
+        "latest": 53,
+        "refusal": null,
+        "reads_as_latest": false
+      }
+    },
+    {
+      "kind": "read_stamp",
+      "label": "explicit_string",
+      "config_path": "/fake/home/config.yaml",
+      "latest_version": 53,
+      "config_exists": true,
+      "document": {
+        "failed": false,
+        "error": "",
+        "value": {
+          "_config_version": " 24 "
+        }
+      },
+      "raise_on_parse_error": true,
+      "expected": {
+        "stamp": 24,
+        "latest": 53,
+        "refusal": null,
+        "reads_as_latest": false
+      }
+    },
+    {
+      "kind": "check_version",
+      "stamp": null,
+      "latest": 53,
+      "expected": [
+        0,
+        53
+      ]
+    },
+    {
+      "kind": "check_version",
+      "stamp": 24,
+      "latest": 53,
+      "expected": [
+        24,
+        53
+      ]
+    },
+    {
+      "kind": "newer_message",
+      "stamps": [
+        52,
+        53,
+        54,
+        999
+      ],
+      "latest": 53,
+      "expected": [
+        "config.yaml is at version 52, written by a newer Hermes (this build knows up to 53). No migration runs on it, so this build does not rewrite settings the newer one wrote. Update Hermes to migrate it.",
+        "config.yaml is at version 53, written by a newer Hermes (this build knows up to 53). No migration runs on it, so this build does not rewrite settings the newer one wrote. Update Hermes to migrate it.",
+        "config.yaml is at version 54, written by a newer Hermes (this build knows up to 53). No migration runs on it, so this build does not rewrite settings the newer one wrote. Update Hermes to migrate it.",
+        "config.yaml is at version 999, written by a newer Hermes (this build knows up to 53). No migration runs on it, so this build does not rewrite settings the newer one wrote. Update Hermes to migrate it."
+      ]
+    },
+    {
+      "kind": "note_first_stamp",
+      "label": "already_stamped",
+      "on_disk": {
+        "_config_version": 1
+      },
+      "to_write": {
+        "model": "x"
+      },
+      "worker_frozen": false,
+      "left_core_versions": [
+        52
+      ],
+      "provided_browser_moves": [
+        "m1"
+      ],
+      "expected": {
+        "browser_moves": [],
+        "core_versions": []
+      }
+    },
+    {
+      "kind": "note_first_stamp",
+      "label": "frozen_worker",
+      "on_disk": {},
+      "to_write": {
+        "_config_version": 53
+      },
+      "worker_frozen": true,
+      "left_core_versions": [
+        52
+      ],
+      "provided_browser_moves": [
+        "m1"
+      ],
+      "expected": {
+        "browser_moves": [],
+        "core_versions": []
+      }
+    },
+    {
+      "kind": "note_first_stamp",
+      "label": "first_stamp",
+      "on_disk": {},
+      "to_write": {
+        "_config_version": 53
+      },
+      "worker_frozen": false,
+      "left_core_versions": [
+        52,
+        12
+      ],
+      "provided_browser_moves": [
+        "m1",
+        "m2"
+      ],
+      "expected": {
+        "browser_moves": [
+          "m1",
+          "m2"
+        ],
+        "core_versions": [
+          12,
+          52
+        ]
+      }
+    },
+    {
+      "kind": "stamp_missing_config",
+      "label": "managed",
+      "config_exists": false,
+      "managed": true,
+      "first_stamp_browser_moves": [
+        "m1"
+      ],
+      "latest_version": 53,
+      "expected": {
+        "wrote": false,
+        "config": null
+      }
+    },
+    {
+      "kind": "stamp_missing_config",
+      "label": "no_browser_moves",
+      "config_exists": false,
+      "managed": false,
+      "first_stamp_browser_moves": [],
+      "latest_version": 53,
+      "expected": {
+        "wrote": false,
+        "config": null
+      }
+    },
+    {
+      "kind": "stamp_missing_config",
+      "label": "first_stamp_written",
+      "config_exists": false,
+      "managed": false,
+      "first_stamp_browser_moves": [
+        "m1"
+      ],
+      "latest_version": 53,
+      "expected": {
+        "wrote": true,
+        "config": {
+          "_config_version": 53
+        }
+      }
+    },
+    {
+      "kind": "disposition",
+      "label": "unversioned",
+      "stamp": null,
+      "latest_version": 53,
+      "support_floor": 12,
+      "failed_step": null,
+      "support_floor_message": "FLOOR_MESSAGE (injected)",
+      "expected": {
+        "has_explicit_version": false,
+        "floor_refused": false,
+        "newer": false,
+        "warning": null,
+        "stamp_to": 53
+      }
+    },
+    {
+      "kind": "disposition",
+      "label": "below_floor",
+      "stamp": 8,
+      "latest_version": 53,
+      "support_floor": 12,
+      "failed_step": null,
+      "support_floor_message": "FLOOR_MESSAGE (injected)",
+      "expected": {
+        "has_explicit_version": true,
+        "floor_refused": true,
+        "newer": false,
+        "warning": "FLOOR_MESSAGE (injected)",
+        "stamp_to": 53
+      }
+    },
+    {
+      "kind": "disposition",
+      "label": "newer_build",
+      "stamp": 54,
+      "latest_version": 53,
+      "support_floor": 12,
+      "failed_step": null,
+      "support_floor_message": "FLOOR_MESSAGE (injected)",
+      "expected": {
+        "has_explicit_version": true,
+        "floor_refused": false,
+        "newer": true,
+        "warning": "config.yaml is at version 54, written by a newer Hermes (this build knows up to 53). No migration runs on it, so this build does not rewrite settings the newer one wrote. Update Hermes to migrate it.",
+        "stamp_to": 53
+      }
+    },
+    {
+      "kind": "disposition",
+      "label": "migration_done",
+      "stamp": 40,
+      "latest_version": 53,
+      "support_floor": 12,
+      "failed_step": null,
+      "support_floor_message": "FLOOR_MESSAGE (injected)",
+      "expected": {
+        "has_explicit_version": true,
+        "floor_refused": false,
+        "newer": false,
+        "warning": null,
+        "stamp_to": 53
+      }
+    },
+    {
+      "kind": "disposition",
+      "label": "migration_failed",
+      "stamp": 40,
+      "latest_version": 53,
+      "support_floor": 12,
+      "failed_step": 46,
+      "support_floor_message": "FLOOR_MESSAGE (injected)",
+      "expected": {
+        "has_explicit_version": true,
+        "floor_refused": false,
+        "newer": false,
+        "warning": null,
+        "stamp_to": 45
+      }
+    },
+    {
+      "kind": "stamp_verdict",
+      "config_path": "/fake/home/config.yaml",
+      "latest_version": 53,
+      "support_floor": 12,
+      "raise_on_parse_error": true,
+      "worker_frozen": false,
+      "left_core_versions": [
+        52
+      ],
+      "managed": false,
+      "failed_step": null,
+      "support_floor_message": "FLOOR_MESSAGE (injected)",
+      "config_exists": true,
+      "document": {
+        "failed": false,
+        "error": "",
+        "value": {
+          "model": "x",
+          "_config_version": 40
+        }
+      },
+      "first_stamp_browser_moves": [
+        "m1"
+      ],
+      "expected": {
+        "stamp": 40,
+        "latest": 53,
+        "current_version": 40,
+        "unversioned": false,
+        "reads_as_latest": false,
+        "refusal": null,
+        "newer_message": null,
+        "floor_refused": false,
+        "newer": false,
+        "refusal_warning": null,
+        "stamp_to": 53,
+        "first_stamp_core_versions": [
+          52
+        ],
+        "first_stamp_browser_moves": [
+          "m1"
+        ],
+        "wrote_missing_stamp": false,
+        "first_stamp_config": null
+      }
+    },
+    {
+      "kind": "stamp_verdict",
+      "config_path": "/fake/home/config.yaml",
+      "latest_version": 53,
+      "support_floor": 12,
+      "raise_on_parse_error": true,
+      "worker_frozen": true,
+      "left_core_versions": [
+        52
+      ],
+      "managed": false,
+      "failed_step": 46,
+      "support_floor_message": "FLOOR_MESSAGE (injected)",
+      "config_exists": true,
+      "document": {
+        "failed": false,
+        "error": "",
+        "value": {
+          "model": "x"
+        }
+      },
+      "first_stamp_browser_moves": [],
+      "expected": {
+        "stamp": null,
+        "latest": 53,
+        "current_version": 0,
+        "unversioned": true,
+        "reads_as_latest": false,
+        "refusal": null,
+        "newer_message": null,
+        "floor_refused": false,
+        "newer": false,
+        "refusal_warning": null,
+        "stamp_to": null,
+        "first_stamp_core_versions": [],
+        "first_stamp_browser_moves": [],
+        "wrote_missing_stamp": false,
+        "first_stamp_config": null
+      }
+    }
+  ]
+}
