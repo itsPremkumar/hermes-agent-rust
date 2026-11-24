@@ -1,0 +1,299 @@
+{
+  "cases": [
+    {
+      "kind": "voice_defaults_block",
+      "tag": "canonical_defaults",
+      "expected": {
+        "voice_chat_mode": "chained",
+        "gpt_live": {
+          "model": "gpt-live-1",
+          "voice": "marin",
+          "instructions": ""
+        },
+        "record_key": "ctrl+b",
+        "submit_mode": "direct",
+        "max_recording_seconds": 120,
+        "auto_tts": false,
+        "auto_tts_mode": "all",
+        "client_direct": true,
+        "beep_enabled": true,
+        "beep_volume": 0.3,
+        "thinking_sound": true,
+        "silence_threshold": 200,
+        "silence_duration": 3.0,
+        "barge_in": true,
+        "barge_in_grace_seconds": 0.5,
+        "barge_in_threshold_multiplier": 3.0,
+        "stop_phrases": [
+          "stop"
+        ]
+      }
+    },
+    {
+      "kind": "voice_record_key_from_config",
+      "tag": "normal",
+      "config": {
+        "voice": {
+          "record_key": "ctrl+b"
+        }
+      },
+      "expected": "ctrl+b"
+    },
+    {
+      "kind": "voice_record_key_from_config",
+      "tag": "nested_extra_keys",
+      "config": {
+        "voice": {
+          "record_key": "alt+space",
+          "beep_enabled": false
+        },
+        "model": "x"
+      },
+      "expected": "alt+space"
+    },
+    {
+      "kind": "voice_record_key_from_config",
+      "tag": "override_non_string",
+      "config": {
+        "voice": {
+          "record_key": 7
+        }
+      },
+      "expected": 7
+    },
+    {
+      "kind": "voice_record_key_from_config",
+      "tag": "missing_voice_section",
+      "config": {},
+      "expected": null
+    },
+    {
+      "kind": "voice_record_key_from_config",
+      "tag": "scalar_voice_bool",
+      "config": {
+        "voice": true
+      },
+      "expected": null
+    },
+    {
+      "kind": "voice_record_key_from_config",
+      "tag": "scalar_voice_string",
+      "config": {
+        "voice": "ctrl+b"
+      },
+      "expected": null
+    },
+    {
+      "kind": "normalize_voice_record_key_for_prompt_toolkit",
+      "tag": "shipped_default",
+      "record_key": "ctrl+b",
+      "is_darwin": false,
+      "expected": "c-b"
+    },
+    {
+      "kind": "normalize_voice_record_key_for_prompt_toolkit",
+      "tag": "control_alias_space",
+      "record_key": "control+space",
+      "is_darwin": false,
+      "expected": "c-space"
+    },
+    {
+      "kind": "normalize_voice_record_key_for_prompt_toolkit",
+      "tag": "return_alias",
+      "record_key": "ctrl+return",
+      "is_darwin": false,
+      "expected": "c-enter"
+    },
+    {
+      "kind": "normalize_voice_record_key_for_prompt_toolkit",
+      "tag": "alt_space",
+      "record_key": "alt+space",
+      "is_darwin": false,
+      "expected": "a-space"
+    },
+    {
+      "kind": "normalize_voice_record_key_for_prompt_toolkit",
+      "tag": "opt_delete_alias",
+      "record_key": "opt+delete",
+      "is_darwin": false,
+      "expected": "a-delete"
+    },
+    {
+      "kind": "normalize_voice_record_key_for_prompt_toolkit",
+      "tag": "alt_c_reserved_off_host",
+      "record_key": "alt+c",
+      "is_darwin": false,
+      "expected": "a-c"
+    },
+    {
+      "kind": "normalize_voice_record_key_for_prompt_toolkit",
+      "tag": "ctrl_c_always_reserved",
+      "record_key": "ctrl+c",
+      "is_darwin": false,
+      "expected": "c-b"
+    },
+    {
+      "kind": "normalize_voice_record_key_for_prompt_toolkit",
+      "tag": "super_family_fallback",
+      "record_key": "cmd+b",
+      "is_darwin": false,
+      "expected": "c-b"
+    },
+    {
+      "kind": "normalize_voice_record_key_for_prompt_toolkit",
+      "tag": "typo_named_key",
+      "record_key": "ctrl+spcae",
+      "is_darwin": false,
+      "expected": "c-b"
+    },
+    {
+      "kind": "normalize_voice_record_key_for_prompt_toolkit",
+      "tag": "non_string_fallback",
+      "record_key": 7,
+      "is_darwin": false,
+      "expected": "c-b"
+    },
+    {
+      "kind": "pt_key_to_sequence",
+      "tag": "ctrl_key",
+      "pt_key": "c-b",
+      "expected": [
+        "c-b"
+      ]
+    },
+    {
+      "kind": "pt_key_to_sequence",
+      "tag": "alt_key",
+      "pt_key": "a-v",
+      "expected": [
+        "escape",
+        "v"
+      ]
+    },
+    {
+      "kind": "pt_key_to_sequence",
+      "tag": "alt_empty_key",
+      "pt_key": "a-",
+      "expected": [
+        "escape",
+        ""
+      ]
+    },
+    {
+      "kind": "format_voice_record_key_for_status",
+      "tag": "default_label",
+      "record_key": "ctrl+b",
+      "is_darwin": false,
+      "expected": "Ctrl+B"
+    },
+    {
+      "kind": "format_voice_record_key_for_status",
+      "tag": "alt_space_label",
+      "record_key": "alt+space",
+      "is_darwin": false,
+      "expected": "Alt+Space"
+    },
+    {
+      "kind": "format_voice_record_key_for_status",
+      "tag": "named_key_label",
+      "record_key": "ctrl+return",
+      "is_darwin": false,
+      "expected": "Ctrl+Enter"
+    },
+    {
+      "kind": "voice_defaults_verdict",
+      "tag": "shipped_defaults",
+      "facts": {
+        "config": {
+          "voice": {
+            "record_key": "ctrl+b"
+          }
+        },
+        "record_key": "ctrl+b",
+        "pt_key": "c-b",
+        "is_darwin": false
+      },
+      "expected": {
+        "defaults_block": {
+          "voice_chat_mode": "chained",
+          "gpt_live": {
+            "model": "gpt-live-1",
+            "voice": "marin",
+            "instructions": ""
+          },
+          "record_key": "ctrl+b",
+          "submit_mode": "direct",
+          "max_recording_seconds": 120,
+          "auto_tts": false,
+          "auto_tts_mode": "all",
+          "client_direct": true,
+          "beep_enabled": true,
+          "beep_volume": 0.3,
+          "thinking_sound": true,
+          "silence_threshold": 200,
+          "silence_duration": 3.0,
+          "barge_in": true,
+          "barge_in_grace_seconds": 0.5,
+          "barge_in_threshold_multiplier": 3.0,
+          "stop_phrases": [
+            "stop"
+          ]
+        },
+        "config_record_key": "ctrl+b",
+        "normalized_pt_key": "c-b",
+        "pt_sequence": [
+          "c-b"
+        ],
+        "status_label": "Ctrl+B"
+      }
+    },
+    {
+      "kind": "voice_defaults_verdict",
+      "tag": "alt_binding",
+      "facts": {
+        "config": {
+          "voice": {
+            "record_key": "alt+space"
+          }
+        },
+        "record_key": "alt+space",
+        "pt_key": "a-v",
+        "is_darwin": false
+      },
+      "expected": {
+        "defaults_block": {
+          "voice_chat_mode": "chained",
+          "gpt_live": {
+            "model": "gpt-live-1",
+            "voice": "marin",
+            "instructions": ""
+          },
+          "record_key": "ctrl+b",
+          "submit_mode": "direct",
+          "max_recording_seconds": 120,
+          "auto_tts": false,
+          "auto_tts_mode": "all",
+          "client_direct": true,
+          "beep_enabled": true,
+          "beep_volume": 0.3,
+          "thinking_sound": true,
+          "silence_threshold": 200,
+          "silence_duration": 3.0,
+          "barge_in": true,
+          "barge_in_grace_seconds": 0.5,
+          "barge_in_threshold_multiplier": 3.0,
+          "stop_phrases": [
+            "stop"
+          ]
+        },
+        "config_record_key": "alt+space",
+        "normalized_pt_key": "a-space",
+        "pt_sequence": [
+          "escape",
+          "v"
+        ],
+        "status_label": "Alt+Space"
+      }
+    }
+  ]
+}

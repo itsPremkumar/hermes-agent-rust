@@ -19,12 +19,16 @@
 pub mod config_backups;
 pub mod config_defaults_auxiliary;
 pub mod config_defaults_env;
+pub mod config_defaults_voice;
 pub mod config_effective;
 pub mod config_home;
 pub mod config_language;
 pub mod config_migrations;
 pub mod config_model_section;
+pub mod config_read_errors;
+pub mod config_secret_display;
 pub mod config_secret_refs;
+pub mod config_section_guard;
 pub mod config_turn_limit;
 pub mod config_version_stamp;
 pub mod env_file;
@@ -45,6 +49,11 @@ pub use config_defaults_auxiliary::{
 pub use config_defaults_env::{
     CATEGORY_FACTORIES, CategorySpec, EnvDefaultsFacts, EnvDefaultsVerdict, MESSAGING, PROVIDER,
     SETTING, SKILL, TOOL, base_url_entry, category_entry, env_defaults_verdict, env_entry,
+};
+pub use config_defaults_voice::{
+    VoiceDefaultsFacts, VoiceDefaultsVerdict, format_voice_record_key_for_status,
+    normalize_voice_record_key_for_prompt_toolkit, pt_key_to_sequence, voice_defaults_block,
+    voice_defaults_verdict, voice_record_key_from_config,
 };
 pub use config_effective::{
     EffectiveFacts, EffectiveVerdict, deep_merge, effective, effective_verdict, expand_env_vars,
@@ -78,12 +87,24 @@ pub use config_model_section::{
     normalize_provider_models, provider_base_url, split_model_config_default,
     stringify_provider_map,
 };
+pub use config_read_errors::{
+    MarkFacts, ReadErrorFacts, ReadErrorKind, ReadErrorVerdict, RefusalKind, RefusalVerdict,
+    format_config_parse_failure, read_error_fix, read_error_verdict, refuse_failed_read,
+    refuse_overwrite, yaml_error_details, yaml_error_location,
+};
+pub use config_secret_display::{
+    DisplayFacts, DisplayVerdict, display_verdict, is_env_config_key, is_env_placeholder,
+    is_secret_config_key, mask_secret, maskable_secret_text, redact_config_value,
+};
 pub use config_secret_refs::{
     SecretRefFacts, SecretRefVerdict, aux_api_key_env, block_base_url, canonical_endpoint,
     config_block, config_path_api_key_env, credential_blocks, custom_endpoint_key_env,
     custom_provider_entry_key_env, dashboard_endpoint_key_env, digest, endpoint_api_key_env,
     endpoint_identity, env_reference_owners, env_slug, greedy_literal_match, is_env_reference,
     literal_path, model_api_key_env, provider_name_key_env, secret_ref_value, secret_ref_verdict,
+};
+pub use config_section_guard::{
+    GuardFacts, GuardVerdict, guard_section_overwrite, string_subkeys, value_kind,
 };
 pub use config_turn_limit::{
     TURN_LIMIT_UNLIMITED, TurnLimitFacts, TurnLimitVerdict, UNLIMITED_SPELLINGS,

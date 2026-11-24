@@ -1,0 +1,488 @@
+{
+  "scope_notes": "Pure section-presence/guard decisions replayed from the real hermes_cli.config_section_guard._guard_section_overwrite. Its stdout/stderr prints and SystemExit calls are captured as GuardVerdict data; the real _exit_invalid late import is left intact. No fs/env/clock/network.",
+  "source_function": "hermes_cli.config_section_guard._guard_section_overwrite",
+  "cases": [
+    {
+      "name": "model_scalar_no_section",
+      "facts": {
+        "key": "model",
+        "value": "gpt-4o",
+        "user_config": {},
+        "force": false
+      },
+      "expected": {
+        "returned_key": "model",
+        "stdout": "",
+        "stderr": "",
+        "exit_code": null
+      }
+    },
+    {
+      "name": "other_scalar_no_section",
+      "facts": {
+        "key": "display",
+        "value": "dark",
+        "user_config": {},
+        "force": false
+      },
+      "expected": {
+        "returned_key": "display",
+        "stdout": "",
+        "stderr": "",
+        "exit_code": null
+      }
+    },
+    {
+      "name": "dotted_key_with_section",
+      "facts": {
+        "key": "model.default",
+        "value": "x",
+        "user_config": {
+          "model": {
+            "default": "old"
+          }
+        },
+        "force": false
+      },
+      "expected": {
+        "returned_key": "model.default",
+        "stdout": "",
+        "stderr": "",
+        "exit_code": null
+      }
+    },
+    {
+      "name": "existing_scalar_not_section",
+      "facts": {
+        "key": "display",
+        "value": "dark",
+        "user_config": {
+          "display": "old"
+        },
+        "force": false
+      },
+      "expected": {
+        "returned_key": "display",
+        "stdout": "",
+        "stderr": "",
+        "exit_code": null
+      }
+    },
+    {
+      "name": "existing_null_not_section",
+      "facts": {
+        "key": "display",
+        "value": "dark",
+        "user_config": {
+          "display": null
+        },
+        "force": false
+      },
+      "expected": {
+        "returned_key": "display",
+        "stdout": "",
+        "stderr": "",
+        "exit_code": null
+      }
+    },
+    {
+      "name": "existing_list_not_section",
+      "facts": {
+        "key": "display",
+        "value": "dark",
+        "user_config": {
+          "display": [
+            "a"
+          ]
+        },
+        "force": false
+      },
+      "expected": {
+        "returned_key": "display",
+        "stdout": "",
+        "stderr": "",
+        "exit_code": null
+      }
+    },
+    {
+      "name": "model_dict_no_existing_section",
+      "facts": {
+        "key": "model",
+        "value": {
+          "default": "x"
+        },
+        "user_config": {},
+        "force": false
+      },
+      "expected": {
+        "returned_key": "model",
+        "stdout": "",
+        "stderr": "",
+        "exit_code": null
+      }
+    },
+    {
+      "name": "model_dict_over_section",
+      "facts": {
+        "key": "model",
+        "value": {
+          "default": "x"
+        },
+        "user_config": {
+          "model": {
+            "provider": "openai",
+            "default": "old"
+          }
+        },
+        "force": false
+      },
+      "expected": {
+        "returned_key": null,
+        "stdout": "",
+        "stderr": "✗ Cannot set 'model' to a mapping — the bare 'model' shorthand takes a model id, and a container value has no slot there.\n  Set the section's keys individually instead:\n    hermes config set model.provider <provider>\n    hermes config set model.default <model-id>\n  Or replace the whole section deliberately:\n    hermes config set --force model '{provider: <provider>, default: <model-id>}'\n",
+        "exit_code": 1
+      }
+    },
+    {
+      "name": "model_list_over_section",
+      "facts": {
+        "key": "model",
+        "value": [
+          "a",
+          "b"
+        ],
+        "user_config": {
+          "model": {
+            "default": "old"
+          }
+        },
+        "force": false
+      },
+      "expected": {
+        "returned_key": null,
+        "stdout": "",
+        "stderr": "✗ Cannot set 'model' to a list — the bare 'model' shorthand takes a model id, and a container value has no slot there.\n  Set the section's keys individually instead:\n    hermes config set model.provider <provider>\n    hermes config set model.default <model-id>\n  Or replace the whole section deliberately:\n    hermes config set --force model '{provider: <provider>, default: <model-id>}'\n",
+        "exit_code": 1
+      }
+    },
+    {
+      "name": "model_list_no_existing_section",
+      "facts": {
+        "key": "model",
+        "value": [
+          "a"
+        ],
+        "user_config": {},
+        "force": false
+      },
+      "expected": {
+        "returned_key": null,
+        "stdout": "",
+        "stderr": "✗ Cannot set 'model' to a list — the bare 'model' shorthand takes a model id, and a container value has no slot there.\n  Set the section's keys individually instead:\n    hermes config set model.provider <provider>\n    hermes config set model.default <model-id>\n  Or replace the whole section deliberately:\n    hermes config set --force model '{provider: <provider>, default: <model-id>}'\n",
+        "exit_code": 1
+      }
+    },
+    {
+      "name": "model_dict_over_empty_section",
+      "facts": {
+        "key": "model",
+        "value": {
+          "a": 1
+        },
+        "user_config": {
+          "model": {}
+        },
+        "force": false
+      },
+      "expected": {
+        "returned_key": null,
+        "stdout": "",
+        "stderr": "✗ Cannot set 'model' to a mapping — the bare 'model' shorthand takes a model id, and a container value has no slot there.\n  Set the section's keys individually instead:\n    hermes config set model.provider <provider>\n    hermes config set model.default <model-id>\n  Or replace the whole section deliberately:\n    hermes config set --force model '{provider: <provider>, default: <model-id>}'\n",
+        "exit_code": 1
+      }
+    },
+    {
+      "name": "model_scalar_redirect",
+      "facts": {
+        "key": "model",
+        "value": "new-id",
+        "user_config": {
+          "model": {
+            "provider": "openai",
+            "default": "old"
+          }
+        },
+        "force": false
+      },
+      "expected": {
+        "returned_key": "model.default",
+        "stdout": "✓ Redirecting bare 'model' to 'model.default' (preserving 2 existing model sub-key(s))\n",
+        "stderr": "",
+        "exit_code": null
+      }
+    },
+    {
+      "name": "model_scalar_redirect_empty",
+      "facts": {
+        "key": "model",
+        "value": "x",
+        "user_config": {
+          "model": {}
+        },
+        "force": false
+      },
+      "expected": {
+        "returned_key": "model.default",
+        "stdout": "✓ Redirecting bare 'model' to 'model.default' (preserving 0 existing model sub-key(s))\n",
+        "stderr": "",
+        "exit_code": null
+      }
+    },
+    {
+      "name": "model_scalar_force",
+      "facts": {
+        "key": "model",
+        "value": "new-id",
+        "user_config": {
+          "model": {
+            "provider": "openai",
+            "default": "old"
+          }
+        },
+        "force": true
+      },
+      "expected": {
+        "returned_key": "model",
+        "stdout": "⚠ Replacing entire 'model' section with a scalar (discarding 2 existing sub-key(s))\n",
+        "stderr": "",
+        "exit_code": null
+      }
+    },
+    {
+      "name": "model_dict_force",
+      "facts": {
+        "key": "model",
+        "value": {
+          "default": "x"
+        },
+        "user_config": {
+          "model": {
+            "provider": "openai"
+          }
+        },
+        "force": true
+      },
+      "expected": {
+        "returned_key": "model",
+        "stdout": "⚠ Replacing entire 'model' section with the given mapping (discarding 1 existing sub-key(s))\n",
+        "stderr": "",
+        "exit_code": null
+      }
+    },
+    {
+      "name": "model_list_force",
+      "facts": {
+        "key": "model",
+        "value": [
+          "a"
+        ],
+        "user_config": {
+          "model": {
+            "default": "old"
+          }
+        },
+        "force": true
+      },
+      "expected": {
+        "returned_key": "model",
+        "stdout": "⚠ Replacing entire 'model' section with the given list (discarding 1 existing sub-key(s))\n",
+        "stderr": "",
+        "exit_code": null
+      }
+    },
+    {
+      "name": "section_scalar_refused",
+      "facts": {
+        "key": "display",
+        "value": "dark",
+        "user_config": {
+          "display": {
+            "skin": "ares",
+            "language": "en"
+          }
+        },
+        "force": false
+      },
+      "expected": {
+        "returned_key": null,
+        "stdout": "",
+        "stderr": "✗ Cannot set 'display' to a scalar — 'display' is a configuration section with 2 sub-key(s).\n  Sub-keys: skin, language\n  Use a dotted path to set a specific leaf key:\n    hermes config set display.<sub-key> <value>\n  Or use --force to replace the entire section:\n    hermes config set --force display 'dark'\n",
+        "exit_code": 1
+      }
+    },
+    {
+      "name": "section_scalar_force",
+      "facts": {
+        "key": "display",
+        "value": "dark",
+        "user_config": {
+          "display": {
+            "skin": "ares"
+          }
+        },
+        "force": true
+      },
+      "expected": {
+        "returned_key": "display",
+        "stdout": "",
+        "stderr": "",
+        "exit_code": null
+      }
+    },
+    {
+      "name": "section_empty_scalar_refused",
+      "facts": {
+        "key": "tools",
+        "value": "x",
+        "user_config": {
+          "tools": {}
+        },
+        "force": false
+      },
+      "expected": {
+        "returned_key": null,
+        "stdout": "",
+        "stderr": "✗ Cannot set 'tools' to a scalar — 'tools' is a configuration section with 0 sub-key(s).\n  Use a dotted path to set a specific leaf key:\n    hermes config set tools.<sub-key> <value>\n  Or use --force to replace the entire section:\n    hermes config set --force tools 'x'\n",
+        "exit_code": 1
+      }
+    },
+    {
+      "name": "section_many_subkeys",
+      "facts": {
+        "key": "gateway",
+        "value": "x",
+        "user_config": {
+          "gateway": {
+            "k0": 0,
+            "k1": 1,
+            "k2": 2,
+            "k3": 3,
+            "k4": 4,
+            "k5": 5,
+            "k6": 6,
+            "k7": 7,
+            "k8": 8,
+            "k9": 9
+          }
+        },
+        "force": false
+      },
+      "expected": {
+        "returned_key": null,
+        "stdout": "",
+        "stderr": "✗ Cannot set 'gateway' to a scalar — 'gateway' is a configuration section with 10 sub-key(s).\n  Sub-keys: k0, k1, k2, k3, k4, k5, k6, k7\n  ... and 2 more\n  Use a dotted path to set a specific leaf key:\n    hermes config set gateway.<sub-key> <value>\n  Or use --force to replace the entire section:\n    hermes config set --force gateway 'x'\n",
+        "exit_code": 1
+      }
+    },
+    {
+      "name": "section_list_value_refused",
+      "facts": {
+        "key": "agent",
+        "value": [
+          "a",
+          "b"
+        ],
+        "user_config": {
+          "agent": {
+            "foo": 1
+          }
+        },
+        "force": false
+      },
+      "expected": {
+        "returned_key": null,
+        "stdout": "",
+        "stderr": "✗ Cannot set 'agent' to a scalar — 'agent' is a configuration section with 1 sub-key(s).\n  Sub-keys: foo\n  Use a dotted path to set a specific leaf key:\n    hermes config set agent.<sub-key> <value>\n  Or use --force to replace the entire section:\n    hermes config set --force agent ['a', 'b']\n",
+        "exit_code": 1
+      }
+    },
+    {
+      "name": "section_dict_value_refused",
+      "facts": {
+        "key": "agent",
+        "value": {
+          "x": 1
+        },
+        "user_config": {
+          "agent": {
+            "foo": 1
+          }
+        },
+        "force": false
+      },
+      "expected": {
+        "returned_key": null,
+        "stdout": "",
+        "stderr": "✗ Cannot set 'agent' to a scalar — 'agent' is a configuration section with 1 sub-key(s).\n  Sub-keys: foo\n  Use a dotted path to set a specific leaf key:\n    hermes config set agent.<sub-key> <value>\n  Or use --force to replace the entire section:\n    hermes config set --force agent {'x': 1}\n",
+        "exit_code": 1
+      }
+    },
+    {
+      "name": "section_null_value_refused",
+      "facts": {
+        "key": "agent",
+        "value": null,
+        "user_config": {
+          "agent": {
+            "foo": 1
+          }
+        },
+        "force": false
+      },
+      "expected": {
+        "returned_key": null,
+        "stdout": "",
+        "stderr": "✗ Cannot set 'agent' to a scalar — 'agent' is a configuration section with 1 sub-key(s).\n  Sub-keys: foo\n  Use a dotted path to set a specific leaf key:\n    hermes config set agent.<sub-key> <value>\n  Or use --force to replace the entire section:\n    hermes config set --force agent None\n",
+        "exit_code": 1
+      }
+    },
+    {
+      "name": "section_string_repr_quotes",
+      "facts": {
+        "key": "display",
+        "value": "it's",
+        "user_config": {
+          "display": {
+            "skin": "x"
+          }
+        },
+        "force": false
+      },
+      "expected": {
+        "returned_key": null,
+        "stdout": "",
+        "stderr": "✗ Cannot set 'display' to a scalar — 'display' is a configuration section with 1 sub-key(s).\n  Sub-keys: skin\n  Use a dotted path to set a specific leaf key:\n    hermes config set display.<sub-key> <value>\n  Or use --force to replace the entire section:\n    hermes config set --force display \"it's\"\n",
+        "exit_code": 1
+      }
+    },
+    {
+      "name": "section_string_repr_newline",
+      "facts": {
+        "key": "display",
+        "value": "line1\nline2",
+        "user_config": {
+          "display": {
+            "skin": "x"
+          }
+        },
+        "force": false
+      },
+      "expected": {
+        "returned_key": null,
+        "stdout": "",
+        "stderr": "✗ Cannot set 'display' to a scalar — 'display' is a configuration section with 1 sub-key(s).\n  Sub-keys: skin\n  Use a dotted path to set a specific leaf key:\n    hermes config set display.<sub-key> <value>\n  Or use --force to replace the entire section:\n    hermes config set --force display 'line1\\nline2'\n",
+        "exit_code": 1
+      }
+    }
+  ]
+}
