@@ -17,6 +17,7 @@
 #![deny(warnings)]
 
 pub mod config_backups;
+pub mod config_credential_values;
 pub mod config_defaults_auxiliary;
 pub mod config_defaults_env;
 pub mod config_defaults_voice;
@@ -26,14 +27,17 @@ pub mod config_key_notices;
 pub mod config_language;
 pub mod config_migrations;
 pub mod config_model_section;
+pub mod config_provider_env;
 pub mod config_read_errors;
 pub mod config_route_guard;
 pub mod config_runtime_keys;
 pub mod config_secret_display;
 pub mod config_secret_refs;
 pub mod config_section_guard;
+pub mod config_set_scalars;
 pub mod config_turn_limit;
 pub mod config_version_stamp;
+pub mod config_worker_save;
 pub mod env_file;
 pub mod env_routing;
 pub mod secrets;
@@ -45,6 +49,12 @@ pub use config_backups::{
     BACKUPS_SUBDIR, BackupAction, BackupEntry, BackupFacts, BackupVerdict, DEFAULT_KEEP,
     GOOD_REASON, backup_dest_name, backup_verdict, legacy_sweep_eligible, list_config_backups,
     newest_good,
+};
+pub use config_credential_values::{
+    CredValueFacts, CredValueVerdict, CredentialLeaf, credential_leaves, credential_value_verdict,
+    holds_mask, is_bare_mask, is_marker_word, is_masked_token, is_password_name,
+    is_redacted_credential_value, list_item_identity, mask_candidate, mask_write_back, may_be_mask,
+    sanitize_non_ascii_credential, split_key_path,
 };
 pub use config_defaults_auxiliary::{
     AuxDefaultsFacts, AuxDefaultsVerdict, aux_block, aux_defaults_verdict,
@@ -94,6 +104,11 @@ pub use config_model_section::{
     normalize_provider_models, provider_base_url, split_model_config_default,
     stringify_provider_map,
 };
+pub use config_provider_env::{
+    PROVIDER_CATEGORY, ProviderEnvEntry, ProviderEnvFacts, ProviderEnvVerdict,
+    ProviderProfileFacts, RegisteredProviderFacts, core_declared_env_names, entries_for,
+    plugin_entries, provider_entries, provider_env_verdict, sync_skip_names,
+};
 pub use config_read_errors::{
     MarkFacts, ReadErrorFacts, ReadErrorKind, ReadErrorVerdict, RefusalKind, RefusalVerdict,
     format_config_parse_failure, read_error_fix, read_error_verdict, refuse_failed_read,
@@ -122,6 +137,10 @@ pub use config_secret_refs::{
 pub use config_section_guard::{
     GuardFacts, GuardVerdict, guard_section_overwrite, string_subkeys, value_kind,
 };
+pub use config_set_scalars::{
+    SCALAR_WORDS, ScalarFacts, ScalarValue, ScalarVerdict, ScalarWord, coerce_float, coerce_int,
+    quoted_bool, scalar_verdict, scalar_word,
+};
 pub use config_turn_limit::{
     TURN_LIMIT_UNLIMITED, TurnLimitFacts, TurnLimitVerdict, UNLIMITED_SPELLINGS,
     resolve_turn_limit, turn_limit_label, turn_limit_verdict,
@@ -131,6 +150,10 @@ pub use config_version_stamp::{
     StampRead, StampVerdict, check_version, coerce_config_version, first_stamp_needed,
     latest_from_default, missing_stamp_decision, newer_stamp_message, note_first_stamp_core,
     read_stamp, stamp_disposition, stamp_verdict,
+};
+pub use config_worker_save::{
+    SaveFacts, SavePath, SaveVerdict, frozen_for_deletion, merge_partial_save, save_verdict,
+    schema_default_branch, three_way, three_way_with_frozen,
 };
 pub use env_routing::{
     EnvRoutingFacts, EnvRoutingVerdict, env_routing_verdict, is_env_setting_key,

@@ -1,0 +1,794 @@
+{
+  "cases": [
+    {
+      "kind": "schema_default_branch",
+      "snapshot": {
+        "model": {
+          "default": "base-model",
+          "provider": "auto",
+          "custom": 1
+        },
+        "agent": {
+          "max_turns": 10
+        },
+        "newroot": {
+          "x": 1
+        }
+      },
+      "defaults": {
+        "model": {
+          "default": "base-model",
+          "provider": "auto"
+        },
+        "agent": {
+          "max_turns": 10,
+          "verbose": false
+        },
+        "display": {
+          "compact": false,
+          "skin": "default"
+        }
+      },
+      "expected": {
+        "model": {
+          "custom": 1
+        },
+        "newroot": {
+          "x": 1
+        }
+      }
+    },
+    {
+      "kind": "schema_default_branch",
+      "snapshot": [
+        "a",
+        "b"
+      ],
+      "defaults": {
+        "model": {
+          "default": "base-model",
+          "provider": "auto"
+        },
+        "agent": {
+          "max_turns": 10,
+          "verbose": false
+        },
+        "display": {
+          "compact": false,
+          "skin": "default"
+        }
+      },
+      "expected": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "kind": "schema_default_branch",
+      "snapshot": {
+        "a": 1
+      },
+      "defaults": [],
+      "expected": {
+        "a": 1
+      }
+    },
+    {
+      "kind": "schema_default_branch",
+      "snapshot": {},
+      "defaults": {
+        "model": {
+          "default": "base-model",
+          "provider": "auto"
+        },
+        "agent": {
+          "max_turns": 10,
+          "verbose": false
+        },
+        "display": {
+          "compact": false,
+          "skin": "default"
+        }
+      },
+      "expected": {}
+    },
+    {
+      "kind": "three_way",
+      "live": {
+        "a": 1
+      },
+      "desired": {
+        "a": 1
+      },
+      "base": {
+        "a": 1
+      },
+      "expected": {
+        "a": 1
+      }
+    },
+    {
+      "kind": "three_way",
+      "live": {
+        "a": 2
+      },
+      "desired": {
+        "a": 1
+      },
+      "base": {
+        "a": 1
+      },
+      "expected": {
+        "a": 2
+      }
+    },
+    {
+      "kind": "three_way",
+      "live": {
+        "a": 9,
+        "b": 2,
+        "c": 3
+      },
+      "desired": {
+        "a": 5,
+        "b": 2
+      },
+      "base": {
+        "a": 1,
+        "b": 2
+      },
+      "expected": {
+        "a": 5,
+        "b": 2,
+        "c": 3
+      }
+    },
+    {
+      "kind": "three_way",
+      "live": {
+        "sec": {
+          "x": 7,
+          "z": 3
+        }
+      },
+      "desired": {
+        "sec": {
+          "x": 5
+        }
+      },
+      "base": {
+        "sec": {
+          "x": 1,
+          "y": 2
+        }
+      },
+      "expected": {
+        "sec": {
+          "x": 5,
+          "z": 3
+        }
+      }
+    },
+    {
+      "kind": "three_way",
+      "live": {
+        "tags": [
+          "a",
+          "b",
+          "x",
+          "c"
+        ]
+      },
+      "desired": {
+        "tags": [
+          "a",
+          "c",
+          "d"
+        ]
+      },
+      "base": {
+        "tags": [
+          "a",
+          "b",
+          "c"
+        ]
+      },
+      "expected": {
+        "tags": [
+          "a",
+          "x",
+          "c",
+          "d"
+        ]
+      }
+    },
+    {
+      "kind": "three_way",
+      "live": [
+        "a",
+        "x"
+      ],
+      "desired": [
+        "a",
+        "b"
+      ],
+      "base": [
+        "a"
+      ],
+      "expected": [
+        "a",
+        "x",
+        "b"
+      ]
+    },
+    {
+      "kind": "three_way",
+      "live": {
+        "k": 2
+      },
+      "desired": {
+        "k": {
+          "x": 1
+        }
+      },
+      "base": {
+        "k": 1
+      },
+      "expected": {
+        "k": {
+          "x": 1
+        }
+      }
+    },
+    {
+      "kind": "three_way",
+      "live": {
+        "a": 1
+      },
+      "desired": {
+        "a": 1,
+        "new": {
+          "v": 2
+        }
+      },
+      "base": {
+        "a": 1
+      },
+      "expected": {
+        "a": 1,
+        "new": {
+          "v": 2
+        }
+      }
+    },
+    {
+      "kind": "three_way_with_frozen",
+      "live": {
+        "other": 0
+      },
+      "desired": {
+        "sec": {
+          "x": 9
+        }
+      },
+      "base": {
+        "sec": {
+          "x": 1,
+          "y": 2
+        }
+      },
+      "frozen": {
+        "sec": {
+          "x": 1,
+          "y": 2
+        }
+      },
+      "expected": {
+        "other": 0
+      }
+    },
+    {
+      "kind": "three_way_with_frozen",
+      "live": {
+        "other": 0
+      },
+      "desired": {
+        "sec": {
+          "x": 9
+        }
+      },
+      "base": {
+        "sec": {
+          "x": 1,
+          "y": 2
+        }
+      },
+      "frozen": {},
+      "expected": {
+        "other": 0,
+        "sec": {
+          "x": 9,
+          "y": 2
+        }
+      }
+    },
+    {
+      "kind": "three_way_with_frozen",
+      "live": {
+        "a": {
+          "n": 1
+        }
+      },
+      "desired": {
+        "a": "now-string"
+      },
+      "base": {
+        "a": {
+          "x": 1
+        }
+      },
+      "frozen": {
+        "a": {
+          "x": 1
+        }
+      },
+      "expected": {
+        "a": "now-string"
+      }
+    },
+    {
+      "kind": "frozen_for_deletion",
+      "snapshot": {
+        "model": {
+          "default": "base-model",
+          "operator": "pinned"
+        },
+        "agent": {
+          "max_turns": 10
+        }
+      },
+      "ignore_user_config": false,
+      "defaults": {
+        "model": {
+          "default": "base-model",
+          "provider": "auto"
+        },
+        "agent": {
+          "max_turns": 10,
+          "verbose": false
+        },
+        "display": {
+          "compact": false,
+          "skin": "default"
+        }
+      },
+      "expected": {
+        "model": {
+          "default": "base-model",
+          "operator": "pinned"
+        },
+        "agent": {
+          "max_turns": 10
+        }
+      }
+    },
+    {
+      "kind": "frozen_for_deletion",
+      "snapshot": {
+        "model": {
+          "default": "base-model",
+          "operator": "pinned"
+        },
+        "agent": {
+          "max_turns": 10
+        }
+      },
+      "ignore_user_config": true,
+      "defaults": {
+        "model": {
+          "default": "base-model",
+          "provider": "auto"
+        },
+        "agent": {
+          "max_turns": 10,
+          "verbose": false
+        },
+        "display": {
+          "compact": false,
+          "skin": "default"
+        }
+      },
+      "expected": {
+        "model": {
+          "operator": "pinned"
+        }
+      }
+    },
+    {
+      "kind": "merge_partial_save",
+      "raw": {
+        "a": 1,
+        "sec": {
+          "x": 1,
+          "y": 2
+        }
+      },
+      "override": {
+        "sec": {
+          "x": 9
+        },
+        "b": 2
+      },
+      "expected": {
+        "sec": {
+          "x": 9,
+          "y": 2
+        },
+        "b": 2,
+        "a": 1
+      }
+    },
+    {
+      "kind": "merge_partial_save",
+      "raw": {
+        "sec": null,
+        "other": 1
+      },
+      "override": {
+        "sec": {
+          "x": 1
+        }
+      },
+      "expected": {
+        "sec": {
+          "x": 1
+        },
+        "other": 1
+      }
+    },
+    {
+      "kind": "save_verdict",
+      "expected": {
+        "path": "worker_three_way",
+        "payload": {
+          "model": {
+            "default": "new-model",
+            "provider": "auto"
+          },
+          "agent": {
+            "max_turns": 42
+          }
+        },
+        "frozen": {
+          "model": {
+            "default": "frozen-model"
+          }
+        }
+      },
+      "worker_snapshot": {
+        "model": {
+          "default": "frozen-model"
+        }
+      },
+      "base": {
+        "model": {
+          "default": "frozen-model",
+          "provider": "auto"
+        },
+        "agent": {
+          "max_turns": 10
+        }
+      },
+      "ignore_user_config": false,
+      "config": {
+        "model": {
+          "default": "new-model"
+        }
+      },
+      "live_raw": {
+        "model": {
+          "default": "live-model",
+          "provider": "auto"
+        },
+        "agent": {
+          "max_turns": 42
+        }
+      },
+      "merge_existing": true,
+      "defaults": {
+        "model": {
+          "default": "base-model",
+          "provider": "auto"
+        },
+        "agent": {
+          "max_turns": 10,
+          "verbose": false
+        },
+        "display": {
+          "compact": false,
+          "skin": "default"
+        }
+      }
+    },
+    {
+      "kind": "save_verdict",
+      "expected": {
+        "path": "worker_three_way",
+        "payload": {
+          "agent": {
+            "max_turns": 42
+          },
+          "model": {
+            "default": "new-model",
+            "provider": "auto"
+          }
+        },
+        "frozen": {
+          "operator": "pinned"
+        }
+      },
+      "worker_snapshot": {
+        "model": {
+          "default": "base-model"
+        },
+        "agent": {
+          "max_turns": 10
+        },
+        "operator": "pinned"
+      },
+      "base": {
+        "model": {
+          "default": "base-model",
+          "provider": "auto"
+        },
+        "agent": {
+          "max_turns": 10,
+          "verbose": false
+        },
+        "display": {
+          "compact": false,
+          "skin": "default"
+        }
+      },
+      "ignore_user_config": true,
+      "config": {
+        "model": {
+          "default": "new-model"
+        }
+      },
+      "live_raw": {
+        "agent": {
+          "max_turns": 42
+        }
+      },
+      "merge_existing": false,
+      "defaults": {
+        "model": {
+          "default": "base-model",
+          "provider": "auto"
+        },
+        "agent": {
+          "max_turns": 10,
+          "verbose": false
+        },
+        "display": {
+          "compact": false,
+          "skin": "default"
+        }
+      }
+    },
+    {
+      "kind": "save_verdict",
+      "expected": {
+        "path": "merge_partial",
+        "payload": {
+          "model": {
+            "default": "new-model"
+          },
+          "agent": {
+            "max_turns": 42
+          },
+          "display": {
+            "compact": true
+          }
+        },
+        "frozen": null
+      },
+      "worker_snapshot": null,
+      "base": {
+        "model": {
+          "default": "base-model",
+          "provider": "auto"
+        },
+        "agent": {
+          "max_turns": 10,
+          "verbose": false
+        },
+        "display": {
+          "compact": false,
+          "skin": "default"
+        }
+      },
+      "ignore_user_config": false,
+      "config": {
+        "model": {
+          "default": "new-model"
+        }
+      },
+      "live_raw": {
+        "agent": {
+          "max_turns": 42
+        },
+        "display": {
+          "compact": true
+        }
+      },
+      "merge_existing": true,
+      "defaults": {
+        "model": {
+          "default": "base-model",
+          "provider": "auto"
+        },
+        "agent": {
+          "max_turns": 10,
+          "verbose": false
+        },
+        "display": {
+          "compact": false,
+          "skin": "default"
+        }
+      }
+    },
+    {
+      "kind": "save_verdict",
+      "expected": {
+        "path": "as_is",
+        "payload": {
+          "agent": {
+            "max_turns": 5
+          }
+        },
+        "frozen": null
+      },
+      "worker_snapshot": null,
+      "base": {
+        "model": {
+          "default": "base-model",
+          "provider": "auto"
+        },
+        "agent": {
+          "max_turns": 10,
+          "verbose": false
+        },
+        "display": {
+          "compact": false,
+          "skin": "default"
+        }
+      },
+      "ignore_user_config": false,
+      "config": {
+        "agent": {
+          "max_turns": 5
+        }
+      },
+      "live_raw": {
+        "agent": {
+          "max_turns": 42
+        }
+      },
+      "merge_existing": false,
+      "defaults": {
+        "model": {
+          "default": "base-model",
+          "provider": "auto"
+        },
+        "agent": {
+          "max_turns": 10,
+          "verbose": false
+        },
+        "display": {
+          "compact": false,
+          "skin": "default"
+        }
+      }
+    },
+    {
+      "kind": "save_verdict",
+      "expected": {
+        "path": "as_is",
+        "payload": {
+          "agent": {
+            "max_turns": 5
+          }
+        },
+        "frozen": null
+      },
+      "worker_snapshot": null,
+      "base": {
+        "model": {
+          "default": "base-model",
+          "provider": "auto"
+        },
+        "agent": {
+          "max_turns": 10,
+          "verbose": false
+        },
+        "display": {
+          "compact": false,
+          "skin": "default"
+        }
+      },
+      "ignore_user_config": false,
+      "config": {
+        "agent": {
+          "max_turns": 5
+        }
+      },
+      "live_raw": {},
+      "merge_existing": true,
+      "defaults": {
+        "model": {
+          "default": "base-model",
+          "provider": "auto"
+        },
+        "agent": {
+          "max_turns": 10,
+          "verbose": false
+        },
+        "display": {
+          "compact": false,
+          "skin": "default"
+        }
+      }
+    },
+    {
+      "kind": "save_verdict",
+      "expected": {
+        "path": "as_is",
+        "payload": {
+          "agent": {
+            "max_turns": 5
+          }
+        },
+        "frozen": null
+      },
+      "worker_snapshot": null,
+      "base": {
+        "model": {
+          "default": "base-model",
+          "provider": "auto"
+        },
+        "agent": {
+          "max_turns": 10,
+          "verbose": false
+        },
+        "display": {
+          "compact": false,
+          "skin": "default"
+        }
+      },
+      "ignore_user_config": false,
+      "config": {
+        "agent": {
+          "max_turns": 5
+        }
+      },
+      "live_raw": null,
+      "merge_existing": true,
+      "defaults": {
+        "model": {
+          "default": "base-model",
+          "provider": "auto"
+        },
+        "agent": {
+          "max_turns": 10,
+          "verbose": false
+        },
+        "display": {
+          "compact": false,
+          "skin": "default"
+        }
+      }
+    }
+  ]
+}

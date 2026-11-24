@@ -1,0 +1,1040 @@
+{
+  "cases": [
+    {
+      "kind": "entries_for",
+      "tag": "key_with_metadata",
+      "facts": {
+        "static_names": [],
+        "bundled_profiles": [
+          {
+            "name": "TESTCFG Provider",
+            "display_name": "TESTCFG Display",
+            "signup_url": "https://test.example.invalid/signup",
+            "auth_type": "api_key",
+            "env_vars": [
+              "TESTCFG_KEY"
+            ]
+          }
+        ],
+        "provider_names": [],
+        "registered_profiles": []
+      },
+      "skip": [],
+      "expected": {
+        "TESTCFG_KEY": {
+          "description": "TESTCFG Display API key",
+          "prompt": "TESTCFG Display API key",
+          "url": "https://test.example.invalid/signup",
+          "password": true,
+          "category": "provider",
+          "advanced": true
+        }
+      }
+    },
+    {
+      "kind": "entries_for",
+      "tag": "blank_display_falls_back_to_name",
+      "facts": {
+        "static_names": [],
+        "bundled_profiles": [
+          {
+            "name": "TESTCFG Nameless",
+            "display_name": "",
+            "signup_url": "",
+            "auth_type": "api_key",
+            "env_vars": [
+              "TESTCFG_OTHER_KEY"
+            ]
+          }
+        ],
+        "provider_names": [],
+        "registered_profiles": []
+      },
+      "skip": [],
+      "expected": {
+        "TESTCFG_OTHER_KEY": {
+          "description": "TESTCFG Nameless API key",
+          "prompt": "TESTCFG Nameless API key",
+          "url": null,
+          "password": true,
+          "category": "provider",
+          "advanced": true
+        }
+      }
+    },
+    {
+      "kind": "entries_for",
+      "tag": "empty_signup_url_is_null",
+      "facts": {
+        "static_names": [],
+        "bundled_profiles": [
+          {
+            "name": "TESTCFG NoUrl",
+            "display_name": "",
+            "signup_url": "",
+            "auth_type": "api_key",
+            "env_vars": [
+              "TESTCFG_URLLESS_KEY"
+            ]
+          }
+        ],
+        "provider_names": [],
+        "registered_profiles": []
+      },
+      "skip": [],
+      "expected": {
+        "TESTCFG_URLLESS_KEY": {
+          "description": "TESTCFG NoUrl API key",
+          "prompt": "TESTCFG NoUrl API key",
+          "url": null,
+          "password": true,
+          "category": "provider",
+          "advanced": true
+        }
+      }
+    },
+    {
+      "kind": "entries_for",
+      "tag": "base_url_and_url_overrides",
+      "facts": {
+        "static_names": [],
+        "bundled_profiles": [
+          {
+            "name": "TESTCFG Endpoints",
+            "display_name": "",
+            "signup_url": "",
+            "auth_type": "api_key",
+            "env_vars": [
+              "TESTCFG_BASE_URL",
+              "TESTCFG_ENDPOINT_URL",
+              "TESTCFG_API_KEY"
+            ]
+          }
+        ],
+        "provider_names": [],
+        "registered_profiles": []
+      },
+      "skip": [],
+      "expected": {
+        "TESTCFG_BASE_URL": {
+          "description": "TESTCFG Endpoints base URL override",
+          "prompt": "TESTCFG Endpoints base URL (leave empty for default)",
+          "url": null,
+          "password": false,
+          "category": "provider",
+          "advanced": true
+        },
+        "TESTCFG_ENDPOINT_URL": {
+          "description": "TESTCFG Endpoints base URL override",
+          "prompt": "TESTCFG Endpoints base URL (leave empty for default)",
+          "url": null,
+          "password": false,
+          "category": "provider",
+          "advanced": true
+        },
+        "TESTCFG_API_KEY": {
+          "description": "TESTCFG Endpoints API key",
+          "prompt": "TESTCFG Endpoints API key",
+          "url": null,
+          "password": true,
+          "category": "provider",
+          "advanced": true
+        }
+      }
+    },
+    {
+      "kind": "entries_for",
+      "tag": "non_api_key_profiles_skipped",
+      "facts": {
+        "static_names": [],
+        "bundled_profiles": [
+          {
+            "name": "TESTCFG OAuth",
+            "display_name": "",
+            "signup_url": "",
+            "auth_type": "oauth_device_code",
+            "env_vars": [
+              "TESTCFG_OAUTH_KEY"
+            ]
+          },
+          {
+            "name": "TESTCFG External",
+            "display_name": "",
+            "signup_url": "",
+            "auth_type": "external_process",
+            "env_vars": [
+              "TESTCFG_EXTERNAL_KEY"
+            ]
+          },
+          {
+            "name": "TESTCFG Aws",
+            "display_name": "",
+            "signup_url": "",
+            "auth_type": "aws_sdk",
+            "env_vars": [
+              "TESTCFG_AWS_KEY"
+            ]
+          },
+          {
+            "name": "TESTCFG Api",
+            "display_name": "",
+            "signup_url": "",
+            "auth_type": "api_key",
+            "env_vars": [
+              "TESTCFG_REAL_KEY"
+            ]
+          }
+        ],
+        "provider_names": [],
+        "registered_profiles": []
+      },
+      "skip": [],
+      "expected": {
+        "TESTCFG_REAL_KEY": {
+          "description": "TESTCFG Api API key",
+          "prompt": "TESTCFG Api API key",
+          "url": null,
+          "password": true,
+          "category": "provider",
+          "advanced": true
+        }
+      }
+    },
+    {
+      "kind": "entries_for",
+      "tag": "skip_names_win",
+      "facts": {
+        "static_names": [],
+        "bundled_profiles": [
+          {
+            "name": "TESTCFG Skipped",
+            "display_name": "",
+            "signup_url": "",
+            "auth_type": "api_key",
+            "env_vars": [
+              "TESTCFG_KEY",
+              "TESTCFG_BASE_URL",
+              "TESTCFG_KEPT"
+            ]
+          }
+        ],
+        "provider_names": [],
+        "registered_profiles": []
+      },
+      "skip": [
+        "TESTCFG_BASE_URL",
+        "TESTCFG_KEY"
+      ],
+      "expected": {
+        "TESTCFG_KEPT": {
+          "description": "TESTCFG Skipped API key",
+          "prompt": "TESTCFG Skipped API key",
+          "url": null,
+          "password": true,
+          "category": "provider",
+          "advanced": true
+        }
+      }
+    },
+    {
+      "kind": "entries_for",
+      "tag": "duplicate_var_first_profile_wins",
+      "facts": {
+        "static_names": [],
+        "bundled_profiles": [
+          {
+            "name": "TESTCFG First",
+            "display_name": "First",
+            "signup_url": "https://first.example.invalid",
+            "auth_type": "api_key",
+            "env_vars": [
+              "TESTCFG_SHARED_KEY"
+            ]
+          },
+          {
+            "name": "TESTCFG Second",
+            "display_name": "Second",
+            "signup_url": "https://second.example.invalid",
+            "auth_type": "api_key",
+            "env_vars": [
+              "TESTCFG_SHARED_KEY",
+              "TESTCFG_SECOND_KEY"
+            ]
+          }
+        ],
+        "provider_names": [],
+        "registered_profiles": []
+      },
+      "skip": [],
+      "expected": {
+        "TESTCFG_SHARED_KEY": {
+          "description": "First API key",
+          "prompt": "First API key",
+          "url": "https://first.example.invalid",
+          "password": true,
+          "category": "provider",
+          "advanced": true
+        },
+        "TESTCFG_SECOND_KEY": {
+          "description": "Second API key",
+          "prompt": "Second API key",
+          "url": "https://second.example.invalid",
+          "password": true,
+          "category": "provider",
+          "advanced": true
+        }
+      }
+    },
+    {
+      "kind": "entries_for",
+      "tag": "many_vars_one_profile",
+      "facts": {
+        "static_names": [],
+        "bundled_profiles": [
+          {
+            "name": "TESTCFG Many",
+            "display_name": "",
+            "signup_url": "",
+            "auth_type": "api_key",
+            "env_vars": [
+              "TESTCFG_A_KEY",
+              "TESTCFG_A_BASE_URL",
+              "TESTCFG_B_KEY"
+            ]
+          }
+        ],
+        "provider_names": [],
+        "registered_profiles": []
+      },
+      "skip": [],
+      "expected": {
+        "TESTCFG_A_KEY": {
+          "description": "TESTCFG Many API key",
+          "prompt": "TESTCFG Many API key",
+          "url": null,
+          "password": true,
+          "category": "provider",
+          "advanced": true
+        },
+        "TESTCFG_A_BASE_URL": {
+          "description": "TESTCFG Many base URL override",
+          "prompt": "TESTCFG Many base URL (leave empty for default)",
+          "url": null,
+          "password": false,
+          "category": "provider",
+          "advanced": true
+        },
+        "TESTCFG_B_KEY": {
+          "description": "TESTCFG Many API key",
+          "prompt": "TESTCFG Many API key",
+          "url": null,
+          "password": true,
+          "category": "provider",
+          "advanced": true
+        }
+      }
+    },
+    {
+      "kind": "entries_for",
+      "tag": "core_name_not_redeclared",
+      "facts": {
+        "static_names": [],
+        "bundled_profiles": [
+          {
+            "name": "TESTCFG Core",
+            "display_name": "",
+            "signup_url": "",
+            "auth_type": "api_key",
+            "env_vars": [
+              "TESTCFG_CORE_KEY",
+              "TESTCFG_NEW_KEY"
+            ]
+          }
+        ],
+        "provider_names": [],
+        "registered_profiles": []
+      },
+      "skip": [
+        "TESTCFG_CORE_KEY"
+      ],
+      "expected": {
+        "TESTCFG_NEW_KEY": {
+          "description": "TESTCFG Core API key",
+          "prompt": "TESTCFG Core API key",
+          "url": null,
+          "password": true,
+          "category": "provider",
+          "advanced": true
+        }
+      }
+    },
+    {
+      "kind": "entries_for",
+      "tag": "empty_profiles",
+      "facts": {
+        "static_names": [],
+        "bundled_profiles": [],
+        "provider_names": [],
+        "registered_profiles": []
+      },
+      "skip": [],
+      "expected": {}
+    },
+    {
+      "kind": "provider_entries",
+      "tag": "catalog_plain",
+      "facts": {
+        "static_names": [
+          "TESTCFG_STATIC_KEY"
+        ],
+        "bundled_profiles": [
+          {
+            "name": "TESTCFG Bundled",
+            "display_name": "Bundled",
+            "signup_url": "https://bundled.example.invalid",
+            "auth_type": "api_key",
+            "env_vars": [
+              "TESTCFG_B_KEY",
+              "TESTCFG_B_BASE_URL"
+            ]
+          },
+          {
+            "name": "TESTCFG Disabled",
+            "display_name": "",
+            "signup_url": "",
+            "auth_type": "oauth_external",
+            "env_vars": [
+              "TESTCFG_DISABLED_KEY"
+            ]
+          }
+        ],
+        "provider_names": [],
+        "registered_profiles": []
+      },
+      "expected": {
+        "TESTCFG_B_KEY": {
+          "description": "Bundled API key",
+          "prompt": "Bundled API key",
+          "url": "https://bundled.example.invalid",
+          "password": true,
+          "category": "provider",
+          "advanced": true
+        },
+        "TESTCFG_B_BASE_URL": {
+          "description": "Bundled base URL override",
+          "prompt": "Bundled base URL (leave empty for default)",
+          "url": "https://bundled.example.invalid",
+          "password": false,
+          "category": "provider",
+          "advanced": true
+        }
+      }
+    },
+    {
+      "kind": "provider_entries",
+      "tag": "catalog_no_static",
+      "facts": {
+        "static_names": [],
+        "bundled_profiles": [
+          {
+            "name": "TESTCFG Bundled",
+            "display_name": "Bundled",
+            "signup_url": "https://bundled.example.invalid",
+            "auth_type": "api_key",
+            "env_vars": [
+              "TESTCFG_B_KEY",
+              "TESTCFG_B_BASE_URL"
+            ]
+          },
+          {
+            "name": "TESTCFG Disabled",
+            "display_name": "",
+            "signup_url": "",
+            "auth_type": "oauth_external",
+            "env_vars": [
+              "TESTCFG_DISABLED_KEY"
+            ]
+          }
+        ],
+        "provider_names": [],
+        "registered_profiles": []
+      },
+      "expected": {
+        "TESTCFG_B_KEY": {
+          "description": "Bundled API key",
+          "prompt": "Bundled API key",
+          "url": "https://bundled.example.invalid",
+          "password": true,
+          "category": "provider",
+          "advanced": true
+        },
+        "TESTCFG_B_BASE_URL": {
+          "description": "Bundled base URL override",
+          "prompt": "Bundled base URL (leave empty for default)",
+          "url": "https://bundled.example.invalid",
+          "password": false,
+          "category": "provider",
+          "advanced": true
+        }
+      }
+    },
+    {
+      "kind": "provider_entries",
+      "tag": "catalog_overlap_with_core",
+      "facts": {
+        "static_names": [
+          "TESTCFG_B_KEY"
+        ],
+        "bundled_profiles": [
+          {
+            "name": "TESTCFG Overlap",
+            "display_name": "",
+            "signup_url": "",
+            "auth_type": "api_key",
+            "env_vars": [
+              "TESTCFG_B_KEY",
+              "TESTCFG_C_KEY"
+            ]
+          }
+        ],
+        "provider_names": [],
+        "registered_profiles": []
+      },
+      "expected": {
+        "TESTCFG_C_KEY": {
+          "description": "TESTCFG Overlap API key",
+          "prompt": "TESTCFG Overlap API key",
+          "url": null,
+          "password": true,
+          "category": "provider",
+          "advanced": true
+        }
+      }
+    },
+    {
+      "kind": "core_declared_env_names",
+      "tag": "declared_union_with_overlap",
+      "facts": {
+        "static_names": [
+          "TESTCFG_S1",
+          "TESTCFG_S2"
+        ],
+        "bundled_profiles": [],
+        "provider_names": [
+          "TESTCFG_P1",
+          "TESTCFG_S2"
+        ],
+        "registered_profiles": []
+      },
+      "expected": [
+        "TESTCFG_P1",
+        "TESTCFG_S1",
+        "TESTCFG_S2"
+      ]
+    },
+    {
+      "kind": "core_declared_env_names",
+      "tag": "declared_empty",
+      "facts": {
+        "static_names": [],
+        "bundled_profiles": [],
+        "provider_names": [],
+        "registered_profiles": []
+      },
+      "expected": []
+    },
+    {
+      "kind": "core_declared_env_names",
+      "tag": "declared_provider_only",
+      "facts": {
+        "static_names": [],
+        "bundled_profiles": [],
+        "provider_names": [
+          "TESTCFG_P1",
+          "TESTCFG_P2"
+        ],
+        "registered_profiles": []
+      },
+      "expected": [
+        "TESTCFG_P1",
+        "TESTCFG_P2"
+      ]
+    },
+    {
+      "kind": "sync_registered_providers",
+      "tag": "sync_plugin_added",
+      "facts": {
+        "static_names": [
+          "TESTCFG_STATIC_KEY"
+        ],
+        "bundled_profiles": [
+          {
+            "name": "TESTCFG Bundled",
+            "display_name": "Bundled",
+            "signup_url": "https://bundled.example.invalid",
+            "auth_type": "api_key",
+            "env_vars": [
+              "TESTCFG_B_KEY",
+              "TESTCFG_B_BASE_URL"
+            ]
+          },
+          {
+            "name": "TESTCFG Disabled",
+            "display_name": "",
+            "signup_url": "",
+            "auth_type": "oauth_external",
+            "env_vars": [
+              "TESTCFG_DISABLED_KEY"
+            ]
+          }
+        ],
+        "provider_names": [],
+        "registered_profiles": [
+          {
+            "name": "testcfg_plugin",
+            "source": "plugin",
+            "profile": {
+              "name": "TESTCFG Plugin",
+              "display_name": "Plugin",
+              "signup_url": "https://plugin.example.invalid",
+              "auth_type": "api_key",
+              "env_vars": [
+                "TESTCFG_PLUGIN_KEY"
+              ]
+            }
+          }
+        ]
+      },
+      "expected": {
+        "table": {
+          "TESTCFG_PLUGIN_KEY": {
+            "description": "Plugin API key",
+            "prompt": "Plugin API key",
+            "url": "https://plugin.example.invalid",
+            "password": true,
+            "category": "provider",
+            "advanced": true
+          }
+        },
+        "provider_names": [
+          "TESTCFG_PLUGIN_KEY"
+        ],
+        "skip": [
+          "TESTCFG_B_BASE_URL",
+          "TESTCFG_B_KEY",
+          "TESTCFG_STATIC_KEY"
+        ]
+      }
+    },
+    {
+      "kind": "sync_registered_providers",
+      "tag": "sync_bundled_source_excluded",
+      "facts": {
+        "static_names": [],
+        "bundled_profiles": [
+          {
+            "name": "TESTCFG Bundled",
+            "display_name": "Bundled",
+            "signup_url": "https://bundled.example.invalid",
+            "auth_type": "api_key",
+            "env_vars": [
+              "TESTCFG_B_KEY",
+              "TESTCFG_B_BASE_URL"
+            ]
+          },
+          {
+            "name": "TESTCFG Disabled",
+            "display_name": "",
+            "signup_url": "",
+            "auth_type": "oauth_external",
+            "env_vars": [
+              "TESTCFG_DISABLED_KEY"
+            ]
+          }
+        ],
+        "provider_names": [],
+        "registered_profiles": [
+          {
+            "name": "testcfg_bundled",
+            "source": "bundled",
+            "profile": {
+              "name": "TESTCFG Plugin",
+              "display_name": "Plugin",
+              "signup_url": "https://plugin.example.invalid",
+              "auth_type": "api_key",
+              "env_vars": [
+                "TESTCFG_PLUGIN_KEY"
+              ]
+            }
+          }
+        ]
+      },
+      "expected": {
+        "table": {},
+        "provider_names": [],
+        "skip": [
+          "TESTCFG_B_BASE_URL",
+          "TESTCFG_B_KEY"
+        ]
+      }
+    },
+    {
+      "kind": "sync_registered_providers",
+      "tag": "sync_missing_source_included",
+      "facts": {
+        "static_names": [],
+        "bundled_profiles": [
+          {
+            "name": "TESTCFG Bundled",
+            "display_name": "Bundled",
+            "signup_url": "https://bundled.example.invalid",
+            "auth_type": "api_key",
+            "env_vars": [
+              "TESTCFG_B_KEY",
+              "TESTCFG_B_BASE_URL"
+            ]
+          },
+          {
+            "name": "TESTCFG Disabled",
+            "display_name": "",
+            "signup_url": "",
+            "auth_type": "oauth_external",
+            "env_vars": [
+              "TESTCFG_DISABLED_KEY"
+            ]
+          }
+        ],
+        "provider_names": [],
+        "registered_profiles": [
+          {
+            "name": "testcfg_unknown",
+            "source": null,
+            "profile": {
+              "name": "TESTCFG Plugin",
+              "display_name": "Plugin",
+              "signup_url": "https://plugin.example.invalid",
+              "auth_type": "api_key",
+              "env_vars": [
+                "TESTCFG_PLUGIN_KEY"
+              ]
+            }
+          }
+        ]
+      },
+      "expected": {
+        "table": {
+          "TESTCFG_PLUGIN_KEY": {
+            "description": "Plugin API key",
+            "prompt": "Plugin API key",
+            "url": "https://plugin.example.invalid",
+            "password": true,
+            "category": "provider",
+            "advanced": true
+          }
+        },
+        "provider_names": [
+          "TESTCFG_PLUGIN_KEY"
+        ],
+        "skip": [
+          "TESTCFG_B_BASE_URL",
+          "TESTCFG_B_KEY"
+        ]
+      }
+    },
+    {
+      "kind": "sync_registered_providers",
+      "tag": "sync_collision_with_core_and_catalog",
+      "facts": {
+        "static_names": [
+          "TESTCFG_STATIC_KEY"
+        ],
+        "bundled_profiles": [
+          {
+            "name": "TESTCFG Bundled",
+            "display_name": "Bundled",
+            "signup_url": "https://bundled.example.invalid",
+            "auth_type": "api_key",
+            "env_vars": [
+              "TESTCFG_B_KEY",
+              "TESTCFG_B_BASE_URL"
+            ]
+          },
+          {
+            "name": "TESTCFG Disabled",
+            "display_name": "",
+            "signup_url": "",
+            "auth_type": "oauth_external",
+            "env_vars": [
+              "TESTCFG_DISABLED_KEY"
+            ]
+          }
+        ],
+        "provider_names": [
+          "TESTCFG_P_KEY"
+        ],
+        "registered_profiles": [
+          {
+            "name": "testcfg_clash",
+            "source": "plugin",
+            "profile": {
+              "name": "TESTCFG Clash",
+              "display_name": "",
+              "signup_url": "",
+              "auth_type": "api_key",
+              "env_vars": [
+                "TESTCFG_STATIC_KEY",
+                "TESTCFG_B_KEY",
+                "TESTCFG_P_KEY",
+                "TESTCFG_NEW_KEY"
+              ]
+            }
+          }
+        ]
+      },
+      "expected": {
+        "table": {
+          "TESTCFG_NEW_KEY": {
+            "description": "TESTCFG Clash API key",
+            "prompt": "TESTCFG Clash API key",
+            "url": null,
+            "password": true,
+            "category": "provider",
+            "advanced": true
+          }
+        },
+        "provider_names": [
+          "TESTCFG_NEW_KEY",
+          "TESTCFG_P_KEY"
+        ],
+        "skip": [
+          "TESTCFG_B_BASE_URL",
+          "TESTCFG_B_KEY",
+          "TESTCFG_P_KEY",
+          "TESTCFG_STATIC_KEY"
+        ]
+      }
+    },
+    {
+      "kind": "provider_env_verdict",
+      "tag": "verdict_typical",
+      "facts": {
+        "static_names": [
+          "TESTCFG_STATIC_KEY"
+        ],
+        "bundled_profiles": [
+          {
+            "name": "TESTCFG Bundled",
+            "display_name": "Bundled",
+            "signup_url": "https://bundled.example.invalid",
+            "auth_type": "api_key",
+            "env_vars": [
+              "TESTCFG_B_KEY",
+              "TESTCFG_B_BASE_URL"
+            ]
+          },
+          {
+            "name": "TESTCFG Disabled",
+            "display_name": "",
+            "signup_url": "",
+            "auth_type": "oauth_external",
+            "env_vars": [
+              "TESTCFG_DISABLED_KEY"
+            ]
+          }
+        ],
+        "provider_names": [
+          "TESTCFG_B_BASE_URL",
+          "TESTCFG_B_KEY"
+        ],
+        "registered_profiles": [
+          {
+            "name": "testcfg_plugin",
+            "source": "plugin",
+            "profile": {
+              "name": "TESTCFG Plugin",
+              "display_name": "Plugin",
+              "signup_url": "https://plugin.example.invalid",
+              "auth_type": "api_key",
+              "env_vars": [
+                "TESTCFG_PLUGIN_KEY"
+              ]
+            }
+          }
+        ]
+      },
+      "expected": {
+        "provider_entries": {
+          "TESTCFG_B_KEY": {
+            "description": "Bundled API key",
+            "prompt": "Bundled API key",
+            "url": "https://bundled.example.invalid",
+            "password": true,
+            "category": "provider",
+            "advanced": true
+          },
+          "TESTCFG_B_BASE_URL": {
+            "description": "Bundled base URL override",
+            "prompt": "Bundled base URL (leave empty for default)",
+            "url": "https://bundled.example.invalid",
+            "password": false,
+            "category": "provider",
+            "advanced": true
+          }
+        },
+        "core_declared_names": [
+          "TESTCFG_B_BASE_URL",
+          "TESTCFG_B_KEY",
+          "TESTCFG_STATIC_KEY"
+        ],
+        "sync_skip_names": [
+          "TESTCFG_B_BASE_URL",
+          "TESTCFG_B_KEY",
+          "TESTCFG_STATIC_KEY"
+        ],
+        "plugin_entries": {
+          "TESTCFG_PLUGIN_KEY": {
+            "description": "Plugin API key",
+            "prompt": "Plugin API key",
+            "url": "https://plugin.example.invalid",
+            "password": true,
+            "category": "provider",
+            "advanced": true
+          }
+        },
+        "provider_names_after_sync": [
+          "TESTCFG_B_BASE_URL",
+          "TESTCFG_B_KEY",
+          "TESTCFG_PLUGIN_KEY"
+        ]
+      }
+    },
+    {
+      "kind": "provider_env_verdict",
+      "tag": "verdict_empty",
+      "facts": {
+        "static_names": [],
+        "bundled_profiles": [],
+        "provider_names": [],
+        "registered_profiles": []
+      },
+      "expected": {
+        "provider_entries": {},
+        "core_declared_names": [],
+        "sync_skip_names": [],
+        "plugin_entries": {},
+        "provider_names_after_sync": []
+      }
+    },
+    {
+      "kind": "provider_env_verdict",
+      "tag": "verdict_collision",
+      "facts": {
+        "static_names": [
+          "TESTCFG_B_KEY"
+        ],
+        "bundled_profiles": [
+          {
+            "name": "TESTCFG Bundled",
+            "display_name": "Bundled",
+            "signup_url": "https://bundled.example.invalid",
+            "auth_type": "api_key",
+            "env_vars": [
+              "TESTCFG_B_KEY",
+              "TESTCFG_B_BASE_URL"
+            ]
+          },
+          {
+            "name": "TESTCFG Disabled",
+            "display_name": "",
+            "signup_url": "",
+            "auth_type": "oauth_external",
+            "env_vars": [
+              "TESTCFG_DISABLED_KEY"
+            ]
+          }
+        ],
+        "provider_names": [
+          "TESTCFG_B_BASE_URL",
+          "TESTCFG_P_KEY"
+        ],
+        "registered_profiles": [
+          {
+            "name": "testcfg_clash",
+            "source": "plugin",
+            "profile": {
+              "name": "TESTCFG Clash",
+              "display_name": "",
+              "signup_url": "",
+              "auth_type": "api_key",
+              "env_vars": [
+                "TESTCFG_B_KEY",
+                "TESTCFG_P_KEY",
+                "TESTCFG_C_KEY",
+                "TESTCFG_NEW_KEY"
+              ]
+            }
+          },
+          {
+            "name": "testcfg_native",
+            "source": "bundled",
+            "profile": {
+              "name": "TESTCFG Plugin",
+              "display_name": "Plugin",
+              "signup_url": "https://plugin.example.invalid",
+              "auth_type": "api_key",
+              "env_vars": [
+                "TESTCFG_PLUGIN_KEY"
+              ]
+            }
+          }
+        ]
+      },
+      "expected": {
+        "provider_entries": {
+          "TESTCFG_B_BASE_URL": {
+            "description": "Bundled base URL override",
+            "prompt": "Bundled base URL (leave empty for default)",
+            "url": "https://bundled.example.invalid",
+            "password": false,
+            "category": "provider",
+            "advanced": true
+          }
+        },
+        "core_declared_names": [
+          "TESTCFG_B_BASE_URL",
+          "TESTCFG_B_KEY",
+          "TESTCFG_P_KEY"
+        ],
+        "sync_skip_names": [
+          "TESTCFG_B_BASE_URL",
+          "TESTCFG_B_KEY",
+          "TESTCFG_P_KEY"
+        ],
+        "plugin_entries": {
+          "TESTCFG_C_KEY": {
+            "description": "TESTCFG Clash API key",
+            "prompt": "TESTCFG Clash API key",
+            "url": null,
+            "password": true,
+            "category": "provider",
+            "advanced": true
+          },
+          "TESTCFG_NEW_KEY": {
+            "description": "TESTCFG Clash API key",
+            "prompt": "TESTCFG Clash API key",
+            "url": null,
+            "password": true,
+            "category": "provider",
+            "advanced": true
+          }
+        },
+        "provider_names_after_sync": [
+          "TESTCFG_B_BASE_URL",
+          "TESTCFG_C_KEY",
+          "TESTCFG_NEW_KEY",
+          "TESTCFG_P_KEY"
+        ]
+      }
+    }
+  ]
+}

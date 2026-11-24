@@ -1,0 +1,178 @@
+{
+  "cases": [
+    {
+      "kind": "coerce_int",
+      "value": "42",
+      "expected": 42
+    },
+    {
+      "kind": "coerce_int",
+      "value": "-17",
+      "expected": -17
+    },
+    {
+      "kind": "coerce_int",
+      "value": "1_000",
+      "expected": 1000
+    },
+    {
+      "kind": "coerce_int",
+      "value": " 23 ",
+      "expected": 23
+    },
+    {
+      "kind": "coerce_int",
+      "value": "3.5",
+      "expected": null
+    },
+    {
+      "kind": "coerce_float",
+      "value": "3.14",
+      "expected": 3.14
+    },
+    {
+      "kind": "coerce_float",
+      "value": "0.1",
+      "expected": 0.1
+    },
+    {
+      "kind": "coerce_float",
+      "value": "1e3",
+      "expected": 1000.0
+    },
+    {
+      "kind": "coerce_float",
+      "value": "nan",
+      "expected": null
+    },
+    {
+      "kind": "coerce_float",
+      "value": "0.1000000000000000055511151231257827021181583404541015625",
+      "expected": null
+    },
+    {
+      "kind": "coerce_float",
+      "value": "1_000.5",
+      "expected": 1000.5
+    },
+    {
+      "kind": "scalar_word",
+      "lower": "true",
+      "expected": {
+        "matched": true,
+        "value": true
+      }
+    },
+    {
+      "kind": "scalar_word",
+      "lower": "off",
+      "expected": {
+        "matched": true,
+        "value": false
+      }
+    },
+    {
+      "kind": "scalar_word",
+      "lower": "null",
+      "expected": {
+        "matched": true,
+        "value": null
+      }
+    },
+    {
+      "kind": "scalar_word",
+      "lower": "maybe",
+      "expected": {
+        "matched": false,
+        "value": null
+      }
+    },
+    {
+      "kind": "quoted_bool",
+      "stripped": "'no'",
+      "expected": false
+    },
+    {
+      "kind": "quoted_bool",
+      "stripped": "\"TRUE\"",
+      "expected": true
+    },
+    {
+      "kind": "quoted_bool",
+      "stripped": "true",
+      "expected": null
+    },
+    {
+      "kind": "scalar_verdict",
+      "key": "model.default",
+      "value": "true",
+      "default_is_string": true,
+      "default_is_bool": false,
+      "value_is_structured": false,
+      "expected": {
+        "value": "true",
+        "deferred_to_yaml": false
+      }
+    },
+    {
+      "kind": "scalar_verdict",
+      "key": "agent.max_turns",
+      "value": "true",
+      "default_is_string": false,
+      "default_is_bool": true,
+      "value_is_structured": false,
+      "expected": {
+        "value": true,
+        "deferred_to_yaml": false
+      }
+    },
+    {
+      "kind": "scalar_verdict",
+      "key": "gateway.strict",
+      "value": "\"true\"",
+      "default_is_string": false,
+      "default_is_bool": true,
+      "value_is_structured": false,
+      "expected": {
+        "value": true,
+        "deferred_to_yaml": false
+      }
+    },
+    {
+      "kind": "scalar_verdict",
+      "key": "agent.max_turns",
+      "value": "42",
+      "default_is_string": false,
+      "default_is_bool": false,
+      "value_is_structured": false,
+      "expected": {
+        "value": 42,
+        "deferred_to_yaml": false
+      }
+    },
+    {
+      "kind": "scalar_verdict",
+      "key": "display.scale",
+      "value": "3.5",
+      "default_is_string": false,
+      "default_is_bool": false,
+      "value_is_structured": false,
+      "expected": {
+        "value": 3.5,
+        "deferred_to_yaml": false
+      }
+    },
+    {
+      "kind": "scalar_verdict",
+      "key": "model",
+      "value": "[1, 2]",
+      "default_is_string": true,
+      "default_is_bool": false,
+      "value_is_structured": true,
+      "expected": {
+        "value": "[1, 2]",
+        "deferred_to_yaml": true
+      }
+    }
+  ]
+}
