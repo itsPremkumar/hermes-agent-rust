@@ -1,0 +1,414 @@
+{
+  "schema": 1,
+  "source": "agent/billing_usage.py",
+  "finite": [
+    {
+      "name": "none",
+      "value": null,
+      "expected": null
+    },
+    {
+      "name": "bool_rejected",
+      "value": true,
+      "expected": null
+    },
+    {
+      "name": "string_rejected",
+      "value": "12.5",
+      "expected": null
+    },
+    {
+      "name": "float",
+      "value": 14.5,
+      "expected": 14.5
+    }
+  ],
+  "fmt_usd": [
+    {
+      "name": "none",
+      "value": null,
+      "expected": "$0.00"
+    },
+    {
+      "name": "grouped",
+      "value": 1234.5,
+      "expected": "$1,234.50"
+    },
+    {
+      "name": "negative",
+      "value": -2.5,
+      "expected": "$-2.50"
+    }
+  ],
+  "renews": [
+    {
+      "name": "none",
+      "value": null,
+      "expected": null
+    },
+    {
+      "name": "iso_date",
+      "value": "2026-07-24",
+      "expected": "Jul 24, 2026"
+    },
+    {
+      "name": "z_timestamp",
+      "value": "2026-07-24T12:34:56Z",
+      "expected": "Jul 24, 2026"
+    },
+    {
+      "name": "short_date",
+      "value": "2026-7-4",
+      "expected": "Jul 4, 2026"
+    },
+    {
+      "name": "compact_date",
+      "value": "20260724",
+      "expected": "Jul 24, 2026"
+    },
+    {
+      "name": "invalid_date",
+      "value": "2026-13-45",
+      "expected": "2026-13-45"
+    }
+  ],
+  "bar": [
+    {
+      "name": "plan_partial",
+      "kind": "plan",
+      "remaining_usd": 14.0,
+      "total_usd": 20.0,
+      "spent_usd": 6.0,
+      "expected": {
+        "kind": "plan",
+        "remaining_usd": 14.0,
+        "total_usd": 20.0,
+        "spent_usd": 6.0,
+        "pct_used": 30,
+        "fill_fraction": 0.7
+      }
+    },
+    {
+      "name": "plan_round_half_even",
+      "kind": "plan",
+      "remaining_usd": 2.5,
+      "total_usd": 20.0,
+      "spent_usd": 17.5,
+      "expected": {
+        "kind": "plan",
+        "remaining_usd": 2.5,
+        "total_usd": 20.0,
+        "spent_usd": 17.5,
+        "pct_used": 88,
+        "fill_fraction": 0.125
+      }
+    },
+    {
+      "name": "topup",
+      "kind": "topup",
+      "remaining_usd": 12.0,
+      "total_usd": 12.0,
+      "spent_usd": 0.0,
+      "expected": {
+        "kind": "topup",
+        "remaining_usd": 12.0,
+        "total_usd": 12.0,
+        "spent_usd": 0.0,
+        "pct_used": null,
+        "fill_fraction": 1.0
+      }
+    }
+  ],
+  "model": [
+    {
+      "name": "logged_out",
+      "facts": {
+        "logged_in": false,
+        "window_plan": false,
+        "subscription_credits_remaining": null,
+        "purchased_credits_remaining": null,
+        "total_usable_credits": null,
+        "plan_name": null,
+        "renews_at": null,
+        "monthly_credits": null,
+        "paid_service_access": null
+      },
+      "expected": {
+        "available": false,
+        "status": "free",
+        "plan_name": null,
+        "renews_at": null,
+        "renews_display": null,
+        "subscription_remaining_usd": null,
+        "topup_remaining_usd": null,
+        "total_spendable_usd": null,
+        "plan_bar": null,
+        "topup_bar": null,
+        "has_topup": false
+      }
+    },
+    {
+      "name": "bool_fields_free",
+      "facts": {
+        "logged_in": true,
+        "window_plan": false,
+        "subscription_credits_remaining": true,
+        "purchased_credits_remaining": false,
+        "total_usable_credits": true,
+        "plan_name": "",
+        "renews_at": null,
+        "monthly_credits": true,
+        "paid_service_access": null
+      },
+      "expected": {
+        "available": true,
+        "status": "free",
+        "plan_name": "",
+        "renews_at": null,
+        "renews_display": null,
+        "subscription_remaining_usd": null,
+        "topup_remaining_usd": null,
+        "total_spendable_usd": null,
+        "plan_bar": null,
+        "topup_bar": null,
+        "has_topup": false
+      }
+    },
+    {
+      "name": "healthy",
+      "facts": {
+        "logged_in": true,
+        "window_plan": false,
+        "subscription_credits_remaining": 14.0,
+        "purchased_credits_remaining": null,
+        "total_usable_credits": null,
+        "plan_name": "Plus",
+        "renews_at": "2026-07-24",
+        "monthly_credits": 20.0,
+        "paid_service_access": null
+      },
+      "expected": {
+        "available": true,
+        "status": "healthy",
+        "plan_name": "Plus",
+        "renews_at": "2026-07-24",
+        "renews_display": "Jul 24, 2026",
+        "subscription_remaining_usd": 14.0,
+        "topup_remaining_usd": null,
+        "total_spendable_usd": 14.0,
+        "plan_bar": {
+          "kind": "plan",
+          "remaining_usd": 14.0,
+          "total_usd": 20.0,
+          "spent_usd": 6.0,
+          "pct_used": 30,
+          "fill_fraction": 0.7
+        },
+        "topup_bar": null,
+        "has_topup": false
+      }
+    },
+    {
+      "name": "low",
+      "facts": {
+        "logged_in": true,
+        "window_plan": false,
+        "subscription_credits_remaining": 3.4,
+        "purchased_credits_remaining": null,
+        "total_usable_credits": 3.4,
+        "plan_name": "Plus",
+        "renews_at": null,
+        "monthly_credits": 20.0,
+        "paid_service_access": null
+      },
+      "expected": {
+        "available": true,
+        "status": "low",
+        "plan_name": "Plus",
+        "renews_at": null,
+        "renews_display": null,
+        "subscription_remaining_usd": 3.4,
+        "topup_remaining_usd": null,
+        "total_spendable_usd": 3.4,
+        "plan_bar": {
+          "kind": "plan",
+          "remaining_usd": 3.4,
+          "total_usd": 20.0,
+          "spent_usd": 16.6,
+          "pct_used": 83,
+          "fill_fraction": 0.16999999999999998
+        },
+        "topup_bar": null,
+        "has_topup": false
+      }
+    },
+    {
+      "name": "topup",
+      "facts": {
+        "logged_in": true,
+        "window_plan": false,
+        "subscription_credits_remaining": 14.0,
+        "purchased_credits_remaining": 12.0,
+        "total_usable_credits": 26.0,
+        "plan_name": "Plus",
+        "renews_at": null,
+        "monthly_credits": 20.0,
+        "paid_service_access": null
+      },
+      "expected": {
+        "available": true,
+        "status": "healthy",
+        "plan_name": "Plus",
+        "renews_at": null,
+        "renews_display": null,
+        "subscription_remaining_usd": 14.0,
+        "topup_remaining_usd": 12.0,
+        "total_spendable_usd": 26.0,
+        "plan_bar": {
+          "kind": "plan",
+          "remaining_usd": 14.0,
+          "total_usd": 20.0,
+          "spent_usd": 6.0,
+          "pct_used": 30,
+          "fill_fraction": 0.7
+        },
+        "topup_bar": {
+          "kind": "topup",
+          "remaining_usd": 12.0,
+          "total_usd": 12.0,
+          "spent_usd": 0.0,
+          "pct_used": null,
+          "fill_fraction": 1.0
+        },
+        "has_topup": true
+      }
+    },
+    {
+      "name": "depleted",
+      "facts": {
+        "logged_in": true,
+        "window_plan": false,
+        "subscription_credits_remaining": 0.0,
+        "purchased_credits_remaining": null,
+        "total_usable_credits": 0.0,
+        "plan_name": "Plus",
+        "renews_at": null,
+        "monthly_credits": 20.0,
+        "paid_service_access": false
+      },
+      "expected": {
+        "available": true,
+        "status": "depleted",
+        "plan_name": "Plus",
+        "renews_at": null,
+        "renews_display": null,
+        "subscription_remaining_usd": 0.0,
+        "topup_remaining_usd": null,
+        "total_spendable_usd": 0.0,
+        "plan_bar": {
+          "kind": "plan",
+          "remaining_usd": 0.0,
+          "total_usd": 20.0,
+          "spent_usd": 20.0,
+          "pct_used": 100,
+          "fill_fraction": 0.0
+        },
+        "topup_bar": null,
+        "has_topup": false
+      }
+    },
+    {
+      "name": "window_plan",
+      "facts": {
+        "logged_in": true,
+        "window_plan": true,
+        "subscription_credits_remaining": 14.0,
+        "purchased_credits_remaining": null,
+        "total_usable_credits": 14.0,
+        "plan_name": "Plus",
+        "renews_at": null,
+        "monthly_credits": 20.0,
+        "paid_service_access": null
+      },
+      "expected": {
+        "available": false,
+        "status": "free",
+        "plan_name": null,
+        "renews_at": null,
+        "renews_display": null,
+        "subscription_remaining_usd": null,
+        "topup_remaining_usd": null,
+        "total_spendable_usd": null,
+        "plan_bar": null,
+        "topup_bar": null,
+        "has_topup": false
+      }
+    }
+  ],
+  "wire": [
+    {
+      "name": "healthy_roundtrip",
+      "wire_input": {
+        "available": true,
+        "status": "healthy",
+        "plan_name": "Plus",
+        "renews_at": "2026-07-24",
+        "renews_display": "Jul 24, 2026",
+        "subscription_remaining_usd": 14.0,
+        "topup_remaining_usd": null,
+        "total_spendable_usd": 14.0,
+        "plan_bar": {
+          "kind": "plan",
+          "remaining_usd": 14.0,
+          "total_usd": 20.0,
+          "spent_usd": 6.0
+        },
+        "topup_bar": null,
+        "futureField": "a newer owner's key must be dropped"
+      },
+      "expected": {
+        "available": true,
+        "status": "healthy",
+        "plan_name": "Plus",
+        "renews_at": "2026-07-24",
+        "renews_display": "Jul 24, 2026",
+        "subscription_remaining_usd": 14.0,
+        "topup_remaining_usd": null,
+        "total_spendable_usd": 14.0,
+        "plan_bar": {
+          "kind": "plan",
+          "remaining_usd": 14.0,
+          "total_usd": 20.0,
+          "spent_usd": 6.0,
+          "pct_used": 30,
+          "fill_fraction": 0.7
+        },
+        "topup_bar": null,
+        "has_topup": false
+      },
+      "rewire": {
+        "available": true,
+        "status": "healthy",
+        "plan_name": "Plus",
+        "renews_at": "2026-07-24",
+        "renews_display": "Jul 24, 2026",
+        "subscription_remaining_usd": 14.0,
+        "topup_remaining_usd": null,
+        "total_spendable_usd": 14.0,
+        "plan_bar": {
+          "kind": "plan",
+          "remaining_usd": 14.0,
+          "total_usd": 20.0,
+          "spent_usd": 6.0
+        },
+        "topup_bar": null
+      }
+    },
+    {
+      "name": "null_input",
+      "wire_input": null,
+      "expected": null,
+      "rewire": null
+    }
+  ]
+}

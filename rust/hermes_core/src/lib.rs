@@ -20,6 +20,7 @@ pub mod aux_stream_watchdog;
 pub mod compression;
 pub mod compression_plan;
 pub mod context_compaction;
+pub mod context_file_sources;
 pub mod cron_model;
 pub mod cron_store;
 pub mod final_response;
@@ -98,6 +99,10 @@ pub use context_compaction::{
     compression_made_progress, compression_warrants_another_preflight_pass, pass_progress_verdict,
     preflight_verdict, rearm_uncompressed_overflow_warn, refund_api_call, should_idle_compact,
     should_run_preflight_estimate,
+};
+pub use context_file_sources::{
+    DiscoveredSourceFact, SoulSourceFact, SourceFacts, SourceStatus, SourceVerdict, parse_status,
+    render_context_file_lines, source_verdict,
 };
 pub use final_response::{
     AckMode, ContinuationKind, EPHEMERAL_SCAFFOLDING_FLAGS, FinalFacts, FinalVerdict,

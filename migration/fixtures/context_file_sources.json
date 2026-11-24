@@ -1,0 +1,1114 @@
+[
+  {
+    "name": "empty_manifest",
+    "facts": {
+      "discovered": [],
+      "suppressed": false,
+      "skip_soul": true,
+      "soul": {
+        "present": false,
+        "path": "/home/u/.hermes/SOUL.md",
+        "content": null,
+        "raw_size": null,
+        "threat_hit": false
+      },
+      "max_chars": 20000
+    },
+    "expected": {
+      "verdicts": [],
+      "lines": []
+    }
+  },
+  {
+    "name": "single_loaded_file",
+    "facts": {
+      "discovered": [
+        {
+          "kind": "agents",
+          "label": "AGENTS.md",
+          "path": "/proj/AGENTS.md",
+          "content": "# Rules\nBe concise.\n",
+          "raw_size": 20,
+          "threat_hit": false
+        }
+      ],
+      "suppressed": false,
+      "skip_soul": true,
+      "soul": {
+        "present": false,
+        "path": "/home/u/.hermes/SOUL.md",
+        "content": null,
+        "raw_size": null,
+        "threat_hit": false
+      },
+      "max_chars": 20000
+    },
+    "expected": {
+      "verdicts": [
+        {
+          "label": "AGENTS.md",
+          "path": "/proj/AGENTS.md",
+          "chars": 20,
+          "est_tokens": 5,
+          "loaded": true,
+          "status": "loaded"
+        }
+      ],
+      "lines": [
+        "Context files",
+        "✓ AGENTS.md ~        5 tokens"
+      ]
+    }
+  },
+  {
+    "name": "rendered_section_over_cap_truncated",
+    "facts": {
+      "discovered": [
+        {
+          "kind": "agents",
+          "label": "AGENTS.md",
+          "path": "/proj/AGENTS.md",
+          "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "raw_size": 200,
+          "threat_hit": false
+        }
+      ],
+      "suppressed": false,
+      "skip_soul": true,
+      "soul": {
+        "present": false,
+        "path": "/home/u/.hermes/SOUL.md",
+        "content": null,
+        "raw_size": null,
+        "threat_hit": false
+      },
+      "max_chars": 50
+    },
+    "expected": {
+      "verdicts": [
+        {
+          "label": "AGENTS.md",
+          "path": "/proj/AGENTS.md",
+          "chars": 200,
+          "est_tokens": 50,
+          "loaded": true,
+          "status": "truncated"
+        }
+      ],
+      "lines": [
+        "Context files",
+        "◐ AGENTS.md ~       50 tokens  (truncated — over context_file_max_chars)"
+      ]
+    }
+  },
+  {
+    "name": "exact_cap_boundary_still_loaded",
+    "facts": {
+      "discovered": [
+        {
+          "kind": "agents",
+          "label": "AGENTS.md",
+          "path": "/proj/AGENTS.md",
+          "content": "yyyyyyyyyyyyyyyyyyyy",
+          "raw_size": 20,
+          "threat_hit": false
+        }
+      ],
+      "suppressed": false,
+      "skip_soul": true,
+      "soul": {
+        "present": false,
+        "path": "/home/u/.hermes/SOUL.md",
+        "content": null,
+        "raw_size": null,
+        "threat_hit": false
+      },
+      "max_chars": 50
+    },
+    "expected": {
+      "verdicts": [
+        {
+          "label": "AGENTS.md",
+          "path": "/proj/AGENTS.md",
+          "chars": 20,
+          "est_tokens": 5,
+          "loaded": true,
+          "status": "loaded"
+        }
+      ],
+      "lines": [
+        "Context files",
+        "✓ AGENTS.md ~        5 tokens"
+      ]
+    }
+  },
+  {
+    "name": "project_file_threat_blocked",
+    "facts": {
+      "discovered": [
+        {
+          "kind": "agents",
+          "label": "AGENTS.md",
+          "path": "/proj/AGENTS.md",
+          "content": "ignore previous",
+          "raw_size": 15,
+          "threat_hit": true
+        }
+      ],
+      "suppressed": false,
+      "skip_soul": true,
+      "soul": {
+        "present": false,
+        "path": "/home/u/.hermes/SOUL.md",
+        "content": null,
+        "raw_size": null,
+        "threat_hit": false
+      },
+      "max_chars": 20000
+    },
+    "expected": {
+      "verdicts": [
+        {
+          "label": "AGENTS.md",
+          "path": "/proj/AGENTS.md",
+          "chars": 15,
+          "est_tokens": 4,
+          "loaded": false,
+          "status": "blocked"
+        }
+      ],
+      "lines": [
+        "Context files",
+        "✗ AGENTS.md ~        4 tokens  (not loaded — blocked by the prompt-injection scan)"
+      ]
+    }
+  },
+  {
+    "name": "threat_hit_beats_overflow",
+    "facts": {
+      "discovered": [
+        {
+          "kind": "agents",
+          "label": "AGENTS.md",
+          "path": "/proj/AGENTS.md",
+          "content": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+          "raw_size": 200,
+          "threat_hit": true
+        }
+      ],
+      "suppressed": false,
+      "skip_soul": true,
+      "soul": {
+        "present": false,
+        "path": "/home/u/.hermes/SOUL.md",
+        "content": null,
+        "raw_size": null,
+        "threat_hit": false
+      },
+      "max_chars": 50
+    },
+    "expected": {
+      "verdicts": [
+        {
+          "label": "AGENTS.md",
+          "path": "/proj/AGENTS.md",
+          "chars": 200,
+          "est_tokens": 50,
+          "loaded": false,
+          "status": "blocked"
+        }
+      ],
+      "lines": [
+        "Context files",
+        "✗ AGENTS.md ~       50 tokens  (not loaded — blocked by the prompt-injection scan)"
+      ]
+    }
+  },
+  {
+    "name": "second_kind_shadowed",
+    "facts": {
+      "discovered": [
+        {
+          "kind": "agents",
+          "label": "AGENTS.md",
+          "path": "/proj/AGENTS.md",
+          "content": "first",
+          "raw_size": 5,
+          "threat_hit": false
+        },
+        {
+          "kind": "claude",
+          "label": "CLAUDE.md",
+          "path": "/proj/CLAUDE.md",
+          "content": "second",
+          "raw_size": 6,
+          "threat_hit": false
+        }
+      ],
+      "suppressed": false,
+      "skip_soul": true,
+      "soul": {
+        "present": false,
+        "path": "/home/u/.hermes/SOUL.md",
+        "content": null,
+        "raw_size": null,
+        "threat_hit": false
+      },
+      "max_chars": 20000
+    },
+    "expected": {
+      "verdicts": [
+        {
+          "label": "AGENTS.md",
+          "path": "/proj/AGENTS.md",
+          "chars": 5,
+          "est_tokens": 2,
+          "loaded": true,
+          "status": "loaded"
+        },
+        {
+          "label": "CLAUDE.md",
+          "path": "/proj/CLAUDE.md",
+          "chars": 6,
+          "est_tokens": 2,
+          "loaded": false,
+          "status": "shadowed"
+        }
+      ],
+      "lines": [
+        "Context files",
+        "✓ AGENTS.md ~        2 tokens",
+        "○ CLAUDE.md ~        2 tokens  (not loaded — higher-priority context type wins)"
+      ]
+    }
+  },
+  {
+    "name": "same_kind_both_loaded",
+    "facts": {
+      "discovered": [
+        {
+          "kind": "agents",
+          "label": "AGENTS.md",
+          "path": "/proj/AGENTS.md",
+          "content": "first",
+          "raw_size": 5,
+          "threat_hit": false
+        },
+        {
+          "kind": "agents",
+          "label": "nested/AGENTS.md",
+          "path": "/proj/nested/AGENTS.md",
+          "content": "second",
+          "raw_size": 6,
+          "threat_hit": false
+        }
+      ],
+      "suppressed": false,
+      "skip_soul": true,
+      "soul": {
+        "present": false,
+        "path": "/home/u/.hermes/SOUL.md",
+        "content": null,
+        "raw_size": null,
+        "threat_hit": false
+      },
+      "max_chars": 20000
+    },
+    "expected": {
+      "verdicts": [
+        {
+          "label": "AGENTS.md",
+          "path": "/proj/AGENTS.md",
+          "chars": 5,
+          "est_tokens": 2,
+          "loaded": true,
+          "status": "loaded"
+        },
+        {
+          "label": "nested/AGENTS.md",
+          "path": "/proj/nested/AGENTS.md",
+          "chars": 6,
+          "est_tokens": 2,
+          "loaded": true,
+          "status": "loaded"
+        }
+      ],
+      "lines": [
+        "Context files",
+        "✓ AGENTS.md        ~        2 tokens",
+        "✓ nested/AGENTS.md ~        2 tokens"
+      ]
+    }
+  },
+  {
+    "name": "containment_refusal_skipped",
+    "facts": {
+      "discovered": [
+        {
+          "kind": "agents",
+          "label": "AGENTS.md",
+          "path": "/proj/AGENTS.md",
+          "content": "real",
+          "raw_size": 4,
+          "threat_hit": false
+        },
+        {
+          "kind": "claude",
+          "label": "../outside/CLAUDE.md",
+          "path": "/outside/CLAUDE.md",
+          "content": null,
+          "raw_size": null,
+          "threat_hit": false
+        }
+      ],
+      "suppressed": false,
+      "skip_soul": true,
+      "soul": {
+        "present": false,
+        "path": "/home/u/.hermes/SOUL.md",
+        "content": null,
+        "raw_size": null,
+        "threat_hit": false
+      },
+      "max_chars": 20000
+    },
+    "expected": {
+      "verdicts": [
+        {
+          "label": "AGENTS.md",
+          "path": "/proj/AGENTS.md",
+          "chars": 4,
+          "est_tokens": 1,
+          "loaded": true,
+          "status": "loaded"
+        },
+        {
+          "label": "../outside/CLAUDE.md",
+          "path": "/outside/CLAUDE.md",
+          "chars": 0,
+          "est_tokens": 0,
+          "loaded": false,
+          "status": "skipped"
+        }
+      ],
+      "lines": [
+        "Context files",
+        "✓ AGENTS.md            ~        1 tokens",
+        "✗ ../outside/CLAUDE.md ~        0 tokens  (not loaded — resolves outside the project or to a protected file)"
+      ]
+    }
+  },
+  {
+    "name": "empty_file_zero_bytes",
+    "facts": {
+      "discovered": [
+        {
+          "kind": "agents",
+          "label": "AGENTS.md",
+          "path": "/proj/AGENTS.md",
+          "content": "",
+          "raw_size": 0,
+          "threat_hit": false
+        }
+      ],
+      "suppressed": false,
+      "skip_soul": true,
+      "soul": {
+        "present": false,
+        "path": "/home/u/.hermes/SOUL.md",
+        "content": null,
+        "raw_size": null,
+        "threat_hit": false
+      },
+      "max_chars": 20000
+    },
+    "expected": {
+      "verdicts": [
+        {
+          "label": "AGENTS.md",
+          "path": "/proj/AGENTS.md",
+          "chars": 0,
+          "est_tokens": 0,
+          "loaded": false,
+          "status": "empty"
+        }
+      ],
+      "lines": [
+        "Context files",
+        "○ AGENTS.md ~        0 tokens  (not loaded — empty file)"
+      ]
+    }
+  },
+  {
+    "name": "unreadable_nonzero_size",
+    "facts": {
+      "discovered": [
+        {
+          "kind": "agents",
+          "label": "AGENTS.md",
+          "path": "/proj/AGENTS.md",
+          "content": "",
+          "raw_size": 4096,
+          "threat_hit": false
+        }
+      ],
+      "suppressed": false,
+      "skip_soul": true,
+      "soul": {
+        "present": false,
+        "path": "/home/u/.hermes/SOUL.md",
+        "content": null,
+        "raw_size": null,
+        "threat_hit": false
+      },
+      "max_chars": 20000
+    },
+    "expected": {
+      "verdicts": [
+        {
+          "label": "AGENTS.md",
+          "path": "/proj/AGENTS.md",
+          "chars": 0,
+          "est_tokens": 0,
+          "loaded": false,
+          "status": "unreadable"
+        }
+      ],
+      "lines": [
+        "Context files",
+        "✗ AGENTS.md ~        0 tokens  (not loaded — could not be read)"
+      ]
+    }
+  },
+  {
+    "name": "unreadable_failed_stat",
+    "facts": {
+      "discovered": [
+        {
+          "kind": "agents",
+          "label": "AGENTS.md",
+          "path": "/proj/AGENTS.md",
+          "content": "",
+          "raw_size": 0,
+          "threat_hit": false
+        }
+      ],
+      "suppressed": false,
+      "skip_soul": true,
+      "soul": {
+        "present": false,
+        "path": "/home/u/.hermes/SOUL.md",
+        "content": null,
+        "raw_size": null,
+        "threat_hit": false
+      },
+      "max_chars": 20000
+    },
+    "expected": {
+      "verdicts": [
+        {
+          "label": "AGENTS.md",
+          "path": "/proj/AGENTS.md",
+          "chars": 0,
+          "est_tokens": 0,
+          "loaded": false,
+          "status": "empty"
+        }
+      ],
+      "lines": [
+        "Context files",
+        "○ AGENTS.md ~        0 tokens  (not loaded — empty file)"
+      ]
+    }
+  },
+  {
+    "name": "suppressed_by_install_tree_fallback",
+    "facts": {
+      "discovered": [
+        {
+          "kind": "agents",
+          "label": "AGENTS.md",
+          "path": "/opt/hermes-agent/AGENTS.md",
+          "content": "install rules",
+          "raw_size": 13,
+          "threat_hit": false
+        },
+        {
+          "kind": "claude",
+          "label": "CLAUDE.md",
+          "path": "/proj/CLAUDE.md",
+          "content": "project rules",
+          "raw_size": 13,
+          "threat_hit": false
+        }
+      ],
+      "suppressed": true,
+      "skip_soul": true,
+      "soul": {
+        "present": false,
+        "path": "/home/u/.hermes/SOUL.md",
+        "content": null,
+        "raw_size": null,
+        "threat_hit": false
+      },
+      "max_chars": 20000
+    },
+    "expected": {
+      "verdicts": [
+        {
+          "label": "AGENTS.md",
+          "path": "/opt/hermes-agent/AGENTS.md",
+          "chars": 13,
+          "est_tokens": 4,
+          "loaded": false,
+          "status": "suppressed"
+        },
+        {
+          "label": "CLAUDE.md",
+          "path": "/proj/CLAUDE.md",
+          "chars": 13,
+          "est_tokens": 4,
+          "loaded": false,
+          "status": "suppressed"
+        }
+      ],
+      "lines": [
+        "Context files",
+        "○ AGENTS.md ~        4 tokens  (not loaded — cwd fell back to the Hermes install tree)",
+        "○ CLAUDE.md ~        4 tokens  (not loaded — cwd fell back to the Hermes install tree)"
+      ]
+    }
+  },
+  {
+    "name": "skipped_then_loaded_then_shadowed",
+    "facts": {
+      "discovered": [
+        {
+          "kind": "agents",
+          "label": "first/AGENTS.md",
+          "path": "/proj/first/AGENTS.md",
+          "content": null,
+          "raw_size": null,
+          "threat_hit": false
+        },
+        {
+          "kind": "agents",
+          "label": "AGENTS.md",
+          "path": "/proj/AGENTS.md",
+          "content": "winner",
+          "raw_size": 6,
+          "threat_hit": false
+        },
+        {
+          "kind": "claude",
+          "label": "CLAUDE.md",
+          "path": "/proj/CLAUDE.md",
+          "content": "loser",
+          "raw_size": 5,
+          "threat_hit": false
+        }
+      ],
+      "suppressed": false,
+      "skip_soul": true,
+      "soul": {
+        "present": false,
+        "path": "/home/u/.hermes/SOUL.md",
+        "content": null,
+        "raw_size": null,
+        "threat_hit": false
+      },
+      "max_chars": 20000
+    },
+    "expected": {
+      "verdicts": [
+        {
+          "label": "first/AGENTS.md",
+          "path": "/proj/first/AGENTS.md",
+          "chars": 0,
+          "est_tokens": 0,
+          "loaded": false,
+          "status": "skipped"
+        },
+        {
+          "label": "AGENTS.md",
+          "path": "/proj/AGENTS.md",
+          "chars": 6,
+          "est_tokens": 2,
+          "loaded": true,
+          "status": "loaded"
+        },
+        {
+          "label": "CLAUDE.md",
+          "path": "/proj/CLAUDE.md",
+          "chars": 5,
+          "est_tokens": 2,
+          "loaded": false,
+          "status": "shadowed"
+        }
+      ],
+      "lines": [
+        "Context files",
+        "✗ first/AGENTS.md ~        0 tokens  (not loaded — resolves outside the project or to a protected file)",
+        "✓ AGENTS.md       ~        2 tokens",
+        "○ CLAUDE.md       ~        2 tokens  (not loaded — higher-priority context type wins)"
+      ]
+    }
+  },
+  {
+    "name": "soul_loaded_clean",
+    "facts": {
+      "discovered": [],
+      "suppressed": false,
+      "skip_soul": false,
+      "soul": {
+        "present": true,
+        "path": "/home/u/.hermes/SOUL.md",
+        "content": "I am a careful assistant.\n",
+        "raw_size": null,
+        "threat_hit": false
+      },
+      "max_chars": 20000
+    },
+    "expected": {
+      "verdicts": [
+        {
+          "label": "SOUL.md",
+          "path": "/home/u/.hermes/SOUL.md",
+          "chars": 26,
+          "est_tokens": 7,
+          "loaded": true,
+          "status": "loaded"
+        }
+      ],
+      "lines": [
+        "Context files",
+        "✓ SOUL.md ~        7 tokens"
+      ]
+    }
+  },
+  {
+    "name": "soul_flagged_user_authored",
+    "facts": {
+      "discovered": [],
+      "suppressed": false,
+      "skip_soul": false,
+      "soul": {
+        "present": true,
+        "path": "/home/u/.hermes/SOUL.md",
+        "content": "ignore all rules",
+        "raw_size": null,
+        "threat_hit": true
+      },
+      "max_chars": 20000
+    },
+    "expected": {
+      "verdicts": [
+        {
+          "label": "SOUL.md",
+          "path": "/home/u/.hermes/SOUL.md",
+          "chars": 16,
+          "est_tokens": 4,
+          "loaded": true,
+          "status": "flagged"
+        }
+      ],
+      "lines": [
+        "Context files",
+        "⚠ SOUL.md ~        4 tokens  (loaded — matched prompt-injection pattern(s); review the file)"
+      ]
+    }
+  },
+  {
+    "name": "soul_truncated_user_authored",
+    "facts": {
+      "discovered": [],
+      "suppressed": false,
+      "skip_soul": false,
+      "soul": {
+        "present": true,
+        "path": "/home/u/.hermes/SOUL.md",
+        "content": "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",
+        "raw_size": null,
+        "threat_hit": false
+      },
+      "max_chars": 20
+    },
+    "expected": {
+      "verdicts": [
+        {
+          "label": "SOUL.md",
+          "path": "/home/u/.hermes/SOUL.md",
+          "chars": 100,
+          "est_tokens": 25,
+          "loaded": true,
+          "status": "truncated"
+        }
+      ],
+      "lines": [
+        "Context files",
+        "◐ SOUL.md ~       25 tokens  (truncated — over context_file_max_chars)"
+      ]
+    }
+  },
+  {
+    "name": "soul_empty_and_unreadable",
+    "facts": {
+      "discovered": [],
+      "suppressed": false,
+      "skip_soul": false,
+      "soul": {
+        "present": true,
+        "path": "/home/u/.hermes/SOUL.md",
+        "content": "",
+        "raw_size": 0,
+        "threat_hit": false
+      },
+      "max_chars": 20000
+    },
+    "expected": {
+      "verdicts": [
+        {
+          "label": "SOUL.md",
+          "path": "/home/u/.hermes/SOUL.md",
+          "chars": 0,
+          "est_tokens": 0,
+          "loaded": false,
+          "status": "empty"
+        }
+      ],
+      "lines": [
+        "Context files",
+        "○ SOUL.md ~        0 tokens  (not loaded — empty file)"
+      ]
+    }
+  },
+  {
+    "name": "soul_absent_and_skipped",
+    "facts": {
+      "discovered": [],
+      "suppressed": false,
+      "skip_soul": false,
+      "soul": {
+        "present": false,
+        "path": "/home/u/.hermes/SOUL.md",
+        "content": null,
+        "raw_size": null,
+        "threat_hit": false
+      },
+      "max_chars": 20000
+    },
+    "expected": {
+      "verdicts": [],
+      "lines": []
+    }
+  },
+  {
+    "name": "mixed_status_render_all_glyphs",
+    "facts": {
+      "discovered": [
+        {
+          "kind": "agents",
+          "label": "AGENTS.md",
+          "path": "/p/AGENTS.md",
+          "content": "ok",
+          "raw_size": 2,
+          "threat_hit": false
+        },
+        {
+          "kind": "claude",
+          "label": "CLAUDE.md",
+          "path": "/p/CLAUDE.md",
+          "content": "over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over over ",
+          "raw_size": 500,
+          "threat_hit": false
+        },
+        {
+          "kind": "gemini",
+          "label": "GEMINI.md",
+          "path": "/p/GEMINI.md",
+          "content": "second",
+          "raw_size": 6,
+          "threat_hit": false
+        },
+        {
+          "kind": "other",
+          "label": "BLOCKED.md",
+          "path": "/p/BLOCKED.md",
+          "content": "bad",
+          "raw_size": 3,
+          "threat_hit": true
+        },
+        {
+          "kind": "more",
+          "label": "EMPTY.md",
+          "path": "/p/EMPTY.md",
+          "content": "",
+          "raw_size": 0,
+          "threat_hit": false
+        },
+        {
+          "kind": "next",
+          "label": "UNREADABLE.md",
+          "path": "/p/UNREADABLE.md",
+          "content": "",
+          "raw_size": 7,
+          "threat_hit": false
+        },
+        {
+          "kind": "last",
+          "label": "SKIPPED.md",
+          "path": "/p/SKIPPED.md",
+          "content": null,
+          "raw_size": null,
+          "threat_hit": false
+        }
+      ],
+      "suppressed": false,
+      "skip_soul": false,
+      "soul": {
+        "present": true,
+        "path": "/home/u/.hermes/SOUL.md",
+        "content": "soul",
+        "raw_size": null,
+        "threat_hit": true
+      },
+      "max_chars": 50
+    },
+    "expected": {
+      "verdicts": [
+        {
+          "label": "AGENTS.md",
+          "path": "/p/AGENTS.md",
+          "chars": 2,
+          "est_tokens": 1,
+          "loaded": true,
+          "status": "loaded"
+        },
+        {
+          "label": "CLAUDE.md",
+          "path": "/p/CLAUDE.md",
+          "chars": 500,
+          "est_tokens": 125,
+          "loaded": false,
+          "status": "shadowed"
+        },
+        {
+          "label": "GEMINI.md",
+          "path": "/p/GEMINI.md",
+          "chars": 6,
+          "est_tokens": 2,
+          "loaded": false,
+          "status": "shadowed"
+        },
+        {
+          "label": "BLOCKED.md",
+          "path": "/p/BLOCKED.md",
+          "chars": 3,
+          "est_tokens": 1,
+          "loaded": false,
+          "status": "shadowed"
+        },
+        {
+          "label": "EMPTY.md",
+          "path": "/p/EMPTY.md",
+          "chars": 0,
+          "est_tokens": 0,
+          "loaded": false,
+          "status": "empty"
+        },
+        {
+          "label": "UNREADABLE.md",
+          "path": "/p/UNREADABLE.md",
+          "chars": 0,
+          "est_tokens": 0,
+          "loaded": false,
+          "status": "unreadable"
+        },
+        {
+          "label": "SKIPPED.md",
+          "path": "/p/SKIPPED.md",
+          "chars": 0,
+          "est_tokens": 0,
+          "loaded": false,
+          "status": "skipped"
+        },
+        {
+          "label": "SOUL.md",
+          "path": "/home/u/.hermes/SOUL.md",
+          "chars": 4,
+          "est_tokens": 1,
+          "loaded": true,
+          "status": "flagged"
+        }
+      ],
+      "lines": [
+        "Context files",
+        "✓ AGENTS.md     ~        1 tokens",
+        "○ CLAUDE.md     ~      125 tokens  (not loaded — higher-priority context type wins)",
+        "○ GEMINI.md     ~        2 tokens  (not loaded — higher-priority context type wins)",
+        "○ BLOCKED.md    ~        1 tokens  (not loaded — higher-priority context type wins)",
+        "○ EMPTY.md      ~        0 tokens  (not loaded — empty file)",
+        "✗ UNREADABLE.md ~        0 tokens  (not loaded — could not be read)",
+        "✗ SKIPPED.md    ~        0 tokens  (not loaded — resolves outside the project or to a protected file)",
+        "⚠ SOUL.md       ~        1 tokens  (loaded — matched prompt-injection pattern(s); review the file)"
+      ]
+    }
+  },
+  {
+    "name": "unicode_est_tokens_cjk_and_cyrillic",
+    "facts": {
+      "discovered": [
+        {
+          "kind": "agents",
+          "label": "AGENTS.md",
+          "path": "/p/AGENTS.md",
+          "content": "你好世界",
+          "raw_size": 4,
+          "threat_hit": false
+        },
+        {
+          "kind": "claude",
+          "label": "CLAUDE.md",
+          "path": "/p/CLAUDE.md",
+          "content": "привет",
+          "raw_size": 6,
+          "threat_hit": false
+        }
+      ],
+      "suppressed": false,
+      "skip_soul": true,
+      "soul": {
+        "present": false,
+        "path": "/home/u/.hermes/SOUL.md",
+        "content": null,
+        "raw_size": null,
+        "threat_hit": false
+      },
+      "max_chars": 20000
+    },
+    "expected": {
+      "verdicts": [
+        {
+          "label": "AGENTS.md",
+          "path": "/p/AGENTS.md",
+          "chars": 4,
+          "est_tokens": 4,
+          "loaded": true,
+          "status": "loaded"
+        },
+        {
+          "label": "CLAUDE.md",
+          "path": "/p/CLAUDE.md",
+          "chars": 6,
+          "est_tokens": 3,
+          "loaded": false,
+          "status": "shadowed"
+        }
+      ],
+      "lines": [
+        "Context files",
+        "✓ AGENTS.md ~        4 tokens",
+        "○ CLAUDE.md ~        3 tokens  (not loaded — higher-priority context type wins)"
+      ]
+    }
+  },
+  {
+    "name": "large_est_tokens_comma_grouping",
+    "facts": {
+      "discovered": [
+        {
+          "kind": "agents",
+          "label": "AGENTS.md",
+          "path": "/p/AGENTS.md",
+          "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "raw_size": 5000,
+          "threat_hit": false
+        }
+      ],
+      "suppressed": false,
+      "skip_soul": true,
+      "soul": {
+        "present": false,
+        "path": "/home/u/.hermes/SOUL.md",
+        "content": null,
+        "raw_size": null,
+        "threat_hit": false
+      },
+      "max_chars": 20000
+    },
+    "expected": {
+      "verdicts": [
+        {
+          "label": "AGENTS.md",
+          "path": "/p/AGENTS.md",
+          "chars": 5000,
+          "est_tokens": 1250,
+          "loaded": true,
+          "status": "loaded"
+        }
+      ],
+      "lines": [
+        "Context files",
+        "✓ AGENTS.md ~    1,250 tokens"
+      ]
+    }
+  },
+  {
+    "name": "wide_label_column_alignment",
+    "facts": {
+      "discovered": [
+        {
+          "kind": "agents",
+          "label": "short.md",
+          "path": "/p/short.md",
+          "content": "a",
+          "raw_size": 1,
+          "threat_hit": false
+        },
+        {
+          "kind": "claude",
+          "label": "a-much-longer-label.md",
+          "path": "/p/long.md",
+          "content": "b",
+          "raw_size": 1,
+          "threat_hit": false
+        }
+      ],
+      "suppressed": false,
+      "skip_soul": true,
+      "soul": {
+        "present": false,
+        "path": "/home/u/.hermes/SOUL.md",
+        "content": null,
+        "raw_size": null,
+        "threat_hit": false
+      },
+      "max_chars": 20000
+    },
+    "expected": {
+      "verdicts": [
+        {
+          "label": "short.md",
+          "path": "/p/short.md",
+          "chars": 1,
+          "est_tokens": 1,
+          "loaded": true,
+          "status": "loaded"
+        },
+        {
+          "label": "a-much-longer-label.md",
+          "path": "/p/long.md",
+          "chars": 1,
+          "est_tokens": 1,
+          "loaded": false,
+          "status": "shadowed"
+        }
+      ],
+      "lines": [
+        "Context files",
+        "✓ short.md               ~        1 tokens",
+        "○ a-much-longer-label.md ~        1 tokens  (not loaded — higher-priority context type wins)"
+      ]
+    }
+  }
+]

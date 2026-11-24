@@ -26,6 +26,7 @@ pub mod auxiliary;
 pub mod auxiliary_health;
 pub mod auxiliary_wire;
 pub mod bedrock;
+pub mod billing_usage;
 pub mod billing_view;
 pub mod bounded_response;
 pub mod classifier;
@@ -105,6 +106,10 @@ pub use stream_lifetime::{
 
 pub use transport::{ApiMode, RetryAction, Transport, TransportError, decide_retry};
 
+pub use billing_usage::{
+    BillingUsageFacts, BillingUsageVerdict, UsageBar, billing_usage_verdict, finite, fmt_usd,
+    format_renews, usage_model_from_wire, usage_model_wire,
+};
 pub use billing_view::{
     AmountValidation, AutoReload, AutoReloadCard, BillingFacts, BillingState, BillingVerdict,
     CardInfo, Money, MonthlyCap, PaymentMethodInfo, billing_state_from_payload, billing_verdict,

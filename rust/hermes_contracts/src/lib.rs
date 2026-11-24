@@ -16,6 +16,7 @@ pub mod billing_links;
 pub mod catalog_query;
 pub mod cli_catalog;
 pub mod config_diagnostics;
+pub mod config_issues;
 pub mod config_keys;
 pub mod dashboard_routes;
 pub mod gateway_adapters;
@@ -31,6 +32,10 @@ pub use billing_links::{
 pub use config_diagnostics::{
     DiagnosticVerdict, DiagnosticsFacts, config_check_diagnostics, validate_platform_toolsets,
     validate_voice,
+};
+pub use config_issues::{
+    IssueFacts, IssueVerdict, format_auth_hint, format_config_warnings, require_fields,
+    validate_custom_providers, validate_entry_list, validate_fallback_model, validate_structure,
 };
 
 /// OpenAI-style function tool definition.

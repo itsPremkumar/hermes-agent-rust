@@ -1,0 +1,778 @@
+{
+  "scope_notes": "Pure config-issue helpers replayed from hermes_cli.config._require_fields / _validate_entry_list / _validate_custom_providers / _validate_fallback_model / validate_config_structure (pure subset: the tz-database and quoted-container validators are no-op patched), plus the severity renderings in config.print_config_warnings and auth_error_copy.unknown_provider_hint. config_issues.ConfigIssue/_issue and config_value_checks._validate_voice are already ported by config_diagnostics.rs and are reused there, not duplicated.",
+  "tables": {
+    "known_root_keys": [
+      "_config_version",
+      "agent",
+      "allow_all_users",
+      "always_log_local",
+      "approvals",
+      "attachments",
+      "auth",
+      "auxiliary",
+      "bedrock",
+      "bot_desktop",
+      "bot_mode",
+      "browser",
+      "checkpoints",
+      "code_execution",
+      "command_allowlist",
+      "compression",
+      "computer_use",
+      "context",
+      "context_file_max_chars",
+      "context_file_read_timeout",
+      "credential_pool_strategies",
+      "cron",
+      "curator",
+      "custom_providers",
+      "dashboard",
+      "database",
+      "delegation",
+      "desktop",
+      "discord",
+      "display",
+      "doctor",
+      "fallback",
+      "fallback_model",
+      "fallback_providers",
+      "file_read_max_chars",
+      "filter_silence_narration",
+      "gateway",
+      "goals",
+      "group_sessions_per_user",
+      "hooks",
+      "hooks_auto_accept",
+      "hosted_rooms",
+      "human_delay",
+      "image_gen",
+      "kanban",
+      "known_builtin_toolsets",
+      "known_plugin_toolsets",
+      "local_runtime",
+      "logging",
+      "loops",
+      "lsp",
+      "matrix",
+      "mattermost",
+      "max_concurrent_sessions",
+      "max_live_sessions",
+      "mcp",
+      "mcp_discovery_timeout",
+      "mcp_servers",
+      "mcp_single_query_discovery_timeout",
+      "memory",
+      "moa",
+      "model",
+      "model_catalog",
+      "model_overrides",
+      "models_dev",
+      "monitoring",
+      "multiplex_profiles",
+      "network",
+      "nous",
+      "onboarding",
+      "openrouter",
+      "paste_collapse_char_threshold",
+      "paste_collapse_threshold",
+      "paste_collapse_threshold_fallback",
+      "personalities",
+      "platform_hints",
+      "platform_toolsets",
+      "platforms",
+      "plugins",
+      "prefill_messages_file",
+      "privacy",
+      "profile_routes",
+      "prompt_caching",
+      "providers",
+      "proxy",
+      "quick_commands",
+      "require_mention",
+      "reset_triggers",
+      "runtime",
+      "secrets",
+      "security",
+      "session",
+      "sessions",
+      "signal",
+      "skills",
+      "slack",
+      "smart_model_routing",
+      "streaming",
+      "stt",
+      "stt_echo_transcripts",
+      "telegram",
+      "telemetry",
+      "terminal",
+      "thread_sessions_per_user",
+      "timeouts",
+      "timezone",
+      "tool_gateway_declined_tools",
+      "tool_loop_guardrails",
+      "tool_output",
+      "tools",
+      "toolsets",
+      "tts",
+      "unauthorized_dm_behavior",
+      "updates",
+      "vault",
+      "vertex",
+      "video_gen",
+      "vision",
+      "voice",
+      "wake_word",
+      "web",
+      "webapp",
+      "whatsapp",
+      "worktrees",
+      "x_search"
+    ],
+    "custom_provider_like_fields": [
+      "api_key",
+      "api_mode",
+      "base_url",
+      "rate_limit_delay"
+    ]
+  },
+  "require_cases": [
+    {
+      "name": "require_all_missing",
+      "entry": {},
+      "label": "custom_providers[0]",
+      "fields": [
+        [
+          "name",
+          "Add a name, e.g.: name: my-provider"
+        ],
+        [
+          "base_url",
+          "Add the API endpoint URL, e.g.: base_url: https://api.example.com/v1"
+        ]
+      ],
+      "suffix": "",
+      "expected": [
+        {
+          "severity": "warning",
+          "message": "custom_providers[0] is missing 'name' field",
+          "hint": "Add a name, e.g.: name: my-provider"
+        },
+        {
+          "severity": "warning",
+          "message": "custom_providers[0] is missing 'base_url' field",
+          "hint": "Add the API endpoint URL, e.g.: base_url: https://api.example.com/v1"
+        }
+      ]
+    },
+    {
+      "name": "require_with_suffix",
+      "entry": {},
+      "label": "fallback_model",
+      "fields": [
+        [
+          "provider",
+          "Add: provider: openrouter (or another provider)"
+        ],
+        [
+          "model",
+          "Add: model: anthropic/claude-sonnet-4 (or another model)"
+        ]
+      ],
+      "suffix": " — fallback will be disabled",
+      "expected": [
+        {
+          "severity": "warning",
+          "message": "fallback_model is missing 'provider' field — fallback will be disabled",
+          "hint": "Add: provider: openrouter (or another provider)"
+        },
+        {
+          "severity": "warning",
+          "message": "fallback_model is missing 'model' field — fallback will be disabled",
+          "hint": "Add: model: anthropic/claude-sonnet-4 (or another model)"
+        }
+      ]
+    },
+    {
+      "name": "require_partial",
+      "entry": {
+        "name": "my-provider"
+      },
+      "label": "custom_providers[0]",
+      "fields": [
+        [
+          "name",
+          "Add a name, e.g.: name: my-provider"
+        ],
+        [
+          "base_url",
+          "Add the API endpoint URL, e.g.: base_url: https://api.example.com/v1"
+        ]
+      ],
+      "suffix": "",
+      "expected": [
+        {
+          "severity": "warning",
+          "message": "custom_providers[0] is missing 'base_url' field",
+          "hint": "Add the API endpoint URL, e.g.: base_url: https://api.example.com/v1"
+        }
+      ]
+    },
+    {
+      "name": "require_falsy_values",
+      "entry": {
+        "name": "",
+        "base_url": 0
+      },
+      "label": "custom_providers[1]",
+      "fields": [
+        [
+          "name",
+          "Add a name, e.g.: name: my-provider"
+        ],
+        [
+          "base_url",
+          "Add the API endpoint URL, e.g.: base_url: https://api.example.com/v1"
+        ]
+      ],
+      "suffix": "",
+      "expected": [
+        {
+          "severity": "warning",
+          "message": "custom_providers[1] is missing 'name' field",
+          "hint": "Add a name, e.g.: name: my-provider"
+        },
+        {
+          "severity": "warning",
+          "message": "custom_providers[1] is missing 'base_url' field",
+          "hint": "Add the API endpoint URL, e.g.: base_url: https://api.example.com/v1"
+        }
+      ]
+    }
+  ],
+  "entry_list_cases": [
+    {
+      "name": "entry_non_dict_str",
+      "entries": [
+        "x"
+      ],
+      "label": "custom_providers",
+      "fields": [
+        [
+          "name",
+          "Add a name, e.g.: name: my-provider"
+        ],
+        [
+          "base_url",
+          "Add the API endpoint URL, e.g.: base_url: https://api.example.com/v1"
+        ]
+      ],
+      "non_dict": {
+        "severity": "warning",
+        "message": "custom_providers[{i}] is not a dict (got {type})",
+        "hint": "Each entry should have at minimum: name, base_url"
+      },
+      "expected": [
+        {
+          "severity": "warning",
+          "message": "custom_providers[0] is not a dict (got str)",
+          "hint": "Each entry should have at minimum: name, base_url"
+        }
+      ]
+    },
+    {
+      "name": "entry_non_dict_types",
+      "entries": [
+        null,
+        true,
+        3,
+        1.5,
+        [],
+        "x"
+      ],
+      "label": "fallback_model",
+      "fields": [
+        [
+          "provider",
+          "Add: provider: openrouter (or another provider)"
+        ],
+        [
+          "model",
+          "Add: model: <model-name>"
+        ]
+      ],
+      "non_dict": {
+        "severity": "error",
+        "message": "fallback_model[{i}] should be a dict, got {type}",
+        "hint": "Each entry needs provider + model"
+      },
+      "expected": [
+        {
+          "severity": "error",
+          "message": "fallback_model[0] should be a dict, got NoneType",
+          "hint": "Each entry needs provider + model"
+        },
+        {
+          "severity": "error",
+          "message": "fallback_model[1] should be a dict, got bool",
+          "hint": "Each entry needs provider + model"
+        },
+        {
+          "severity": "error",
+          "message": "fallback_model[2] should be a dict, got int",
+          "hint": "Each entry needs provider + model"
+        },
+        {
+          "severity": "error",
+          "message": "fallback_model[3] should be a dict, got float",
+          "hint": "Each entry needs provider + model"
+        },
+        {
+          "severity": "error",
+          "message": "fallback_model[4] should be a dict, got list",
+          "hint": "Each entry needs provider + model"
+        },
+        {
+          "severity": "error",
+          "message": "fallback_model[5] should be a dict, got str",
+          "hint": "Each entry needs provider + model"
+        }
+      ]
+    },
+    {
+      "name": "entry_dict_missing_fields",
+      "entries": [
+        {
+          "name": "n"
+        },
+        {}
+      ],
+      "label": "custom_providers",
+      "fields": [
+        [
+          "name",
+          "Add a name, e.g.: name: my-provider"
+        ],
+        [
+          "base_url",
+          "Add the API endpoint URL, e.g.: base_url: https://api.example.com/v1"
+        ]
+      ],
+      "non_dict": {
+        "severity": "warning",
+        "message": "custom_providers[{i}] is not a dict (got {type})",
+        "hint": "Each entry should have at minimum: name, base_url"
+      },
+      "expected": [
+        {
+          "severity": "warning",
+          "message": "custom_providers[0] is missing 'base_url' field",
+          "hint": "Add the API endpoint URL, e.g.: base_url: https://api.example.com/v1"
+        },
+        {
+          "severity": "warning",
+          "message": "custom_providers[1] is missing 'name' field",
+          "hint": "Add a name, e.g.: name: my-provider"
+        },
+        {
+          "severity": "warning",
+          "message": "custom_providers[1] is missing 'base_url' field",
+          "hint": "Add the API endpoint URL, e.g.: base_url: https://api.example.com/v1"
+        }
+      ]
+    },
+    {
+      "name": "entry_mixed",
+      "entries": [
+        "x",
+        {
+          "name": "n",
+          "base_url": "u"
+        },
+        {}
+      ],
+      "label": "custom_providers",
+      "fields": [
+        [
+          "name",
+          "Add a name, e.g.: name: my-provider"
+        ],
+        [
+          "base_url",
+          "Add the API endpoint URL, e.g.: base_url: https://api.example.com/v1"
+        ]
+      ],
+      "non_dict": {
+        "severity": "warning",
+        "message": "custom_providers[{i}] is not a dict (got {type})",
+        "hint": "Each entry should have at minimum: name, base_url"
+      },
+      "expected": [
+        {
+          "severity": "warning",
+          "message": "custom_providers[0] is not a dict (got str)",
+          "hint": "Each entry should have at minimum: name, base_url"
+        },
+        {
+          "severity": "warning",
+          "message": "custom_providers[2] is missing 'name' field",
+          "hint": "Add a name, e.g.: name: my-provider"
+        },
+        {
+          "severity": "warning",
+          "message": "custom_providers[2] is missing 'base_url' field",
+          "hint": "Add the API endpoint URL, e.g.: base_url: https://api.example.com/v1"
+        }
+      ]
+    }
+  ],
+  "custom_providers_cases": [
+    {
+      "name": "cp_dict",
+      "facts": {
+        "config": {},
+        "config_key_order": []
+      },
+      "value": {
+        "name": "x"
+      },
+      "expected": [
+        {
+          "severity": "error",
+          "message": "custom_providers is a dict — it must be a YAML list (items prefixed with '-')",
+          "hint": "Change to:\n  custom_providers:\n    - name: my-provider\n      base_url: https://...\n      api_key: ..."
+        }
+      ]
+    },
+    {
+      "name": "cp_dict_suspicious",
+      "facts": {
+        "config": {},
+        "config_key_order": []
+      },
+      "value": {
+        "base_url": "https://example.invalid",
+        "api_key": "placeholder",
+        "model": "m"
+      },
+      "expected": [
+        {
+          "severity": "error",
+          "message": "custom_providers is a dict — it must be a YAML list (items prefixed with '-')",
+          "hint": "Change to:\n  custom_providers:\n    - name: my-provider\n      base_url: https://...\n      api_key: ..."
+        },
+        {
+          "severity": "warning",
+          "message": "Root-level keys ['api_key', 'base_url'] look like custom_providers entry fields",
+          "hint": "These should be indented under a '- name: ...' list entry, not at root level"
+        }
+      ]
+    },
+    {
+      "name": "cp_list",
+      "facts": {
+        "config": {},
+        "config_key_order": []
+      },
+      "value": [
+        {
+          "name": "a"
+        },
+        "bad",
+        {
+          "name": "b",
+          "base_url": "https://example.invalid"
+        }
+      ],
+      "expected": [
+        {
+          "severity": "warning",
+          "message": "custom_providers[0] is missing 'base_url' field",
+          "hint": "Add the API endpoint URL, e.g.: base_url: https://api.example.com/v1"
+        },
+        {
+          "severity": "warning",
+          "message": "custom_providers[1] is not a dict (got str)",
+          "hint": "Each entry should have at minimum: name, base_url"
+        }
+      ]
+    },
+    {
+      "name": "cp_scalar_int",
+      "facts": {
+        "config": {},
+        "config_key_order": []
+      },
+      "value": 42,
+      "expected": [
+        {
+          "severity": "error",
+          "message": "custom_providers is a int — it must be a YAML list (items prefixed with '-'); legacy custom_providers entries are ignored until it is",
+          "hint": "Change to:\n  custom_providers:\n    - name: my-provider\n      base_url: https://...\n      api_key: ..."
+        }
+      ]
+    }
+  ],
+  "fallback_model_cases": [
+    {
+      "name": "fb_list_mixed",
+      "facts": {
+        "config": {},
+        "config_key_order": []
+      },
+      "value": [
+        {
+          "provider": "openrouter"
+        },
+        "bad",
+        {
+          "provider": "p",
+          "model": "m"
+        }
+      ],
+      "expected": [
+        {
+          "severity": "warning",
+          "message": "fallback_model[0] is missing 'model' field",
+          "hint": "Add: model: <model-name>"
+        },
+        {
+          "severity": "error",
+          "message": "fallback_model[1] should be a dict, got str",
+          "hint": "Each entry needs provider + model"
+        }
+      ]
+    },
+    {
+      "name": "fb_scalar_str",
+      "facts": {
+        "config": {},
+        "config_key_order": []
+      },
+      "value": "nope",
+      "expected": [
+        {
+          "severity": "error",
+          "message": "fallback_model should be a dict with 'provider' and 'model', got str",
+          "hint": "Change to:\n  fallback_model:\n    provider: openrouter\n    model: anthropic/claude-sonnet-4"
+        }
+      ]
+    },
+    {
+      "name": "fb_dict_missing",
+      "facts": {
+        "config": {},
+        "config_key_order": []
+      },
+      "value": {
+        "provider": "openrouter"
+      },
+      "expected": [
+        {
+          "severity": "warning",
+          "message": "fallback_model is missing 'model' field — fallback will be disabled",
+          "hint": "Add: model: anthropic/claude-sonnet-4 (or another model)"
+        }
+      ]
+    },
+    {
+      "name": "fb_empty_dict",
+      "facts": {
+        "config": {},
+        "config_key_order": []
+      },
+      "value": {},
+      "expected": []
+    }
+  ],
+  "structure_cases": [
+    {
+      "name": "structure_clean",
+      "facts": {
+        "config": {
+          "voice": {
+            "auto_tts_mode": "all",
+            "submit_mode": "direct"
+          },
+          "model": {
+            "provider": "custom"
+          }
+        },
+        "config_key_order": [
+          "voice",
+          "model"
+        ]
+      },
+      "expected": []
+    },
+    {
+      "name": "structure_misplaced_root",
+      "facts": {
+        "config": {
+          "base_url": "x",
+          "api_key": "y"
+        },
+        "config_key_order": [
+          "base_url",
+          "api_key"
+        ]
+      },
+      "expected": [
+        {
+          "severity": "warning",
+          "message": "Root-level key 'base_url' looks misplaced — should it be under 'model:' or inside a 'custom_providers' entry?",
+          "hint": "Move 'base_url' under the appropriate section"
+        },
+        {
+          "severity": "warning",
+          "message": "Root-level key 'api_key' looks misplaced — should it be under 'model:' or inside a 'custom_providers' entry?",
+          "hint": "Move 'api_key' under the appropriate section"
+        }
+      ]
+    },
+    {
+      "name": "structure_cp_without_model",
+      "facts": {
+        "config": {
+          "custom_providers": [
+            {
+              "name": "n",
+              "base_url": "u"
+            }
+          ]
+        },
+        "config_key_order": [
+          "custom_providers"
+        ]
+      },
+      "expected": [
+        {
+          "severity": "warning",
+          "message": "custom_providers defined but no 'model' section — Hermes won't know which provider to use",
+          "hint": "Add a model section:\n  model:\n    provider: custom\n    default: your-model-name\n    base_url: https://..."
+        }
+      ]
+    },
+    {
+      "name": "structure_fallback_inside_cp",
+      "facts": {
+        "config": {
+          "custom_providers": {
+            "fallback_model": {
+              "provider": "p"
+            }
+          }
+        },
+        "config_key_order": [
+          "custom_providers"
+        ]
+      },
+      "expected": [
+        {
+          "severity": "error",
+          "message": "custom_providers is a dict — it must be a YAML list (items prefixed with '-')",
+          "hint": "Change to:\n  custom_providers:\n    - name: my-provider\n      base_url: https://...\n      api_key: ..."
+        },
+        {
+          "severity": "error",
+          "message": "fallback_model appears inside custom_providers instead of at root level",
+          "hint": "Move fallback_model to the top level of config.yaml (no indentation)"
+        },
+        {
+          "severity": "warning",
+          "message": "custom_providers defined but no 'model' section — Hermes won't know which provider to use",
+          "hint": "Add a model section:\n  model:\n    provider: custom\n    default: your-model-name\n    base_url: https://..."
+        }
+      ]
+    },
+    {
+      "name": "structure_voice_and_cp",
+      "facts": {
+        "config": {
+          "voice": {
+            "auto_tts_mode": "auto"
+          },
+          "custom_providers": [
+            {
+              "name": "n"
+            }
+          ],
+          "model": {
+            "provider": "custom"
+          }
+        },
+        "config_key_order": [
+          "voice",
+          "custom_providers",
+          "model"
+        ]
+      },
+      "expected": [
+        {
+          "severity": "error",
+          "message": "voice.auto_tts_mode must be 'all' or 'voice_only', got 'auto'",
+          "hint": "Set voice.auto_tts_mode to all (audio with every reply) or voice_only (audio only after voice input)"
+        },
+        {
+          "severity": "warning",
+          "message": "custom_providers[0] is missing 'base_url' field",
+          "hint": "Add the API endpoint URL, e.g.: base_url: https://api.example.com/v1"
+        }
+      ]
+    }
+  ],
+  "rendering_cases": [
+    {
+      "name": "render_error",
+      "issues": [
+        {
+          "severity": "error",
+          "message": "bad value",
+          "hint": "fix it"
+        }
+      ],
+      "warning_text": "\u001b[33m⚠ Config issues detected in config.yaml:\u001b[0m\n  \u001b[31m✗\u001b[0m bad value\n  \u001b[2mRun 'hermes doctor' for fix suggestions.\u001b[0m\n\n",
+      "auth_hint_text": "Config issue detected — run 'hermes doctor' for full diagnostics:\n  [ERROR] bad value\n    → fix it"
+    },
+    {
+      "name": "render_warning_multiline_hint",
+      "issues": [
+        {
+          "severity": "warning",
+          "message": "quoted value",
+          "hint": "Line one\nLine two"
+        }
+      ],
+      "warning_text": "\u001b[33m⚠ Config issues detected in config.yaml:\u001b[0m\n  \u001b[33m⚠\u001b[0m quoted value\n  \u001b[2mRun 'hermes doctor' for fix suggestions.\u001b[0m\n\n",
+      "auth_hint_text": "Config issue detected — run 'hermes doctor' for full diagnostics:\n  [WARNING] quoted value\n    → Line one"
+    },
+    {
+      "name": "render_empty_hint",
+      "issues": [
+        {
+          "severity": "error",
+          "message": "no hint",
+          "hint": ""
+        }
+      ],
+      "warning_text": "\u001b[33m⚠ Config issues detected in config.yaml:\u001b[0m\n  \u001b[31m✗\u001b[0m no hint\n  \u001b[2mRun 'hermes doctor' for fix suggestions.\u001b[0m\n\n",
+      "auth_hint_text": "Config issue detected — run 'hermes doctor' for full diagnostics:\n  [ERROR] no hint"
+    },
+    {
+      "name": "render_mixed",
+      "issues": [
+        {
+          "severity": "error",
+          "message": "first",
+          "hint": "fix first"
+        },
+        {
+          "severity": "warning",
+          "message": "second",
+          "hint": "fix second"
+        }
+      ],
+      "warning_text": "\u001b[33m⚠ Config issues detected in config.yaml:\u001b[0m\n  \u001b[31m✗\u001b[0m first\n  \u001b[33m⚠\u001b[0m second\n  \u001b[2mRun 'hermes doctor' for fix suggestions.\u001b[0m\n\n",
+      "auth_hint_text": "Config issue detected — run 'hermes doctor' for full diagnostics:\n  [ERROR] first\n    → fix first\n  [WARNING] second\n    → fix second"
+    }
+  ]
+}
