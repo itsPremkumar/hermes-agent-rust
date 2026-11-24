@@ -36,6 +36,8 @@ pub mod profile_distribution;
 pub mod profile_identity;
 pub mod quota_hold;
 pub mod runtime_cwd;
+pub mod runtime_scope;
+pub mod runtime_self_protection;
 pub mod safe_worker_policy;
 pub mod scheduler_delivery;
 pub mod scheduler_policy;
@@ -169,6 +171,11 @@ pub use runtime_cwd::{
     CwdFacts, CwdVerdict, agent_cwd_path, agent_cwd_verdict, configured_cwd_path,
     configured_cwd_verdict, context_cwd_path, context_cwd_verdict, declared_session_cwd,
     install_tree_verdict, is_install_tree, resolve_configured_cwd_verdict, scoped_terminal_cwd,
+};
+pub use runtime_self_protection::{
+    MAX_CANDIDATE_CWDS, ProtectedEntry, ProtectionFacts, ProtectionKind, ProtectionVerdict, cap,
+    is_directory_change, is_protected_path, overlaps, segment_deletes_runtime, strip_prefixes,
+    uv_uninstall_target, version_spec_matches,
 };
 pub use safe_worker_policy::{
     BindKind, ConfigShape, FlagValue, RUNTIME_IMPORTS, WorkerFacts, WorkerVerdict, bind_verdict,

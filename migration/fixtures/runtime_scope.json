@@ -1,0 +1,1191 @@
+{
+  "schema": "hermes-runtime-scope-v1",
+  "partial": "pure decisions only: current scope, home-key normalization, process home and whole-profile binds are injected facts; no fs, env, clock, network or secret values",
+  "source": "agent.runtime_scope::_same_home + _identity + _refuse_inside_hosted + scope_for_profile + owns_bound_scope + legacy_switch + bind_state(guard) + claim_fence",
+  "cases": [
+    {
+      "id": "unbound_no_scope",
+      "facts": {
+        "current": null,
+        "unless": {
+          "tenant": "local",
+          "agent": "/home/default",
+          "agent_key": "/home/default",
+          "actor": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "owner": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "can_administer": true,
+          "is_local": true,
+          "is_turn": false
+        },
+        "target_home_key": "/home/default",
+        "owns_home_key": null,
+        "owner_epoch": 7,
+        "generation": 3,
+        "target_home_path": "/home/default",
+        "owns_home_path": null,
+        "home_keys": {
+          "/home/default": "/home/default"
+        }
+      },
+      "expected": {
+        "refuse_no_unless": "allowed",
+        "refuse_with_unless": "allowed",
+        "scope_for_profile": "bind_local",
+        "legacy_switch": "pass_through",
+        "owns_bound": "not_owned",
+        "bind_scope_selection": "bind_local",
+        "same_home": null,
+        "identity_equal": null,
+        "claim_fence": {
+          "epoch": 7,
+          "generation": 3
+        }
+      }
+    },
+    {
+      "id": "local_same_home_reenter",
+      "facts": {
+        "current": {
+          "tenant": "local",
+          "agent": "/profiles/A",
+          "agent_key": "/profiles/a",
+          "actor": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "owner": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "can_administer": true,
+          "is_local": true,
+          "is_turn": false
+        },
+        "unless": {
+          "tenant": "local",
+          "agent": "/profiles/A",
+          "agent_key": "/profiles/a",
+          "actor": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "owner": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "can_administer": true,
+          "is_local": true,
+          "is_turn": false
+        },
+        "target_home_key": "/profiles/a",
+        "owns_home_key": "/profiles/a",
+        "owner_epoch": 7,
+        "generation": 3,
+        "target_home_path": "/profiles/A",
+        "owns_home_path": "/profiles/A",
+        "home_keys": {
+          "/profiles/A": "/profiles/a"
+        }
+      },
+      "expected": {
+        "refuse_no_unless": "allowed",
+        "refuse_with_unless": "allowed",
+        "scope_for_profile": "reenter_bound",
+        "legacy_switch": "pass_through",
+        "owns_bound": "owns_scope",
+        "bind_scope_selection": "bind_local",
+        "same_home": true,
+        "identity_equal": true,
+        "claim_fence": {
+          "epoch": 7,
+          "generation": 3
+        }
+      }
+    },
+    {
+      "id": "local_diff_home_bind_new",
+      "facts": {
+        "current": {
+          "tenant": "local",
+          "agent": "/profiles/A",
+          "agent_key": "/profiles/a",
+          "actor": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "owner": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "can_administer": true,
+          "is_local": true,
+          "is_turn": false
+        },
+        "unless": {
+          "tenant": "local",
+          "agent": "/profiles/B",
+          "agent_key": "/profiles/b",
+          "actor": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "owner": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "can_administer": true,
+          "is_local": true,
+          "is_turn": false
+        },
+        "target_home_key": "/profiles/b",
+        "owns_home_key": "/profiles/b",
+        "owner_epoch": 7,
+        "generation": 3,
+        "target_home_path": "/profiles/B",
+        "owns_home_path": "/profiles/B",
+        "home_keys": {
+          "/profiles/A": "/profiles/a",
+          "/profiles/B": "/profiles/b"
+        }
+      },
+      "expected": {
+        "refuse_no_unless": "allowed",
+        "refuse_with_unless": "allowed",
+        "scope_for_profile": "bind_local",
+        "legacy_switch": "bind_local",
+        "owns_bound": "not_owned",
+        "bind_scope_selection": "bind_local",
+        "same_home": false,
+        "identity_equal": false,
+        "claim_fence": {
+          "epoch": 7,
+          "generation": 3
+        }
+      }
+    },
+    {
+      "id": "local_normcase_keys_same_home",
+      "facts": {
+        "current": {
+          "tenant": "local",
+          "agent": "/PROFILES/A",
+          "agent_key": "/profiles/a",
+          "actor": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "owner": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "can_administer": true,
+          "is_local": true,
+          "is_turn": false
+        },
+        "unless": {
+          "tenant": "local",
+          "agent": "/PROFILES/A",
+          "agent_key": "/profiles/a",
+          "actor": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "owner": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "can_administer": true,
+          "is_local": true,
+          "is_turn": false
+        },
+        "target_home_key": "/profiles/a",
+        "owns_home_key": "/profiles/a",
+        "owner_epoch": 7,
+        "generation": 3,
+        "target_home_path": "/profiles/a",
+        "owns_home_path": "/profiles/a",
+        "home_keys": {
+          "/PROFILES/A": "/profiles/a",
+          "/profiles/a": "/profiles/a"
+        }
+      },
+      "expected": {
+        "refuse_no_unless": "allowed",
+        "refuse_with_unless": "allowed",
+        "scope_for_profile": "reenter_bound",
+        "legacy_switch": "pass_through",
+        "owns_bound": "owns_scope",
+        "bind_scope_selection": "bind_local",
+        "same_home": true,
+        "identity_equal": true,
+        "claim_fence": {
+          "epoch": 7,
+          "generation": 3
+        }
+      }
+    },
+    {
+      "id": "local_distinct_keys_owns_current",
+      "facts": {
+        "current": {
+          "tenant": "local",
+          "agent": "/profiles/A",
+          "agent_key": "/profiles/a",
+          "actor": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "owner": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "can_administer": true,
+          "is_local": true,
+          "is_turn": false
+        },
+        "unless": {
+          "tenant": "local",
+          "agent": "/profiles/B",
+          "agent_key": "/profiles/b",
+          "actor": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "owner": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "can_administer": true,
+          "is_local": true,
+          "is_turn": false
+        },
+        "target_home_key": "/profiles/b",
+        "owns_home_key": "/profiles/a",
+        "owner_epoch": 7,
+        "generation": 3,
+        "target_home_path": "/profiles/B",
+        "owns_home_path": "/profiles/A",
+        "home_keys": {
+          "/profiles/A": "/profiles/a",
+          "/profiles/B": "/profiles/b"
+        }
+      },
+      "expected": {
+        "refuse_no_unless": "allowed",
+        "refuse_with_unless": "allowed",
+        "scope_for_profile": "bind_local",
+        "legacy_switch": "bind_local",
+        "owns_bound": "owns_scope",
+        "bind_scope_selection": "bind_local",
+        "same_home": false,
+        "identity_equal": false,
+        "claim_fence": {
+          "epoch": 7,
+          "generation": 3
+        }
+      }
+    },
+    {
+      "id": "hosted_refuses_local_bind",
+      "facts": {
+        "current": {
+          "tenant": "cloud",
+          "agent": "cloud-1",
+          "agent_key": "cloud-1",
+          "actor": {
+            "kind": "principal",
+            "value": "alice"
+          },
+          "owner": {
+            "kind": "group",
+            "value": "org"
+          },
+          "can_administer": false,
+          "is_local": false,
+          "is_turn": false
+        },
+        "unless": {
+          "tenant": "local",
+          "agent": "/profiles/A",
+          "agent_key": "/profiles/A",
+          "actor": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "owner": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "can_administer": true,
+          "is_local": true,
+          "is_turn": false
+        },
+        "target_home_key": "/profiles/A",
+        "owns_home_key": "/profiles/A",
+        "owner_epoch": 7,
+        "generation": 3,
+        "target_home_path": "/profiles/A",
+        "owns_home_path": "/profiles/A",
+        "home_keys": {
+          "cloud-1": "cloud-1",
+          "/profiles/A": "/profiles/A"
+        }
+      },
+      "expected": {
+        "refuse_no_unless": "refused_hosted",
+        "refuse_with_unless": "refused_hosted",
+        "scope_for_profile": "refused_hosted",
+        "legacy_switch": "refused_hosted",
+        "owns_bound": "not_owned",
+        "bind_scope_selection": "refused_hosted",
+        "same_home": false,
+        "identity_equal": false,
+        "claim_fence": {
+          "epoch": 7,
+          "generation": 3
+        }
+      }
+    },
+    {
+      "id": "hosted_allows_matching_unless",
+      "facts": {
+        "current": {
+          "tenant": "cloud",
+          "agent": "cloud-1",
+          "agent_key": "cloud-1",
+          "actor": {
+            "kind": "principal",
+            "value": "alice"
+          },
+          "owner": {
+            "kind": "group",
+            "value": "org"
+          },
+          "can_administer": false,
+          "is_local": false,
+          "is_turn": false
+        },
+        "unless": {
+          "tenant": "cloud",
+          "agent": "cloud-1",
+          "agent_key": "cloud-1",
+          "actor": {
+            "kind": "principal",
+            "value": "alice"
+          },
+          "owner": {
+            "kind": "group",
+            "value": "org"
+          },
+          "can_administer": false,
+          "is_local": false,
+          "is_turn": false
+        },
+        "target_home_key": "/profiles/A",
+        "owns_home_key": "/profiles/A",
+        "owner_epoch": 7,
+        "generation": 3,
+        "target_home_path": "/profiles/A",
+        "owns_home_path": "/profiles/A",
+        "home_keys": {
+          "cloud-1": "cloud-1",
+          "/profiles/A": "/profiles/A"
+        }
+      },
+      "expected": {
+        "refuse_no_unless": "refused_hosted",
+        "refuse_with_unless": "allowed",
+        "scope_for_profile": "refused_hosted",
+        "legacy_switch": "refused_hosted",
+        "owns_bound": "not_owned",
+        "bind_scope_selection": "bind_hosted",
+        "same_home": false,
+        "identity_equal": true,
+        "claim_fence": {
+          "epoch": 7,
+          "generation": 3
+        }
+      }
+    },
+    {
+      "id": "hosted_refuses_different_unless",
+      "facts": {
+        "current": {
+          "tenant": "cloud",
+          "agent": "cloud-1",
+          "agent_key": "cloud-1",
+          "actor": {
+            "kind": "principal",
+            "value": "alice"
+          },
+          "owner": {
+            "kind": "group",
+            "value": "org"
+          },
+          "can_administer": false,
+          "is_local": false,
+          "is_turn": false
+        },
+        "unless": {
+          "tenant": "cloud",
+          "agent": "cloud-2",
+          "agent_key": "cloud-2",
+          "actor": {
+            "kind": "principal",
+            "value": "alice"
+          },
+          "owner": {
+            "kind": "group",
+            "value": "org"
+          },
+          "can_administer": false,
+          "is_local": false,
+          "is_turn": false
+        },
+        "target_home_key": "/profiles/A",
+        "owns_home_key": "/profiles/A",
+        "owner_epoch": 7,
+        "generation": 3,
+        "target_home_path": "/profiles/A",
+        "owns_home_path": "/profiles/A",
+        "home_keys": {
+          "cloud-1": "cloud-1",
+          "cloud-2": "cloud-2",
+          "/profiles/A": "/profiles/A"
+        }
+      },
+      "expected": {
+        "refuse_no_unless": "refused_hosted",
+        "refuse_with_unless": "refused_hosted",
+        "scope_for_profile": "refused_hosted",
+        "legacy_switch": "refused_hosted",
+        "owns_bound": "not_owned",
+        "bind_scope_selection": "refused_hosted",
+        "same_home": false,
+        "identity_equal": false,
+        "claim_fence": {
+          "epoch": 7,
+          "generation": 3
+        }
+      }
+    },
+    {
+      "id": "hosted_turn_kept_for_non_turn_bind",
+      "facts": {
+        "current": {
+          "tenant": "cloud",
+          "agent": "cloud-1",
+          "agent_key": "cloud-1",
+          "actor": {
+            "kind": "principal",
+            "value": "alice"
+          },
+          "owner": {
+            "kind": "group",
+            "value": "org"
+          },
+          "can_administer": false,
+          "is_local": false,
+          "is_turn": true
+        },
+        "unless": {
+          "tenant": "cloud",
+          "agent": "cloud-1",
+          "agent_key": "cloud-1",
+          "actor": {
+            "kind": "principal",
+            "value": "alice"
+          },
+          "owner": {
+            "kind": "group",
+            "value": "org"
+          },
+          "can_administer": false,
+          "is_local": false,
+          "is_turn": false
+        },
+        "target_home_key": "/profiles/A",
+        "owns_home_key": "/profiles/A",
+        "owner_epoch": 7,
+        "generation": 3,
+        "target_home_path": "/profiles/A",
+        "owns_home_path": "/profiles/A",
+        "home_keys": {
+          "cloud-1": "cloud-1",
+          "/profiles/A": "/profiles/A"
+        }
+      },
+      "expected": {
+        "refuse_no_unless": "refused_hosted",
+        "refuse_with_unless": "allowed",
+        "scope_for_profile": "refused_hosted",
+        "legacy_switch": "refused_hosted",
+        "owns_bound": "not_owned",
+        "bind_scope_selection": "keep_hosted_turn",
+        "same_home": false,
+        "identity_equal": true,
+        "claim_fence": {
+          "epoch": 7,
+          "generation": 3
+        }
+      }
+    },
+    {
+      "id": "hosted_turn_replaced_by_new_turn",
+      "facts": {
+        "current": {
+          "tenant": "cloud",
+          "agent": "cloud-1",
+          "agent_key": "cloud-1",
+          "actor": {
+            "kind": "principal",
+            "value": "alice"
+          },
+          "owner": {
+            "kind": "group",
+            "value": "org"
+          },
+          "can_administer": false,
+          "is_local": false,
+          "is_turn": true
+        },
+        "unless": {
+          "tenant": "cloud",
+          "agent": "cloud-1",
+          "agent_key": "cloud-1",
+          "actor": {
+            "kind": "principal",
+            "value": "alice"
+          },
+          "owner": {
+            "kind": "group",
+            "value": "org"
+          },
+          "can_administer": false,
+          "is_local": false,
+          "is_turn": true
+        },
+        "target_home_key": "/profiles/A",
+        "owns_home_key": "/profiles/A",
+        "owner_epoch": 7,
+        "generation": 3,
+        "target_home_path": "/profiles/A",
+        "owns_home_path": "/profiles/A",
+        "home_keys": {
+          "cloud-1": "cloud-1",
+          "/profiles/A": "/profiles/A"
+        }
+      },
+      "expected": {
+        "refuse_no_unless": "refused_hosted",
+        "refuse_with_unless": "allowed",
+        "scope_for_profile": "refused_hosted",
+        "legacy_switch": "refused_hosted",
+        "owns_bound": "not_owned",
+        "bind_scope_selection": "bind_hosted",
+        "same_home": false,
+        "identity_equal": true,
+        "claim_fence": {
+          "epoch": 7,
+          "generation": 3
+        }
+      }
+    },
+    {
+      "id": "hosted_turn_refuses_local_target",
+      "facts": {
+        "current": {
+          "tenant": "cloud",
+          "agent": "cloud-1",
+          "agent_key": "cloud-1",
+          "actor": {
+            "kind": "principal",
+            "value": "alice"
+          },
+          "owner": {
+            "kind": "group",
+            "value": "org"
+          },
+          "can_administer": false,
+          "is_local": false,
+          "is_turn": true
+        },
+        "unless": {
+          "tenant": "local",
+          "agent": "/profiles/A",
+          "agent_key": "/profiles/A",
+          "actor": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "owner": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "can_administer": true,
+          "is_local": true,
+          "is_turn": false
+        },
+        "target_home_key": "/profiles/A",
+        "owns_home_key": "/profiles/A",
+        "owner_epoch": 7,
+        "generation": 3,
+        "target_home_path": "/profiles/A",
+        "owns_home_path": "/profiles/A",
+        "home_keys": {
+          "cloud-1": "cloud-1",
+          "/profiles/A": "/profiles/A"
+        }
+      },
+      "expected": {
+        "refuse_no_unless": "refused_hosted",
+        "refuse_with_unless": "refused_hosted",
+        "scope_for_profile": "refused_hosted",
+        "legacy_switch": "refused_hosted",
+        "owns_bound": "not_owned",
+        "bind_scope_selection": "refused_hosted",
+        "same_home": false,
+        "identity_equal": false,
+        "claim_fence": {
+          "epoch": 7,
+          "generation": 3
+        }
+      }
+    },
+    {
+      "id": "owns_none_home",
+      "facts": {
+        "current": {
+          "tenant": "local",
+          "agent": "/profiles/A",
+          "agent_key": "/profiles/a",
+          "actor": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "owner": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "can_administer": true,
+          "is_local": true,
+          "is_turn": false
+        },
+        "unless": {
+          "tenant": "local",
+          "agent": "/profiles/B",
+          "agent_key": "/profiles/b",
+          "actor": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "owner": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "can_administer": true,
+          "is_local": true,
+          "is_turn": false
+        },
+        "target_home_key": "/profiles/b",
+        "owns_home_key": null,
+        "owner_epoch": 7,
+        "generation": 3,
+        "target_home_path": "/profiles/B",
+        "owns_home_path": null,
+        "home_keys": {
+          "/profiles/A": "/profiles/a",
+          "/profiles/B": "/profiles/b"
+        }
+      },
+      "expected": {
+        "refuse_no_unless": "allowed",
+        "refuse_with_unless": "allowed",
+        "scope_for_profile": "bind_local",
+        "legacy_switch": "bind_local",
+        "owns_bound": "not_owned",
+        "bind_scope_selection": "bind_local",
+        "same_home": false,
+        "identity_equal": false,
+        "claim_fence": {
+          "epoch": 7,
+          "generation": 3
+        }
+      }
+    },
+    {
+      "id": "owns_hosted_is_local_false",
+      "facts": {
+        "current": {
+          "tenant": "cloud",
+          "agent": "cloud-1",
+          "agent_key": "cloud-1",
+          "actor": {
+            "kind": "principal",
+            "value": "alice"
+          },
+          "owner": {
+            "kind": "group",
+            "value": "org"
+          },
+          "can_administer": false,
+          "is_local": false,
+          "is_turn": false
+        },
+        "unless": {
+          "tenant": "cloud",
+          "agent": "cloud-1",
+          "agent_key": "cloud-1",
+          "actor": {
+            "kind": "principal",
+            "value": "alice"
+          },
+          "owner": {
+            "kind": "group",
+            "value": "org"
+          },
+          "can_administer": false,
+          "is_local": false,
+          "is_turn": false
+        },
+        "target_home_key": "/profiles/A",
+        "owns_home_key": "cloud-1",
+        "owner_epoch": 7,
+        "generation": 3,
+        "target_home_path": "/profiles/A",
+        "owns_home_path": "cloud-1",
+        "home_keys": {
+          "cloud-1": "cloud-1",
+          "/profiles/A": "/profiles/A"
+        }
+      },
+      "expected": {
+        "refuse_no_unless": "refused_hosted",
+        "refuse_with_unless": "allowed",
+        "scope_for_profile": "refused_hosted",
+        "legacy_switch": "refused_hosted",
+        "owns_bound": "not_owned",
+        "bind_scope_selection": "bind_hosted",
+        "same_home": false,
+        "identity_equal": true,
+        "claim_fence": {
+          "epoch": 7,
+          "generation": 3
+        }
+      }
+    },
+    {
+      "id": "refuse_unbound_with_unless",
+      "facts": {
+        "current": null,
+        "unless": {
+          "tenant": "cloud",
+          "agent": "cloud-9",
+          "agent_key": "cloud-9",
+          "actor": {
+            "kind": "principal",
+            "value": "alice"
+          },
+          "owner": {
+            "kind": "group",
+            "value": "org"
+          },
+          "can_administer": false,
+          "is_local": false,
+          "is_turn": false
+        },
+        "target_home_key": "/profiles/A",
+        "owns_home_key": "/profiles/A",
+        "owner_epoch": 7,
+        "generation": 3,
+        "target_home_path": "/profiles/A",
+        "owns_home_path": "/profiles/A",
+        "home_keys": {
+          "cloud-9": "cloud-9",
+          "/profiles/A": "/profiles/A"
+        }
+      },
+      "expected": {
+        "refuse_no_unless": "allowed",
+        "refuse_with_unless": "allowed",
+        "scope_for_profile": "bind_local",
+        "legacy_switch": "pass_through",
+        "owns_bound": "not_owned",
+        "bind_scope_selection": "bind_hosted",
+        "same_home": null,
+        "identity_equal": null,
+        "claim_fence": {
+          "epoch": 7,
+          "generation": 3
+        }
+      }
+    },
+    {
+      "id": "refuse_local_with_unless_different",
+      "facts": {
+        "current": {
+          "tenant": "local",
+          "agent": "/profiles/A",
+          "agent_key": "/profiles/a",
+          "actor": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "owner": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "can_administer": true,
+          "is_local": true,
+          "is_turn": false
+        },
+        "unless": {
+          "tenant": "cloud",
+          "agent": "cloud-9",
+          "agent_key": "cloud-9",
+          "actor": {
+            "kind": "principal",
+            "value": "bob"
+          },
+          "owner": {
+            "kind": "group",
+            "value": "org"
+          },
+          "can_administer": false,
+          "is_local": false,
+          "is_turn": false
+        },
+        "target_home_key": "/profiles/a",
+        "owns_home_key": null,
+        "owner_epoch": 7,
+        "generation": 3,
+        "target_home_path": "/profiles/A",
+        "owns_home_path": null,
+        "home_keys": {
+          "/profiles/A": "/profiles/a",
+          "cloud-9": "cloud-9"
+        }
+      },
+      "expected": {
+        "refuse_no_unless": "allowed",
+        "refuse_with_unless": "allowed",
+        "scope_for_profile": "reenter_bound",
+        "legacy_switch": "pass_through",
+        "owns_bound": "not_owned",
+        "bind_scope_selection": "bind_hosted",
+        "same_home": true,
+        "identity_equal": false,
+        "claim_fence": {
+          "epoch": 7,
+          "generation": 3
+        }
+      }
+    },
+    {
+      "id": "legacy_switch_process_home",
+      "facts": {
+        "current": {
+          "tenant": "local",
+          "agent": "/profiles/A",
+          "agent_key": "/profiles/a",
+          "actor": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "owner": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "can_administer": true,
+          "is_local": true,
+          "is_turn": false
+        },
+        "unless": {
+          "tenant": "local",
+          "agent": "/home/default",
+          "agent_key": "/home/default",
+          "actor": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "owner": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "can_administer": true,
+          "is_local": true,
+          "is_turn": false
+        },
+        "target_home_key": "/home/default",
+        "owns_home_key": "/home/default",
+        "owner_epoch": 7,
+        "generation": 3,
+        "target_home_path": "/home/default",
+        "owns_home_path": "/home/default",
+        "home_keys": {
+          "/profiles/A": "/profiles/a",
+          "/home/default": "/home/default"
+        }
+      },
+      "expected": {
+        "refuse_no_unless": "allowed",
+        "refuse_with_unless": "allowed",
+        "scope_for_profile": "bind_local",
+        "legacy_switch": "bind_local",
+        "owns_bound": "not_owned",
+        "bind_scope_selection": "bind_local",
+        "same_home": false,
+        "identity_equal": false,
+        "claim_fence": {
+          "epoch": 7,
+          "generation": 3
+        }
+      }
+    },
+    {
+      "id": "claim_fence_valid",
+      "facts": {
+        "current": {
+          "tenant": "local",
+          "agent": "/profiles/A",
+          "agent_key": "/profiles/a",
+          "actor": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "owner": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "can_administer": true,
+          "is_local": true,
+          "is_turn": false
+        },
+        "unless": {
+          "tenant": "local",
+          "agent": "/profiles/A",
+          "agent_key": "/profiles/a",
+          "actor": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "owner": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "can_administer": true,
+          "is_local": true,
+          "is_turn": false
+        },
+        "target_home_key": "/profiles/a",
+        "owns_home_key": "/profiles/a",
+        "owner_epoch": 7,
+        "generation": 3,
+        "target_home_path": "/profiles/A",
+        "owns_home_path": "/profiles/A",
+        "home_keys": {
+          "/profiles/A": "/profiles/a"
+        }
+      },
+      "expected": {
+        "refuse_no_unless": "allowed",
+        "refuse_with_unless": "allowed",
+        "scope_for_profile": "reenter_bound",
+        "legacy_switch": "pass_through",
+        "owns_bound": "owns_scope",
+        "bind_scope_selection": "bind_local",
+        "same_home": true,
+        "identity_equal": true,
+        "claim_fence": {
+          "epoch": 7,
+          "generation": 3
+        }
+      }
+    },
+    {
+      "id": "claim_fence_epoch_zero",
+      "facts": {
+        "current": {
+          "tenant": "local",
+          "agent": "/profiles/A",
+          "agent_key": "/profiles/a",
+          "actor": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "owner": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "can_administer": true,
+          "is_local": true,
+          "is_turn": false
+        },
+        "unless": {
+          "tenant": "local",
+          "agent": "/profiles/A",
+          "agent_key": "/profiles/a",
+          "actor": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "owner": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "can_administer": true,
+          "is_local": true,
+          "is_turn": false
+        },
+        "target_home_key": "/profiles/a",
+        "owns_home_key": null,
+        "owner_epoch": 0,
+        "generation": 3,
+        "target_home_path": "/profiles/A",
+        "owns_home_path": null,
+        "home_keys": {
+          "/profiles/A": "/profiles/a"
+        }
+      },
+      "expected": {
+        "refuse_no_unless": "allowed",
+        "refuse_with_unless": "allowed",
+        "scope_for_profile": "reenter_bound",
+        "legacy_switch": "pass_through",
+        "owns_bound": "not_owned",
+        "bind_scope_selection": "bind_local",
+        "same_home": true,
+        "identity_equal": true,
+        "claim_fence": {
+          "error": "ValueError"
+        }
+      }
+    },
+    {
+      "id": "claim_fence_generation_zero",
+      "facts": {
+        "current": {
+          "tenant": "local",
+          "agent": "/profiles/A",
+          "agent_key": "/profiles/a",
+          "actor": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "owner": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "can_administer": true,
+          "is_local": true,
+          "is_turn": false
+        },
+        "unless": {
+          "tenant": "local",
+          "agent": "/profiles/A",
+          "agent_key": "/profiles/a",
+          "actor": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "owner": {
+            "kind": "principal",
+            "value": "owner"
+          },
+          "can_administer": true,
+          "is_local": true,
+          "is_turn": false
+        },
+        "target_home_key": "/profiles/a",
+        "owns_home_key": null,
+        "owner_epoch": 7,
+        "generation": 0,
+        "target_home_path": "/profiles/A",
+        "owns_home_path": null,
+        "home_keys": {
+          "/profiles/A": "/profiles/a"
+        }
+      },
+      "expected": {
+        "refuse_no_unless": "allowed",
+        "refuse_with_unless": "allowed",
+        "scope_for_profile": "reenter_bound",
+        "legacy_switch": "pass_through",
+        "owns_bound": "not_owned",
+        "bind_scope_selection": "bind_local",
+        "same_home": true,
+        "identity_equal": true,
+        "claim_fence": {
+          "error": "ValueError"
+        }
+      }
+    },
+    {
+      "id": "identity_same_kind_diff_value",
+      "facts": {
+        "current": {
+          "tenant": "cloud",
+          "agent": "cloud-1",
+          "agent_key": "cloud-1",
+          "actor": {
+            "kind": "principal",
+            "value": "alice"
+          },
+          "owner": {
+            "kind": "group",
+            "value": "org"
+          },
+          "can_administer": false,
+          "is_local": false,
+          "is_turn": false
+        },
+        "unless": {
+          "tenant": "cloud",
+          "agent": "cloud-1",
+          "agent_key": "cloud-1",
+          "actor": {
+            "kind": "principal",
+            "value": "bob"
+          },
+          "owner": {
+            "kind": "group",
+            "value": "org"
+          },
+          "can_administer": false,
+          "is_local": false,
+          "is_turn": false
+        },
+        "target_home_key": "/profiles/A",
+        "owns_home_key": "/profiles/A",
+        "owner_epoch": 7,
+        "generation": 3,
+        "target_home_path": "/profiles/A",
+        "owns_home_path": "/profiles/A",
+        "home_keys": {
+          "cloud-1": "cloud-1",
+          "/profiles/A": "/profiles/A"
+        }
+      },
+      "expected": {
+        "refuse_no_unless": "refused_hosted",
+        "refuse_with_unless": "refused_hosted",
+        "scope_for_profile": "refused_hosted",
+        "legacy_switch": "refused_hosted",
+        "owns_bound": "not_owned",
+        "bind_scope_selection": "refused_hosted",
+        "same_home": false,
+        "identity_equal": false,
+        "claim_fence": {
+          "epoch": 7,
+          "generation": 3
+        }
+      }
+    }
+  ]
+}

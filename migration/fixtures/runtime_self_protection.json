@@ -1,0 +1,708 @@
+{
+  "schema": "hermes-runtime-self-protection-v1",
+  "partial": "pure guard decisions only: os/env/fs/sys/realpath/cd/shlex observations are injected facts; no fs, env, clock, network or secret values",
+  "source": "agent.runtime_self_protection::_version_spec_matches + _overlaps + _strip_prefixes + _cap + _is_directory_change + is_protected_path + _uv_uninstall_target + _segment_deletes_runtime",
+  "cases": [
+    {
+      "id": "vsm_exact_version",
+      "op": "version_spec_matches",
+      "facts": {
+        "spec": "3.14.7",
+        "version": "3.14.7",
+        "uv_root_name": "cpython-3.14.7-x86_64-linux-gnu"
+      },
+      "expected": {
+        "matches": true
+      }
+    },
+    {
+      "id": "vsm_prefix_version",
+      "op": "version_spec_matches",
+      "facts": {
+        "spec": "3.14",
+        "version": "3.14.7",
+        "uv_root_name": "cpython-3.14.7-x86_64-linux-gnu"
+      },
+      "expected": {
+        "matches": true
+      }
+    },
+    {
+      "id": "vsm_all_flag",
+      "op": "version_spec_matches",
+      "facts": {
+        "spec": "--all",
+        "version": "3.14.7",
+        "uv_root_name": "cpython-3.14.7-x86_64-linux-gnu"
+      },
+      "expected": {
+        "matches": true
+      }
+    },
+    {
+      "id": "vsm_short_all_flag",
+      "op": "version_spec_matches",
+      "facts": {
+        "spec": "-a",
+        "version": "3.14.7",
+        "uv_root_name": "cpython-3.14.7-x86_64-linux-gnu"
+      },
+      "expected": {
+        "matches": true
+      }
+    },
+    {
+      "id": "vsm_negative_flag",
+      "op": "version_spec_matches",
+      "facts": {
+        "spec": "--preview",
+        "version": "3.14.7",
+        "uv_root_name": "cpython-3.14.7-x86_64-linux-gnu"
+      },
+      "expected": {
+        "matches": false
+      }
+    },
+    {
+      "id": "vsm_root_name_prefix",
+      "op": "version_spec_matches",
+      "facts": {
+        "spec": "cpython-3.14",
+        "version": "3.14.7",
+        "uv_root_name": "cpython-3.14.7-x86_64-linux-gnu"
+      },
+      "expected": {
+        "matches": true
+      }
+    },
+    {
+      "id": "ov_ancestor",
+      "op": "overlaps",
+      "facts": {
+        "a": "/opt/runtime/lib",
+        "b": "/opt/runtime",
+        "sep": "/"
+      },
+      "expected": {
+        "overlaps": true
+      }
+    },
+    {
+      "id": "ov_sibling_prefix",
+      "op": "overlaps",
+      "facts": {
+        "a": "/opt/runtime2/lib",
+        "b": "/opt/runtime",
+        "sep": "/"
+      },
+      "expected": {
+        "overlaps": false
+      }
+    },
+    {
+      "id": "strip_env_and_shell_prefixes",
+      "op": "strip_prefixes",
+      "facts": {
+        "words": [
+          "FOO=1",
+          "sudo",
+          "env",
+          "rm",
+          "-rf",
+          "/x"
+        ]
+      },
+      "expected": {
+        "words": [
+          "rm",
+          "-rf",
+          "/x"
+        ]
+      }
+    },
+    {
+      "id": "strip_stops_at_option",
+      "op": "strip_prefixes",
+      "facts": {
+        "words": [
+          "--opt",
+          "rm",
+          "/x"
+        ]
+      },
+      "expected": {
+        "words": [
+          "--opt",
+          "rm",
+          "/x"
+        ]
+      }
+    },
+    {
+      "id": "cap_no_overflow",
+      "op": "cap",
+      "facts": {
+        "cwds": [
+          "/a",
+          "/a",
+          "/b"
+        ]
+      },
+      "expected": {
+        "cwds": [
+          "/a",
+          "/b"
+        ]
+      }
+    },
+    {
+      "id": "cap_overflow",
+      "op": "cap",
+      "facts": {
+        "cwds": [
+          "/c0",
+          "/c1",
+          "/c2",
+          "/c3",
+          "/c4",
+          "/c5",
+          "/c6",
+          "/c7",
+          "/c8",
+          "/c9"
+        ]
+      },
+      "expected": {
+        "cwds": [
+          "",
+          "/c6",
+          "/c7",
+          "/c8",
+          "/c9"
+        ]
+      }
+    },
+    {
+      "id": "idc_plain_cd",
+      "op": "is_directory_change",
+      "facts": {
+        "raw": [
+          "cd",
+          "/tmp"
+        ],
+        "is_nt": false
+      },
+      "expected": {
+        "is_change": true
+      }
+    },
+    {
+      "id": "idc_windows_uppercase_cd",
+      "op": "is_directory_change",
+      "facts": {
+        "raw": [
+          "CD",
+          "/tmp"
+        ],
+        "is_nt": true
+      },
+      "expected": {
+        "is_change": true
+      }
+    },
+    {
+      "id": "ipp_venv_descendant",
+      "op": "is_protected_path",
+      "facts": {
+        "sep": "/",
+        "altsep": "\\",
+        "is_nt": false,
+        "protected": [
+          {
+            "path": "/opt/runtime/bin/python",
+            "description": "the Python interpreter this Hermes runtime is running from",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/runtime",
+            "description": "this Hermes runtime's own virtualenv",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/uv/python/cpython-3.14.7-x86_64-linux-gnu/bin/python",
+            "description": "the base interpreter this Hermes venv depends on",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/uv/python/cpython-3.14.7-x86_64-linux-gnu",
+            "description": "the uv-managed Python install this Hermes venv depends on (3.14.7)",
+            "version": "3.14.7",
+            "root_name": "cpython-3.14.7-x86_64-linux-gnu"
+          }
+        ],
+        "path": "/opt/runtime/lib"
+      },
+      "expected": {
+        "description": "this Hermes runtime's own virtualenv"
+      }
+    },
+    {
+      "id": "ipp_interpreter_descendant",
+      "op": "is_protected_path",
+      "facts": {
+        "sep": "/",
+        "altsep": "\\",
+        "is_nt": false,
+        "protected": [
+          {
+            "path": "/opt/runtime/bin/python",
+            "description": "the Python interpreter this Hermes runtime is running from",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/runtime",
+            "description": "this Hermes runtime's own virtualenv",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/uv/python/cpython-3.14.7-x86_64-linux-gnu/bin/python",
+            "description": "the base interpreter this Hermes venv depends on",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/uv/python/cpython-3.14.7-x86_64-linux-gnu",
+            "description": "the uv-managed Python install this Hermes venv depends on (3.14.7)",
+            "version": "3.14.7",
+            "root_name": "cpython-3.14.7-x86_64-linux-gnu"
+          }
+        ],
+        "path": "/opt/runtime/bin/python"
+      },
+      "expected": {
+        "description": "the Python interpreter this Hermes runtime is running from"
+      }
+    },
+    {
+      "id": "ipp_base_descendant",
+      "op": "is_protected_path",
+      "facts": {
+        "sep": "/",
+        "altsep": "\\",
+        "is_nt": false,
+        "protected": [
+          {
+            "path": "/opt/runtime/bin/python",
+            "description": "the Python interpreter this Hermes runtime is running from",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/runtime",
+            "description": "this Hermes runtime's own virtualenv",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/uv/python/cpython-3.14.7-x86_64-linux-gnu/bin/python",
+            "description": "the base interpreter this Hermes venv depends on",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/uv/python/cpython-3.14.7-x86_64-linux-gnu",
+            "description": "the uv-managed Python install this Hermes venv depends on (3.14.7)",
+            "version": "3.14.7",
+            "root_name": "cpython-3.14.7-x86_64-linux-gnu"
+          }
+        ],
+        "path": "/opt/uv/python/cpython-3.14.7-x86_64-linux-gnu/bin/python"
+      },
+      "expected": {
+        "description": "the base interpreter this Hermes venv depends on"
+      }
+    },
+    {
+      "id": "ipp_unrelated",
+      "op": "is_protected_path",
+      "facts": {
+        "sep": "/",
+        "altsep": "\\",
+        "is_nt": false,
+        "protected": [
+          {
+            "path": "/opt/runtime/bin/python",
+            "description": "the Python interpreter this Hermes runtime is running from",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/runtime",
+            "description": "this Hermes runtime's own virtualenv",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/uv/python/cpython-3.14.7-x86_64-linux-gnu/bin/python",
+            "description": "the base interpreter this Hermes venv depends on",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/uv/python/cpython-3.14.7-x86_64-linux-gnu",
+            "description": "the uv-managed Python install this Hermes venv depends on (3.14.7)",
+            "version": "3.14.7",
+            "root_name": "cpython-3.14.7-x86_64-linux-gnu"
+          }
+        ],
+        "path": "/tmp/other"
+      },
+      "expected": {
+        "description": null
+      }
+    },
+    {
+      "id": "uv_exact_version",
+      "op": "uv_uninstall_target",
+      "facts": {
+        "words": [
+          "uv",
+          "python",
+          "uninstall",
+          "3.14.7"
+        ],
+        "protected": [
+          {
+            "path": "/opt/runtime/bin/python",
+            "description": "the Python interpreter this Hermes runtime is running from",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/runtime",
+            "description": "this Hermes runtime's own virtualenv",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/uv/python/cpython-3.14.7-x86_64-linux-gnu/bin/python",
+            "description": "the base interpreter this Hermes venv depends on",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/uv/python/cpython-3.14.7-x86_64-linux-gnu",
+            "description": "the uv-managed Python install this Hermes venv depends on (3.14.7)",
+            "version": "3.14.7",
+            "root_name": "cpython-3.14.7-x86_64-linux-gnu"
+          }
+        ]
+      },
+      "expected": {
+        "description": "the uv-managed Python install this Hermes venv depends on (3.14.7)"
+      }
+    },
+    {
+      "id": "uv_all_flag",
+      "op": "uv_uninstall_target",
+      "facts": {
+        "words": [
+          "uv",
+          "python",
+          "uninstall",
+          "--all"
+        ],
+        "protected": [
+          {
+            "path": "/opt/runtime/bin/python",
+            "description": "the Python interpreter this Hermes runtime is running from",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/runtime",
+            "description": "this Hermes runtime's own virtualenv",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/uv/python/cpython-3.14.7-x86_64-linux-gnu/bin/python",
+            "description": "the base interpreter this Hermes venv depends on",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/uv/python/cpython-3.14.7-x86_64-linux-gnu",
+            "description": "the uv-managed Python install this Hermes venv depends on (3.14.7)",
+            "version": "3.14.7",
+            "root_name": "cpython-3.14.7-x86_64-linux-gnu"
+          }
+        ]
+      },
+      "expected": {
+        "description": "the uv-managed Python install this Hermes venv depends on (3.14.7)"
+      }
+    },
+    {
+      "id": "uv_wrong_version",
+      "op": "uv_uninstall_target",
+      "facts": {
+        "words": [
+          "uv",
+          "python",
+          "uninstall",
+          "3.13"
+        ],
+        "protected": [
+          {
+            "path": "/opt/runtime/bin/python",
+            "description": "the Python interpreter this Hermes runtime is running from",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/runtime",
+            "description": "this Hermes runtime's own virtualenv",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/uv/python/cpython-3.14.7-x86_64-linux-gnu/bin/python",
+            "description": "the base interpreter this Hermes venv depends on",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/uv/python/cpython-3.14.7-x86_64-linux-gnu",
+            "description": "the uv-managed Python install this Hermes venv depends on (3.14.7)",
+            "version": "3.14.7",
+            "root_name": "cpython-3.14.7-x86_64-linux-gnu"
+          }
+        ]
+      },
+      "expected": {
+        "description": null
+      }
+    },
+    {
+      "id": "seg_rm_protected",
+      "op": "segment_deletes_runtime",
+      "facts": {
+        "segment": "rm -rf /opt/runtime/lib",
+        "words": [
+          "rm",
+          "-rf",
+          "/opt/runtime/lib"
+        ],
+        "name": "rm",
+        "find_delete": false,
+        "cwds": [
+          "/cwd"
+        ],
+        "protected": [
+          {
+            "path": "/opt/runtime/bin/python",
+            "description": "the Python interpreter this Hermes runtime is running from",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/runtime",
+            "description": "this Hermes runtime's own virtualenv",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/uv/python/cpython-3.14.7-x86_64-linux-gnu/bin/python",
+            "description": "the base interpreter this Hermes venv depends on",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/uv/python/cpython-3.14.7-x86_64-linux-gnu",
+            "description": "the uv-managed Python install this Hermes venv depends on (3.14.7)",
+            "version": "3.14.7",
+            "root_name": "cpython-3.14.7-x86_64-linux-gnu"
+          }
+        ],
+        "sep": "/",
+        "altsep": "\\",
+        "is_nt": false,
+        "resolved_targets": [
+          [
+            "/opt/runtime/lib"
+          ]
+        ]
+      },
+      "expected": {
+        "description": "this Hermes runtime's own virtualenv"
+      }
+    },
+    {
+      "id": "seg_rm_unrelated",
+      "op": "segment_deletes_runtime",
+      "facts": {
+        "segment": "rm -rf /tmp/other",
+        "words": [
+          "rm",
+          "-rf",
+          "/tmp/other"
+        ],
+        "name": "rm",
+        "find_delete": false,
+        "cwds": [
+          "/cwd"
+        ],
+        "protected": [
+          {
+            "path": "/opt/runtime/bin/python",
+            "description": "the Python interpreter this Hermes runtime is running from",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/runtime",
+            "description": "this Hermes runtime's own virtualenv",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/uv/python/cpython-3.14.7-x86_64-linux-gnu/bin/python",
+            "description": "the base interpreter this Hermes venv depends on",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/uv/python/cpython-3.14.7-x86_64-linux-gnu",
+            "description": "the uv-managed Python install this Hermes venv depends on (3.14.7)",
+            "version": "3.14.7",
+            "root_name": "cpython-3.14.7-x86_64-linux-gnu"
+          }
+        ],
+        "sep": "/",
+        "altsep": "\\",
+        "is_nt": false,
+        "resolved_targets": [
+          [
+            "/tmp/other"
+          ]
+        ]
+      },
+      "expected": {
+        "description": null
+      }
+    },
+    {
+      "id": "seg_find_delete",
+      "op": "segment_deletes_runtime",
+      "facts": {
+        "segment": "find /opt/runtime/lib -delete",
+        "words": [
+          "find",
+          "/opt/runtime/lib",
+          "-delete"
+        ],
+        "name": "find",
+        "find_delete": true,
+        "cwds": [
+          "/cwd"
+        ],
+        "protected": [
+          {
+            "path": "/opt/runtime/bin/python",
+            "description": "the Python interpreter this Hermes runtime is running from",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/runtime",
+            "description": "this Hermes runtime's own virtualenv",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/uv/python/cpython-3.14.7-x86_64-linux-gnu/bin/python",
+            "description": "the base interpreter this Hermes venv depends on",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/uv/python/cpython-3.14.7-x86_64-linux-gnu",
+            "description": "the uv-managed Python install this Hermes venv depends on (3.14.7)",
+            "version": "3.14.7",
+            "root_name": "cpython-3.14.7-x86_64-linux-gnu"
+          }
+        ],
+        "sep": "/",
+        "altsep": "\\",
+        "is_nt": false,
+        "resolved_targets": [
+          [
+            "/opt/runtime/lib"
+          ]
+        ]
+      },
+      "expected": {
+        "description": "this Hermes runtime's own virtualenv"
+      }
+    },
+    {
+      "id": "seg_non_deleting_command",
+      "op": "segment_deletes_runtime",
+      "facts": {
+        "segment": "cat /opt/runtime/lib",
+        "words": [
+          "cat",
+          "/opt/runtime/lib"
+        ],
+        "name": "cat",
+        "find_delete": false,
+        "cwds": [
+          "/cwd"
+        ],
+        "protected": [
+          {
+            "path": "/opt/runtime/bin/python",
+            "description": "the Python interpreter this Hermes runtime is running from",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/runtime",
+            "description": "this Hermes runtime's own virtualenv",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/uv/python/cpython-3.14.7-x86_64-linux-gnu/bin/python",
+            "description": "the base interpreter this Hermes venv depends on",
+            "version": "",
+            "root_name": ""
+          },
+          {
+            "path": "/opt/uv/python/cpython-3.14.7-x86_64-linux-gnu",
+            "description": "the uv-managed Python install this Hermes venv depends on (3.14.7)",
+            "version": "3.14.7",
+            "root_name": "cpython-3.14.7-x86_64-linux-gnu"
+          }
+        ],
+        "sep": "/",
+        "altsep": "\\",
+        "is_nt": false,
+        "resolved_targets": [
+          [
+            "/opt/runtime/lib"
+          ]
+        ]
+      },
+      "expected": {
+        "description": null
+      }
+    }
+  ]
+}

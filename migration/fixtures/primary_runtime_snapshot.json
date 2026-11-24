@@ -1,0 +1,1911 @@
+[
+  {
+    "name": "per_turn_basic",
+    "facts": {
+      "builder": "per_turn",
+      "model": "test-primary-model",
+      "provider": "openai",
+      "requested_provider": null,
+      "base_url": "https://example.test/v1",
+      "api_mode": "chat_completions",
+      "switch_api_mode": "chat_completions",
+      "owner": null,
+      "api_key": "TEST-PRIMARY-KEY",
+      "has_api_key_attr": true,
+      "request_overrides": {
+        "temperature": 0,
+        "max_tokens": 256
+      },
+      "has_request_overrides_attr": true,
+      "client_kwargs": {
+        "timeout": 30,
+        "max_retries": 2
+      },
+      "reasoning_config": {
+        "effort": "low"
+      },
+      "has_reasoning_config_attr": true,
+      "reasoning_echo_flag": false,
+      "has_reasoning_echo_attr": true,
+      "runtime_capabilities": {
+        "vision": true
+      },
+      "has_runtime_capabilities_attr": true,
+      "use_prompt_caching": true,
+      "use_native_cache_layout": false,
+      "compressor": {
+        "present": true,
+        "has_identity_attrs": true,
+        "model": "test-compressor-model",
+        "base_url": "https://example.test/compressor",
+        "api_key": "TEST-COMPRESSOR-KEY",
+        "provider": "openai",
+        "api_mode": "codex_responses",
+        "context_length": 128000,
+        "threshold_tokens": 32000
+      },
+      "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+      "anthropic_base_url": "https://anthropic.example.test/v1",
+      "is_anthropic_oauth": false
+    },
+    "expected": {
+      "snapshot": {
+        "model": "test-primary-model",
+        "provider": "openai",
+        "requested_provider": null,
+        "custom_entry": null,
+        "base_url": "https://example.test/v1",
+        "api_mode": "chat_completions",
+        "api_key": "TEST-PRIMARY-KEY",
+        "request_overrides": {
+          "temperature": 0,
+          "max_tokens": 256
+        },
+        "client_kwargs": {
+          "timeout": 30,
+          "max_retries": 2
+        },
+        "use_prompt_caching": true,
+        "use_native_cache_layout": false,
+        "reasoning_echo_flag": false,
+        "compressor_model": "test-compressor-model",
+        "compressor_base_url": "https://example.test/compressor",
+        "compressor_api_key": "TEST-COMPRESSOR-KEY",
+        "compressor_provider": "openai",
+        "compressor_context_length": 128000,
+        "compressor_threshold_tokens": 32000
+      },
+      "owner": null,
+      "anthropic_fields_added": false
+    }
+  },
+  {
+    "name": "per_turn_owner_recorded",
+    "facts": {
+      "builder": "per_turn",
+      "model": "test-primary-model",
+      "provider": "openai",
+      "requested_provider": null,
+      "base_url": "https://example.test/v1",
+      "api_mode": "chat_completions",
+      "switch_api_mode": "chat_completions",
+      "owner": {
+        "name": "custom:test-entry",
+        "provider_key": null,
+        "base_url": "https://example.test/v1",
+        "key_env": "TEST_KEY_ENV",
+        "api_key_env": null,
+        "declares_credential": true
+      },
+      "api_key": "TEST-PRIMARY-KEY",
+      "has_api_key_attr": true,
+      "request_overrides": {
+        "temperature": 0,
+        "max_tokens": 256
+      },
+      "has_request_overrides_attr": true,
+      "client_kwargs": {
+        "timeout": 30,
+        "max_retries": 2
+      },
+      "reasoning_config": {
+        "effort": "low"
+      },
+      "has_reasoning_config_attr": true,
+      "reasoning_echo_flag": false,
+      "has_reasoning_echo_attr": true,
+      "runtime_capabilities": {
+        "vision": true
+      },
+      "has_runtime_capabilities_attr": true,
+      "use_prompt_caching": true,
+      "use_native_cache_layout": false,
+      "compressor": {
+        "present": true,
+        "has_identity_attrs": true,
+        "model": "test-compressor-model",
+        "base_url": "https://example.test/compressor",
+        "api_key": "TEST-COMPRESSOR-KEY",
+        "provider": "openai",
+        "api_mode": "codex_responses",
+        "context_length": 128000,
+        "threshold_tokens": 32000
+      },
+      "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+      "anthropic_base_url": "https://anthropic.example.test/v1",
+      "is_anthropic_oauth": false
+    },
+    "expected": {
+      "snapshot": {
+        "model": "test-primary-model",
+        "provider": "openai",
+        "requested_provider": null,
+        "custom_entry": {
+          "name": "custom:test-entry",
+          "provider_key": null,
+          "base_url": "https://example.test/v1",
+          "key_env": "TEST_KEY_ENV",
+          "api_key_env": null,
+          "declares_credential": true
+        },
+        "base_url": "https://example.test/v1",
+        "api_mode": "chat_completions",
+        "api_key": "TEST-PRIMARY-KEY",
+        "request_overrides": {
+          "temperature": 0,
+          "max_tokens": 256
+        },
+        "client_kwargs": {
+          "timeout": 30,
+          "max_retries": 2
+        },
+        "use_prompt_caching": true,
+        "use_native_cache_layout": false,
+        "reasoning_echo_flag": false,
+        "compressor_model": "test-compressor-model",
+        "compressor_base_url": "https://example.test/compressor",
+        "compressor_api_key": "TEST-COMPRESSOR-KEY",
+        "compressor_provider": "openai",
+        "compressor_context_length": 128000,
+        "compressor_threshold_tokens": 32000
+      },
+      "owner": {
+        "name": "custom:test-entry",
+        "provider_key": null,
+        "base_url": "https://example.test/v1",
+        "key_env": "TEST_KEY_ENV",
+        "api_key_env": null,
+        "declares_credential": true
+      },
+      "anthropic_fields_added": false
+    }
+  },
+  {
+    "name": "per_turn_api_key_attr_missing",
+    "facts": {
+      "builder": "per_turn",
+      "model": "test-primary-model",
+      "provider": "openai",
+      "requested_provider": null,
+      "base_url": "https://example.test/v1",
+      "api_mode": "chat_completions",
+      "switch_api_mode": "chat_completions",
+      "owner": null,
+      "api_key": "TEST-IGNORED-KEY",
+      "has_api_key_attr": false,
+      "request_overrides": {
+        "temperature": 0,
+        "max_tokens": 256
+      },
+      "has_request_overrides_attr": true,
+      "client_kwargs": {
+        "timeout": 30,
+        "max_retries": 2
+      },
+      "reasoning_config": {
+        "effort": "low"
+      },
+      "has_reasoning_config_attr": true,
+      "reasoning_echo_flag": false,
+      "has_reasoning_echo_attr": true,
+      "runtime_capabilities": {
+        "vision": true
+      },
+      "has_runtime_capabilities_attr": true,
+      "use_prompt_caching": true,
+      "use_native_cache_layout": false,
+      "compressor": {
+        "present": true,
+        "has_identity_attrs": true,
+        "model": "test-compressor-model",
+        "base_url": "https://example.test/compressor",
+        "api_key": "TEST-COMPRESSOR-KEY",
+        "provider": "openai",
+        "api_mode": "codex_responses",
+        "context_length": 128000,
+        "threshold_tokens": 32000
+      },
+      "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+      "anthropic_base_url": "https://anthropic.example.test/v1",
+      "is_anthropic_oauth": false
+    },
+    "expected": {
+      "snapshot": {
+        "model": "test-primary-model",
+        "provider": "openai",
+        "requested_provider": null,
+        "custom_entry": null,
+        "base_url": "https://example.test/v1",
+        "api_mode": "chat_completions",
+        "api_key": "",
+        "request_overrides": {
+          "temperature": 0,
+          "max_tokens": 256
+        },
+        "client_kwargs": {
+          "timeout": 30,
+          "max_retries": 2
+        },
+        "use_prompt_caching": true,
+        "use_native_cache_layout": false,
+        "reasoning_echo_flag": false,
+        "compressor_model": "test-compressor-model",
+        "compressor_base_url": "https://example.test/compressor",
+        "compressor_api_key": "TEST-COMPRESSOR-KEY",
+        "compressor_provider": "openai",
+        "compressor_context_length": 128000,
+        "compressor_threshold_tokens": 32000
+      },
+      "owner": null,
+      "anthropic_fields_added": false
+    }
+  },
+  {
+    "name": "per_turn_api_key_null",
+    "facts": {
+      "builder": "per_turn",
+      "model": "test-primary-model",
+      "provider": "openai",
+      "requested_provider": null,
+      "base_url": "https://example.test/v1",
+      "api_mode": "chat_completions",
+      "switch_api_mode": "chat_completions",
+      "owner": null,
+      "api_key": null,
+      "has_api_key_attr": true,
+      "request_overrides": {
+        "temperature": 0,
+        "max_tokens": 256
+      },
+      "has_request_overrides_attr": true,
+      "client_kwargs": {
+        "timeout": 30,
+        "max_retries": 2
+      },
+      "reasoning_config": {
+        "effort": "low"
+      },
+      "has_reasoning_config_attr": true,
+      "reasoning_echo_flag": false,
+      "has_reasoning_echo_attr": true,
+      "runtime_capabilities": {
+        "vision": true
+      },
+      "has_runtime_capabilities_attr": true,
+      "use_prompt_caching": true,
+      "use_native_cache_layout": false,
+      "compressor": {
+        "present": true,
+        "has_identity_attrs": true,
+        "model": "test-compressor-model",
+        "base_url": "https://example.test/compressor",
+        "api_key": "TEST-COMPRESSOR-KEY",
+        "provider": "openai",
+        "api_mode": "codex_responses",
+        "context_length": 128000,
+        "threshold_tokens": 32000
+      },
+      "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+      "anthropic_base_url": "https://anthropic.example.test/v1",
+      "is_anthropic_oauth": false
+    },
+    "expected": {
+      "snapshot": {
+        "model": "test-primary-model",
+        "provider": "openai",
+        "requested_provider": null,
+        "custom_entry": null,
+        "base_url": "https://example.test/v1",
+        "api_mode": "chat_completions",
+        "api_key": null,
+        "request_overrides": {
+          "temperature": 0,
+          "max_tokens": 256
+        },
+        "client_kwargs": {
+          "timeout": 30,
+          "max_retries": 2
+        },
+        "use_prompt_caching": true,
+        "use_native_cache_layout": false,
+        "reasoning_echo_flag": false,
+        "compressor_model": "test-compressor-model",
+        "compressor_base_url": "https://example.test/compressor",
+        "compressor_api_key": "TEST-COMPRESSOR-KEY",
+        "compressor_provider": "openai",
+        "compressor_context_length": 128000,
+        "compressor_threshold_tokens": 32000
+      },
+      "owner": null,
+      "anthropic_fields_added": false
+    }
+  },
+  {
+    "name": "per_turn_request_overrides_attr_missing",
+    "facts": {
+      "builder": "per_turn",
+      "model": "test-primary-model",
+      "provider": "openai",
+      "requested_provider": null,
+      "base_url": "https://example.test/v1",
+      "api_mode": "chat_completions",
+      "switch_api_mode": "chat_completions",
+      "owner": null,
+      "api_key": "TEST-PRIMARY-KEY",
+      "has_api_key_attr": true,
+      "request_overrides": {
+        "temperature": 0,
+        "max_tokens": 256
+      },
+      "has_request_overrides_attr": false,
+      "client_kwargs": {
+        "timeout": 30,
+        "max_retries": 2
+      },
+      "reasoning_config": {
+        "effort": "low"
+      },
+      "has_reasoning_config_attr": true,
+      "reasoning_echo_flag": false,
+      "has_reasoning_echo_attr": true,
+      "runtime_capabilities": {
+        "vision": true
+      },
+      "has_runtime_capabilities_attr": true,
+      "use_prompt_caching": true,
+      "use_native_cache_layout": false,
+      "compressor": {
+        "present": true,
+        "has_identity_attrs": true,
+        "model": "test-compressor-model",
+        "base_url": "https://example.test/compressor",
+        "api_key": "TEST-COMPRESSOR-KEY",
+        "provider": "openai",
+        "api_mode": "codex_responses",
+        "context_length": 128000,
+        "threshold_tokens": 32000
+      },
+      "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+      "anthropic_base_url": "https://anthropic.example.test/v1",
+      "is_anthropic_oauth": false
+    },
+    "expected": {
+      "snapshot": {
+        "model": "test-primary-model",
+        "provider": "openai",
+        "requested_provider": null,
+        "custom_entry": null,
+        "base_url": "https://example.test/v1",
+        "api_mode": "chat_completions",
+        "api_key": "TEST-PRIMARY-KEY",
+        "request_overrides": {},
+        "client_kwargs": {
+          "timeout": 30,
+          "max_retries": 2
+        },
+        "use_prompt_caching": true,
+        "use_native_cache_layout": false,
+        "reasoning_echo_flag": false,
+        "compressor_model": "test-compressor-model",
+        "compressor_base_url": "https://example.test/compressor",
+        "compressor_api_key": "TEST-COMPRESSOR-KEY",
+        "compressor_provider": "openai",
+        "compressor_context_length": 128000,
+        "compressor_threshold_tokens": 32000
+      },
+      "owner": null,
+      "anthropic_fields_added": false
+    }
+  },
+  {
+    "name": "per_turn_request_overrides_null",
+    "facts": {
+      "builder": "per_turn",
+      "model": "test-primary-model",
+      "provider": "openai",
+      "requested_provider": null,
+      "base_url": "https://example.test/v1",
+      "api_mode": "chat_completions",
+      "switch_api_mode": "chat_completions",
+      "owner": null,
+      "api_key": "TEST-PRIMARY-KEY",
+      "has_api_key_attr": true,
+      "request_overrides": null,
+      "has_request_overrides_attr": true,
+      "client_kwargs": {
+        "timeout": 30,
+        "max_retries": 2
+      },
+      "reasoning_config": {
+        "effort": "low"
+      },
+      "has_reasoning_config_attr": true,
+      "reasoning_echo_flag": false,
+      "has_reasoning_echo_attr": true,
+      "runtime_capabilities": {
+        "vision": true
+      },
+      "has_runtime_capabilities_attr": true,
+      "use_prompt_caching": true,
+      "use_native_cache_layout": false,
+      "compressor": {
+        "present": true,
+        "has_identity_attrs": true,
+        "model": "test-compressor-model",
+        "base_url": "https://example.test/compressor",
+        "api_key": "TEST-COMPRESSOR-KEY",
+        "provider": "openai",
+        "api_mode": "codex_responses",
+        "context_length": 128000,
+        "threshold_tokens": 32000
+      },
+      "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+      "anthropic_base_url": "https://anthropic.example.test/v1",
+      "is_anthropic_oauth": false
+    },
+    "expected": {
+      "snapshot": {
+        "model": "test-primary-model",
+        "provider": "openai",
+        "requested_provider": null,
+        "custom_entry": null,
+        "base_url": "https://example.test/v1",
+        "api_mode": "chat_completions",
+        "api_key": "TEST-PRIMARY-KEY",
+        "request_overrides": {},
+        "client_kwargs": {
+          "timeout": 30,
+          "max_retries": 2
+        },
+        "use_prompt_caching": true,
+        "use_native_cache_layout": false,
+        "reasoning_echo_flag": false,
+        "compressor_model": "test-compressor-model",
+        "compressor_base_url": "https://example.test/compressor",
+        "compressor_api_key": "TEST-COMPRESSOR-KEY",
+        "compressor_provider": "openai",
+        "compressor_context_length": 128000,
+        "compressor_threshold_tokens": 32000
+      },
+      "owner": null,
+      "anthropic_fields_added": false
+    }
+  },
+  {
+    "name": "per_turn_reasoning_echo_attr_missing",
+    "facts": {
+      "builder": "per_turn",
+      "model": "test-primary-model",
+      "provider": "openai",
+      "requested_provider": null,
+      "base_url": "https://example.test/v1",
+      "api_mode": "chat_completions",
+      "switch_api_mode": "chat_completions",
+      "owner": null,
+      "api_key": "TEST-PRIMARY-KEY",
+      "has_api_key_attr": true,
+      "request_overrides": {
+        "temperature": 0,
+        "max_tokens": 256
+      },
+      "has_request_overrides_attr": true,
+      "client_kwargs": {
+        "timeout": 30,
+        "max_retries": 2
+      },
+      "reasoning_config": {
+        "effort": "low"
+      },
+      "has_reasoning_config_attr": true,
+      "reasoning_echo_flag": true,
+      "has_reasoning_echo_attr": false,
+      "runtime_capabilities": {
+        "vision": true
+      },
+      "has_runtime_capabilities_attr": true,
+      "use_prompt_caching": true,
+      "use_native_cache_layout": false,
+      "compressor": {
+        "present": true,
+        "has_identity_attrs": true,
+        "model": "test-compressor-model",
+        "base_url": "https://example.test/compressor",
+        "api_key": "TEST-COMPRESSOR-KEY",
+        "provider": "openai",
+        "api_mode": "codex_responses",
+        "context_length": 128000,
+        "threshold_tokens": 32000
+      },
+      "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+      "anthropic_base_url": "https://anthropic.example.test/v1",
+      "is_anthropic_oauth": false
+    },
+    "expected": {
+      "snapshot": {
+        "model": "test-primary-model",
+        "provider": "openai",
+        "requested_provider": null,
+        "custom_entry": null,
+        "base_url": "https://example.test/v1",
+        "api_mode": "chat_completions",
+        "api_key": "TEST-PRIMARY-KEY",
+        "request_overrides": {
+          "temperature": 0,
+          "max_tokens": 256
+        },
+        "client_kwargs": {
+          "timeout": 30,
+          "max_retries": 2
+        },
+        "use_prompt_caching": true,
+        "use_native_cache_layout": false,
+        "reasoning_echo_flag": false,
+        "compressor_model": "test-compressor-model",
+        "compressor_base_url": "https://example.test/compressor",
+        "compressor_api_key": "TEST-COMPRESSOR-KEY",
+        "compressor_provider": "openai",
+        "compressor_context_length": 128000,
+        "compressor_threshold_tokens": 32000
+      },
+      "owner": null,
+      "anthropic_fields_added": false
+    }
+  },
+  {
+    "name": "per_turn_compressor_attrs_missing",
+    "facts": {
+      "builder": "per_turn",
+      "model": "test-primary-model",
+      "provider": "openai",
+      "requested_provider": null,
+      "base_url": "https://example.test/v1",
+      "api_mode": "chat_completions",
+      "switch_api_mode": "chat_completions",
+      "owner": null,
+      "api_key": "TEST-PRIMARY-KEY",
+      "has_api_key_attr": true,
+      "request_overrides": {
+        "temperature": 0,
+        "max_tokens": 256
+      },
+      "has_request_overrides_attr": true,
+      "client_kwargs": {
+        "timeout": 30,
+        "max_retries": 2
+      },
+      "reasoning_config": {
+        "effort": "low"
+      },
+      "has_reasoning_config_attr": true,
+      "reasoning_echo_flag": false,
+      "has_reasoning_echo_attr": true,
+      "runtime_capabilities": {
+        "vision": true
+      },
+      "has_runtime_capabilities_attr": true,
+      "use_prompt_caching": true,
+      "use_native_cache_layout": false,
+      "compressor": {
+        "present": true,
+        "has_identity_attrs": false,
+        "model": "TEST-IGNORED-MODEL",
+        "base_url": "https://ignored.example.test",
+        "api_key": "TEST-IGNORED-KEY",
+        "provider": "ignored-provider",
+        "api_mode": "ignored-mode",
+        "context_length": 64000,
+        "threshold_tokens": 16000
+      },
+      "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+      "anthropic_base_url": "https://anthropic.example.test/v1",
+      "is_anthropic_oauth": false
+    },
+    "expected": {
+      "snapshot": {
+        "model": "test-primary-model",
+        "provider": "openai",
+        "requested_provider": null,
+        "custom_entry": null,
+        "base_url": "https://example.test/v1",
+        "api_mode": "chat_completions",
+        "api_key": "TEST-PRIMARY-KEY",
+        "request_overrides": {
+          "temperature": 0,
+          "max_tokens": 256
+        },
+        "client_kwargs": {
+          "timeout": 30,
+          "max_retries": 2
+        },
+        "use_prompt_caching": true,
+        "use_native_cache_layout": false,
+        "reasoning_echo_flag": false,
+        "compressor_model": "test-primary-model",
+        "compressor_base_url": "https://example.test/v1",
+        "compressor_api_key": "",
+        "compressor_provider": "openai",
+        "compressor_context_length": 64000,
+        "compressor_threshold_tokens": 16000
+      },
+      "owner": null,
+      "anthropic_fields_added": false
+    }
+  },
+  {
+    "name": "per_turn_anthropic_branch_on_agent_mode",
+    "facts": {
+      "builder": "per_turn",
+      "model": "test-primary-model",
+      "provider": "openai",
+      "requested_provider": null,
+      "base_url": "https://example.test/v1",
+      "api_mode": "anthropic_messages",
+      "switch_api_mode": "chat_completions",
+      "owner": null,
+      "api_key": "TEST-PRIMARY-KEY",
+      "has_api_key_attr": true,
+      "request_overrides": {
+        "temperature": 0,
+        "max_tokens": 256
+      },
+      "has_request_overrides_attr": true,
+      "client_kwargs": {
+        "timeout": 30,
+        "max_retries": 2
+      },
+      "reasoning_config": {
+        "effort": "low"
+      },
+      "has_reasoning_config_attr": true,
+      "reasoning_echo_flag": false,
+      "has_reasoning_echo_attr": true,
+      "runtime_capabilities": {
+        "vision": true
+      },
+      "has_runtime_capabilities_attr": true,
+      "use_prompt_caching": true,
+      "use_native_cache_layout": false,
+      "compressor": {
+        "present": true,
+        "has_identity_attrs": true,
+        "model": "test-compressor-model",
+        "base_url": "https://example.test/compressor",
+        "api_key": "TEST-COMPRESSOR-KEY",
+        "provider": "openai",
+        "api_mode": "codex_responses",
+        "context_length": 128000,
+        "threshold_tokens": 32000
+      },
+      "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+      "anthropic_base_url": "https://anthropic.example.test/v1",
+      "is_anthropic_oauth": true
+    },
+    "expected": {
+      "snapshot": {
+        "model": "test-primary-model",
+        "provider": "openai",
+        "requested_provider": null,
+        "custom_entry": null,
+        "base_url": "https://example.test/v1",
+        "api_mode": "anthropic_messages",
+        "api_key": "TEST-PRIMARY-KEY",
+        "request_overrides": {
+          "temperature": 0,
+          "max_tokens": 256
+        },
+        "client_kwargs": {
+          "timeout": 30,
+          "max_retries": 2
+        },
+        "use_prompt_caching": true,
+        "use_native_cache_layout": false,
+        "reasoning_echo_flag": false,
+        "compressor_model": "test-compressor-model",
+        "compressor_base_url": "https://example.test/compressor",
+        "compressor_api_key": "TEST-COMPRESSOR-KEY",
+        "compressor_provider": "openai",
+        "compressor_context_length": 128000,
+        "compressor_threshold_tokens": 32000,
+        "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+        "anthropic_base_url": "https://anthropic.example.test/v1",
+        "is_anthropic_oauth": true
+      },
+      "owner": null,
+      "anthropic_fields_added": true
+    }
+  },
+  {
+    "name": "per_turn_switch_mode_anthropic_only",
+    "facts": {
+      "builder": "per_turn",
+      "model": "test-primary-model",
+      "provider": "openai",
+      "requested_provider": null,
+      "base_url": "https://example.test/v1",
+      "api_mode": "codex_responses",
+      "switch_api_mode": "anthropic_messages",
+      "owner": null,
+      "api_key": "TEST-PRIMARY-KEY",
+      "has_api_key_attr": true,
+      "request_overrides": {
+        "temperature": 0,
+        "max_tokens": 256
+      },
+      "has_request_overrides_attr": true,
+      "client_kwargs": {
+        "timeout": 30,
+        "max_retries": 2
+      },
+      "reasoning_config": {
+        "effort": "low"
+      },
+      "has_reasoning_config_attr": true,
+      "reasoning_echo_flag": false,
+      "has_reasoning_echo_attr": true,
+      "runtime_capabilities": {
+        "vision": true
+      },
+      "has_runtime_capabilities_attr": true,
+      "use_prompt_caching": true,
+      "use_native_cache_layout": false,
+      "compressor": {
+        "present": true,
+        "has_identity_attrs": true,
+        "model": "test-compressor-model",
+        "base_url": "https://example.test/compressor",
+        "api_key": "TEST-COMPRESSOR-KEY",
+        "provider": "openai",
+        "api_mode": "codex_responses",
+        "context_length": 128000,
+        "threshold_tokens": 32000
+      },
+      "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+      "anthropic_base_url": "https://anthropic.example.test/v1",
+      "is_anthropic_oauth": false
+    },
+    "expected": {
+      "snapshot": {
+        "model": "test-primary-model",
+        "provider": "openai",
+        "requested_provider": null,
+        "custom_entry": null,
+        "base_url": "https://example.test/v1",
+        "api_mode": "codex_responses",
+        "api_key": "TEST-PRIMARY-KEY",
+        "request_overrides": {
+          "temperature": 0,
+          "max_tokens": 256
+        },
+        "client_kwargs": {
+          "timeout": 30,
+          "max_retries": 2
+        },
+        "use_prompt_caching": true,
+        "use_native_cache_layout": false,
+        "reasoning_echo_flag": false,
+        "compressor_model": "test-compressor-model",
+        "compressor_base_url": "https://example.test/compressor",
+        "compressor_api_key": "TEST-COMPRESSOR-KEY",
+        "compressor_provider": "openai",
+        "compressor_context_length": 128000,
+        "compressor_threshold_tokens": 32000
+      },
+      "owner": null,
+      "anthropic_fields_added": false
+    }
+  },
+  {
+    "name": "per_turn_null_identity",
+    "facts": {
+      "builder": "per_turn",
+      "model": "test-primary-model",
+      "provider": null,
+      "requested_provider": "custom:test-entry",
+      "base_url": null,
+      "api_mode": "chat_completions",
+      "switch_api_mode": "chat_completions",
+      "owner": {
+        "name": "custom:test-entry",
+        "provider_key": null,
+        "base_url": "https://example.test/v1",
+        "key_env": "TEST_KEY_ENV",
+        "api_key_env": null,
+        "declares_credential": true
+      },
+      "api_key": "TEST-PRIMARY-KEY",
+      "has_api_key_attr": true,
+      "request_overrides": {
+        "temperature": 0,
+        "max_tokens": 256
+      },
+      "has_request_overrides_attr": true,
+      "client_kwargs": {
+        "timeout": 30,
+        "max_retries": 2
+      },
+      "reasoning_config": {
+        "effort": "low"
+      },
+      "has_reasoning_config_attr": true,
+      "reasoning_echo_flag": false,
+      "has_reasoning_echo_attr": true,
+      "runtime_capabilities": {
+        "vision": true
+      },
+      "has_runtime_capabilities_attr": true,
+      "use_prompt_caching": true,
+      "use_native_cache_layout": false,
+      "compressor": {
+        "present": true,
+        "has_identity_attrs": true,
+        "model": "test-compressor-model",
+        "base_url": "https://example.test/compressor",
+        "api_key": "TEST-COMPRESSOR-KEY",
+        "provider": "openai",
+        "api_mode": "codex_responses",
+        "context_length": 128000,
+        "threshold_tokens": 32000
+      },
+      "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+      "anthropic_base_url": "https://anthropic.example.test/v1",
+      "is_anthropic_oauth": false
+    },
+    "expected": {
+      "snapshot": {
+        "model": "test-primary-model",
+        "provider": null,
+        "requested_provider": "custom:test-entry",
+        "custom_entry": {
+          "name": "custom:test-entry",
+          "provider_key": null,
+          "base_url": "https://example.test/v1",
+          "key_env": "TEST_KEY_ENV",
+          "api_key_env": null,
+          "declares_credential": true
+        },
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "api_key": "TEST-PRIMARY-KEY",
+        "request_overrides": {
+          "temperature": 0,
+          "max_tokens": 256
+        },
+        "client_kwargs": {
+          "timeout": 30,
+          "max_retries": 2
+        },
+        "use_prompt_caching": true,
+        "use_native_cache_layout": false,
+        "reasoning_echo_flag": false,
+        "compressor_model": "test-compressor-model",
+        "compressor_base_url": "https://example.test/compressor",
+        "compressor_api_key": "TEST-COMPRESSOR-KEY",
+        "compressor_provider": "openai",
+        "compressor_context_length": 128000,
+        "compressor_threshold_tokens": 32000
+      },
+      "owner": {
+        "name": "custom:test-entry",
+        "provider_key": null,
+        "base_url": "https://example.test/v1",
+        "key_env": "TEST_KEY_ENV",
+        "api_key_env": null,
+        "declares_credential": true
+      },
+      "anthropic_fields_added": false
+    }
+  },
+  {
+    "name": "switch_basic",
+    "facts": {
+      "builder": "switch",
+      "model": "test-primary-model",
+      "provider": "openai",
+      "requested_provider": null,
+      "base_url": "https://example.test/v1",
+      "api_mode": "chat_completions",
+      "switch_api_mode": "chat_completions",
+      "owner": null,
+      "api_key": "TEST-PRIMARY-KEY",
+      "has_api_key_attr": true,
+      "request_overrides": {
+        "temperature": 0,
+        "max_tokens": 256
+      },
+      "has_request_overrides_attr": true,
+      "client_kwargs": {
+        "timeout": 30,
+        "max_retries": 2
+      },
+      "reasoning_config": {
+        "effort": "low"
+      },
+      "has_reasoning_config_attr": true,
+      "reasoning_echo_flag": false,
+      "has_reasoning_echo_attr": true,
+      "runtime_capabilities": {
+        "vision": true
+      },
+      "has_runtime_capabilities_attr": true,
+      "use_prompt_caching": true,
+      "use_native_cache_layout": false,
+      "compressor": {
+        "present": true,
+        "has_identity_attrs": true,
+        "model": "test-compressor-model",
+        "base_url": "https://example.test/compressor",
+        "api_key": "TEST-COMPRESSOR-KEY",
+        "provider": "openai",
+        "api_mode": "codex_responses",
+        "context_length": 128000,
+        "threshold_tokens": 32000
+      },
+      "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+      "anthropic_base_url": "https://anthropic.example.test/v1",
+      "is_anthropic_oauth": false
+    },
+    "expected": {
+      "snapshot": {
+        "model": "test-primary-model",
+        "provider": "openai",
+        "requested_provider": null,
+        "custom_entry": null,
+        "base_url": "https://example.test/v1",
+        "api_mode": "chat_completions",
+        "api_key": "TEST-PRIMARY-KEY",
+        "client_kwargs": {
+          "timeout": 30,
+          "max_retries": 2
+        },
+        "use_prompt_caching": true,
+        "use_native_cache_layout": false,
+        "reasoning_config": {
+          "effort": "low"
+        },
+        "reasoning_echo_flag": false,
+        "request_overrides": {
+          "temperature": 0,
+          "max_tokens": 256
+        },
+        "runtime_capabilities": {
+          "vision": true
+        },
+        "compressor_model": "test-compressor-model",
+        "compressor_base_url": "https://example.test/compressor",
+        "compressor_api_key": "TEST-COMPRESSOR-KEY",
+        "compressor_provider": "openai",
+        "compressor_context_length": 128000,
+        "compressor_api_mode": "codex_responses",
+        "compressor_threshold_tokens": 32000
+      },
+      "owner": null,
+      "anthropic_fields_added": false
+    }
+  },
+  {
+    "name": "switch_no_compressor",
+    "facts": {
+      "builder": "switch",
+      "model": "test-primary-model",
+      "provider": "openai",
+      "requested_provider": null,
+      "base_url": "https://example.test/v1",
+      "api_mode": "chat_completions",
+      "switch_api_mode": "chat_completions",
+      "owner": null,
+      "api_key": "TEST-PRIMARY-KEY",
+      "has_api_key_attr": true,
+      "request_overrides": {
+        "temperature": 0,
+        "max_tokens": 256
+      },
+      "has_request_overrides_attr": true,
+      "client_kwargs": {
+        "timeout": 30,
+        "max_retries": 2
+      },
+      "reasoning_config": {
+        "effort": "low"
+      },
+      "has_reasoning_config_attr": true,
+      "reasoning_echo_flag": false,
+      "has_reasoning_echo_attr": true,
+      "runtime_capabilities": {
+        "vision": true
+      },
+      "has_runtime_capabilities_attr": true,
+      "use_prompt_caching": true,
+      "use_native_cache_layout": false,
+      "compressor": {
+        "present": false,
+        "has_identity_attrs": false,
+        "model": null,
+        "base_url": null,
+        "api_key": null,
+        "provider": null,
+        "api_mode": "chat_completions",
+        "context_length": 0,
+        "threshold_tokens": 0
+      },
+      "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+      "anthropic_base_url": "https://anthropic.example.test/v1",
+      "is_anthropic_oauth": false
+    },
+    "expected": {
+      "snapshot": {
+        "model": "test-primary-model",
+        "provider": "openai",
+        "requested_provider": null,
+        "custom_entry": null,
+        "base_url": "https://example.test/v1",
+        "api_mode": "chat_completions",
+        "api_key": "TEST-PRIMARY-KEY",
+        "client_kwargs": {
+          "timeout": 30,
+          "max_retries": 2
+        },
+        "use_prompt_caching": true,
+        "use_native_cache_layout": false,
+        "reasoning_config": {
+          "effort": "low"
+        },
+        "reasoning_echo_flag": false,
+        "request_overrides": {
+          "temperature": 0,
+          "max_tokens": 256
+        },
+        "runtime_capabilities": {
+          "vision": true
+        },
+        "compressor_model": "test-primary-model",
+        "compressor_base_url": "https://example.test/v1",
+        "compressor_api_key": "",
+        "compressor_provider": "openai",
+        "compressor_context_length": 0,
+        "compressor_api_mode": "chat_completions",
+        "compressor_threshold_tokens": 0
+      },
+      "owner": null,
+      "anthropic_fields_added": false
+    }
+  },
+  {
+    "name": "switch_compressor_attrs_missing",
+    "facts": {
+      "builder": "switch",
+      "model": "test-primary-model",
+      "provider": "openai",
+      "requested_provider": null,
+      "base_url": "https://example.test/v1",
+      "api_mode": "chat_completions",
+      "switch_api_mode": "chat_completions",
+      "owner": null,
+      "api_key": "TEST-PRIMARY-KEY",
+      "has_api_key_attr": true,
+      "request_overrides": {
+        "temperature": 0,
+        "max_tokens": 256
+      },
+      "has_request_overrides_attr": true,
+      "client_kwargs": {
+        "timeout": 30,
+        "max_retries": 2
+      },
+      "reasoning_config": {
+        "effort": "low"
+      },
+      "has_reasoning_config_attr": true,
+      "reasoning_echo_flag": false,
+      "has_reasoning_echo_attr": true,
+      "runtime_capabilities": {
+        "vision": true
+      },
+      "has_runtime_capabilities_attr": true,
+      "use_prompt_caching": true,
+      "use_native_cache_layout": false,
+      "compressor": {
+        "present": true,
+        "has_identity_attrs": false,
+        "model": "TEST-IGNORED-MODEL",
+        "base_url": "https://ignored.example.test",
+        "api_key": "TEST-IGNORED-KEY",
+        "provider": "ignored-provider",
+        "api_mode": "ignored-mode",
+        "context_length": 98304,
+        "threshold_tokens": 24576
+      },
+      "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+      "anthropic_base_url": "https://anthropic.example.test/v1",
+      "is_anthropic_oauth": false
+    },
+    "expected": {
+      "snapshot": {
+        "model": "test-primary-model",
+        "provider": "openai",
+        "requested_provider": null,
+        "custom_entry": null,
+        "base_url": "https://example.test/v1",
+        "api_mode": "chat_completions",
+        "api_key": "TEST-PRIMARY-KEY",
+        "client_kwargs": {
+          "timeout": 30,
+          "max_retries": 2
+        },
+        "use_prompt_caching": true,
+        "use_native_cache_layout": false,
+        "reasoning_config": {
+          "effort": "low"
+        },
+        "reasoning_echo_flag": false,
+        "request_overrides": {
+          "temperature": 0,
+          "max_tokens": 256
+        },
+        "runtime_capabilities": {
+          "vision": true
+        },
+        "compressor_model": "test-primary-model",
+        "compressor_base_url": "https://example.test/v1",
+        "compressor_api_key": "",
+        "compressor_provider": "openai",
+        "compressor_context_length": 98304,
+        "compressor_api_mode": "chat_completions",
+        "compressor_threshold_tokens": 24576
+      },
+      "owner": null,
+      "anthropic_fields_added": false
+    }
+  },
+  {
+    "name": "switch_reasoning_config_null",
+    "facts": {
+      "builder": "switch",
+      "model": "test-primary-model",
+      "provider": "openai",
+      "requested_provider": null,
+      "base_url": "https://example.test/v1",
+      "api_mode": "chat_completions",
+      "switch_api_mode": "chat_completions",
+      "owner": null,
+      "api_key": "TEST-PRIMARY-KEY",
+      "has_api_key_attr": true,
+      "request_overrides": {
+        "temperature": 0,
+        "max_tokens": 256
+      },
+      "has_request_overrides_attr": true,
+      "client_kwargs": {
+        "timeout": 30,
+        "max_retries": 2
+      },
+      "reasoning_config": null,
+      "has_reasoning_config_attr": true,
+      "reasoning_echo_flag": false,
+      "has_reasoning_echo_attr": true,
+      "runtime_capabilities": {
+        "vision": true
+      },
+      "has_runtime_capabilities_attr": true,
+      "use_prompt_caching": true,
+      "use_native_cache_layout": false,
+      "compressor": {
+        "present": true,
+        "has_identity_attrs": true,
+        "model": "test-compressor-model",
+        "base_url": "https://example.test/compressor",
+        "api_key": "TEST-COMPRESSOR-KEY",
+        "provider": "openai",
+        "api_mode": "codex_responses",
+        "context_length": 128000,
+        "threshold_tokens": 32000
+      },
+      "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+      "anthropic_base_url": "https://anthropic.example.test/v1",
+      "is_anthropic_oauth": false
+    },
+    "expected": {
+      "snapshot": {
+        "model": "test-primary-model",
+        "provider": "openai",
+        "requested_provider": null,
+        "custom_entry": null,
+        "base_url": "https://example.test/v1",
+        "api_mode": "chat_completions",
+        "api_key": "TEST-PRIMARY-KEY",
+        "client_kwargs": {
+          "timeout": 30,
+          "max_retries": 2
+        },
+        "use_prompt_caching": true,
+        "use_native_cache_layout": false,
+        "reasoning_config": null,
+        "reasoning_echo_flag": false,
+        "request_overrides": {
+          "temperature": 0,
+          "max_tokens": 256
+        },
+        "runtime_capabilities": {
+          "vision": true
+        },
+        "compressor_model": "test-compressor-model",
+        "compressor_base_url": "https://example.test/compressor",
+        "compressor_api_key": "TEST-COMPRESSOR-KEY",
+        "compressor_provider": "openai",
+        "compressor_context_length": 128000,
+        "compressor_api_mode": "codex_responses",
+        "compressor_threshold_tokens": 32000
+      },
+      "owner": null,
+      "anthropic_fields_added": false
+    }
+  },
+  {
+    "name": "switch_reasoning_config_attr_missing",
+    "facts": {
+      "builder": "switch",
+      "model": "test-primary-model",
+      "provider": "openai",
+      "requested_provider": null,
+      "base_url": "https://example.test/v1",
+      "api_mode": "chat_completions",
+      "switch_api_mode": "chat_completions",
+      "owner": null,
+      "api_key": "TEST-PRIMARY-KEY",
+      "has_api_key_attr": true,
+      "request_overrides": {
+        "temperature": 0,
+        "max_tokens": 256
+      },
+      "has_request_overrides_attr": true,
+      "client_kwargs": {
+        "timeout": 30,
+        "max_retries": 2
+      },
+      "reasoning_config": {
+        "effort": "high"
+      },
+      "has_reasoning_config_attr": false,
+      "reasoning_echo_flag": false,
+      "has_reasoning_echo_attr": true,
+      "runtime_capabilities": {
+        "vision": true
+      },
+      "has_runtime_capabilities_attr": true,
+      "use_prompt_caching": true,
+      "use_native_cache_layout": false,
+      "compressor": {
+        "present": true,
+        "has_identity_attrs": true,
+        "model": "test-compressor-model",
+        "base_url": "https://example.test/compressor",
+        "api_key": "TEST-COMPRESSOR-KEY",
+        "provider": "openai",
+        "api_mode": "codex_responses",
+        "context_length": 128000,
+        "threshold_tokens": 32000
+      },
+      "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+      "anthropic_base_url": "https://anthropic.example.test/v1",
+      "is_anthropic_oauth": false
+    },
+    "expected": {
+      "snapshot": {
+        "model": "test-primary-model",
+        "provider": "openai",
+        "requested_provider": null,
+        "custom_entry": null,
+        "base_url": "https://example.test/v1",
+        "api_mode": "chat_completions",
+        "api_key": "TEST-PRIMARY-KEY",
+        "client_kwargs": {
+          "timeout": 30,
+          "max_retries": 2
+        },
+        "use_prompt_caching": true,
+        "use_native_cache_layout": false,
+        "reasoning_config": null,
+        "reasoning_echo_flag": false,
+        "request_overrides": {
+          "temperature": 0,
+          "max_tokens": 256
+        },
+        "runtime_capabilities": {
+          "vision": true
+        },
+        "compressor_model": "test-compressor-model",
+        "compressor_base_url": "https://example.test/compressor",
+        "compressor_api_key": "TEST-COMPRESSOR-KEY",
+        "compressor_provider": "openai",
+        "compressor_context_length": 128000,
+        "compressor_api_mode": "codex_responses",
+        "compressor_threshold_tokens": 32000
+      },
+      "owner": null,
+      "anthropic_fields_added": false
+    }
+  },
+  {
+    "name": "switch_reasoning_config_empty",
+    "facts": {
+      "builder": "switch",
+      "model": "test-primary-model",
+      "provider": "openai",
+      "requested_provider": null,
+      "base_url": "https://example.test/v1",
+      "api_mode": "chat_completions",
+      "switch_api_mode": "chat_completions",
+      "owner": null,
+      "api_key": "TEST-PRIMARY-KEY",
+      "has_api_key_attr": true,
+      "request_overrides": {
+        "temperature": 0,
+        "max_tokens": 256
+      },
+      "has_request_overrides_attr": true,
+      "client_kwargs": {
+        "timeout": 30,
+        "max_retries": 2
+      },
+      "reasoning_config": {},
+      "has_reasoning_config_attr": true,
+      "reasoning_echo_flag": false,
+      "has_reasoning_echo_attr": true,
+      "runtime_capabilities": {
+        "vision": true
+      },
+      "has_runtime_capabilities_attr": true,
+      "use_prompt_caching": true,
+      "use_native_cache_layout": false,
+      "compressor": {
+        "present": true,
+        "has_identity_attrs": true,
+        "model": "test-compressor-model",
+        "base_url": "https://example.test/compressor",
+        "api_key": "TEST-COMPRESSOR-KEY",
+        "provider": "openai",
+        "api_mode": "codex_responses",
+        "context_length": 128000,
+        "threshold_tokens": 32000
+      },
+      "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+      "anthropic_base_url": "https://anthropic.example.test/v1",
+      "is_anthropic_oauth": false
+    },
+    "expected": {
+      "snapshot": {
+        "model": "test-primary-model",
+        "provider": "openai",
+        "requested_provider": null,
+        "custom_entry": null,
+        "base_url": "https://example.test/v1",
+        "api_mode": "chat_completions",
+        "api_key": "TEST-PRIMARY-KEY",
+        "client_kwargs": {
+          "timeout": 30,
+          "max_retries": 2
+        },
+        "use_prompt_caching": true,
+        "use_native_cache_layout": false,
+        "reasoning_config": null,
+        "reasoning_echo_flag": false,
+        "request_overrides": {
+          "temperature": 0,
+          "max_tokens": 256
+        },
+        "runtime_capabilities": {
+          "vision": true
+        },
+        "compressor_model": "test-compressor-model",
+        "compressor_base_url": "https://example.test/compressor",
+        "compressor_api_key": "TEST-COMPRESSOR-KEY",
+        "compressor_provider": "openai",
+        "compressor_context_length": 128000,
+        "compressor_api_mode": "codex_responses",
+        "compressor_threshold_tokens": 32000
+      },
+      "owner": null,
+      "anthropic_fields_added": false
+    }
+  },
+  {
+    "name": "switch_runtime_capabilities_attr_missing",
+    "facts": {
+      "builder": "switch",
+      "model": "test-primary-model",
+      "provider": "openai",
+      "requested_provider": null,
+      "base_url": "https://example.test/v1",
+      "api_mode": "chat_completions",
+      "switch_api_mode": "chat_completions",
+      "owner": null,
+      "api_key": "TEST-PRIMARY-KEY",
+      "has_api_key_attr": true,
+      "request_overrides": {
+        "temperature": 0,
+        "max_tokens": 256
+      },
+      "has_request_overrides_attr": true,
+      "client_kwargs": {
+        "timeout": 30,
+        "max_retries": 2
+      },
+      "reasoning_config": {
+        "effort": "low"
+      },
+      "has_reasoning_config_attr": true,
+      "reasoning_echo_flag": false,
+      "has_reasoning_echo_attr": true,
+      "runtime_capabilities": {
+        "vision": false
+      },
+      "has_runtime_capabilities_attr": false,
+      "use_prompt_caching": true,
+      "use_native_cache_layout": false,
+      "compressor": {
+        "present": true,
+        "has_identity_attrs": true,
+        "model": "test-compressor-model",
+        "base_url": "https://example.test/compressor",
+        "api_key": "TEST-COMPRESSOR-KEY",
+        "provider": "openai",
+        "api_mode": "codex_responses",
+        "context_length": 128000,
+        "threshold_tokens": 32000
+      },
+      "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+      "anthropic_base_url": "https://anthropic.example.test/v1",
+      "is_anthropic_oauth": false
+    },
+    "expected": {
+      "snapshot": {
+        "model": "test-primary-model",
+        "provider": "openai",
+        "requested_provider": null,
+        "custom_entry": null,
+        "base_url": "https://example.test/v1",
+        "api_mode": "chat_completions",
+        "api_key": "TEST-PRIMARY-KEY",
+        "client_kwargs": {
+          "timeout": 30,
+          "max_retries": 2
+        },
+        "use_prompt_caching": true,
+        "use_native_cache_layout": false,
+        "reasoning_config": {
+          "effort": "low"
+        },
+        "reasoning_echo_flag": false,
+        "request_overrides": {
+          "temperature": 0,
+          "max_tokens": 256
+        },
+        "runtime_capabilities": {},
+        "compressor_model": "test-compressor-model",
+        "compressor_base_url": "https://example.test/compressor",
+        "compressor_api_key": "TEST-COMPRESSOR-KEY",
+        "compressor_provider": "openai",
+        "compressor_context_length": 128000,
+        "compressor_api_mode": "codex_responses",
+        "compressor_threshold_tokens": 32000
+      },
+      "owner": null,
+      "anthropic_fields_added": false
+    }
+  },
+  {
+    "name": "switch_anthropic_branch_on_argument",
+    "facts": {
+      "builder": "switch",
+      "model": "test-primary-model",
+      "provider": "openai",
+      "requested_provider": null,
+      "base_url": "https://example.test/v1",
+      "api_mode": "chat_completions",
+      "switch_api_mode": "anthropic_messages",
+      "owner": null,
+      "api_key": "TEST-PRIMARY-KEY",
+      "has_api_key_attr": true,
+      "request_overrides": {
+        "temperature": 0,
+        "max_tokens": 256
+      },
+      "has_request_overrides_attr": true,
+      "client_kwargs": {
+        "timeout": 30,
+        "max_retries": 2
+      },
+      "reasoning_config": {
+        "effort": "low"
+      },
+      "has_reasoning_config_attr": true,
+      "reasoning_echo_flag": false,
+      "has_reasoning_echo_attr": true,
+      "runtime_capabilities": {
+        "vision": true
+      },
+      "has_runtime_capabilities_attr": true,
+      "use_prompt_caching": true,
+      "use_native_cache_layout": false,
+      "compressor": {
+        "present": true,
+        "has_identity_attrs": true,
+        "model": "test-compressor-model",
+        "base_url": "https://example.test/compressor",
+        "api_key": "TEST-COMPRESSOR-KEY",
+        "provider": "openai",
+        "api_mode": "codex_responses",
+        "context_length": 128000,
+        "threshold_tokens": 32000
+      },
+      "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+      "anthropic_base_url": "https://anthropic.example.test/v1",
+      "is_anthropic_oauth": true
+    },
+    "expected": {
+      "snapshot": {
+        "model": "test-primary-model",
+        "provider": "openai",
+        "requested_provider": null,
+        "custom_entry": null,
+        "base_url": "https://example.test/v1",
+        "api_mode": "chat_completions",
+        "api_key": "TEST-PRIMARY-KEY",
+        "client_kwargs": {
+          "timeout": 30,
+          "max_retries": 2
+        },
+        "use_prompt_caching": true,
+        "use_native_cache_layout": false,
+        "reasoning_config": {
+          "effort": "low"
+        },
+        "reasoning_echo_flag": false,
+        "request_overrides": {
+          "temperature": 0,
+          "max_tokens": 256
+        },
+        "runtime_capabilities": {
+          "vision": true
+        },
+        "compressor_model": "test-compressor-model",
+        "compressor_base_url": "https://example.test/compressor",
+        "compressor_api_key": "TEST-COMPRESSOR-KEY",
+        "compressor_provider": "openai",
+        "compressor_context_length": 128000,
+        "compressor_api_mode": "codex_responses",
+        "compressor_threshold_tokens": 32000,
+        "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+        "anthropic_base_url": "https://anthropic.example.test/v1",
+        "is_anthropic_oauth": true
+      },
+      "owner": null,
+      "anthropic_fields_added": true
+    }
+  },
+  {
+    "name": "switch_agent_mode_anthropic_only",
+    "facts": {
+      "builder": "switch",
+      "model": "test-primary-model",
+      "provider": "openai",
+      "requested_provider": null,
+      "base_url": "https://example.test/v1",
+      "api_mode": "anthropic_messages",
+      "switch_api_mode": "codex_responses",
+      "owner": null,
+      "api_key": "TEST-PRIMARY-KEY",
+      "has_api_key_attr": true,
+      "request_overrides": {
+        "temperature": 0,
+        "max_tokens": 256
+      },
+      "has_request_overrides_attr": true,
+      "client_kwargs": {
+        "timeout": 30,
+        "max_retries": 2
+      },
+      "reasoning_config": {
+        "effort": "low"
+      },
+      "has_reasoning_config_attr": true,
+      "reasoning_echo_flag": false,
+      "has_reasoning_echo_attr": true,
+      "runtime_capabilities": {
+        "vision": true
+      },
+      "has_runtime_capabilities_attr": true,
+      "use_prompt_caching": true,
+      "use_native_cache_layout": false,
+      "compressor": {
+        "present": true,
+        "has_identity_attrs": true,
+        "model": "test-compressor-model",
+        "base_url": "https://example.test/compressor",
+        "api_key": "TEST-COMPRESSOR-KEY",
+        "provider": "openai",
+        "api_mode": "codex_responses",
+        "context_length": 128000,
+        "threshold_tokens": 32000
+      },
+      "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+      "anthropic_base_url": "https://anthropic.example.test/v1",
+      "is_anthropic_oauth": false
+    },
+    "expected": {
+      "snapshot": {
+        "model": "test-primary-model",
+        "provider": "openai",
+        "requested_provider": null,
+        "custom_entry": null,
+        "base_url": "https://example.test/v1",
+        "api_mode": "anthropic_messages",
+        "api_key": "TEST-PRIMARY-KEY",
+        "client_kwargs": {
+          "timeout": 30,
+          "max_retries": 2
+        },
+        "use_prompt_caching": true,
+        "use_native_cache_layout": false,
+        "reasoning_config": {
+          "effort": "low"
+        },
+        "reasoning_echo_flag": false,
+        "request_overrides": {
+          "temperature": 0,
+          "max_tokens": 256
+        },
+        "runtime_capabilities": {
+          "vision": true
+        },
+        "compressor_model": "test-compressor-model",
+        "compressor_base_url": "https://example.test/compressor",
+        "compressor_api_key": "TEST-COMPRESSOR-KEY",
+        "compressor_provider": "openai",
+        "compressor_context_length": 128000,
+        "compressor_api_mode": "codex_responses",
+        "compressor_threshold_tokens": 32000
+      },
+      "owner": null,
+      "anthropic_fields_added": false
+    }
+  },
+  {
+    "name": "switch_owner_recorded_oauth",
+    "facts": {
+      "builder": "switch",
+      "model": "test-primary-model",
+      "provider": "openai",
+      "requested_provider": null,
+      "base_url": "https://example.test/v1",
+      "api_mode": "chat_completions",
+      "switch_api_mode": "anthropic_messages",
+      "owner": {
+        "name": "custom:test-entry",
+        "provider_key": null,
+        "base_url": "https://example.test/v1",
+        "key_env": "TEST_KEY_ENV",
+        "api_key_env": null,
+        "declares_credential": true
+      },
+      "api_key": "TEST-PRIMARY-KEY",
+      "has_api_key_attr": true,
+      "request_overrides": {
+        "temperature": 0,
+        "max_tokens": 256
+      },
+      "has_request_overrides_attr": true,
+      "client_kwargs": {
+        "timeout": 30,
+        "max_retries": 2
+      },
+      "reasoning_config": {
+        "effort": "low"
+      },
+      "has_reasoning_config_attr": true,
+      "reasoning_echo_flag": false,
+      "has_reasoning_echo_attr": true,
+      "runtime_capabilities": {
+        "vision": true
+      },
+      "has_runtime_capabilities_attr": true,
+      "use_prompt_caching": true,
+      "use_native_cache_layout": false,
+      "compressor": {
+        "present": true,
+        "has_identity_attrs": true,
+        "model": "test-compressor-model",
+        "base_url": "https://example.test/compressor",
+        "api_key": "TEST-COMPRESSOR-KEY",
+        "provider": "openai",
+        "api_mode": "codex_responses",
+        "context_length": 128000,
+        "threshold_tokens": 32000
+      },
+      "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+      "anthropic_base_url": "https://anthropic.example.test/v1",
+      "is_anthropic_oauth": true
+    },
+    "expected": {
+      "snapshot": {
+        "model": "test-primary-model",
+        "provider": "openai",
+        "requested_provider": null,
+        "custom_entry": {
+          "name": "custom:test-entry",
+          "provider_key": null,
+          "base_url": "https://example.test/v1",
+          "key_env": "TEST_KEY_ENV",
+          "api_key_env": null,
+          "declares_credential": true
+        },
+        "base_url": "https://example.test/v1",
+        "api_mode": "chat_completions",
+        "api_key": "TEST-PRIMARY-KEY",
+        "client_kwargs": {
+          "timeout": 30,
+          "max_retries": 2
+        },
+        "use_prompt_caching": true,
+        "use_native_cache_layout": false,
+        "reasoning_config": {
+          "effort": "low"
+        },
+        "reasoning_echo_flag": false,
+        "request_overrides": {
+          "temperature": 0,
+          "max_tokens": 256
+        },
+        "runtime_capabilities": {
+          "vision": true
+        },
+        "compressor_model": "test-compressor-model",
+        "compressor_base_url": "https://example.test/compressor",
+        "compressor_api_key": "TEST-COMPRESSOR-KEY",
+        "compressor_provider": "openai",
+        "compressor_context_length": 128000,
+        "compressor_api_mode": "codex_responses",
+        "compressor_threshold_tokens": 32000,
+        "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+        "anthropic_base_url": "https://anthropic.example.test/v1",
+        "is_anthropic_oauth": true
+      },
+      "owner": {
+        "name": "custom:test-entry",
+        "provider_key": null,
+        "base_url": "https://example.test/v1",
+        "key_env": "TEST_KEY_ENV",
+        "api_key_env": null,
+        "declares_credential": true
+      },
+      "anthropic_fields_added": true
+    }
+  },
+  {
+    "name": "switch_custom_route_null_provider",
+    "facts": {
+      "builder": "switch",
+      "model": "test-primary-model",
+      "provider": null,
+      "requested_provider": "custom:test-entry",
+      "base_url": "https://custom.example.test/v1",
+      "api_mode": "chat_completions",
+      "switch_api_mode": "chat_completions",
+      "owner": {
+        "name": "custom:test-entry",
+        "provider_key": null,
+        "base_url": "https://example.test/v1",
+        "key_env": "TEST_KEY_ENV",
+        "api_key_env": null,
+        "declares_credential": true
+      },
+      "api_key": "TEST-PRIMARY-KEY",
+      "has_api_key_attr": false,
+      "request_overrides": {
+        "temperature": 0,
+        "max_tokens": 256
+      },
+      "has_request_overrides_attr": true,
+      "client_kwargs": {
+        "timeout": 30,
+        "max_retries": 2
+      },
+      "reasoning_config": {
+        "effort": "low"
+      },
+      "has_reasoning_config_attr": true,
+      "reasoning_echo_flag": false,
+      "has_reasoning_echo_attr": true,
+      "runtime_capabilities": {
+        "vision": true
+      },
+      "has_runtime_capabilities_attr": true,
+      "use_prompt_caching": true,
+      "use_native_cache_layout": false,
+      "compressor": {
+        "present": true,
+        "has_identity_attrs": true,
+        "model": "test-compressor-model",
+        "base_url": "https://example.test/compressor",
+        "api_key": "TEST-COMPRESSOR-KEY",
+        "provider": "openai",
+        "api_mode": "codex_responses",
+        "context_length": 128000,
+        "threshold_tokens": 32000
+      },
+      "anthropic_api_key": "TEST-ANTHROPIC-KEY",
+      "anthropic_base_url": "https://anthropic.example.test/v1",
+      "is_anthropic_oauth": false
+    },
+    "expected": {
+      "snapshot": {
+        "model": "test-primary-model",
+        "provider": null,
+        "requested_provider": "custom:test-entry",
+        "custom_entry": {
+          "name": "custom:test-entry",
+          "provider_key": null,
+          "base_url": "https://example.test/v1",
+          "key_env": "TEST_KEY_ENV",
+          "api_key_env": null,
+          "declares_credential": true
+        },
+        "base_url": "https://custom.example.test/v1",
+        "api_mode": "chat_completions",
+        "api_key": "",
+        "client_kwargs": {
+          "timeout": 30,
+          "max_retries": 2
+        },
+        "use_prompt_caching": true,
+        "use_native_cache_layout": false,
+        "reasoning_config": {
+          "effort": "low"
+        },
+        "reasoning_echo_flag": false,
+        "request_overrides": {
+          "temperature": 0,
+          "max_tokens": 256
+        },
+        "runtime_capabilities": {
+          "vision": true
+        },
+        "compressor_model": "test-compressor-model",
+        "compressor_base_url": "https://example.test/compressor",
+        "compressor_api_key": "TEST-COMPRESSOR-KEY",
+        "compressor_provider": "openai",
+        "compressor_context_length": 128000,
+        "compressor_api_mode": "codex_responses",
+        "compressor_threshold_tokens": 32000
+      },
+      "owner": {
+        "name": "custom:test-entry",
+        "provider_key": null,
+        "base_url": "https://example.test/v1",
+        "key_env": "TEST_KEY_ENV",
+        "api_key_env": null,
+        "declares_credential": true
+      },
+      "anthropic_fields_added": false
+    }
+  }
+]

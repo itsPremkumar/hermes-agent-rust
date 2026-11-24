@@ -13,6 +13,7 @@
 pub mod activity_tracking;
 pub mod agent_init_fallback;
 pub mod agent_init_ollama;
+pub mod agent_init_params;
 pub mod api_call;
 pub mod api_error_recovery;
 pub mod api_request;
@@ -34,6 +35,7 @@ pub mod iteration_budget;
 pub mod memory_model;
 pub mod message_alternation;
 pub mod plan_limits;
+pub mod primary_runtime_snapshot;
 pub mod prompt_assembly;
 pub mod prompt_cache_boundary;
 pub mod query_safety;
@@ -67,6 +69,11 @@ pub use agent_init_fallback::{
 pub use agent_init_ollama::{
     ClampDecision, NumCtxDecision, NumCtxSource, OllamaFacts, OllamaVerdict,
     clamp_compressor_to_ollama_num_ctx, configure_ollama_num_ctx, ollama_verdict,
+};
+pub use agent_init_params::{
+    CALLBACK_PARAMS, GATEWAY_IDENTITY_PARAMS, InitParamsFacts, InitParamsVerdict,
+    PASSTHROUGH_PARAMS, callback_attrs, effective_param, gateway_identity_attrs,
+    init_params_verdict, memory_provider_kwargs, passthrough_attrs,
 };
 pub use api_call::{
     ApiCallFacts, ApiCallVerdict, CallDecision, CallRole, InterruptDecision, NousRateDecision,
@@ -174,6 +181,10 @@ pub use plan_limits::{
     SCOPE_ALL, SCOPE_TOP_TIER, USE_CREDITS, blocking_gauge, credits_action, credits_option,
     is_blocked, is_free, limit_next_steps_from_payload, limit_verdict, model_label,
     next_steps_text, portal_wording, suggestion_phrase,
+};
+pub use primary_runtime_snapshot::{
+    CompressorFacts, SNAPSHOT_OWNER_KEY, SnapshotFacts, SnapshotVerdict,
+    build_primary_runtime_snapshot, snapshot_primary_runtime,
 };
 pub use prompt_assembly::{
     CONTEXT_FILE_MAX_CHARS, ContextFile, HINT_LABEL, MAX_HINT_CHARS, MergedToolResult,
