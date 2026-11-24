@@ -1,0 +1,674 @@
+[
+  {
+    "name": "no_autoraise_summary_only",
+    "facts": {
+      "autoraise_present": false,
+      "autoraise_model": "gpt-5.5",
+      "autoraise_from": 0.5,
+      "autoraise_to": 0.7,
+      "context_length": 272000,
+      "marker_contents": null,
+      "cs_enabled": true,
+      "autoraise_notice_enabled": true,
+      "quiet_mode": false,
+      "threshold_percent": null,
+      "cs_threshold": 0.5,
+      "threshold_tokens": 136000,
+      "threshold_tokens_cap": null,
+      "effective_threshold_cap": null
+    },
+    "expected": {
+      "notice_state": null,
+      "seen": false,
+      "notice_text": null,
+      "autoraise_notice": null,
+      "summary_line": "📊 Context limit: 272,000 tokens (compress at 50% = 136,000)",
+      "record_notice": false,
+      "autoraise_displayed": false
+    }
+  },
+  {
+    "name": "basic_autoraise_notice",
+    "facts": {
+      "autoraise_present": true,
+      "autoraise_model": "gpt-5.5",
+      "autoraise_from": 0.5,
+      "autoraise_to": 0.7,
+      "context_length": 272000,
+      "marker_contents": null,
+      "cs_enabled": true,
+      "autoraise_notice_enabled": true,
+      "quiet_mode": false,
+      "threshold_percent": null,
+      "cs_threshold": 0.5,
+      "threshold_tokens": 136000,
+      "threshold_tokens_cap": null,
+      "effective_threshold_cap": null
+    },
+    "expected": {
+      "notice_state": "gpt-5.5:50:70",
+      "seen": false,
+      "notice_text": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "autoraise_notice": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "summary_line": "📊 Context limit: 272,000 tokens (compress at 50% = 136,000)",
+      "record_notice": true,
+      "autoraise_displayed": true
+    }
+  },
+  {
+    "name": "marker_matches_state",
+    "facts": {
+      "autoraise_present": true,
+      "autoraise_model": "gpt-5.5",
+      "autoraise_from": 0.5,
+      "autoraise_to": 0.7,
+      "context_length": 272000,
+      "marker_contents": "gpt-5.5:50:70\n",
+      "cs_enabled": true,
+      "autoraise_notice_enabled": true,
+      "quiet_mode": false,
+      "threshold_percent": null,
+      "cs_threshold": 0.5,
+      "threshold_tokens": 136000,
+      "threshold_tokens_cap": null,
+      "effective_threshold_cap": null
+    },
+    "expected": {
+      "notice_state": "gpt-5.5:50:70",
+      "seen": true,
+      "notice_text": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "autoraise_notice": null,
+      "summary_line": "📊 Context limit: 272,000 tokens (compress at 50% = 136,000)",
+      "record_notice": false,
+      "autoraise_displayed": false
+    }
+  },
+  {
+    "name": "marker_differs_state",
+    "facts": {
+      "autoraise_present": true,
+      "autoraise_model": "gpt-5.5",
+      "autoraise_from": 0.5,
+      "autoraise_to": 0.7,
+      "context_length": 272000,
+      "marker_contents": "gpt-5.5:50:60",
+      "cs_enabled": true,
+      "autoraise_notice_enabled": true,
+      "quiet_mode": false,
+      "threshold_percent": null,
+      "cs_threshold": 0.5,
+      "threshold_tokens": 136000,
+      "threshold_tokens_cap": null,
+      "effective_threshold_cap": null
+    },
+    "expected": {
+      "notice_state": "gpt-5.5:50:70",
+      "seen": false,
+      "notice_text": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "autoraise_notice": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "summary_line": "📊 Context limit: 272,000 tokens (compress at 50% = 136,000)",
+      "record_notice": true,
+      "autoraise_displayed": true
+    }
+  },
+  {
+    "name": "marker_spaces_around_state",
+    "facts": {
+      "autoraise_present": true,
+      "autoraise_model": "gpt-5.5",
+      "autoraise_from": 0.5,
+      "autoraise_to": 0.7,
+      "context_length": 272000,
+      "marker_contents": "  gpt-5.5:50:70  \n",
+      "cs_enabled": true,
+      "autoraise_notice_enabled": true,
+      "quiet_mode": false,
+      "threshold_percent": null,
+      "cs_threshold": 0.5,
+      "threshold_tokens": 136000,
+      "threshold_tokens_cap": null,
+      "effective_threshold_cap": null
+    },
+    "expected": {
+      "notice_state": "gpt-5.5:50:70",
+      "seen": true,
+      "notice_text": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "autoraise_notice": null,
+      "summary_line": "📊 Context limit: 272,000 tokens (compress at 50% = 136,000)",
+      "record_notice": false,
+      "autoraise_displayed": false
+    }
+  },
+  {
+    "name": "marker_whitespace_only",
+    "facts": {
+      "autoraise_present": true,
+      "autoraise_model": "gpt-5.5",
+      "autoraise_from": 0.5,
+      "autoraise_to": 0.7,
+      "context_length": 272000,
+      "marker_contents": "   \n\t",
+      "cs_enabled": true,
+      "autoraise_notice_enabled": true,
+      "quiet_mode": false,
+      "threshold_percent": null,
+      "cs_threshold": 0.5,
+      "threshold_tokens": 136000,
+      "threshold_tokens_cap": null,
+      "effective_threshold_cap": null
+    },
+    "expected": {
+      "notice_state": "gpt-5.5:50:70",
+      "seen": false,
+      "notice_text": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "autoraise_notice": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "summary_line": "📊 Context limit: 272,000 tokens (compress at 50% = 136,000)",
+      "record_notice": true,
+      "autoraise_displayed": true
+    }
+  },
+  {
+    "name": "cs_disabled_disables_notice_and_summary",
+    "facts": {
+      "autoraise_present": true,
+      "autoraise_model": "gpt-5.5",
+      "autoraise_from": 0.5,
+      "autoraise_to": 0.7,
+      "context_length": 272000,
+      "marker_contents": null,
+      "cs_enabled": false,
+      "autoraise_notice_enabled": true,
+      "quiet_mode": false,
+      "threshold_percent": null,
+      "cs_threshold": 0.5,
+      "threshold_tokens": 136000,
+      "threshold_tokens_cap": null,
+      "effective_threshold_cap": null
+    },
+    "expected": {
+      "notice_state": "gpt-5.5:50:70",
+      "seen": false,
+      "notice_text": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "autoraise_notice": null,
+      "summary_line": "📊 Context limit: 272,000 tokens (auto-compression disabled)",
+      "record_notice": false,
+      "autoraise_displayed": false
+    }
+  },
+  {
+    "name": "config_display_gate_disables_notice",
+    "facts": {
+      "autoraise_present": true,
+      "autoraise_model": "gpt-5.5",
+      "autoraise_from": 0.5,
+      "autoraise_to": 0.7,
+      "context_length": 272000,
+      "marker_contents": null,
+      "cs_enabled": true,
+      "autoraise_notice_enabled": false,
+      "quiet_mode": false,
+      "threshold_percent": null,
+      "cs_threshold": 0.5,
+      "threshold_tokens": 136000,
+      "threshold_tokens_cap": null,
+      "effective_threshold_cap": null
+    },
+    "expected": {
+      "notice_state": "gpt-5.5:50:70",
+      "seen": false,
+      "notice_text": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "autoraise_notice": null,
+      "summary_line": "📊 Context limit: 272,000 tokens (compress at 50% = 136,000)",
+      "record_notice": false,
+      "autoraise_displayed": false
+    }
+  },
+  {
+    "name": "quiet_mode_stashes_but_hides_notice",
+    "facts": {
+      "autoraise_present": true,
+      "autoraise_model": "gpt-5.5",
+      "autoraise_from": 0.5,
+      "autoraise_to": 0.7,
+      "context_length": 272000,
+      "marker_contents": null,
+      "cs_enabled": true,
+      "autoraise_notice_enabled": true,
+      "quiet_mode": true,
+      "threshold_percent": null,
+      "cs_threshold": 0.5,
+      "threshold_tokens": 136000,
+      "threshold_tokens_cap": null,
+      "effective_threshold_cap": null
+    },
+    "expected": {
+      "notice_state": "gpt-5.5:50:70",
+      "seen": false,
+      "notice_text": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "autoraise_notice": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "summary_line": null,
+      "record_notice": true,
+      "autoraise_displayed": false
+    }
+  },
+  {
+    "name": "quiet_mode_and_cs_disabled",
+    "facts": {
+      "autoraise_present": true,
+      "autoraise_model": "gpt-5.5",
+      "autoraise_from": 0.5,
+      "autoraise_to": 0.7,
+      "context_length": 272000,
+      "marker_contents": null,
+      "cs_enabled": false,
+      "autoraise_notice_enabled": true,
+      "quiet_mode": true,
+      "threshold_percent": null,
+      "cs_threshold": 0.5,
+      "threshold_tokens": 136000,
+      "threshold_tokens_cap": null,
+      "effective_threshold_cap": null
+    },
+    "expected": {
+      "notice_state": "gpt-5.5:50:70",
+      "seen": false,
+      "notice_text": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "autoraise_notice": null,
+      "summary_line": null,
+      "record_notice": false,
+      "autoraise_displayed": false
+    }
+  },
+  {
+    "name": "quiet_mode_with_marker_match",
+    "facts": {
+      "autoraise_present": true,
+      "autoraise_model": "gpt-5.5",
+      "autoraise_from": 0.5,
+      "autoraise_to": 0.7,
+      "context_length": 272000,
+      "marker_contents": "gpt-5.5:50:70",
+      "cs_enabled": true,
+      "autoraise_notice_enabled": true,
+      "quiet_mode": true,
+      "threshold_percent": null,
+      "cs_threshold": 0.5,
+      "threshold_tokens": 136000,
+      "threshold_tokens_cap": null,
+      "effective_threshold_cap": null
+    },
+    "expected": {
+      "notice_state": "gpt-5.5:50:70",
+      "seen": true,
+      "notice_text": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "autoraise_notice": null,
+      "summary_line": null,
+      "record_notice": false,
+      "autoraise_displayed": false
+    }
+  },
+  {
+    "name": "model_with_provider_prefix",
+    "facts": {
+      "autoraise_present": true,
+      "autoraise_model": "openai/gpt-5.5",
+      "autoraise_from": 0.5,
+      "autoraise_to": 0.6,
+      "context_length": 272000,
+      "marker_contents": null,
+      "cs_enabled": true,
+      "autoraise_notice_enabled": true,
+      "quiet_mode": false,
+      "threshold_percent": null,
+      "cs_threshold": 0.5,
+      "threshold_tokens": 136000,
+      "threshold_tokens_cap": null,
+      "effective_threshold_cap": null
+    },
+    "expected": {
+      "notice_state": "gpt-5.5:50:60",
+      "seen": false,
+      "notice_text": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 60% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "autoraise_notice": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 60% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "summary_line": "📊 Context limit: 272,000 tokens (compress at 50% = 136,000)",
+      "record_notice": true,
+      "autoraise_displayed": true
+    }
+  },
+  {
+    "name": "model_whitespace_and_case",
+    "facts": {
+      "autoraise_present": true,
+      "autoraise_model": "  OpenAI/GPT-5.5  ",
+      "autoraise_from": 0.5,
+      "autoraise_to": 0.7,
+      "context_length": 272000,
+      "marker_contents": null,
+      "cs_enabled": true,
+      "autoraise_notice_enabled": true,
+      "quiet_mode": false,
+      "threshold_percent": null,
+      "cs_threshold": 0.5,
+      "threshold_tokens": 136000,
+      "threshold_tokens_cap": null,
+      "effective_threshold_cap": null
+    },
+    "expected": {
+      "notice_state": "gpt-5.5:50:70",
+      "seen": false,
+      "notice_text": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "autoraise_notice": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "summary_line": "📊 Context limit: 272,000 tokens (compress at 50% = 136,000)",
+      "record_notice": true,
+      "autoraise_displayed": true
+    }
+  },
+  {
+    "name": "empty_model_uses_default",
+    "facts": {
+      "autoraise_present": true,
+      "autoraise_model": "",
+      "autoraise_from": 0.5,
+      "autoraise_to": 0.7,
+      "context_length": 128000,
+      "marker_contents": null,
+      "cs_enabled": true,
+      "autoraise_notice_enabled": true,
+      "quiet_mode": false,
+      "threshold_percent": null,
+      "cs_threshold": 0.5,
+      "threshold_tokens": 136000,
+      "threshold_tokens_cap": null,
+      "effective_threshold_cap": null
+    },
+    "expected": {
+      "notice_state": ":50:70",
+      "seen": false,
+      "notice_text": "ℹ Codex 5.5 caps context at 128K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "autoraise_notice": "ℹ Codex 5.5 caps context at 128K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "summary_line": "📊 Context limit: 128,000 tokens (compress at 50% = 136,000)",
+      "record_notice": true,
+      "autoraise_displayed": true
+    }
+  },
+  {
+    "name": "missing_model_uses_default",
+    "facts": {
+      "autoraise_present": true,
+      "autoraise_model": null,
+      "autoraise_from": 0.5,
+      "autoraise_to": 0.7,
+      "context_length": 272000,
+      "marker_contents": null,
+      "cs_enabled": true,
+      "autoraise_notice_enabled": true,
+      "quiet_mode": false,
+      "threshold_percent": null,
+      "cs_threshold": 0.5,
+      "threshold_tokens": 136000,
+      "threshold_tokens_cap": null,
+      "effective_threshold_cap": null
+    },
+    "expected": {
+      "notice_state": ":50:70",
+      "seen": false,
+      "notice_text": "ℹ Codex 5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "autoraise_notice": "ℹ Codex 5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "summary_line": "📊 Context limit: 272,000 tokens (compress at 50% = 136,000)",
+      "record_notice": true,
+      "autoraise_displayed": true
+    }
+  },
+  {
+    "name": "spark_static_cap",
+    "facts": {
+      "autoraise_present": true,
+      "autoraise_model": "gpt-5.3-codex-spark",
+      "autoraise_from": 0.5,
+      "autoraise_to": 0.7,
+      "context_length": 0,
+      "marker_contents": null,
+      "cs_enabled": true,
+      "autoraise_notice_enabled": true,
+      "quiet_mode": false,
+      "threshold_percent": null,
+      "cs_threshold": 0.5,
+      "threshold_tokens": 136000,
+      "threshold_tokens_cap": null,
+      "effective_threshold_cap": null
+    },
+    "expected": {
+      "notice_state": "gpt-5.3-codex-spark:50:70",
+      "seen": false,
+      "notice_text": "ℹ Codex gpt-5.3-codex-spark caps context at 128K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "autoraise_notice": "ℹ Codex gpt-5.3-codex-spark caps context at 128K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "summary_line": "📊 Context limit: 0 tokens (compress at 50% = 136,000)",
+      "record_notice": true,
+      "autoraise_displayed": true
+    }
+  },
+  {
+    "name": "non_spark_static_cap",
+    "facts": {
+      "autoraise_present": true,
+      "autoraise_model": "gpt-5.4",
+      "autoraise_from": 0.5,
+      "autoraise_to": 0.7,
+      "context_length": -1,
+      "marker_contents": null,
+      "cs_enabled": true,
+      "autoraise_notice_enabled": true,
+      "quiet_mode": false,
+      "threshold_percent": null,
+      "cs_threshold": 0.5,
+      "threshold_tokens": 136000,
+      "threshold_tokens_cap": null,
+      "effective_threshold_cap": null
+    },
+    "expected": {
+      "notice_state": "gpt-5.4:50:70",
+      "seen": false,
+      "notice_text": "ℹ Codex gpt-5.4 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "autoraise_notice": "ℹ Codex gpt-5.4 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "summary_line": "📊 Context limit: -1 tokens (compress at 50% = 136,000)",
+      "record_notice": true,
+      "autoraise_displayed": true
+    }
+  },
+  {
+    "name": "bankers_rounding_cap_even",
+    "facts": {
+      "autoraise_present": true,
+      "autoraise_model": "gpt-5.5",
+      "autoraise_from": 0.5,
+      "autoraise_to": 0.7,
+      "context_length": 272500,
+      "marker_contents": null,
+      "cs_enabled": true,
+      "autoraise_notice_enabled": true,
+      "quiet_mode": false,
+      "threshold_percent": null,
+      "cs_threshold": 0.5,
+      "threshold_tokens": 136000,
+      "threshold_tokens_cap": null,
+      "effective_threshold_cap": null
+    },
+    "expected": {
+      "notice_state": "gpt-5.5:50:70",
+      "seen": false,
+      "notice_text": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "autoraise_notice": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "summary_line": "📊 Context limit: 272,500 tokens (compress at 50% = 136,000)",
+      "record_notice": true,
+      "autoraise_displayed": true
+    }
+  },
+  {
+    "name": "bankers_rounding_cap_odd",
+    "facts": {
+      "autoraise_present": true,
+      "autoraise_model": "gpt-5.5",
+      "autoraise_from": 0.5,
+      "autoraise_to": 0.7,
+      "context_length": 273500,
+      "marker_contents": null,
+      "cs_enabled": true,
+      "autoraise_notice_enabled": true,
+      "quiet_mode": false,
+      "threshold_percent": null,
+      "cs_threshold": 0.5,
+      "threshold_tokens": 136000,
+      "threshold_tokens_cap": null,
+      "effective_threshold_cap": null
+    },
+    "expected": {
+      "notice_state": "gpt-5.5:50:70",
+      "seen": false,
+      "notice_text": "ℹ Codex gpt-5.5 caps context at 274K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "autoraise_notice": "ℹ Codex gpt-5.5 caps context at 274K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "summary_line": "📊 Context limit: 273,500 tokens (compress at 50% = 136,000)",
+      "record_notice": true,
+      "autoraise_displayed": true
+    }
+  },
+  {
+    "name": "fractional_thresholds_half_even",
+    "facts": {
+      "autoraise_present": true,
+      "autoraise_model": "gpt-5.5",
+      "autoraise_from": 0.505,
+      "autoraise_to": 0.715,
+      "context_length": 272000,
+      "marker_contents": null,
+      "cs_enabled": true,
+      "autoraise_notice_enabled": true,
+      "quiet_mode": false,
+      "threshold_percent": null,
+      "cs_threshold": 0.5,
+      "threshold_tokens": 136000,
+      "threshold_tokens_cap": null,
+      "effective_threshold_cap": null
+    },
+    "expected": {
+      "notice_state": "gpt-5.5:50:72",
+      "seen": false,
+      "notice_text": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 72% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "autoraise_notice": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 72% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "summary_line": "📊 Context limit: 272,000 tokens (compress at 50% = 136,000)",
+      "record_notice": true,
+      "autoraise_displayed": true
+    }
+  },
+  {
+    "name": "threshold_percent_override",
+    "facts": {
+      "autoraise_present": true,
+      "autoraise_model": "gpt-5.5",
+      "autoraise_from": 0.5,
+      "autoraise_to": 0.7,
+      "context_length": 272000,
+      "marker_contents": null,
+      "cs_enabled": true,
+      "autoraise_notice_enabled": true,
+      "quiet_mode": false,
+      "threshold_percent": 0.625,
+      "cs_threshold": 0.5,
+      "threshold_tokens": 136000,
+      "threshold_tokens_cap": null,
+      "effective_threshold_cap": null
+    },
+    "expected": {
+      "notice_state": "gpt-5.5:50:70",
+      "seen": false,
+      "notice_text": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "autoraise_notice": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "summary_line": "📊 Context limit: 272,000 tokens (compress at 62% = 136,000)",
+      "record_notice": true,
+      "autoraise_displayed": true
+    }
+  },
+  {
+    "name": "cap_binds_note",
+    "facts": {
+      "autoraise_present": true,
+      "autoraise_model": "gpt-5.5",
+      "autoraise_from": 0.5,
+      "autoraise_to": 0.7,
+      "context_length": 272000,
+      "marker_contents": null,
+      "cs_enabled": true,
+      "autoraise_notice_enabled": true,
+      "quiet_mode": false,
+      "threshold_percent": null,
+      "cs_threshold": 0.5,
+      "threshold_tokens": 136000,
+      "threshold_tokens_cap": 136000,
+      "effective_threshold_cap": 136000
+    },
+    "expected": {
+      "notice_state": "gpt-5.5:50:70",
+      "seen": false,
+      "notice_text": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "autoraise_notice": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "summary_line": "📊 Context limit: 272,000 tokens (compress at 50% = 136,000 (capped at 136,000 tokens))",
+      "record_notice": true,
+      "autoraise_displayed": true
+    }
+  },
+  {
+    "name": "cap_not_binds_when_effective_cap_missing",
+    "facts": {
+      "autoraise_present": true,
+      "autoraise_model": "gpt-5.5",
+      "autoraise_from": 0.5,
+      "autoraise_to": 0.7,
+      "context_length": 272000,
+      "marker_contents": null,
+      "cs_enabled": true,
+      "autoraise_notice_enabled": true,
+      "quiet_mode": false,
+      "threshold_percent": null,
+      "cs_threshold": 0.5,
+      "threshold_tokens": 136000,
+      "threshold_tokens_cap": 272000,
+      "effective_threshold_cap": null
+    },
+    "expected": {
+      "notice_state": "gpt-5.5:50:70",
+      "seen": false,
+      "notice_text": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "autoraise_notice": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "summary_line": "📊 Context limit: 272,000 tokens (compress at 50% = 136,000)",
+      "record_notice": true,
+      "autoraise_displayed": true
+    }
+  },
+  {
+    "name": "cap_not_binds_when_values_differ",
+    "facts": {
+      "autoraise_present": true,
+      "autoraise_model": "gpt-5.5",
+      "autoraise_from": 0.5,
+      "autoraise_to": 0.7,
+      "context_length": 272000,
+      "marker_contents": null,
+      "cs_enabled": true,
+      "autoraise_notice_enabled": true,
+      "quiet_mode": false,
+      "threshold_percent": null,
+      "cs_threshold": 0.5,
+      "threshold_tokens": 136000,
+      "threshold_tokens_cap": 136000,
+      "effective_threshold_cap": 120000
+    },
+    "expected": {
+      "notice_state": "gpt-5.5:50:70",
+      "seen": false,
+      "notice_text": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "autoraise_notice": "ℹ Codex gpt-5.5 caps context at 272K, so auto-compaction was raised to 70% (from 50%) to use more of the window before summarizing.\n  Opt back out: hermes config set compression.codex_gpt55_autoraise false",
+      "summary_line": "📊 Context limit: 272,000 tokens (compress at 50% = 136,000)",
+      "record_notice": true,
+      "autoraise_displayed": true
+    }
+  }
+]

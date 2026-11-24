@@ -1,0 +1,514 @@
+[
+  {
+    "name": "schedule_ok_default_logger",
+    "facts": {
+      "loop_is_none": false,
+      "is_coroutine": true,
+      "loop_call_raises": false,
+      "loop_call_error_is_exception": true,
+      "logger_is_none": true,
+      "log_message": "Failed to schedule coroutine on loop",
+      "log_level": 10,
+      "exception_text": "",
+      "exception_kind": "none"
+    },
+    "expected": {
+      "schedule": "scheduled",
+      "future_returned": true,
+      "coroutine_closed": false,
+      "log_call": null,
+      "consume": "observed"
+    }
+  },
+  {
+    "name": "schedule_ok_explicit_logger",
+    "facts": {
+      "loop_is_none": false,
+      "is_coroutine": true,
+      "loop_call_raises": false,
+      "loop_call_error_is_exception": true,
+      "logger_is_none": false,
+      "log_message": "Failed to schedule coroutine on loop",
+      "log_level": 30,
+      "exception_text": "",
+      "exception_kind": "exception"
+    },
+    "expected": {
+      "schedule": "scheduled",
+      "future_returned": true,
+      "coroutine_closed": false,
+      "log_call": null,
+      "consume": "swallowed"
+    }
+  },
+  {
+    "name": "schedule_ok_custom_message",
+    "facts": {
+      "loop_is_none": false,
+      "is_coroutine": true,
+      "loop_call_raises": false,
+      "loop_call_error_is_exception": true,
+      "logger_is_none": false,
+      "log_message": "schedule refused",
+      "log_level": 40,
+      "exception_text": "",
+      "exception_kind": "cancelled"
+    },
+    "expected": {
+      "schedule": "scheduled",
+      "future_returned": true,
+      "coroutine_closed": false,
+      "log_call": null,
+      "consume": "swallowed"
+    }
+  },
+  {
+    "name": "schedule_ok_consumer_other_base",
+    "facts": {
+      "loop_is_none": false,
+      "is_coroutine": true,
+      "loop_call_raises": false,
+      "loop_call_error_is_exception": true,
+      "logger_is_none": true,
+      "log_message": "ignored on success",
+      "log_level": 50,
+      "exception_text": "",
+      "exception_kind": "other_base"
+    },
+    "expected": {
+      "schedule": "scheduled",
+      "future_returned": true,
+      "coroutine_closed": false,
+      "log_call": null,
+      "consume": "propagated"
+    }
+  },
+  {
+    "name": "schedule_loop_none_closes",
+    "facts": {
+      "loop_is_none": true,
+      "is_coroutine": true,
+      "loop_call_raises": false,
+      "loop_call_error_is_exception": true,
+      "logger_is_none": true,
+      "log_message": "Failed to schedule coroutine on loop",
+      "log_level": 10,
+      "exception_text": "loop is None",
+      "exception_kind": "none"
+    },
+    "expected": {
+      "schedule": "suppressed",
+      "future_returned": false,
+      "coroutine_closed": true,
+      "log_call": {
+        "level": 10,
+        "message": "Failed to schedule coroutine on loop",
+        "rendered": "Failed to schedule coroutine on loop: loop is None",
+        "used_default_logger": true
+      },
+      "consume": "observed"
+    }
+  },
+  {
+    "name": "schedule_loop_none_explicit_logger",
+    "facts": {
+      "loop_is_none": true,
+      "is_coroutine": true,
+      "loop_call_raises": false,
+      "loop_call_error_is_exception": true,
+      "logger_is_none": false,
+      "log_message": "bridge failed",
+      "log_level": 20,
+      "exception_text": "loop is None",
+      "exception_kind": "none"
+    },
+    "expected": {
+      "schedule": "suppressed",
+      "future_returned": false,
+      "coroutine_closed": true,
+      "log_call": {
+        "level": 20,
+        "message": "bridge failed",
+        "rendered": "bridge failed: loop is None",
+        "used_default_logger": false
+      },
+      "consume": "observed"
+    }
+  },
+  {
+    "name": "schedule_loop_none_non_coroutine",
+    "facts": {
+      "loop_is_none": true,
+      "is_coroutine": false,
+      "loop_call_raises": false,
+      "loop_call_error_is_exception": true,
+      "logger_is_none": true,
+      "log_message": "Failed to schedule coroutine on loop",
+      "log_level": 10,
+      "exception_text": "loop is None",
+      "exception_kind": "none"
+    },
+    "expected": {
+      "schedule": "suppressed",
+      "future_returned": false,
+      "coroutine_closed": false,
+      "log_call": {
+        "level": 10,
+        "message": "Failed to schedule coroutine on loop",
+        "rendered": "Failed to schedule coroutine on loop: loop is None",
+        "used_default_logger": true
+      },
+      "consume": "observed"
+    }
+  },
+  {
+    "name": "schedule_non_coroutine_rejected",
+    "facts": {
+      "loop_is_none": false,
+      "is_coroutine": false,
+      "loop_call_raises": false,
+      "loop_call_error_is_exception": true,
+      "logger_is_none": true,
+      "log_message": "Failed to schedule coroutine on loop",
+      "log_level": 10,
+      "exception_text": "A coroutine object is required",
+      "exception_kind": "none"
+    },
+    "expected": {
+      "schedule": "suppressed",
+      "future_returned": false,
+      "coroutine_closed": false,
+      "log_call": {
+        "level": 10,
+        "message": "Failed to schedule coroutine on loop",
+        "rendered": "Failed to schedule coroutine on loop: A coroutine object is required",
+        "used_default_logger": true
+      },
+      "consume": "observed"
+    }
+  },
+  {
+    "name": "schedule_non_coroutine_custom_message",
+    "facts": {
+      "loop_is_none": false,
+      "is_coroutine": false,
+      "loop_call_raises": false,
+      "loop_call_error_is_exception": true,
+      "logger_is_none": false,
+      "log_message": "bad coro",
+      "log_level": 50,
+      "exception_text": "A coroutine object is required",
+      "exception_kind": "none"
+    },
+    "expected": {
+      "schedule": "suppressed",
+      "future_returned": false,
+      "coroutine_closed": false,
+      "log_call": {
+        "level": 50,
+        "message": "bad coro",
+        "rendered": "bad coro: A coroutine object is required",
+        "used_default_logger": false
+      },
+      "consume": "observed"
+    }
+  },
+  {
+    "name": "schedule_loop_closed",
+    "facts": {
+      "loop_is_none": false,
+      "is_coroutine": true,
+      "loop_call_raises": true,
+      "loop_call_error_is_exception": true,
+      "logger_is_none": true,
+      "log_message": "Failed to schedule coroutine on loop",
+      "log_level": 10,
+      "exception_text": "Event loop is closed",
+      "exception_kind": "none"
+    },
+    "expected": {
+      "schedule": "suppressed",
+      "future_returned": false,
+      "coroutine_closed": true,
+      "log_call": {
+        "level": 10,
+        "message": "Failed to schedule coroutine on loop",
+        "rendered": "Failed to schedule coroutine on loop: Event loop is closed",
+        "used_default_logger": true
+      },
+      "consume": "observed"
+    }
+  },
+  {
+    "name": "schedule_loop_shutdown_error",
+    "facts": {
+      "loop_is_none": false,
+      "is_coroutine": true,
+      "loop_call_raises": true,
+      "loop_call_error_is_exception": true,
+      "logger_is_none": false,
+      "log_message": "could not schedule",
+      "log_level": 40,
+      "exception_text": "shutdown in progress",
+      "exception_kind": "none"
+    },
+    "expected": {
+      "schedule": "suppressed",
+      "future_returned": false,
+      "coroutine_closed": true,
+      "log_call": {
+        "level": 40,
+        "message": "could not schedule",
+        "rendered": "could not schedule: shutdown in progress",
+        "used_default_logger": false
+      },
+      "consume": "observed"
+    }
+  },
+  {
+    "name": "schedule_loop_cancelled_propagates",
+    "facts": {
+      "loop_is_none": false,
+      "is_coroutine": true,
+      "loop_call_raises": true,
+      "loop_call_error_is_exception": false,
+      "logger_is_none": true,
+      "log_message": "Failed to schedule coroutine on loop",
+      "log_level": 10,
+      "exception_text": "",
+      "exception_kind": "none"
+    },
+    "expected": {
+      "schedule": "propagated",
+      "future_returned": false,
+      "coroutine_closed": false,
+      "log_call": null,
+      "consume": "observed"
+    }
+  },
+  {
+    "name": "schedule_loop_keyboard_propagates",
+    "facts": {
+      "loop_is_none": false,
+      "is_coroutine": true,
+      "loop_call_raises": true,
+      "loop_call_error_is_exception": false,
+      "logger_is_none": true,
+      "log_message": "Failed to schedule coroutine on loop",
+      "log_level": 10,
+      "exception_text": "",
+      "exception_kind": "cancelled"
+    },
+    "expected": {
+      "schedule": "propagated",
+      "future_returned": false,
+      "coroutine_closed": false,
+      "log_call": null,
+      "consume": "swallowed"
+    }
+  },
+  {
+    "name": "consume_none_observed",
+    "facts": {
+      "loop_is_none": false,
+      "is_coroutine": true,
+      "loop_call_raises": false,
+      "loop_call_error_is_exception": true,
+      "logger_is_none": true,
+      "log_message": "not logged on success",
+      "log_level": 10,
+      "exception_text": "",
+      "exception_kind": "none"
+    },
+    "expected": {
+      "schedule": "scheduled",
+      "future_returned": true,
+      "coroutine_closed": false,
+      "log_call": null,
+      "consume": "observed"
+    }
+  },
+  {
+    "name": "consume_cancelled_swallowed",
+    "facts": {
+      "loop_is_none": false,
+      "is_coroutine": true,
+      "loop_call_raises": false,
+      "loop_call_error_is_exception": true,
+      "logger_is_none": true,
+      "log_message": "Failed to schedule coroutine on loop",
+      "log_level": 10,
+      "exception_text": "",
+      "exception_kind": "cancelled"
+    },
+    "expected": {
+      "schedule": "scheduled",
+      "future_returned": true,
+      "coroutine_closed": false,
+      "log_call": null,
+      "consume": "swallowed"
+    }
+  },
+  {
+    "name": "consume_exception_swallowed",
+    "facts": {
+      "loop_is_none": false,
+      "is_coroutine": true,
+      "loop_call_raises": false,
+      "loop_call_error_is_exception": true,
+      "logger_is_none": true,
+      "log_message": "Failed to schedule coroutine on loop",
+      "log_level": 10,
+      "exception_text": "",
+      "exception_kind": "exception"
+    },
+    "expected": {
+      "schedule": "scheduled",
+      "future_returned": true,
+      "coroutine_closed": false,
+      "log_call": null,
+      "consume": "swallowed"
+    }
+  },
+  {
+    "name": "consume_other_base_propagated",
+    "facts": {
+      "loop_is_none": false,
+      "is_coroutine": true,
+      "loop_call_raises": false,
+      "loop_call_error_is_exception": true,
+      "logger_is_none": true,
+      "log_message": "Failed to schedule coroutine on loop",
+      "log_level": 10,
+      "exception_text": "",
+      "exception_kind": "other_base"
+    },
+    "expected": {
+      "schedule": "scheduled",
+      "future_returned": true,
+      "coroutine_closed": false,
+      "log_call": null,
+      "consume": "propagated"
+    }
+  },
+  {
+    "name": "mixed_loop_none_and_cancelled",
+    "facts": {
+      "loop_is_none": true,
+      "is_coroutine": true,
+      "loop_call_raises": false,
+      "loop_call_error_is_exception": true,
+      "logger_is_none": true,
+      "log_message": "Failed to schedule coroutine on loop",
+      "log_level": 10,
+      "exception_text": "loop is None",
+      "exception_kind": "cancelled"
+    },
+    "expected": {
+      "schedule": "suppressed",
+      "future_returned": false,
+      "coroutine_closed": true,
+      "log_call": {
+        "level": 10,
+        "message": "Failed to schedule coroutine on loop",
+        "rendered": "Failed to schedule coroutine on loop: loop is None",
+        "used_default_logger": true
+      },
+      "consume": "swallowed"
+    }
+  },
+  {
+    "name": "mixed_non_coroutine_and_exception",
+    "facts": {
+      "loop_is_none": false,
+      "is_coroutine": false,
+      "loop_call_raises": false,
+      "loop_call_error_is_exception": true,
+      "logger_is_none": true,
+      "log_message": "Failed to schedule coroutine on loop",
+      "log_level": 10,
+      "exception_text": "A coroutine object is required",
+      "exception_kind": "exception"
+    },
+    "expected": {
+      "schedule": "suppressed",
+      "future_returned": false,
+      "coroutine_closed": false,
+      "log_call": {
+        "level": 10,
+        "message": "Failed to schedule coroutine on loop",
+        "rendered": "Failed to schedule coroutine on loop: A coroutine object is required",
+        "used_default_logger": true
+      },
+      "consume": "swallowed"
+    }
+  },
+  {
+    "name": "mixed_loop_error_and_other_base",
+    "facts": {
+      "loop_is_none": false,
+      "is_coroutine": true,
+      "loop_call_raises": true,
+      "loop_call_error_is_exception": true,
+      "logger_is_none": true,
+      "log_message": "Failed to schedule coroutine on loop",
+      "log_level": 10,
+      "exception_text": "loop closed",
+      "exception_kind": "other_base"
+    },
+    "expected": {
+      "schedule": "suppressed",
+      "future_returned": false,
+      "coroutine_closed": true,
+      "log_call": {
+        "level": 10,
+        "message": "Failed to schedule coroutine on loop",
+        "rendered": "Failed to schedule coroutine on loop: loop closed",
+        "used_default_logger": true
+      },
+      "consume": "propagated"
+    }
+  },
+  {
+    "name": "mixed_propagated_and_observed",
+    "facts": {
+      "loop_is_none": false,
+      "is_coroutine": true,
+      "loop_call_raises": true,
+      "loop_call_error_is_exception": false,
+      "logger_is_none": true,
+      "log_message": "must not appear",
+      "log_level": 60,
+      "exception_text": "",
+      "exception_kind": "none"
+    },
+    "expected": {
+      "schedule": "propagated",
+      "future_returned": false,
+      "coroutine_closed": false,
+      "log_call": null,
+      "consume": "observed"
+    }
+  },
+  {
+    "name": "mixed_propagated_explicit_logger",
+    "facts": {
+      "loop_is_none": false,
+      "is_coroutine": true,
+      "loop_call_raises": true,
+      "loop_call_error_is_exception": false,
+      "logger_is_none": false,
+      "log_message": "Failed to schedule coroutine on loop",
+      "log_level": 10,
+      "exception_text": "",
+      "exception_kind": "exception"
+    },
+    "expected": {
+      "schedule": "propagated",
+      "future_returned": false,
+      "coroutine_closed": false,
+      "log_call": null,
+      "consume": "swallowed"
+    }
+  }
+]

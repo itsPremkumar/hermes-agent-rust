@@ -18,13 +18,17 @@ pub mod agent_init_session;
 pub mod api_call;
 pub mod api_error_recovery;
 pub mod api_request;
+pub mod api_request_hooks;
+pub mod async_utils;
 pub mod autorecover_ladder;
+pub mod aux_accounting;
 pub mod aux_async_rebuild;
 pub mod aux_stream_watchdog;
 pub mod aux_task_config;
 pub mod client_lifecycle;
 pub mod codex_runtime_history_seed;
 pub mod compression;
+pub mod compression_notice;
 pub mod compression_plan;
 pub mod context_compaction;
 pub mod context_file_sources;
@@ -93,6 +97,16 @@ pub use api_request::{
     ApiRequestAction, ApiRequestFacts, ApiRequestVerdict, apply_extra_header,
     build_request_decision,
 };
+pub use api_request_hooks::{
+    ErrorHookFacts, HookFacts, HookSkipReason, HookVerdict, JsonInput,
+    ResponseFacts as HookResponseFacts, UsageSummaryFacts, clamp_payload_limit, error_hook_verdict,
+    hook_jsonable, is_sensitive_hook_key, py_json_dumps as hook_py_json_dumps, request_payload,
+    response_payload, sanitize_payload, usage_summary,
+};
+pub use async_utils::{
+    AsyncFacts, AsyncVerdict, ConsumeOutcome, LogCall, ScheduleOutcome, ScheduleVerdict,
+    async_verdict, consume_detached_task_decision, safe_schedule_decision,
+};
 // `RecoveryVerdict` is already re-exported from autorecover_ladder; alias this module's action
 // enum at the crate root (same pattern as BudgetFacts / AlternationMessageFact).
 pub use api_error_recovery::{
@@ -105,6 +119,12 @@ pub use autorecover_ladder::{
     RecoveryFacts, RecoveryVerdict, WaitSource, auto_recover_decision, auto_recovery_cycles,
     is_transient_reason, ladder_base_delay, ladder_eligible, ladder_exhausted, ladder_notice,
     ladder_wait_seconds,
+};
+pub use aux_accounting::{
+    AuxAccountingFacts, AuxAccountingVerdict, ContextDecision, EXCLUDED_TASKS, RecordOutcome,
+    RecordingPath, ResetDecision, TokenCountsFact, aux_accounting_verdict, has_token_usage,
+    is_excluded_task, model_name, noop_reason, record_aux_decision, recording_path,
+    reset_accounting_decision, set_accounting_decision,
 };
 pub use aux_async_rebuild::{
     CredentialSource, RebuildFacts, RebuildVerdict, async_api_key, configured_default_headers,
@@ -130,6 +150,10 @@ pub use compression::{
     last_assistant_index, last_index_with_role, payload_failure_suffix,
     reasoning_details_text_chars, result_failure_suffix, serialized_length_for_budget,
     short_error_text, skill_pruned_marker, synthetic_user_row,
+};
+pub use compression_notice::{
+    NoticeFacts, NoticeVerdict, compression_notice_verdict, notice_seen, notice_state, notice_text,
+    summary_line,
 };
 pub use compression_plan::{
     CompressionMessage, MAX_TAIL_MESSAGE_FLOOR, MessageRole, PRUNE_MIN_CHARS, PrunePolicy,

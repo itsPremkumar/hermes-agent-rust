@@ -1,0 +1,1220 @@
+[
+  {
+    "name": "set_basic",
+    "facts": {
+      "session_db_present": true,
+      "session_id": "session-1",
+      "persistence_writer": true,
+      "reset_token_valid": true,
+      "task": "vision",
+      "ctx_session_id": "ctx-session",
+      "context_present": true,
+      "raw_usage_present": true,
+      "tokens": {
+        "input_tokens": 120,
+        "output_tokens": 34,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "raw_model": "gpt-4o-mini",
+      "estimated_cost_usd": 0.0012,
+      "store_present": true,
+      "provider": "openai",
+      "base_url": ""
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "set",
+          "store_present": true,
+          "session_id": "session-1"
+        },
+        "reset": "reset",
+        "record": {
+          "action": "recorded",
+          "path": "store",
+          "session_id": "ctx-session",
+          "task": "vision",
+          "model": "gpt-4o-mini",
+          "provider": "openai",
+          "base_url": "",
+          "tokens": {
+            "input_tokens": 120,
+            "output_tokens": 34,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "reasoning_tokens": 0
+          },
+          "estimated_cost_usd": 0.0012
+        }
+      }
+    }
+  },
+  {
+    "name": "set_reader_persistence",
+    "facts": {
+      "session_db_present": true,
+      "session_id": "session-reader",
+      "persistence_writer": false,
+      "reset_token_valid": true,
+      "task": "vision",
+      "ctx_session_id": "ctx-session",
+      "context_present": true,
+      "raw_usage_present": true,
+      "tokens": {
+        "input_tokens": 120,
+        "output_tokens": 34,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "raw_model": "gpt-4o-mini",
+      "estimated_cost_usd": 0.0012,
+      "store_present": true,
+      "provider": "openai",
+      "base_url": ""
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "set",
+          "store_present": false,
+          "session_id": "session-reader"
+        },
+        "reset": "reset",
+        "record": {
+          "action": "recorded",
+          "path": "store",
+          "session_id": "ctx-session",
+          "task": "vision",
+          "model": "gpt-4o-mini",
+          "provider": "openai",
+          "base_url": "",
+          "tokens": {
+            "input_tokens": 120,
+            "output_tokens": 34,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "reasoning_tokens": 0
+          },
+          "estimated_cost_usd": 0.0012
+        }
+      }
+    }
+  },
+  {
+    "name": "set_no_session_db",
+    "facts": {
+      "session_db_present": false,
+      "session_id": "session-none",
+      "persistence_writer": true,
+      "reset_token_valid": true,
+      "task": "vision",
+      "ctx_session_id": "ctx-session",
+      "context_present": true,
+      "raw_usage_present": true,
+      "tokens": {
+        "input_tokens": 120,
+        "output_tokens": 34,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "raw_model": "gpt-4o-mini",
+      "estimated_cost_usd": 0.0012,
+      "store_present": true,
+      "provider": "openai",
+      "base_url": ""
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "cleared"
+        },
+        "reset": "reset",
+        "record": {
+          "action": "recorded",
+          "path": "store",
+          "session_id": "ctx-session",
+          "task": "vision",
+          "model": "gpt-4o-mini",
+          "provider": "openai",
+          "base_url": "",
+          "tokens": {
+            "input_tokens": 120,
+            "output_tokens": 34,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "reasoning_tokens": 0
+          },
+          "estimated_cost_usd": 0.0012
+        }
+      }
+    }
+  },
+  {
+    "name": "set_empty_session_id",
+    "facts": {
+      "session_db_present": true,
+      "session_id": "",
+      "persistence_writer": true,
+      "reset_token_valid": true,
+      "task": "vision",
+      "ctx_session_id": "ctx-session",
+      "context_present": true,
+      "raw_usage_present": true,
+      "tokens": {
+        "input_tokens": 120,
+        "output_tokens": 34,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "raw_model": "gpt-4o-mini",
+      "estimated_cost_usd": 0.0012,
+      "store_present": true,
+      "provider": "openai",
+      "base_url": ""
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "cleared"
+        },
+        "reset": "reset",
+        "record": {
+          "action": "recorded",
+          "path": "store",
+          "session_id": "ctx-session",
+          "task": "vision",
+          "model": "gpt-4o-mini",
+          "provider": "openai",
+          "base_url": "",
+          "tokens": {
+            "input_tokens": 120,
+            "output_tokens": 34,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "reasoning_tokens": 0
+          },
+          "estimated_cost_usd": 0.0012
+        }
+      }
+    }
+  },
+  {
+    "name": "set_no_persistence",
+    "facts": {
+      "session_db_present": true,
+      "session_id": "session-nopersist",
+      "persistence_writer": false,
+      "reset_token_valid": true,
+      "task": "vision",
+      "ctx_session_id": "ctx-session",
+      "context_present": true,
+      "raw_usage_present": true,
+      "tokens": {
+        "input_tokens": 120,
+        "output_tokens": 34,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "raw_model": "gpt-4o-mini",
+      "estimated_cost_usd": 0.0012,
+      "store_present": true,
+      "provider": "openai",
+      "base_url": ""
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "set",
+          "store_present": false,
+          "session_id": "session-nopersist"
+        },
+        "reset": "reset",
+        "record": {
+          "action": "recorded",
+          "path": "store",
+          "session_id": "ctx-session",
+          "task": "vision",
+          "model": "gpt-4o-mini",
+          "provider": "openai",
+          "base_url": "",
+          "tokens": {
+            "input_tokens": 120,
+            "output_tokens": 34,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "reasoning_tokens": 0
+          },
+          "estimated_cost_usd": 0.0012
+        }
+      }
+    }
+  },
+  {
+    "name": "reset_valid",
+    "facts": {
+      "session_db_present": true,
+      "session_id": "session-reset-ok",
+      "persistence_writer": true,
+      "reset_token_valid": true,
+      "task": "vision",
+      "ctx_session_id": "ctx-session",
+      "context_present": true,
+      "raw_usage_present": true,
+      "tokens": {
+        "input_tokens": 120,
+        "output_tokens": 34,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "raw_model": "gpt-4o-mini",
+      "estimated_cost_usd": 0.0012,
+      "store_present": true,
+      "provider": "openai",
+      "base_url": ""
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "set",
+          "store_present": true,
+          "session_id": "session-reset-ok"
+        },
+        "reset": "reset",
+        "record": {
+          "action": "recorded",
+          "path": "store",
+          "session_id": "ctx-session",
+          "task": "vision",
+          "model": "gpt-4o-mini",
+          "provider": "openai",
+          "base_url": "",
+          "tokens": {
+            "input_tokens": 120,
+            "output_tokens": 34,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "reasoning_tokens": 0
+          },
+          "estimated_cost_usd": 0.0012
+        }
+      }
+    }
+  },
+  {
+    "name": "reset_invalid_token",
+    "facts": {
+      "session_db_present": true,
+      "session_id": "session-reset-bad",
+      "persistence_writer": true,
+      "reset_token_valid": false,
+      "task": "vision",
+      "ctx_session_id": "ctx-session",
+      "context_present": true,
+      "raw_usage_present": true,
+      "tokens": {
+        "input_tokens": 120,
+        "output_tokens": 34,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "raw_model": "gpt-4o-mini",
+      "estimated_cost_usd": 0.0012,
+      "store_present": true,
+      "provider": "openai",
+      "base_url": ""
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "set",
+          "store_present": true,
+          "session_id": "session-reset-bad"
+        },
+        "reset": "clear",
+        "record": {
+          "action": "recorded",
+          "path": "store",
+          "session_id": "ctx-session",
+          "task": "vision",
+          "model": "gpt-4o-mini",
+          "provider": "openai",
+          "base_url": "",
+          "tokens": {
+            "input_tokens": 120,
+            "output_tokens": 34,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "reasoning_tokens": 0
+          },
+          "estimated_cost_usd": 0.0012
+        }
+      }
+    }
+  },
+  {
+    "name": "record_no_task",
+    "facts": {
+      "session_db_present": true,
+      "session_id": "session-no-task",
+      "persistence_writer": true,
+      "reset_token_valid": true,
+      "task": "",
+      "ctx_session_id": "ctx-session",
+      "context_present": true,
+      "raw_usage_present": true,
+      "tokens": {
+        "input_tokens": 120,
+        "output_tokens": 34,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "raw_model": "gpt-4o-mini",
+      "estimated_cost_usd": 0.0012,
+      "store_present": true,
+      "provider": "openai",
+      "base_url": ""
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "set",
+          "store_present": true,
+          "session_id": "session-no-task"
+        },
+        "reset": "reset",
+        "record": {
+          "action": "noop",
+          "reason": "no_task"
+        }
+      }
+    }
+  },
+  {
+    "name": "record_excluded_moa_reference",
+    "facts": {
+      "session_db_present": true,
+      "session_id": "session-excl-ref",
+      "persistence_writer": true,
+      "reset_token_valid": true,
+      "task": "moa_reference",
+      "ctx_session_id": "ctx-session",
+      "context_present": true,
+      "raw_usage_present": true,
+      "tokens": {
+        "input_tokens": 120,
+        "output_tokens": 34,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "raw_model": "gpt-4o-mini",
+      "estimated_cost_usd": 0.0012,
+      "store_present": true,
+      "provider": "openai",
+      "base_url": ""
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "set",
+          "store_present": true,
+          "session_id": "session-excl-ref"
+        },
+        "reset": "reset",
+        "record": {
+          "action": "noop",
+          "reason": "excluded_task"
+        }
+      }
+    }
+  },
+  {
+    "name": "record_excluded_moa_aggregator",
+    "facts": {
+      "session_db_present": true,
+      "session_id": "session-excl-agg",
+      "persistence_writer": true,
+      "reset_token_valid": true,
+      "task": "moa_aggregator",
+      "ctx_session_id": "ctx-session",
+      "context_present": true,
+      "raw_usage_present": true,
+      "tokens": {
+        "input_tokens": 120,
+        "output_tokens": 34,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "raw_model": "gpt-4o-mini",
+      "estimated_cost_usd": 0.0012,
+      "store_present": true,
+      "provider": "openai",
+      "base_url": ""
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "set",
+          "store_present": true,
+          "session_id": "session-excl-agg"
+        },
+        "reset": "reset",
+        "record": {
+          "action": "noop",
+          "reason": "excluded_task"
+        }
+      }
+    }
+  },
+  {
+    "name": "record_no_context",
+    "facts": {
+      "session_db_present": true,
+      "session_id": "session-no-ctx",
+      "persistence_writer": true,
+      "reset_token_valid": true,
+      "task": "vision",
+      "ctx_session_id": "ctx-session",
+      "context_present": false,
+      "raw_usage_present": true,
+      "tokens": {
+        "input_tokens": 120,
+        "output_tokens": 34,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "raw_model": "gpt-4o-mini",
+      "estimated_cost_usd": 0.0012,
+      "store_present": true,
+      "provider": "openai",
+      "base_url": ""
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "set",
+          "store_present": true,
+          "session_id": "session-no-ctx"
+        },
+        "reset": "reset",
+        "record": {
+          "action": "noop",
+          "reason": "no_context"
+        }
+      }
+    }
+  },
+  {
+    "name": "record_no_usage",
+    "facts": {
+      "session_db_present": true,
+      "session_id": "session-no-usage",
+      "persistence_writer": true,
+      "reset_token_valid": true,
+      "task": "vision",
+      "ctx_session_id": "ctx-session",
+      "context_present": true,
+      "raw_usage_present": false,
+      "tokens": {
+        "input_tokens": 120,
+        "output_tokens": 34,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "raw_model": "gpt-4o-mini",
+      "estimated_cost_usd": 0.0012,
+      "store_present": true,
+      "provider": "openai",
+      "base_url": ""
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "set",
+          "store_present": true,
+          "session_id": "session-no-usage"
+        },
+        "reset": "reset",
+        "record": {
+          "action": "noop",
+          "reason": "no_usage"
+        }
+      }
+    }
+  },
+  {
+    "name": "record_zero_tokens",
+    "facts": {
+      "session_db_present": true,
+      "session_id": "session-zero",
+      "persistence_writer": true,
+      "reset_token_valid": true,
+      "task": "vision",
+      "ctx_session_id": "ctx-session",
+      "context_present": true,
+      "raw_usage_present": true,
+      "tokens": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "raw_model": "gpt-4o-mini",
+      "estimated_cost_usd": 0.0012,
+      "store_present": true,
+      "provider": "openai",
+      "base_url": ""
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "set",
+          "store_present": true,
+          "session_id": "session-zero"
+        },
+        "reset": "reset",
+        "record": {
+          "action": "noop",
+          "reason": "no_tokens"
+        }
+      }
+    }
+  },
+  {
+    "name": "record_store_path",
+    "facts": {
+      "session_db_present": true,
+      "session_id": "session-store",
+      "persistence_writer": true,
+      "reset_token_valid": true,
+      "task": "vision",
+      "ctx_session_id": "ctx-session",
+      "context_present": true,
+      "raw_usage_present": true,
+      "tokens": {
+        "input_tokens": 120,
+        "output_tokens": 34,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "raw_model": "gpt-4o-mini",
+      "estimated_cost_usd": 0.0012,
+      "store_present": true,
+      "provider": "openai",
+      "base_url": ""
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "set",
+          "store_present": true,
+          "session_id": "session-store"
+        },
+        "reset": "reset",
+        "record": {
+          "action": "recorded",
+          "path": "store",
+          "session_id": "ctx-session",
+          "task": "vision",
+          "model": "gpt-4o-mini",
+          "provider": "openai",
+          "base_url": "",
+          "tokens": {
+            "input_tokens": 120,
+            "output_tokens": 34,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "reasoning_tokens": 0
+          },
+          "estimated_cost_usd": 0.0012
+        }
+      }
+    }
+  },
+  {
+    "name": "record_session_db_path",
+    "facts": {
+      "session_db_present": true,
+      "session_id": "session-db",
+      "persistence_writer": true,
+      "reset_token_valid": true,
+      "task": "vision",
+      "ctx_session_id": "ctx-session",
+      "context_present": true,
+      "raw_usage_present": true,
+      "tokens": {
+        "input_tokens": 120,
+        "output_tokens": 34,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "raw_model": "gpt-4o-mini",
+      "estimated_cost_usd": 0.0012,
+      "store_present": false,
+      "provider": "openai",
+      "base_url": ""
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "set",
+          "store_present": true,
+          "session_id": "session-db"
+        },
+        "reset": "reset",
+        "record": {
+          "action": "recorded",
+          "path": "session_db",
+          "session_id": "ctx-session",
+          "task": "vision",
+          "model": "gpt-4o-mini",
+          "provider": "openai",
+          "base_url": "",
+          "tokens": {
+            "input_tokens": 120,
+            "output_tokens": 34,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "reasoning_tokens": 0
+          },
+          "estimated_cost_usd": 0.0012
+        }
+      }
+    }
+  },
+  {
+    "name": "record_model_empty",
+    "facts": {
+      "session_db_present": true,
+      "session_id": "session-model-empty",
+      "persistence_writer": true,
+      "reset_token_valid": true,
+      "task": "vision",
+      "ctx_session_id": "ctx-session",
+      "context_present": true,
+      "raw_usage_present": true,
+      "tokens": {
+        "input_tokens": 120,
+        "output_tokens": 34,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "raw_model": "",
+      "estimated_cost_usd": 0.0012,
+      "store_present": true,
+      "provider": "openai",
+      "base_url": ""
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "set",
+          "store_present": true,
+          "session_id": "session-model-empty"
+        },
+        "reset": "reset",
+        "record": {
+          "action": "recorded",
+          "path": "store",
+          "session_id": "ctx-session",
+          "task": "vision",
+          "model": "unknown",
+          "provider": "openai",
+          "base_url": "",
+          "tokens": {
+            "input_tokens": 120,
+            "output_tokens": 34,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "reasoning_tokens": 0
+          },
+          "estimated_cost_usd": 0.0012
+        }
+      }
+    }
+  },
+  {
+    "name": "record_model_none",
+    "facts": {
+      "session_db_present": true,
+      "session_id": "session-model-none",
+      "persistence_writer": true,
+      "reset_token_valid": true,
+      "task": "vision",
+      "ctx_session_id": "ctx-session",
+      "context_present": true,
+      "raw_usage_present": true,
+      "tokens": {
+        "input_tokens": 120,
+        "output_tokens": 34,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "raw_model": "",
+      "estimated_cost_usd": 0.0012,
+      "store_present": true,
+      "provider": "openai",
+      "base_url": ""
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "set",
+          "store_present": true,
+          "session_id": "session-model-none"
+        },
+        "reset": "reset",
+        "record": {
+          "action": "recorded",
+          "path": "store",
+          "session_id": "ctx-session",
+          "task": "vision",
+          "model": "unknown",
+          "provider": "openai",
+          "base_url": "",
+          "tokens": {
+            "input_tokens": 120,
+            "output_tokens": 34,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "reasoning_tokens": 0
+          },
+          "estimated_cost_usd": 0.0012
+        }
+      }
+    }
+  },
+  {
+    "name": "record_model_whitespace",
+    "facts": {
+      "session_db_present": true,
+      "session_id": "session-model-ws",
+      "persistence_writer": true,
+      "reset_token_valid": true,
+      "task": "vision",
+      "ctx_session_id": "ctx-session",
+      "context_present": true,
+      "raw_usage_present": true,
+      "tokens": {
+        "input_tokens": 120,
+        "output_tokens": 34,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "raw_model": "   ",
+      "estimated_cost_usd": 0.0012,
+      "store_present": true,
+      "provider": "openai",
+      "base_url": ""
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "set",
+          "store_present": true,
+          "session_id": "session-model-ws"
+        },
+        "reset": "reset",
+        "record": {
+          "action": "recorded",
+          "path": "store",
+          "session_id": "ctx-session",
+          "task": "vision",
+          "model": "   ",
+          "provider": "openai",
+          "base_url": "",
+          "tokens": {
+            "input_tokens": 120,
+            "output_tokens": 34,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "reasoning_tokens": 0
+          },
+          "estimated_cost_usd": 0.0012
+        }
+      }
+    }
+  },
+  {
+    "name": "record_cost_none",
+    "facts": {
+      "session_db_present": true,
+      "session_id": "session-cost-none",
+      "persistence_writer": true,
+      "reset_token_valid": true,
+      "task": "vision",
+      "ctx_session_id": "ctx-session",
+      "context_present": true,
+      "raw_usage_present": true,
+      "tokens": {
+        "input_tokens": 120,
+        "output_tokens": 34,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "raw_model": "gpt-4o-mini",
+      "estimated_cost_usd": null,
+      "store_present": true,
+      "provider": "openai",
+      "base_url": ""
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "set",
+          "store_present": true,
+          "session_id": "session-cost-none"
+        },
+        "reset": "reset",
+        "record": {
+          "action": "recorded",
+          "path": "store",
+          "session_id": "ctx-session",
+          "task": "vision",
+          "model": "gpt-4o-mini",
+          "provider": "openai",
+          "base_url": "",
+          "tokens": {
+            "input_tokens": 120,
+            "output_tokens": 34,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "reasoning_tokens": 0
+          },
+          "estimated_cost_usd": null
+        }
+      }
+    }
+  },
+  {
+    "name": "record_cost_raises",
+    "facts": {
+      "session_db_present": true,
+      "session_id": "session-cost-raise",
+      "persistence_writer": true,
+      "reset_token_valid": true,
+      "task": "vision",
+      "ctx_session_id": "ctx-session",
+      "context_present": true,
+      "raw_usage_present": true,
+      "tokens": {
+        "input_tokens": 120,
+        "output_tokens": 34,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "raw_model": "gpt-4o-mini",
+      "estimated_cost_usd": null,
+      "store_present": true,
+      "provider": "openai",
+      "base_url": ""
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "set",
+          "store_present": true,
+          "session_id": "session-cost-raise"
+        },
+        "reset": "reset",
+        "record": {
+          "action": "recorded",
+          "path": "store",
+          "session_id": "ctx-session",
+          "task": "vision",
+          "model": "gpt-4o-mini",
+          "provider": "openai",
+          "base_url": "",
+          "tokens": {
+            "input_tokens": 120,
+            "output_tokens": 34,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "reasoning_tokens": 0
+          },
+          "estimated_cost_usd": null
+        }
+      }
+    }
+  },
+  {
+    "name": "record_provider_and_base_url",
+    "facts": {
+      "session_db_present": true,
+      "session_id": "session-route",
+      "persistence_writer": true,
+      "reset_token_valid": true,
+      "task": "vision",
+      "ctx_session_id": "ctx-session",
+      "context_present": true,
+      "raw_usage_present": true,
+      "tokens": {
+        "input_tokens": 120,
+        "output_tokens": 34,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "raw_model": "gpt-4o-mini",
+      "estimated_cost_usd": 0.0012,
+      "store_present": true,
+      "provider": "anthropic",
+      "base_url": "https://example.invalid/v1"
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "set",
+          "store_present": true,
+          "session_id": "session-route"
+        },
+        "reset": "reset",
+        "record": {
+          "action": "recorded",
+          "path": "store",
+          "session_id": "ctx-session",
+          "task": "vision",
+          "model": "gpt-4o-mini",
+          "provider": "anthropic",
+          "base_url": "https://example.invalid/v1",
+          "tokens": {
+            "input_tokens": 120,
+            "output_tokens": 34,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "reasoning_tokens": 0
+          },
+          "estimated_cost_usd": 0.0012
+        }
+      }
+    }
+  },
+  {
+    "name": "record_cache_only_tokens",
+    "facts": {
+      "session_db_present": true,
+      "session_id": "session-cache",
+      "persistence_writer": true,
+      "reset_token_valid": true,
+      "task": "vision",
+      "ctx_session_id": "ctx-session",
+      "context_present": true,
+      "raw_usage_present": true,
+      "tokens": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 99,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "raw_model": "gpt-4o-mini",
+      "estimated_cost_usd": 0.0012,
+      "store_present": true,
+      "provider": "openai",
+      "base_url": ""
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "set",
+          "store_present": true,
+          "session_id": "session-cache"
+        },
+        "reset": "reset",
+        "record": {
+          "action": "recorded",
+          "path": "store",
+          "session_id": "ctx-session",
+          "task": "vision",
+          "model": "gpt-4o-mini",
+          "provider": "openai",
+          "base_url": "",
+          "tokens": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cache_read_tokens": 99,
+            "cache_write_tokens": 0,
+            "reasoning_tokens": 0
+          },
+          "estimated_cost_usd": 0.0012
+        }
+      }
+    }
+  },
+  {
+    "name": "record_reasoning_only",
+    "facts": {
+      "session_db_present": true,
+      "session_id": "session-reason",
+      "persistence_writer": true,
+      "reset_token_valid": true,
+      "task": "vision",
+      "ctx_session_id": "ctx-session",
+      "context_present": true,
+      "raw_usage_present": true,
+      "tokens": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 7
+      },
+      "raw_model": "gpt-4o-mini",
+      "estimated_cost_usd": 0.0012,
+      "store_present": true,
+      "provider": "openai",
+      "base_url": ""
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "set",
+          "store_present": true,
+          "session_id": "session-reason"
+        },
+        "reset": "reset",
+        "record": {
+          "action": "recorded",
+          "path": "store",
+          "session_id": "ctx-session",
+          "task": "vision",
+          "model": "gpt-4o-mini",
+          "provider": "openai",
+          "base_url": "",
+          "tokens": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "reasoning_tokens": 7
+          },
+          "estimated_cost_usd": 0.0012
+        }
+      }
+    }
+  },
+  {
+    "name": "record_unicode_model",
+    "facts": {
+      "session_db_present": true,
+      "session_id": "session-unicode",
+      "persistence_writer": true,
+      "reset_token_valid": true,
+      "task": "vision",
+      "ctx_session_id": "ctx-session",
+      "context_present": true,
+      "raw_usage_present": true,
+      "tokens": {
+        "input_tokens": 120,
+        "output_tokens": 34,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "raw_model": "gpt-東京",
+      "estimated_cost_usd": 0.0012,
+      "store_present": true,
+      "provider": "openai",
+      "base_url": ""
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "set",
+          "store_present": true,
+          "session_id": "session-unicode"
+        },
+        "reset": "reset",
+        "record": {
+          "action": "recorded",
+          "path": "store",
+          "session_id": "ctx-session",
+          "task": "vision",
+          "model": "gpt-東京",
+          "provider": "openai",
+          "base_url": "",
+          "tokens": {
+            "input_tokens": 120,
+            "output_tokens": 34,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "reasoning_tokens": 0
+          },
+          "estimated_cost_usd": 0.0012
+        }
+      }
+    }
+  },
+  {
+    "name": "record_task_compression",
+    "facts": {
+      "session_db_present": true,
+      "session_id": "session-compress",
+      "persistence_writer": true,
+      "reset_token_valid": true,
+      "task": "compression",
+      "ctx_session_id": "ctx-session",
+      "context_present": true,
+      "raw_usage_present": true,
+      "tokens": {
+        "input_tokens": 120,
+        "output_tokens": 34,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "raw_model": "gpt-4o-mini",
+      "estimated_cost_usd": 0.0012,
+      "store_present": true,
+      "provider": "openai",
+      "base_url": ""
+    },
+    "expected": {
+      "verdict": {
+        "set": {
+          "state": "set",
+          "store_present": true,
+          "session_id": "session-compress"
+        },
+        "reset": "reset",
+        "record": {
+          "action": "recorded",
+          "path": "store",
+          "session_id": "ctx-session",
+          "task": "compression",
+          "model": "gpt-4o-mini",
+          "provider": "openai",
+          "base_url": "",
+          "tokens": {
+            "input_tokens": 120,
+            "output_tokens": 34,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "reasoning_tokens": 0
+          },
+          "estimated_cost_usd": 0.0012
+        }
+      }
+    }
+  }
+]
