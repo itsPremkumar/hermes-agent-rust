@@ -1,0 +1,1236 @@
+{
+  "cases": [
+    {
+      "kind": "backup_facts",
+      "id": "list_all",
+      "facts": {
+        "config_name": "config.yaml",
+        "reason": "pre-setup",
+        "stamp": "20260101-000000",
+        "keep": 5,
+        "file_tooling": true,
+        "config_is_file": true,
+        "config_size": 9,
+        "config_text": "model: a\n",
+        "entries": [
+          {
+            "name": "config.yaml.bak.123",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: legacy\n"
+          },
+          {
+            "name": "config.yaml.good.20251231-235959",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: good\n"
+          },
+          {
+            "name": "config.yaml.not-a-file",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          },
+          {
+            "name": "config.yaml.pre-setup.20260101-000000",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: a\n"
+          }
+        ],
+        "dest_exists": true,
+        "dest_is_symlink": false,
+        "siblings": [
+          {
+            "name": "backups",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": [
+          "config.yaml.pre-setup.20260101-000000",
+          "config.yaml.good.20251231-235959",
+          "config.yaml.bak.123"
+        ],
+        "listed_reason": [
+          "config.yaml.pre-setup.20260101-000000"
+        ],
+        "dest_name": "config.yaml.pre-setup.20260101-000000",
+        "action": "SkipDuplicate",
+        "to_secure": [
+          "config.yaml.pre-setup.20260101-000000",
+          "config.yaml.good.20251231-235959",
+          "config.yaml.bak.123"
+        ],
+        "stale_to_delete": [],
+        "newest_good": "config.yaml.good.20251231-235959",
+        "legacy_to_sweep": []
+      },
+      "note": "list_config_backups lines 34-41: files only, name descending; dir excluded"
+    },
+    {
+      "kind": "backup_facts",
+      "id": "list_reason",
+      "facts": {
+        "config_name": "config.yaml",
+        "reason": "pre-setup",
+        "stamp": "20260101-000000",
+        "keep": 5,
+        "file_tooling": true,
+        "config_is_file": true,
+        "config_size": 9,
+        "config_text": "model: a\n",
+        "entries": [
+          {
+            "name": "config.yaml.bak.123",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: legacy\n"
+          },
+          {
+            "name": "config.yaml.good.20251231-235959",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: good\n"
+          },
+          {
+            "name": "config.yaml.pre-setup.20260101-000000",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: a\n"
+          }
+        ],
+        "dest_exists": true,
+        "dest_is_symlink": false,
+        "siblings": [
+          {
+            "name": "backups",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": [
+          "config.yaml.pre-setup.20260101-000000",
+          "config.yaml.good.20251231-235959",
+          "config.yaml.bak.123"
+        ],
+        "listed_reason": [
+          "config.yaml.pre-setup.20260101-000000"
+        ],
+        "dest_name": "config.yaml.pre-setup.20260101-000000",
+        "action": "SkipDuplicate",
+        "to_secure": [
+          "config.yaml.pre-setup.20260101-000000",
+          "config.yaml.good.20251231-235959",
+          "config.yaml.bak.123"
+        ],
+        "stale_to_delete": [],
+        "newest_good": "config.yaml.good.20251231-235959",
+        "legacy_to_sweep": []
+      },
+      "note": "reason filter keeps one backup"
+    },
+    {
+      "kind": "backup_facts",
+      "id": "list_good",
+      "facts": {
+        "config_name": "config.yaml",
+        "reason": "good",
+        "stamp": "20260101-000000",
+        "keep": 5,
+        "file_tooling": true,
+        "config_is_file": true,
+        "config_size": 9,
+        "config_text": "model: a\n",
+        "entries": [
+          {
+            "name": "config.yaml.bak.123",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: legacy\n"
+          },
+          {
+            "name": "config.yaml.good.20251231-235959",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: good\n"
+          },
+          {
+            "name": "config.yaml.pre-setup.20260101-000000",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: a\n"
+          }
+        ],
+        "dest_exists": false,
+        "dest_is_symlink": false,
+        "siblings": [
+          {
+            "name": "backups",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": [
+          "config.yaml.pre-setup.20260101-000000",
+          "config.yaml.good.20251231-235959",
+          "config.yaml.bak.123"
+        ],
+        "listed_reason": [
+          "config.yaml.good.20251231-235959"
+        ],
+        "dest_name": "config.yaml.good.20260101-000000",
+        "action": "Create",
+        "to_secure": [
+          "config.yaml.pre-setup.20260101-000000",
+          "config.yaml.good.20251231-235959",
+          "config.yaml.bak.123"
+        ],
+        "stale_to_delete": [],
+        "newest_good": "config.yaml.good.20251231-235959",
+        "legacy_to_sweep": []
+      },
+      "note": "good reason + newest_good discovery"
+    },
+    {
+      "kind": "backup_facts",
+      "id": "list_empty",
+      "facts": {
+        "config_name": "config.yaml",
+        "reason": "pre-setup",
+        "stamp": "20260101-000000",
+        "keep": 5,
+        "file_tooling": true,
+        "config_is_file": true,
+        "config_size": 9,
+        "config_text": "model: a\n",
+        "entries": [],
+        "dest_exists": false,
+        "dest_is_symlink": false,
+        "siblings": [
+          {
+            "name": "backups",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": [],
+        "listed_reason": [],
+        "dest_name": "config.yaml.pre-setup.20260101-000000",
+        "action": "Create",
+        "to_secure": [],
+        "stale_to_delete": [],
+        "newest_good": null,
+        "legacy_to_sweep": []
+      },
+      "note": "empty backups dir \u2192 no listed backups"
+    },
+    {
+      "kind": "backup_facts",
+      "id": "list_empty_reason",
+      "facts": {
+        "config_name": "config.yaml",
+        "reason": "",
+        "stamp": "20260101-000000",
+        "keep": 5,
+        "file_tooling": true,
+        "config_is_file": true,
+        "config_size": 9,
+        "config_text": "model: a\n",
+        "entries": [
+          {
+            "name": "config.yaml.bak.123",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: legacy\n"
+          },
+          {
+            "name": "config.yaml.good.20251231-235959",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: good\n"
+          },
+          {
+            "name": "config.yaml.pre-setup.20260101-000000",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: a\n"
+          }
+        ],
+        "dest_exists": false,
+        "dest_is_symlink": false,
+        "siblings": [
+          {
+            "name": "backups",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": [
+          "config.yaml.pre-setup.20260101-000000",
+          "config.yaml.good.20251231-235959",
+          "config.yaml.bak.123"
+        ],
+        "listed_reason": [
+          "config.yaml.pre-setup.20260101-000000",
+          "config.yaml.good.20251231-235959",
+          "config.yaml.bak.123"
+        ],
+        "dest_name": "config.yaml..20260101-000000",
+        "action": "SkipDuplicate",
+        "to_secure": [
+          "config.yaml.pre-setup.20260101-000000",
+          "config.yaml.good.20251231-235959",
+          "config.yaml.bak.123"
+        ],
+        "stale_to_delete": [],
+        "newest_good": "config.yaml.good.20251231-235959",
+        "legacy_to_sweep": []
+      },
+      "note": "if reason: empty string \u2192 no reason filter"
+    },
+    {
+      "kind": "backup_facts",
+      "id": "list_custom_name",
+      "facts": {
+        "config_name": "config-dev.yaml",
+        "reason": "pre-setup",
+        "stamp": "20260101-000000",
+        "keep": 5,
+        "file_tooling": true,
+        "config_is_file": true,
+        "config_size": 9,
+        "config_text": "model: a\n",
+        "entries": [
+          {
+            "name": "config-dev.yaml.pre-setup.20260101-000000",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: x\n"
+          },
+          {
+            "name": "config.yaml.pre-setup.20260101-000000",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: other\n"
+          }
+        ],
+        "dest_exists": true,
+        "dest_is_symlink": false,
+        "siblings": [
+          {
+            "name": "backups",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": [
+          "config-dev.yaml.pre-setup.20260101-000000"
+        ],
+        "listed_reason": [
+          "config-dev.yaml.pre-setup.20260101-000000"
+        ],
+        "dest_name": "config-dev.yaml.pre-setup.20260101-000000",
+        "action": "SkipDestExists",
+        "to_secure": [
+          "config-dev.yaml.pre-setup.20260101-000000"
+        ],
+        "stale_to_delete": [],
+        "newest_good": null,
+        "legacy_to_sweep": []
+      },
+      "note": "filter is anchored on config_path.name"
+    },
+    {
+      "kind": "backup_facts",
+      "id": "dest_naming_pre_setup",
+      "facts": {
+        "config_name": "config.yaml",
+        "reason": "pre-setup",
+        "stamp": "20260101-000000",
+        "keep": 5,
+        "file_tooling": true,
+        "config_is_file": true,
+        "config_size": 9,
+        "config_text": "model: a\n",
+        "entries": [],
+        "dest_exists": false,
+        "dest_is_symlink": false,
+        "siblings": [
+          {
+            "name": "backups",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": [],
+        "listed_reason": [],
+        "dest_name": "config.yaml.pre-setup.20260101-000000",
+        "action": "Create",
+        "to_secure": [],
+        "stale_to_delete": [],
+        "newest_good": null,
+        "legacy_to_sweep": []
+      },
+      "note": "backup_config line 72 f-string; stamp injected"
+    },
+    {
+      "kind": "backup_facts",
+      "id": "dest_naming_good",
+      "facts": {
+        "config_name": "config.yaml",
+        "reason": "good",
+        "stamp": "20261124-093000",
+        "keep": 5,
+        "file_tooling": true,
+        "config_is_file": true,
+        "config_size": 9,
+        "config_text": "model: a\n",
+        "entries": [],
+        "dest_exists": false,
+        "dest_is_symlink": false,
+        "siblings": [
+          {
+            "name": "backups",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": [],
+        "listed_reason": [],
+        "dest_name": "config.yaml.good.20261124-093000",
+        "action": "Create",
+        "to_secure": [],
+        "stale_to_delete": [],
+        "newest_good": null,
+        "legacy_to_sweep": []
+      },
+      "note": "destination embeds reason and injected strftime output"
+    },
+    {
+      "kind": "backup_facts",
+      "id": "dest_naming_dotted",
+      "facts": {
+        "config_name": "config.yaml",
+        "reason": "pre-migrate-xai",
+        "stamp": "20260101-000000",
+        "keep": 5,
+        "file_tooling": true,
+        "config_is_file": true,
+        "config_size": 9,
+        "config_text": "model: a\n",
+        "entries": [],
+        "dest_exists": false,
+        "dest_is_symlink": false,
+        "siblings": [
+          {
+            "name": "backups",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": [],
+        "listed_reason": [],
+        "dest_name": "config.yaml.pre-migrate-xai.20260101-000000",
+        "action": "Create",
+        "to_secure": [],
+        "stale_to_delete": [],
+        "newest_good": null,
+        "legacy_to_sweep": []
+      },
+      "note": "dotted reason preserved verbatim"
+    },
+    {
+      "kind": "backup_facts",
+      "id": "create_fresh",
+      "facts": {
+        "config_name": "config.yaml",
+        "reason": "pre-setup",
+        "stamp": "20260101-000000",
+        "keep": 5,
+        "file_tooling": true,
+        "config_is_file": true,
+        "config_size": 9,
+        "config_text": "model: a\n",
+        "entries": [],
+        "dest_exists": false,
+        "dest_is_symlink": false,
+        "siblings": [
+          {
+            "name": "backups",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": [],
+        "listed_reason": [],
+        "dest_name": "config.yaml.pre-setup.20260101-000000",
+        "action": "Create",
+        "to_secure": [],
+        "stale_to_delete": [],
+        "newest_good": null,
+        "legacy_to_sweep": []
+      },
+      "note": "no existing backup \u2192 Create"
+    },
+    {
+      "kind": "backup_facts",
+      "id": "create_other_reason_only",
+      "facts": {
+        "config_name": "config.yaml",
+        "reason": "pre-setup",
+        "stamp": "20260101-000000",
+        "keep": 5,
+        "file_tooling": true,
+        "config_is_file": true,
+        "config_size": 9,
+        "config_text": "model: a\n",
+        "entries": [
+          {
+            "name": "config.yaml.good.20260101-000001",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: different\n"
+          }
+        ],
+        "dest_exists": false,
+        "dest_is_symlink": false,
+        "siblings": [
+          {
+            "name": "backups",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": [
+          "config.yaml.good.20260101-000001"
+        ],
+        "listed_reason": [],
+        "dest_name": "config.yaml.pre-setup.20260101-000000",
+        "action": "Create",
+        "to_secure": [
+          "config.yaml.good.20260101-000001"
+        ],
+        "stale_to_delete": [],
+        "newest_good": "config.yaml.good.20260101-000001",
+        "legacy_to_sweep": []
+      },
+      "note": "dedup compares only the newest same-reason backup"
+    },
+    {
+      "kind": "backup_facts",
+      "id": "dedup_identical",
+      "facts": {
+        "config_name": "config.yaml",
+        "reason": "pre-setup",
+        "stamp": "20260101-000000",
+        "keep": 5,
+        "file_tooling": true,
+        "config_is_file": true,
+        "config_size": 9,
+        "config_text": "model: a\n",
+        "entries": [
+          {
+            "name": "config.yaml.pre-setup.20260101-000001",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: a\n"
+          }
+        ],
+        "dest_exists": false,
+        "dest_is_symlink": false,
+        "siblings": [
+          {
+            "name": "backups",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": [
+          "config.yaml.pre-setup.20260101-000001"
+        ],
+        "listed_reason": [
+          "config.yaml.pre-setup.20260101-000001"
+        ],
+        "dest_name": "config.yaml.pre-setup.20260101-000000",
+        "action": "SkipDuplicate",
+        "to_secure": [
+          "config.yaml.pre-setup.20260101-000001"
+        ],
+        "stale_to_delete": [],
+        "newest_good": null,
+        "legacy_to_sweep": []
+      },
+      "note": "identical newest same-reason bytes \u2192 SkipDuplicate"
+    },
+    {
+      "kind": "backup_facts",
+      "id": "same_size_edit",
+      "facts": {
+        "config_name": "config.yaml",
+        "reason": "pre-setup",
+        "stamp": "20260101-000000",
+        "keep": 5,
+        "file_tooling": true,
+        "config_is_file": true,
+        "config_size": 9,
+        "config_text": "model: b\n",
+        "entries": [
+          {
+            "name": "config.yaml.pre-setup.20260101-000001",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: a\n"
+          }
+        ],
+        "dest_exists": false,
+        "dest_is_symlink": false,
+        "siblings": [
+          {
+            "name": "backups",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": [
+          "config.yaml.pre-setup.20260101-000001"
+        ],
+        "listed_reason": [
+          "config.yaml.pre-setup.20260101-000001"
+        ],
+        "dest_name": "config.yaml.pre-setup.20260101-000000",
+        "action": "Create",
+        "to_secure": [
+          "config.yaml.pre-setup.20260101-000001"
+        ],
+        "stale_to_delete": [],
+        "newest_good": null,
+        "legacy_to_sweep": []
+      },
+      "note": "byte compare, not (size, mtime) signature \u2192 Create"
+    },
+    {
+      "kind": "backup_facts",
+      "id": "skip_missing",
+      "facts": {
+        "config_name": "config.yaml",
+        "reason": "pre-setup",
+        "stamp": "20260101-000000",
+        "keep": 5,
+        "file_tooling": true,
+        "config_is_file": false,
+        "config_size": 0,
+        "config_text": "",
+        "entries": [],
+        "dest_exists": false,
+        "dest_is_symlink": false,
+        "siblings": [
+          {
+            "name": "backups",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": [],
+        "listed_reason": [],
+        "dest_name": "config.yaml.pre-setup.20260101-000000",
+        "action": "SkipMissingOrEmpty",
+        "to_secure": [],
+        "stale_to_delete": [],
+        "newest_good": null,
+        "legacy_to_sweep": []
+      },
+      "note": "config file absent \u2192 SkipMissingOrEmpty"
+    },
+    {
+      "kind": "backup_facts",
+      "id": "skip_empty",
+      "facts": {
+        "config_name": "config.yaml",
+        "reason": "pre-setup",
+        "stamp": "20260101-000000",
+        "keep": 5,
+        "file_tooling": true,
+        "config_is_file": true,
+        "config_size": 0,
+        "config_text": "",
+        "entries": [],
+        "dest_exists": false,
+        "dest_is_symlink": false,
+        "siblings": [
+          {
+            "name": "backups",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": [],
+        "listed_reason": [],
+        "dest_name": "config.yaml.pre-setup.20260101-000000",
+        "action": "SkipMissingOrEmpty",
+        "to_secure": [],
+        "stale_to_delete": [],
+        "newest_good": null,
+        "legacy_to_sweep": []
+      },
+      "note": "zero-byte config \u2192 SkipMissingOrEmpty"
+    },
+    {
+      "kind": "backup_facts",
+      "id": "skip_no_file_tooling",
+      "facts": {
+        "config_name": "config.yaml",
+        "reason": "pre-setup",
+        "stamp": "20260101-000000",
+        "keep": 5,
+        "file_tooling": false,
+        "config_is_file": true,
+        "config_size": 9,
+        "config_text": "model: a\n",
+        "entries": [],
+        "dest_exists": false,
+        "dest_is_symlink": false,
+        "siblings": [
+          {
+            "name": "backups",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": [],
+        "listed_reason": [],
+        "dest_name": "config.yaml.pre-setup.20260101-000000",
+        "action": "SkipNoFileTooling",
+        "to_secure": [],
+        "stale_to_delete": [],
+        "newest_good": null,
+        "legacy_to_sweep": []
+      },
+      "note": "no file tooling \u2192 SkipNoFileTooling"
+    },
+    {
+      "kind": "backup_facts",
+      "id": "dest_exists_file",
+      "facts": {
+        "config_name": "config.yaml",
+        "reason": "pre-setup",
+        "stamp": "20260101-000000",
+        "keep": 5,
+        "file_tooling": true,
+        "config_is_file": true,
+        "config_size": 9,
+        "config_text": "model: a\n",
+        "entries": [
+          {
+            "name": "config.yaml.pre-setup.20260101-000000",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "planted"
+          }
+        ],
+        "dest_exists": true,
+        "dest_is_symlink": false,
+        "siblings": [
+          {
+            "name": "backups",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": [
+          "config.yaml.pre-setup.20260101-000000"
+        ],
+        "listed_reason": [
+          "config.yaml.pre-setup.20260101-000000"
+        ],
+        "dest_name": "config.yaml.pre-setup.20260101-000000",
+        "action": "SkipDestExists",
+        "to_secure": [
+          "config.yaml.pre-setup.20260101-000000"
+        ],
+        "stale_to_delete": [],
+        "newest_good": null,
+        "legacy_to_sweep": []
+      },
+      "note": "planted destination file \u2192 SkipDestExists"
+    },
+    {
+      "kind": "backup_facts",
+      "id": "dest_is_symlink",
+      "facts": {
+        "config_name": "config.yaml",
+        "reason": "pre-setup",
+        "stamp": "20260101-000000",
+        "keep": 5,
+        "file_tooling": true,
+        "config_is_file": true,
+        "config_size": 9,
+        "config_text": "model: a\n",
+        "entries": [],
+        "dest_exists": false,
+        "dest_is_symlink": true,
+        "siblings": [
+          {
+            "name": "backups",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": [],
+        "listed_reason": [],
+        "dest_name": "config.yaml.pre-setup.20260101-000000",
+        "action": "SkipDestExists",
+        "to_secure": [],
+        "stale_to_delete": [],
+        "newest_good": null,
+        "legacy_to_sweep": []
+      },
+      "note": "planted destination symlink \u2192 SkipDestExists (fact injected; no real symlink on Windows)"
+    },
+    {
+      "kind": "backup_facts",
+      "id": "retention_keep2",
+      "facts": {
+        "config_name": "config.yaml",
+        "reason": "pre-setup",
+        "stamp": "20260101-000000",
+        "keep": 2,
+        "file_tooling": true,
+        "config_is_file": true,
+        "config_size": 9,
+        "config_text": "model: a\n",
+        "entries": [
+          {
+            "name": "config.yaml.pre-setup.20260101-000001",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: 1\n"
+          },
+          {
+            "name": "config.yaml.pre-setup.20260101-000002",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: 2\n"
+          },
+          {
+            "name": "config.yaml.pre-setup.20260101-000003",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: 3\n"
+          }
+        ],
+        "dest_exists": false,
+        "dest_is_symlink": false,
+        "siblings": [
+          {
+            "name": "backups",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": [
+          "config.yaml.pre-setup.20260101-000003",
+          "config.yaml.pre-setup.20260101-000002",
+          "config.yaml.pre-setup.20260101-000001"
+        ],
+        "listed_reason": [
+          "config.yaml.pre-setup.20260101-000003",
+          "config.yaml.pre-setup.20260101-000002",
+          "config.yaml.pre-setup.20260101-000001"
+        ],
+        "dest_name": "config.yaml.pre-setup.20260101-000000",
+        "action": "Create",
+        "to_secure": [
+          "config.yaml.pre-setup.20260101-000003",
+          "config.yaml.pre-setup.20260101-000002",
+          "config.yaml.pre-setup.20260101-000001"
+        ],
+        "stale_to_delete": [
+          "config.yaml.pre-setup.20260101-000002",
+          "config.yaml.pre-setup.20260101-000001"
+        ],
+        "newest_good": null,
+        "legacy_to_sweep": []
+      },
+      "note": "[dest, *existing][keep:] retention"
+    },
+    {
+      "kind": "backup_facts",
+      "id": "retention_keep0",
+      "facts": {
+        "config_name": "config.yaml",
+        "reason": "pre-setup",
+        "stamp": "20260101-000000",
+        "keep": 0,
+        "file_tooling": true,
+        "config_is_file": true,
+        "config_size": 9,
+        "config_text": "model: a\n",
+        "entries": [
+          {
+            "name": "config.yaml.pre-setup.20260101-000001",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: 1\n"
+          },
+          {
+            "name": "config.yaml.pre-setup.20260101-000002",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: 2\n"
+          },
+          {
+            "name": "config.yaml.pre-setup.20260101-000003",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: 3\n"
+          }
+        ],
+        "dest_exists": false,
+        "dest_is_symlink": false,
+        "siblings": [
+          {
+            "name": "backups",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": [
+          "config.yaml.pre-setup.20260101-000003",
+          "config.yaml.pre-setup.20260101-000002",
+          "config.yaml.pre-setup.20260101-000001"
+        ],
+        "listed_reason": [
+          "config.yaml.pre-setup.20260101-000003",
+          "config.yaml.pre-setup.20260101-000002",
+          "config.yaml.pre-setup.20260101-000001"
+        ],
+        "dest_name": "config.yaml.pre-setup.20260101-000000",
+        "action": "Create",
+        "to_secure": [
+          "config.yaml.pre-setup.20260101-000003",
+          "config.yaml.pre-setup.20260101-000002",
+          "config.yaml.pre-setup.20260101-000001"
+        ],
+        "stale_to_delete": [
+          "config.yaml.pre-setup.20260101-000000",
+          "config.yaml.pre-setup.20260101-000003",
+          "config.yaml.pre-setup.20260101-000002",
+          "config.yaml.pre-setup.20260101-000001"
+        ],
+        "newest_good": null,
+        "legacy_to_sweep": []
+      },
+      "note": "keep=0 deletes every pre-existing copy"
+    },
+    {
+      "kind": "backup_facts",
+      "id": "retention_keep10",
+      "facts": {
+        "config_name": "config.yaml",
+        "reason": "pre-setup",
+        "stamp": "20260101-000000",
+        "keep": 10,
+        "file_tooling": true,
+        "config_is_file": true,
+        "config_size": 9,
+        "config_text": "model: a\n",
+        "entries": [
+          {
+            "name": "config.yaml.pre-setup.20260101-000001",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: 1\n"
+          },
+          {
+            "name": "config.yaml.pre-setup.20260101-000002",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: 2\n"
+          },
+          {
+            "name": "config.yaml.pre-setup.20260101-000003",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: 3\n"
+          }
+        ],
+        "dest_exists": false,
+        "dest_is_symlink": false,
+        "siblings": [
+          {
+            "name": "backups",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": [
+          "config.yaml.pre-setup.20260101-000003",
+          "config.yaml.pre-setup.20260101-000002",
+          "config.yaml.pre-setup.20260101-000001"
+        ],
+        "listed_reason": [
+          "config.yaml.pre-setup.20260101-000003",
+          "config.yaml.pre-setup.20260101-000002",
+          "config.yaml.pre-setup.20260101-000001"
+        ],
+        "dest_name": "config.yaml.pre-setup.20260101-000000",
+        "action": "Create",
+        "to_secure": [
+          "config.yaml.pre-setup.20260101-000003",
+          "config.yaml.pre-setup.20260101-000002",
+          "config.yaml.pre-setup.20260101-000001"
+        ],
+        "stale_to_delete": [],
+        "newest_good": null,
+        "legacy_to_sweep": []
+      },
+      "note": "keep above count deletes nothing"
+    },
+    {
+      "kind": "backup_facts",
+      "id": "secure_skips_symlink",
+      "facts": {
+        "config_name": "config.yaml",
+        "reason": "pre-setup",
+        "stamp": "20260101-000000",
+        "keep": 5,
+        "file_tooling": true,
+        "config_is_file": true,
+        "config_size": 9,
+        "config_text": "model: a\n",
+        "entries": [
+          {
+            "name": "config.yaml.pre-setup.20260101-000001",
+            "is_file": true,
+            "is_symlink": true,
+            "text": "model: old\n"
+          }
+        ],
+        "dest_exists": false,
+        "dest_is_symlink": false,
+        "siblings": [
+          {
+            "name": "backups",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": [
+          "config.yaml.pre-setup.20260101-000001"
+        ],
+        "listed_reason": [
+          "config.yaml.pre-setup.20260101-000001"
+        ],
+        "dest_name": "config.yaml.pre-setup.20260101-000000",
+        "action": "Create",
+        "to_secure": [],
+        "stale_to_delete": [],
+        "newest_good": null,
+        "legacy_to_sweep": []
+      },
+      "note": "step 4 secures only non-symlink backups (is_symlink injected)"
+    },
+    {
+      "kind": "backup_facts",
+      "id": "newest_good_multi",
+      "facts": {
+        "config_name": "config.yaml",
+        "reason": "pre-setup",
+        "stamp": "20260101-000000",
+        "keep": 5,
+        "file_tooling": true,
+        "config_is_file": true,
+        "config_size": 9,
+        "config_text": "model: a\n",
+        "entries": [
+          {
+            "name": "config.yaml.good.20251231-000000",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: g0\n"
+          },
+          {
+            "name": "config.yaml.good.20260101-000001",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: g1\n"
+          },
+          {
+            "name": "config.yaml.pre-setup.20260102-000000",
+            "is_file": true,
+            "is_symlink": false,
+            "text": "model: p\n"
+          }
+        ],
+        "dest_exists": false,
+        "dest_is_symlink": false,
+        "siblings": [
+          {
+            "name": "backups",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": [
+          "config.yaml.pre-setup.20260102-000000",
+          "config.yaml.good.20260101-000001",
+          "config.yaml.good.20251231-000000"
+        ],
+        "listed_reason": [
+          "config.yaml.pre-setup.20260102-000000"
+        ],
+        "dest_name": "config.yaml.pre-setup.20260101-000000",
+        "action": "Create",
+        "to_secure": [
+          "config.yaml.pre-setup.20260102-000000",
+          "config.yaml.good.20260101-000001",
+          "config.yaml.good.20251231-000000"
+        ],
+        "stale_to_delete": [],
+        "newest_good": "config.yaml.good.20260101-000001",
+        "legacy_to_sweep": []
+      },
+      "note": "load_newest_good_backup picks the newest good copy only"
+    },
+    {
+      "kind": "backup_facts",
+      "id": "legacy_sweep_mixed",
+      "facts": {
+        "config_name": "config.yaml",
+        "reason": "pre-setup",
+        "stamp": "20260101-000000",
+        "keep": 5,
+        "file_tooling": true,
+        "config_is_file": true,
+        "config_size": 9,
+        "config_text": "model: a\n",
+        "entries": [],
+        "dest_exists": false,
+        "dest_is_symlink": false,
+        "siblings": [
+          {
+            "name": "README.md",
+            "is_file": true,
+            "is_symlink": false,
+            "text": ""
+          },
+          {
+            "name": "backups",
+            "is_file": false,
+            "is_symlink": false,
+            "text": ""
+          },
+          {
+            "name": "config.yaml.bak-my-note",
+            "is_file": true,
+            "is_symlink": false,
+            "text": ""
+          },
+          {
+            "name": "config.yaml.bak-pre-migrate-xai-20260515-120000",
+            "is_file": true,
+            "is_symlink": false,
+            "text": ""
+          },
+          {
+            "name": "config.yaml.bak.1778718391",
+            "is_file": true,
+            "is_symlink": false,
+            "text": ""
+          },
+          {
+            "name": "config.yaml.corrupt.20260729-093706.bak",
+            "is_file": true,
+            "is_symlink": false,
+            "text": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": [],
+        "listed_reason": [],
+        "dest_name": "config.yaml.pre-setup.20260101-000000",
+        "action": "Create",
+        "to_secure": [],
+        "stale_to_delete": [],
+        "newest_good": null,
+        "legacy_to_sweep": [
+          "config.yaml.bak-pre-migrate-xai-20260515-120000",
+          "config.yaml.bak.1778718391",
+          "config.yaml.corrupt.20260729-093706.bak"
+        ]
+      },
+      "note": "only the three literal legacy globs are swept; hand-named copies stay"
+    }
+  ]
+}

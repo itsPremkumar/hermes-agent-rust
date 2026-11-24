@@ -1,0 +1,472 @@
+{
+  "scope_notes": "Pure config-value helpers replayed from hermes_cli.config_value_checks _validate_timezone / _container_slots / _validate_quoted_containers with their host tz database, config tables and YAML parser injected as deterministic facts. shlex.quote, _looks_structured_value, cfg_get and the ConfigIssue verdict copy are the real Python functions. _validate_voice is excluded: already ported by config_diagnostics.rs and reused there.",
+  "timezone_cases": [
+    {
+      "name": "tz_absent",
+      "facts": {
+        "config": {},
+        "tz_db_available": true,
+        "valid_timezones": []
+      },
+      "expected": []
+    },
+    {
+      "name": "tz_null",
+      "facts": {
+        "config": {
+          "timezone": null
+        },
+        "tz_db_available": true,
+        "valid_timezones": []
+      },
+      "expected": []
+    },
+    {
+      "name": "tz_valid",
+      "facts": {
+        "config": {
+          "timezone": "America/New_York"
+        },
+        "tz_db_available": true,
+        "valid_timezones": [
+          "UTC",
+          "America/New_York",
+          "Asia/Tokyo"
+        ]
+      },
+      "expected": []
+    },
+    {
+      "name": "tz_whitespace_strip",
+      "facts": {
+        "config": {
+          "timezone": "  Asia/Tokyo \n"
+        },
+        "tz_db_available": true,
+        "valid_timezones": [
+          "UTC",
+          "Asia/Tokyo"
+        ]
+      },
+      "expected": []
+    },
+    {
+      "name": "tz_non_string_int",
+      "facts": {
+        "config": {
+          "timezone": 5
+        },
+        "tz_db_available": true,
+        "valid_timezones": [
+          "UTC"
+        ]
+      },
+      "expected": [
+        {
+          "severity": "error",
+          "message": "timezone must be an IANA zone name string, got 5",
+          "hint": "Use an IANA zone name such as America/New_York or Asia/Tokyo (see `timedatectl list-timezones`). With an invalid value the agent clock and cron schedules silently fall back to server-local time. HERMES_TIMEZONE overrides this key when set."
+        }
+      ]
+    },
+    {
+      "name": "tz_non_string_bool",
+      "facts": {
+        "config": {
+          "timezone": true
+        },
+        "tz_db_available": true,
+        "valid_timezones": [
+          "UTC"
+        ]
+      },
+      "expected": [
+        {
+          "severity": "error",
+          "message": "timezone must be an IANA zone name string, got True",
+          "hint": "Use an IANA zone name such as America/New_York or Asia/Tokyo (see `timedatectl list-timezones`). With an invalid value the agent clock and cron schedules silently fall back to server-local time. HERMES_TIMEZONE overrides this key when set."
+        }
+      ]
+    },
+    {
+      "name": "tz_unknown_name",
+      "facts": {
+        "config": {
+          "timezone": "Mars/Olympus"
+        },
+        "tz_db_available": true,
+        "valid_timezones": [
+          "UTC"
+        ]
+      },
+      "expected": [
+        {
+          "severity": "error",
+          "message": "timezone 'Mars/Olympus' is not a valid IANA zone name",
+          "hint": "Use an IANA zone name such as America/New_York or Asia/Tokyo (see `timedatectl list-timezones`). With an invalid value the agent clock and cron schedules silently fall back to server-local time. HERMES_TIMEZONE overrides this key when set."
+        }
+      ]
+    },
+    {
+      "name": "tz_no_database",
+      "facts": {
+        "config": {
+          "timezone": "America/New_York"
+        },
+        "tz_db_available": false,
+        "valid_timezones": []
+      },
+      "expected": []
+    }
+  ],
+  "container_slots_cases": [
+    {
+      "name": "slots_empty",
+      "default_config": {},
+      "known_container_types": {},
+      "expected": {}
+    },
+    {
+      "name": "slots_nested",
+      "default_config": {
+        "model": {
+          "aliases": {},
+          "default": "x"
+        },
+        "plugins": {
+          "enabled": [],
+          "disabled": []
+        },
+        "agent": {
+          "temperature": 0.3
+        }
+      },
+      "known_container_types": {
+        "custom_providers": "list",
+        "model.aliases": "mapping"
+      },
+      "expected": {
+        "model": "mapping",
+        "model.aliases": "mapping",
+        "plugins": "mapping",
+        "plugins.enabled": "list",
+        "plugins.disabled": "list",
+        "agent": "mapping",
+        "custom_providers": "list"
+      }
+    },
+    {
+      "name": "slots_known_override",
+      "default_config": {
+        "x": []
+      },
+      "known_container_types": {
+        "x": "mapping",
+        "y": "list"
+      },
+      "expected": {
+        "x": "mapping",
+        "y": "list"
+      }
+    }
+  ],
+  "quoted_containers_cases": [
+    {
+      "name": "quoted_none",
+      "facts": {
+        "config": {},
+        "container_slots": [
+          [
+            "agent.disabled_toolsets",
+            "list"
+          ],
+          [
+            "plugins.enabled",
+            "list"
+          ],
+          [
+            "model.aliases",
+            "mapping"
+          ],
+          [
+            "some.section",
+            "mapping"
+          ]
+        ],
+        "scalar_as_one_item_list_keys": [
+          "agent.disabled_toolsets",
+          "skills.disabled"
+        ],
+        "yaml_parse_kinds": {
+          "[\"a\",\"b\"]": "list",
+          "{\"x\": 1}": "mapping",
+          "[unclosed": "error",
+          "[\"ignored\"]": "list",
+          "\"scalar\"": "other",
+          "plain string": "other"
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "quoted_list",
+      "facts": {
+        "config": {
+          "plugins": {
+            "enabled": "[\"a\",\"b\"]"
+          }
+        },
+        "container_slots": [
+          [
+            "agent.disabled_toolsets",
+            "list"
+          ],
+          [
+            "plugins.enabled",
+            "list"
+          ],
+          [
+            "model.aliases",
+            "mapping"
+          ],
+          [
+            "some.section",
+            "mapping"
+          ]
+        ],
+        "scalar_as_one_item_list_keys": [
+          "agent.disabled_toolsets",
+          "skills.disabled"
+        ],
+        "yaml_parse_kinds": {
+          "[\"a\",\"b\"]": "list",
+          "{\"x\": 1}": "mapping",
+          "[unclosed": "error",
+          "[\"ignored\"]": "list",
+          "\"scalar\"": "other",
+          "plain string": "other"
+        }
+      },
+      "expected": [
+        {
+          "severity": "warning",
+          "message": "plugins.enabled is the quoted string '[\"a\",\"b\"]' — Hermes expects a YAML list here and every reader ignores the string",
+          "hint": "Run: hermes config set plugins.enabled '[\"a\",\"b\"]'  (stores a real list), or remove the quotes in config.yaml"
+        }
+      ]
+    },
+    {
+      "name": "quoted_mapping",
+      "facts": {
+        "config": {
+          "model": {
+            "aliases": "{\"x\": 1}"
+          }
+        },
+        "container_slots": [
+          [
+            "agent.disabled_toolsets",
+            "list"
+          ],
+          [
+            "plugins.enabled",
+            "list"
+          ],
+          [
+            "model.aliases",
+            "mapping"
+          ],
+          [
+            "some.section",
+            "mapping"
+          ]
+        ],
+        "scalar_as_one_item_list_keys": [
+          "agent.disabled_toolsets",
+          "skills.disabled"
+        ],
+        "yaml_parse_kinds": {
+          "[\"a\",\"b\"]": "list",
+          "{\"x\": 1}": "mapping",
+          "[unclosed": "error",
+          "[\"ignored\"]": "list",
+          "\"scalar\"": "other",
+          "plain string": "other"
+        }
+      },
+      "expected": [
+        {
+          "severity": "warning",
+          "message": "model.aliases is the quoted string '{\"x\": 1}' — Hermes expects a YAML mapping here and every reader ignores the string",
+          "hint": "Run: hermes config set model.aliases '{\"x\": 1}'  (stores a real mapping), or remove the quotes in config.yaml"
+        }
+      ]
+    },
+    {
+      "name": "quoted_scalar_key_skipped",
+      "facts": {
+        "config": {
+          "agent": {
+            "disabled_toolsets": "[\"ignored\"]"
+          }
+        },
+        "container_slots": [
+          [
+            "agent.disabled_toolsets",
+            "list"
+          ],
+          [
+            "plugins.enabled",
+            "list"
+          ],
+          [
+            "model.aliases",
+            "mapping"
+          ],
+          [
+            "some.section",
+            "mapping"
+          ]
+        ],
+        "scalar_as_one_item_list_keys": [
+          "agent.disabled_toolsets",
+          "skills.disabled"
+        ],
+        "yaml_parse_kinds": {
+          "[\"a\",\"b\"]": "list",
+          "{\"x\": 1}": "mapping",
+          "[unclosed": "error",
+          "[\"ignored\"]": "list",
+          "\"scalar\"": "other",
+          "plain string": "other"
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "quoted_invalid_yaml",
+      "facts": {
+        "config": {
+          "some": {
+            "section": "[unclosed"
+          }
+        },
+        "container_slots": [
+          [
+            "agent.disabled_toolsets",
+            "list"
+          ],
+          [
+            "plugins.enabled",
+            "list"
+          ],
+          [
+            "model.aliases",
+            "mapping"
+          ],
+          [
+            "some.section",
+            "mapping"
+          ]
+        ],
+        "scalar_as_one_item_list_keys": [
+          "agent.disabled_toolsets",
+          "skills.disabled"
+        ],
+        "yaml_parse_kinds": {
+          "[\"a\",\"b\"]": "list",
+          "{\"x\": 1}": "mapping",
+          "[unclosed": "error",
+          "[\"ignored\"]": "list",
+          "\"scalar\"": "other",
+          "plain string": "other"
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "quoted_mixed",
+      "facts": {
+        "config": {
+          "plugins": {
+            "enabled": "[\"a\",\"b\"]"
+          },
+          "model": {
+            "aliases": "{\"x\": 1}"
+          },
+          "some": {
+            "section": "\"scalar\""
+          }
+        },
+        "container_slots": [
+          [
+            "agent.disabled_toolsets",
+            "list"
+          ],
+          [
+            "plugins.enabled",
+            "list"
+          ],
+          [
+            "model.aliases",
+            "mapping"
+          ],
+          [
+            "some.section",
+            "mapping"
+          ]
+        ],
+        "scalar_as_one_item_list_keys": [
+          "agent.disabled_toolsets",
+          "skills.disabled"
+        ],
+        "yaml_parse_kinds": {
+          "[\"a\",\"b\"]": "list",
+          "{\"x\": 1}": "mapping",
+          "[unclosed": "error",
+          "[\"ignored\"]": "list",
+          "\"scalar\"": "other",
+          "plain string": "other"
+        }
+      },
+      "expected": [
+        {
+          "severity": "warning",
+          "message": "plugins.enabled is the quoted string '[\"a\",\"b\"]' — Hermes expects a YAML list here and every reader ignores the string",
+          "hint": "Run: hermes config set plugins.enabled '[\"a\",\"b\"]'  (stores a real list), or remove the quotes in config.yaml"
+        },
+        {
+          "severity": "warning",
+          "message": "model.aliases is the quoted string '{\"x\": 1}' — Hermes expects a YAML mapping here and every reader ignores the string",
+          "hint": "Run: hermes config set model.aliases '{\"x\": 1}'  (stores a real mapping), or remove the quotes in config.yaml"
+        }
+      ]
+    }
+  ],
+  "verdict_cases": [
+    {
+      "name": "verdict_error",
+      "verdict": {
+        "severity": "error",
+        "message": "timezone bad is not a valid IANA zone name",
+        "hint": "Use an IANA zone name"
+      }
+    },
+    {
+      "name": "verdict_warning",
+      "verdict": {
+        "severity": "warning",
+        "message": "plugins.enabled is the quoted string",
+        "hint": "Run: hermes config set"
+      }
+    },
+    {
+      "name": "verdict_multiline_hint",
+      "verdict": {
+        "severity": "warning",
+        "message": "msg",
+        "hint": "line one\nline two"
+      }
+    }
+  ]
+}

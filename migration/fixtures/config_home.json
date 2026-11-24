@@ -1,0 +1,430 @@
+{
+  "cases": [
+    {
+      "kind": "directory_links",
+      "path": "/hermes/home/logs",
+      "symlinks": [
+        "/hermes/home"
+      ],
+      "expected": [
+        "/hermes/home"
+      ]
+    },
+    {
+      "kind": "directory_links",
+      "path": "/private/tmp/hermes/home/logs",
+      "symlinks": [
+        "/private",
+        "/private/tmp"
+      ],
+      "expected": [
+        "/private",
+        "/private/tmp"
+      ]
+    },
+    {
+      "kind": "directory_links",
+      "path": "/hermes/home/logs",
+      "symlinks": [
+        "/hermes/home",
+        "/hermes/home/logs"
+      ],
+      "expected": [
+        "/hermes/home",
+        "/hermes/home/logs"
+      ]
+    },
+    {
+      "kind": "directory_links",
+      "path": "/hermes/home",
+      "symlinks": [],
+      "expected": []
+    },
+    {
+      "kind": "directory_links",
+      "path": "home/logs",
+      "symlinks": [
+        "home"
+      ],
+      "expected": [
+        "home"
+      ]
+    },
+    {
+      "kind": "operator_owned_links",
+      "home": "/hermes/home",
+      "links": [
+        "/hermes/home"
+      ],
+      "expected": [
+        "/hermes/home"
+      ]
+    },
+    {
+      "kind": "operator_owned_links",
+      "home": "/hermes/home",
+      "links": [
+        "/hermes",
+        "/hermes/home/logs",
+        "/hermes/home/sessions"
+      ],
+      "expected": [
+        "/hermes/home/logs",
+        "/hermes/home/sessions"
+      ]
+    },
+    {
+      "kind": "operator_owned_links",
+      "home": "/hermes/home",
+      "links": [
+        "/hermes/home/logs/curator",
+        "/private/tmp",
+        "/tmp",
+        "/var"
+      ],
+      "expected": [
+        "/hermes/home/logs/curator"
+      ]
+    },
+    {
+      "kind": "operator_owned_links",
+      "home": "/hermes/home",
+      "links": [],
+      "expected": []
+    },
+    {
+      "kind": "ensure_directory_verdict",
+      "path": "/hermes/home/logs",
+      "home": "/hermes/home",
+      "symlinks": [
+        "/hermes/home"
+      ],
+      "available_dirs": [
+        "/hermes/home/logs"
+      ],
+      "create": true,
+      "secure": true,
+      "expected": {
+        "links": [
+          "/hermes/home"
+        ],
+        "operator_owned_links": [
+          "/hermes/home"
+        ],
+        "unavailable_link": "/hermes/home",
+        "would_secure": false,
+        "would_create": false,
+        "missing_required_dir": false,
+        "failed": true,
+        "failure": "unavailable_link"
+      }
+    },
+    {
+      "kind": "ensure_directory_verdict",
+      "path": "/private/tmp/hermes/home/logs",
+      "home": "/private/tmp/hermes/home",
+      "symlinks": [
+        "/private/tmp"
+      ],
+      "available_dirs": [
+        "/private/tmp",
+        "/private/tmp/hermes/home/logs"
+      ],
+      "create": true,
+      "secure": true,
+      "expected": {
+        "links": [
+          "/private/tmp"
+        ],
+        "operator_owned_links": [],
+        "unavailable_link": null,
+        "would_secure": true,
+        "would_create": true,
+        "missing_required_dir": false,
+        "failed": false,
+        "failure": ""
+      }
+    },
+    {
+      "kind": "ensure_directory_verdict",
+      "path": "/hermes/home/logs",
+      "home": "/hermes/home",
+      "symlinks": [],
+      "available_dirs": [
+        "/hermes/home/logs"
+      ],
+      "create": false,
+      "secure": true,
+      "expected": {
+        "links": [],
+        "operator_owned_links": [],
+        "unavailable_link": null,
+        "would_secure": true,
+        "would_create": false,
+        "missing_required_dir": false,
+        "failed": false,
+        "failure": ""
+      }
+    },
+    {
+      "kind": "ensure_directory_verdict",
+      "path": "/hermes/home/logs",
+      "home": "/hermes/home",
+      "symlinks": [],
+      "available_dirs": [],
+      "create": false,
+      "secure": true,
+      "expected": {
+        "links": [],
+        "operator_owned_links": [],
+        "unavailable_link": null,
+        "would_secure": false,
+        "would_create": false,
+        "missing_required_dir": true,
+        "failed": true,
+        "failure": "missing_required_dir"
+      }
+    },
+    {
+      "kind": "config_load_issue",
+      "exception_kind": "HomeInitializationError",
+      "exception_message": "INJECTED-STORAGE-ERROR",
+      "expected": {
+        "severity": "error",
+        "message": "Hermes storage is unavailable: INJECTED-STORAGE-ERROR",
+        "hint": "Check the reported path, link target, mount and permissions; keep config.yaml unchanged.",
+        "is_storage": true
+      }
+    },
+    {
+      "kind": "config_load_issue",
+      "exception_kind": "OSError",
+      "exception_message": "INJECTED-OS-ERROR",
+      "expected": {
+        "severity": "error",
+        "message": "Hermes storage is unavailable: INJECTED-OS-ERROR",
+        "hint": "Check the reported path, link target, mount and permissions; keep config.yaml unchanged.",
+        "is_storage": true
+      }
+    },
+    {
+      "kind": "config_load_issue",
+      "exception_kind": "FileNotFoundError",
+      "exception_message": "INJECTED-MOUNT-ERROR",
+      "expected": {
+        "severity": "error",
+        "message": "Hermes storage is unavailable: INJECTED-MOUNT-ERROR",
+        "hint": "Check the reported path, link target, mount and permissions; keep config.yaml unchanged.",
+        "is_storage": true
+      }
+    },
+    {
+      "kind": "config_load_issue",
+      "exception_kind": "ValueError",
+      "exception_message": "INJECTED-VALUE-ERROR",
+      "expected": {
+        "severity": "error",
+        "message": "Could not load config.yaml",
+        "hint": "Run 'hermes setup' to create a valid config",
+        "is_storage": false
+      }
+    },
+    {
+      "kind": "config_load_issue",
+      "exception_kind": "RuntimeError",
+      "exception_message": "INJECTED-RUNTIME-ERROR",
+      "expected": {
+        "severity": "error",
+        "message": "Could not load config.yaml",
+        "hint": "Run 'hermes setup' to create a valid config",
+        "is_storage": false
+      }
+    },
+    {
+      "kind": "home_verdict",
+      "subdirs": [
+        "custom"
+      ],
+      "managed": true,
+      "exception_kind": "OSError",
+      "exception_message": "INJECTED-OS-ERROR",
+      "expected": {
+        "required_subdirs": [
+          "cron",
+          "sessions",
+          "logs",
+          "memories"
+        ],
+        "managed": true,
+        "home_create": false,
+        "home_secure": false,
+        "subdir_create": false,
+        "subdir_secure": false,
+        "curator_created": true,
+        "curator_secured": false,
+        "umask_0007_set": true,
+        "ensures_default_soul_md": true,
+        "issue": {
+          "severity": "error",
+          "message": "Hermes storage is unavailable: INJECTED-OS-ERROR",
+          "hint": "Check the reported path, link target, mount and permissions; keep config.yaml unchanged.",
+          "is_storage": true
+        }
+      }
+    },
+    {
+      "kind": "home_verdict",
+      "subdirs": [
+        "cron",
+        "sessions"
+      ],
+      "managed": false,
+      "exception_kind": "ValueError",
+      "exception_message": "INJECTED-VALUE-ERROR",
+      "expected": {
+        "required_subdirs": [
+          "cron",
+          "sessions"
+        ],
+        "managed": false,
+        "home_create": true,
+        "home_secure": true,
+        "subdir_create": true,
+        "subdir_secure": true,
+        "curator_created": false,
+        "curator_secured": false,
+        "umask_0007_set": false,
+        "ensures_default_soul_md": true,
+        "issue": {
+          "severity": "error",
+          "message": "Could not load config.yaml",
+          "hint": "Run 'hermes setup' to create a valid config",
+          "is_storage": false
+        }
+      }
+    },
+    {
+      "kind": "home_verdict",
+      "subdirs": [],
+      "managed": true,
+      "exception_kind": "HomeInitializationError",
+      "exception_message": "INJECTED-STORAGE-ERROR",
+      "expected": {
+        "required_subdirs": [
+          "cron",
+          "sessions",
+          "logs",
+          "memories"
+        ],
+        "managed": true,
+        "home_create": false,
+        "home_secure": false,
+        "subdir_create": false,
+        "subdir_secure": false,
+        "curator_created": true,
+        "curator_secured": false,
+        "umask_0007_set": true,
+        "ensures_default_soul_md": true,
+        "issue": {
+          "severity": "error",
+          "message": "Hermes storage is unavailable: INJECTED-STORAGE-ERROR",
+          "hint": "Check the reported path, link target, mount and permissions; keep config.yaml unchanged.",
+          "is_storage": true
+        }
+      }
+    },
+    {
+      "kind": "home_verdict",
+      "subdirs": [
+        "logs",
+        "memories"
+      ],
+      "managed": false,
+      "exception_kind": "FileNotFoundError",
+      "exception_message": "INJECTED-MOUNT",
+      "expected": {
+        "required_subdirs": [
+          "logs",
+          "memories"
+        ],
+        "managed": false,
+        "home_create": true,
+        "home_secure": true,
+        "subdir_create": true,
+        "subdir_secure": true,
+        "curator_created": false,
+        "curator_secured": false,
+        "umask_0007_set": false,
+        "ensures_default_soul_md": true,
+        "issue": {
+          "severity": "error",
+          "message": "Hermes storage is unavailable: INJECTED-MOUNT",
+          "hint": "Check the reported path, link target, mount and permissions; keep config.yaml unchanged.",
+          "is_storage": true
+        }
+      }
+    },
+    {
+      "kind": "home_verdict",
+      "subdirs": [
+        "cron"
+      ],
+      "managed": false,
+      "exception_kind": "RuntimeError",
+      "exception_message": "INJECTED-RUNTIME-ERROR",
+      "expected": {
+        "required_subdirs": [
+          "cron"
+        ],
+        "managed": false,
+        "home_create": true,
+        "home_secure": true,
+        "subdir_create": true,
+        "subdir_secure": true,
+        "curator_created": false,
+        "curator_secured": false,
+        "umask_0007_set": false,
+        "ensures_default_soul_md": true,
+        "issue": {
+          "severity": "error",
+          "message": "Could not load config.yaml",
+          "hint": "Run 'hermes setup' to create a valid config",
+          "is_storage": false
+        }
+      }
+    },
+    {
+      "kind": "home_verdict",
+      "subdirs": [
+        "sessions",
+        "custom"
+      ],
+      "managed": true,
+      "exception_kind": "PermissionError",
+      "exception_message": "INJECTED-PERM",
+      "expected": {
+        "required_subdirs": [
+          "cron",
+          "sessions",
+          "logs",
+          "memories"
+        ],
+        "managed": true,
+        "home_create": false,
+        "home_secure": false,
+        "subdir_create": false,
+        "subdir_secure": false,
+        "curator_created": true,
+        "curator_secured": false,
+        "umask_0007_set": true,
+        "ensures_default_soul_md": true,
+        "issue": {
+          "severity": "error",
+          "message": "Hermes storage is unavailable: INJECTED-PERM",
+          "hint": "Check the reported path, link target, mount and permissions; keep config.yaml unchanged.",
+          "is_storage": true
+        }
+      }
+    }
+  ]
+}

@@ -18,6 +18,7 @@ pub mod cli_catalog;
 pub mod config_diagnostics;
 pub mod config_issues;
 pub mod config_keys;
+pub mod config_value_checks;
 pub mod dashboard_routes;
 pub mod gateway_adapters;
 pub mod mcp_catalog;
@@ -36,6 +37,10 @@ pub use config_diagnostics::{
 pub use config_issues::{
     IssueFacts, IssueVerdict, format_auth_hint, format_config_warnings, require_fields,
     validate_custom_providers, validate_entry_list, validate_fallback_model, validate_structure,
+};
+pub use config_value_checks::{
+    ValueCheckFacts, ValueCheckVerdict, cfg_get, container_slots, looks_structured_value,
+    shlex_quote, validate_quoted_containers, validate_timezone,
 };
 
 /// OpenAI-style function tool definition.

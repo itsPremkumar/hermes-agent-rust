@@ -21,6 +21,7 @@ pub mod delegation_runtime;
 pub mod dispatch;
 pub mod error;
 pub mod gateway_attach;
+pub mod gateway_command_errors;
 pub mod gateway_multiplex;
 pub mod gateway_progress;
 pub mod gateway_runtime;
@@ -46,6 +47,7 @@ pub mod session_retention;
 pub mod structured_output;
 pub mod time;
 pub mod tools;
+pub mod tools_config_mcp;
 pub mod turn_lease;
 pub mod voice_route;
 
@@ -94,6 +96,10 @@ pub use gateway_attach::{
     SERVICE_SESSION_START_WARNING, StartAction, attach_message, attach_target, attach_verdict,
     attachable, failure_message, final_receipt, reattach_allowed, service_session_warning,
     start_action, state_verdict,
+};
+pub use gateway_command_errors::{
+    CmdErrFacts, CmdErrKind, CmdErrVerdict, CommandArg, JOURNAL_HINT,
+    SYSTEMCTL_UNAVAILABLE_MESSAGE, explain_service_failure, verb_for, verdict,
 };
 pub use gateway_multiplex::{
     MultiplexFacts, MultiplexVerdict, cross_profile_allowed, host_serves_named_profile,
@@ -206,6 +212,11 @@ pub use structured_output::{
     structure_verdict, validate_output,
 };
 pub use tools::{Registry, ToolContext};
+pub use tools_config_mcp::{
+    ChangeResult, ChecklistResult, McpChangeAction, McpConfigFacts, McpConfigVerdict,
+    McpTargetSplit, apply_mcp_change, apply_mcp_checklist, classify_targets, decide,
+    matches_name_filter, mcp_preselected, successful_targets,
+};
 pub use turn_lease::{
     LEASE_TTL_SECONDS, LEASE_WAIT_SECONDS, LeaseConfigFacts, LeaseFacts, LeaseOperation,
     LeaseVerdict, REFRESH_EXPIRY_MARGIN_S, REFRESH_WRITE_PATIENCE_S, TTL_FLOOR_S,

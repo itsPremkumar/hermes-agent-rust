@@ -1,0 +1,485 @@
+{
+  "configured_endpoint": [
+    {
+      "name": "configured_wins",
+      "facts": {
+        "configured_base_url": " https://cfg.example/v1 ",
+        "profile_present": true,
+        "profile_inference_base_url": "https://profile.example/v1"
+      },
+      "expected": {
+        "endpoint": " https://cfg.example/v1 "
+      }
+    },
+    {
+      "name": "profile_fallback",
+      "facts": {
+        "configured_base_url": "",
+        "profile_present": true,
+        "profile_inference_base_url": "https://profile.example/v1"
+      },
+      "expected": {
+        "endpoint": "https://profile.example/v1"
+      }
+    },
+    {
+      "name": "configured_none",
+      "facts": {
+        "configured_base_url": null,
+        "profile_present": true,
+        "profile_inference_base_url": "https://profile.example/v1"
+      },
+      "expected": {
+        "endpoint": "https://profile.example/v1"
+      }
+    },
+    {
+      "name": "no_profile",
+      "facts": {
+        "configured_base_url": "",
+        "profile_present": false,
+        "profile_inference_base_url": null
+      },
+      "expected": {
+        "endpoint": ""
+      }
+    },
+    {
+      "name": "both_empty",
+      "facts": {
+        "configured_base_url": "",
+        "profile_present": true,
+        "profile_inference_base_url": ""
+      },
+      "expected": {
+        "endpoint": ""
+      }
+    }
+  ],
+  "api_key_source": [
+    {
+      "name": "explicit_wins",
+      "facts": {
+        "provider": "plugin-oauth-demo",
+        "explicit_api_key": "  sk-FAKE-EXPLICIT  ",
+        "pool_runtime_api_key": "sk-FAKE-POOL",
+        "explicit_base_url": null,
+        "entry_runtime_base_url": null,
+        "configured_endpoint": "",
+        "client_creation_ok": true,
+        "req_model": null,
+        "aux_default_model": null,
+        "normalized_model": null,
+        "route_ok": true
+      },
+      "expected": {
+        "api_key_source": "explicit"
+      }
+    },
+    {
+      "name": "non_string_explicit_falls_to_pool",
+      "facts": {
+        "provider": "plugin-oauth-demo",
+        "explicit_api_key": 12345,
+        "pool_runtime_api_key": "sk-FAKE-POOL",
+        "explicit_base_url": null,
+        "entry_runtime_base_url": null,
+        "configured_endpoint": "",
+        "client_creation_ok": true,
+        "req_model": null,
+        "aux_default_model": null,
+        "normalized_model": null,
+        "route_ok": true
+      },
+      "expected": {
+        "api_key_source": "pool"
+      }
+    },
+    {
+      "name": "no_explicit_uses_pool",
+      "facts": {
+        "provider": "plugin-oauth-demo",
+        "explicit_api_key": null,
+        "pool_runtime_api_key": "sk-FAKE-POOL",
+        "explicit_base_url": null,
+        "entry_runtime_base_url": null,
+        "configured_endpoint": "",
+        "client_creation_ok": true,
+        "req_model": null,
+        "aux_default_model": null,
+        "normalized_model": null,
+        "route_ok": true
+      },
+      "expected": {
+        "api_key_source": "pool"
+      }
+    },
+    {
+      "name": "no_credential",
+      "facts": {
+        "provider": "plugin-oauth-demo",
+        "explicit_api_key": null,
+        "pool_runtime_api_key": null,
+        "explicit_base_url": null,
+        "entry_runtime_base_url": null,
+        "configured_endpoint": "",
+        "client_creation_ok": true,
+        "req_model": null,
+        "aux_default_model": null,
+        "normalized_model": null,
+        "route_ok": true
+      },
+      "expected": {
+        "api_key_source": "none"
+      }
+    }
+  ],
+  "base_url": [
+    {
+      "name": "explicit_strip_and_rstrip",
+      "facts": {
+        "provider": "plugin-oauth-demo",
+        "explicit_api_key": "sk-FAKE",
+        "pool_runtime_api_key": null,
+        "explicit_base_url": " https://override.example/v1///  ",
+        "entry_runtime_base_url": "https://pool.example/v1",
+        "configured_endpoint": "https://cfg.example/v1",
+        "client_creation_ok": true,
+        "req_model": null,
+        "aux_default_model": null,
+        "normalized_model": null,
+        "route_ok": true
+      },
+      "expected": {
+        "base_url": "https://override.example/v1"
+      }
+    },
+    {
+      "name": "entry_beats_configured",
+      "facts": {
+        "provider": "plugin-oauth-demo",
+        "explicit_api_key": null,
+        "pool_runtime_api_key": "sk-FAKE-POOL",
+        "explicit_base_url": null,
+        "entry_runtime_base_url": "https://pool.example/v1/",
+        "configured_endpoint": "https://cfg.example/v1",
+        "client_creation_ok": true,
+        "req_model": null,
+        "aux_default_model": null,
+        "normalized_model": null,
+        "route_ok": true
+      },
+      "expected": {
+        "base_url": "https://pool.example/v1"
+      }
+    },
+    {
+      "name": "configured_fallback",
+      "facts": {
+        "provider": "plugin-oauth-demo",
+        "explicit_api_key": "sk-FAKE",
+        "pool_runtime_api_key": null,
+        "explicit_base_url": null,
+        "entry_runtime_base_url": null,
+        "configured_endpoint": "https://cfg.example/v1///",
+        "client_creation_ok": true,
+        "req_model": null,
+        "aux_default_model": null,
+        "normalized_model": null,
+        "route_ok": true
+      },
+      "expected": {
+        "base_url": "https://cfg.example/v1"
+      }
+    },
+    {
+      "name": "empty_explicit_falls_through",
+      "facts": {
+        "provider": "plugin-oauth-demo",
+        "explicit_api_key": null,
+        "pool_runtime_api_key": "sk-FAKE-POOL",
+        "explicit_base_url": "",
+        "entry_runtime_base_url": "https://pool.example/v1",
+        "configured_endpoint": "",
+        "client_creation_ok": true,
+        "req_model": null,
+        "aux_default_model": null,
+        "normalized_model": null,
+        "route_ok": true
+      },
+      "expected": {
+        "base_url": "https://pool.example/v1"
+      }
+    }
+  ],
+  "selected_model": [
+    {
+      "name": "req_model_wins",
+      "facts": {
+        "provider": "plugin-oauth-demo",
+        "explicit_api_key": "sk-FAKE",
+        "pool_runtime_api_key": null,
+        "explicit_base_url": null,
+        "entry_runtime_base_url": null,
+        "configured_endpoint": "",
+        "client_creation_ok": true,
+        "req_model": " user-model ",
+        "aux_default_model": "default-model",
+        "normalized_model": "NORM:user-model",
+        "route_ok": true
+      },
+      "expected": {
+        "selected_model": " user-model "
+      }
+    },
+    {
+      "name": "default_when_no_req",
+      "facts": {
+        "provider": "plugin-oauth-demo",
+        "explicit_api_key": "sk-FAKE",
+        "pool_runtime_api_key": null,
+        "explicit_base_url": null,
+        "entry_runtime_base_url": null,
+        "configured_endpoint": "",
+        "client_creation_ok": true,
+        "req_model": null,
+        "aux_default_model": "default-model",
+        "normalized_model": "NORM:default-model",
+        "route_ok": true
+      },
+      "expected": {
+        "selected_model": "default-model"
+      }
+    },
+    {
+      "name": "empty_req_falls_to_default",
+      "facts": {
+        "provider": "plugin-oauth-demo",
+        "explicit_api_key": "sk-FAKE",
+        "pool_runtime_api_key": null,
+        "explicit_base_url": null,
+        "entry_runtime_base_url": null,
+        "configured_endpoint": "",
+        "client_creation_ok": true,
+        "req_model": "",
+        "aux_default_model": "default-model",
+        "normalized_model": "NORM:default-model",
+        "route_ok": true
+      },
+      "expected": {
+        "selected_model": "default-model"
+      }
+    }
+  ],
+  "client_resolved": [
+    {
+      "name": "key_and_transport",
+      "facts": {
+        "provider": "plugin-oauth-demo",
+        "explicit_api_key": "sk-FAKE",
+        "pool_runtime_api_key": null,
+        "explicit_base_url": null,
+        "entry_runtime_base_url": null,
+        "configured_endpoint": "",
+        "client_creation_ok": true,
+        "req_model": null,
+        "aux_default_model": null,
+        "normalized_model": null,
+        "route_ok": true
+      },
+      "expected": {
+        "client_resolved": true
+      }
+    },
+    {
+      "name": "key_without_transport",
+      "facts": {
+        "provider": "plugin-oauth-demo",
+        "explicit_api_key": "sk-FAKE",
+        "pool_runtime_api_key": null,
+        "explicit_base_url": null,
+        "entry_runtime_base_url": null,
+        "configured_endpoint": "",
+        "client_creation_ok": false,
+        "req_model": null,
+        "aux_default_model": null,
+        "normalized_model": null,
+        "route_ok": true
+      },
+      "expected": {
+        "client_resolved": false
+      }
+    },
+    {
+      "name": "no_key",
+      "facts": {
+        "provider": "plugin-oauth-demo",
+        "explicit_api_key": null,
+        "pool_runtime_api_key": null,
+        "explicit_base_url": null,
+        "entry_runtime_base_url": null,
+        "configured_endpoint": "",
+        "client_creation_ok": true,
+        "req_model": null,
+        "aux_default_model": null,
+        "normalized_model": null,
+        "route_ok": true
+      },
+      "expected": {
+        "client_resolved": false
+      }
+    }
+  ],
+  "combined_verdict": [
+    {
+      "name": "resolved_explicit",
+      "facts": {
+        "provider": "plugin-oauth-demo",
+        "explicit_api_key": "sk-FAKE-EXPLICIT",
+        "pool_runtime_api_key": null,
+        "explicit_base_url": null,
+        "entry_runtime_base_url": null,
+        "configured_endpoint": "https://cfg.example/v1",
+        "client_creation_ok": true,
+        "req_model": "m",
+        "aux_default_model": null,
+        "normalized_model": "NORM:m",
+        "route_ok": true
+      },
+      "expected": {
+        "api_key_source": "explicit",
+        "base_url": "https://cfg.example/v1",
+        "client_resolved": true,
+        "routed": true,
+        "model": "NORM:m",
+        "verdict": "resolved",
+        "selected_model": "m"
+      }
+    },
+    {
+      "name": "resolved_from_pool",
+      "facts": {
+        "provider": "plugin-oauth-demo",
+        "explicit_api_key": null,
+        "pool_runtime_api_key": "sk-FAKE-POOL",
+        "explicit_base_url": null,
+        "entry_runtime_base_url": "https://pool.example/v1",
+        "configured_endpoint": "",
+        "client_creation_ok": true,
+        "req_model": null,
+        "aux_default_model": "default-model",
+        "normalized_model": "NORM:default-model",
+        "route_ok": true
+      },
+      "expected": {
+        "api_key_source": "pool",
+        "base_url": "https://pool.example/v1",
+        "client_resolved": true,
+        "routed": true,
+        "model": "NORM:default-model",
+        "verdict": "resolved",
+        "selected_model": "default-model"
+      }
+    },
+    {
+      "name": "no_credential",
+      "facts": {
+        "provider": "plugin-oauth-demo",
+        "explicit_api_key": null,
+        "pool_runtime_api_key": null,
+        "explicit_base_url": null,
+        "entry_runtime_base_url": null,
+        "configured_endpoint": "",
+        "client_creation_ok": true,
+        "req_model": null,
+        "aux_default_model": null,
+        "normalized_model": null,
+        "route_ok": true
+      },
+      "expected": {
+        "api_key_source": "none",
+        "base_url": "",
+        "client_resolved": false,
+        "routed": false,
+        "model": null,
+        "verdict": "no_credential",
+        "selected_model": null
+      }
+    },
+    {
+      "name": "no_transport",
+      "facts": {
+        "provider": "plugin-oauth-demo",
+        "explicit_api_key": "sk-FAKE",
+        "pool_runtime_api_key": null,
+        "explicit_base_url": null,
+        "entry_runtime_base_url": null,
+        "configured_endpoint": "",
+        "client_creation_ok": false,
+        "req_model": null,
+        "aux_default_model": null,
+        "normalized_model": null,
+        "route_ok": true
+      },
+      "expected": {
+        "api_key_source": "explicit",
+        "base_url": "",
+        "client_resolved": false,
+        "routed": false,
+        "model": null,
+        "verdict": "no_transport",
+        "selected_model": null
+      }
+    },
+    {
+      "name": "route_blocked",
+      "facts": {
+        "provider": "plugin-oauth-demo",
+        "explicit_api_key": "sk-FAKE",
+        "pool_runtime_api_key": null,
+        "explicit_base_url": null,
+        "entry_runtime_base_url": null,
+        "configured_endpoint": "",
+        "client_creation_ok": true,
+        "req_model": "m",
+        "aux_default_model": null,
+        "normalized_model": "NORM:m",
+        "route_ok": false
+      },
+      "expected": {
+        "api_key_source": "explicit",
+        "base_url": "",
+        "client_resolved": true,
+        "routed": false,
+        "model": null,
+        "verdict": "route_blocked",
+        "selected_model": "m"
+      }
+    },
+    {
+      "name": "explicit_over_pool",
+      "facts": {
+        "provider": "plugin-oauth-demo",
+        "explicit_api_key": "  sk-FAKE-EXPLICIT  ",
+        "pool_runtime_api_key": "sk-FAKE-POOL",
+        "explicit_base_url": null,
+        "entry_runtime_base_url": null,
+        "configured_endpoint": "https://cfg.example/v1",
+        "client_creation_ok": true,
+        "req_model": null,
+        "aux_default_model": null,
+        "normalized_model": "NORM:default-model",
+        "route_ok": true
+      },
+      "expected": {
+        "api_key_source": "explicit",
+        "base_url": "https://cfg.example/v1",
+        "client_resolved": true,
+        "routed": true,
+        "model": "NORM:default-model",
+        "verdict": "resolved",
+        "selected_model": null
+      }
+    }
+  ]
+}

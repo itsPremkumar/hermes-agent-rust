@@ -1,0 +1,329 @@
+{
+  "cases": [
+    {
+      "kind": "canonical_api_mode",
+      "raw": "openai",
+      "expected": "chat_completions"
+    },
+    {
+      "kind": "canonical_api_mode",
+      "raw": " Responses ",
+      "expected": "codex_responses"
+    },
+    {
+      "kind": "canonical_api_mode",
+      "raw": "bedrock-converse",
+      "expected": "bedrock_converse"
+    },
+    {
+      "kind": "stringify_provider_map",
+      "providers": {
+        "2070": {
+          "api": "https://a.test/v1"
+        },
+        "": {
+          "api": "https://b.test/v1"
+        },
+        " openai ": {
+          "api": "https://c.test/v1"
+        }
+      },
+      "expected": {
+        "2070": {
+          "api": "https://a.test/v1"
+        },
+        "openai": {
+          "api": "https://c.test/v1"
+        }
+      }
+    },
+    {
+      "kind": "stringify_provider_map",
+      "providers": "not-a-mapping",
+      "expected": {}
+    },
+    {
+      "kind": "find_provider_entry",
+      "providers": {
+        "2070": {
+          "api": "https://a.test/v1"
+        },
+        " openai ": {
+          "api": "https://c.test/v1"
+        }
+      },
+      "key": " openai ",
+      "expected": {
+        "key": " openai ",
+        "entry": {
+          "api": "https://c.test/v1"
+        }
+      }
+    },
+    {
+      "kind": "find_provider_entry",
+      "providers": {
+        "2070": {
+          "api": "https://a.test/v1"
+        },
+        " openai ": {
+          "api": "https://c.test/v1"
+        }
+      },
+      "key": "",
+      "expected": {
+        "key": null,
+        "entry": null
+      }
+    },
+    {
+      "kind": "provider_base_url",
+      "entry": {
+        "base_url": " https://api.test/v1 ",
+        "url": "https://other.test/v1"
+      },
+      "expected": "https://api.test/v1"
+    },
+    {
+      "kind": "provider_base_url",
+      "entry": {
+        "base_url": "   ",
+        "url": "${REGION_ENDPOINT}",
+        "api": "https://last.test/v1"
+      },
+      "expected": "${REGION_ENDPOINT}"
+    },
+    {
+      "kind": "provider_base_url",
+      "entry": {
+        "base_url": "not-a-url",
+        "url": "",
+        "api": "ftp://host"
+      },
+      "expected": "ftp://host"
+    },
+    {
+      "kind": "normalize_provider_models",
+      "models": {
+        "gpt-4o": {
+          "ctx": 128000
+        },
+        "__discovered_model_catalog__": true,
+        "__explicit_model_allowlist__": [
+          "gpt-4o"
+        ]
+      },
+      "expected": {
+        "models": {
+          "gpt-4o": {
+            "ctx": 128000
+          }
+        },
+        "discovered": true
+      }
+    },
+    {
+      "kind": "normalize_provider_models",
+      "models": [
+        " gpt-4o ",
+        {
+          "id": "claude",
+          "capabilities": {
+            "tools": true
+          }
+        },
+        {
+          "name": "gemini"
+        }
+      ],
+      "expected": {
+        "models": {
+          "gpt-4o": {},
+          "claude": {
+            "capabilities": {
+              "tools": true
+            }
+          },
+          "gemini": {}
+        },
+        "discovered": false
+      }
+    },
+    {
+      "kind": "normalize_provider_models",
+      "models": [],
+      "expected": {
+        "models": {},
+        "discovered": false
+      }
+    },
+    {
+      "kind": "is_provider_enabled",
+      "provider_cfg": {
+        "enabled": false
+      },
+      "expected": false
+    },
+    {
+      "kind": "is_provider_enabled",
+      "provider_cfg": {
+        "enabled": " NO "
+      },
+      "expected": false
+    },
+    {
+      "kind": "is_provider_enabled",
+      "provider_cfg": {},
+      "expected": true
+    },
+    {
+      "kind": "coerce_ssl_verify",
+      "raw": " NO ",
+      "expected": false
+    },
+    {
+      "kind": "coerce_ssl_verify",
+      "raw": null,
+      "expected": null
+    },
+    {
+      "kind": "normalize_extra_headers",
+      "raw": {
+        "Authorization": "Bearer-test-token",
+        "X-Count": 3,
+        "X-None": null
+      },
+      "expected": {
+        "Authorization": "Bearer-test-token",
+        "X-Count": "3"
+      }
+    },
+    {
+      "kind": "normalize_extra_headers",
+      "raw": "bad",
+      "expected": {}
+    },
+    {
+      "kind": "split_model_config_default",
+      "raw": "openai/gpt-4o",
+      "expected": {
+        "model": "openai/gpt-4o",
+        "provider": ""
+      }
+    },
+    {
+      "kind": "split_model_config_default",
+      "raw": {
+        "model": " custom-id ",
+        "provider": " custom "
+      },
+      "expected": {
+        "model": "custom-id",
+        "provider": "custom"
+      }
+    },
+    {
+      "kind": "split_model_config_default",
+      "raw": {
+        "default": "fallback-id"
+      },
+      "expected": {
+        "model": "fallback-id",
+        "provider": ""
+      }
+    },
+    {
+      "kind": "model_section_verdict",
+      "facts": {
+        "api_mode": "chat-completions",
+        "providers": {
+          "2070": {
+            "api": "https://a.test/v1"
+          }
+        },
+        "provider_key": "2070",
+        "entry": {
+          "base_url": "https://a.test/v1",
+          "url": "https://other.test/v1"
+        },
+        "models": [
+          "gpt-4o",
+          {
+            "id": "claude",
+            "capabilities": {
+              "tools": true
+            }
+          }
+        ],
+        "provider_cfg": {
+          "enabled": "yes"
+        },
+        "ssl_verify": "off",
+        "extra_headers": {
+          "X-Test": "value"
+        },
+        "raw_default": {
+          "model": "chosen",
+          "provider": "custom"
+        }
+      },
+      "expected": {
+        "canonical_api_mode": "chat_completions",
+        "stringified_providers": {
+          "2070": {
+            "api": "https://a.test/v1"
+          }
+        },
+        "found_key": "2070",
+        "found_entry": {
+          "api": "https://a.test/v1"
+        },
+        "base_url": "https://a.test/v1",
+        "models": {
+          "gpt-4o": {},
+          "claude": {
+            "capabilities": {
+              "tools": true
+            }
+          }
+        },
+        "models_discovered": false,
+        "provider_enabled": true,
+        "ssl_verify": false,
+        "extra_headers": {
+          "X-Test": "value"
+        },
+        "split_model": "chosen",
+        "split_provider": "custom"
+      }
+    },
+    {
+      "kind": "model_section_verdict",
+      "facts": {
+        "api_mode": "unknown-mode",
+        "providers": [],
+        "provider_key": "missing",
+        "entry": {},
+        "models": {},
+        "provider_cfg": {},
+        "ssl_verify": 42,
+        "extra_headers": [],
+        "raw_default": null
+      },
+      "expected": {
+        "canonical_api_mode": "unknown-mode",
+        "stringified_providers": {},
+        "found_key": null,
+        "found_entry": null,
+        "base_url": "",
+        "models": {},
+        "models_discovered": false,
+        "provider_enabled": true,
+        "ssl_verify": null,
+        "extra_headers": {},
+        "split_model": "",
+        "split_provider": ""
+      }
+    }
+  ]
+}

@@ -21,10 +21,12 @@ pub mod aux_error_policy;
 pub mod aux_fallback_recovery;
 pub mod aux_hooks;
 pub mod aux_key_rotation;
+pub mod aux_plugin_oauth;
 pub mod aux_profile_gates;
 pub mod auxiliary;
 pub mod auxiliary_health;
 pub mod auxiliary_wire;
+pub mod azure_identity;
 pub mod bedrock;
 pub mod billing_usage;
 pub mod billing_view;
@@ -143,6 +145,12 @@ pub use aux_custom_credentials::{
     CustomCredFacts, CustomCredVerdict, DeclaredKeyFacts, FastProviderFacts, IdentityFacts,
     declared_custom_credential_identity, declared_custom_key_for_base_url,
     evaluate as custom_cred_evaluate, fast_catalog_provider,
+};
+
+pub use aux_plugin_oauth::{
+    ApiKeySource, OAuthFacts, OAuthVerdict, client_resolved, configured_endpoint,
+    effective_api_key_source, evaluate as oauth_evaluate,
+    normalize_api_key as oauth_normalize_api_key, resolve_base_url, selected_model,
 };
 
 pub use aux_codex_response::{

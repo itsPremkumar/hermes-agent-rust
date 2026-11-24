@@ -16,14 +16,28 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+pub mod config_backups;
+pub mod config_defaults_auxiliary;
 pub mod config_effective;
+pub mod config_home;
+pub mod config_language;
 pub mod config_migrations;
+pub mod config_model_section;
 pub mod env_file;
+pub mod env_routing;
 pub mod secrets;
 pub mod yaml_doc;
 pub mod yaml_edit;
 pub mod yaml_scan;
 
+pub use config_backups::{
+    BACKUPS_SUBDIR, BackupAction, BackupEntry, BackupFacts, BackupVerdict, DEFAULT_KEEP,
+    GOOD_REASON, backup_dest_name, backup_verdict, legacy_sweep_eligible, list_config_backups,
+    newest_good,
+};
+pub use config_defaults_auxiliary::{
+    AuxDefaultsFacts, AuxDefaultsVerdict, aux_block, aux_defaults_verdict,
+};
 pub use config_effective::{
     EffectiveFacts, EffectiveVerdict, deep_merge, effective, effective_verdict, expand_env_vars,
     merge_file_config, normalize_root_model_keys, parse_reasoning_effort, parse_service_tier,
@@ -38,6 +52,27 @@ pub use config_migrations::{
     is_legacy_key_step, is_stamp_independent_step, lower_is, matches_stale_default,
     migration_verdict, move_agent_browser_env, rewrite_stale_defaults_due, run_migrations_decision,
     write_approval_from_mode,
+};
+
+pub use config_home::{
+    EnsureVerdict, HomeFacts, HomeVerdict, IssueVerdict, config_load_issue_verdict,
+    directory_links, ensure_directory_verdict, home_verdict, operator_owned_links,
+    required_subdirs, unavailable_link, would_secure_directory,
+};
+pub use config_language::{
+    DEFAULT_LANGUAGE, DISPLAY_LANGUAGE_KEY, LangFacts, LangVerdict, SUPPORTED_LANGUAGES,
+    display_language_error, language_verdict, normalize_language, normalize_language_id,
+    resolve_display_language, resolve_language_id, supported_languages,
+};
+pub use config_model_section::{
+    ModelSectionFacts, ModelSectionVerdict, canonical_api_mode, coerce_ssl_verify,
+    find_provider_entry, is_provider_enabled, model_section_verdict, normalize_extra_headers,
+    normalize_provider_models, provider_base_url, split_model_config_default,
+    stringify_provider_map,
+};
+pub use env_routing::{
+    EnvRoutingFacts, EnvRoutingVerdict, env_routing_verdict, is_env_setting_key,
+    is_registered_env_name, is_setup_hidden_env, matches_env_shape, stale_config_copies,
 };
 
 use std::env;

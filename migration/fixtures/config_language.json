@@ -1,0 +1,261 @@
+{
+  "cases": [
+    {
+      "kind": "normalize_language_id",
+      "value": "  ZH_TW ",
+      "expected": "zh-tw"
+    },
+    {
+      "kind": "normalize_language_id",
+      "value": "English",
+      "expected": "english"
+    },
+    {
+      "kind": "normalize_language_id",
+      "value": "français",
+      "expected": "français"
+    },
+    {
+      "kind": "normalize_language_id",
+      "value": 7,
+      "expected": ""
+    },
+    {
+      "kind": "normalize_language_id",
+      "value": null,
+      "expected": ""
+    },
+    {
+      "kind": "supported_languages",
+      "layered": [],
+      "expected": [
+        "en",
+        "af",
+        "ar",
+        "de",
+        "es",
+        "fr",
+        "ga",
+        "hu",
+        "it",
+        "ja",
+        "ko",
+        "pt",
+        "ru",
+        "tr",
+        "uk",
+        "zh",
+        "zh-hant"
+      ]
+    },
+    {
+      "kind": "supported_languages",
+      "layered": [
+        "pl",
+        "ar",
+        "zz"
+      ],
+      "expected": [
+        "en",
+        "af",
+        "ar",
+        "de",
+        "es",
+        "fr",
+        "ga",
+        "hu",
+        "it",
+        "ja",
+        "ko",
+        "pl",
+        "pt",
+        "ru",
+        "tr",
+        "uk",
+        "zh",
+        "zh-hant",
+        "zz"
+      ]
+    },
+    {
+      "kind": "resolve_display_language",
+      "value": "zh_TW",
+      "layered": [],
+      "expected": "zh-hant"
+    },
+    {
+      "kind": "resolve_display_language",
+      "value": "pt-br",
+      "layered": [],
+      "expected": "pt"
+    },
+    {
+      "kind": "resolve_display_language",
+      "value": "pt-BR",
+      "layered": [
+        "pt-br"
+      ],
+      "expected": "pt-br"
+    },
+    {
+      "kind": "resolve_display_language",
+      "value": "klingon",
+      "layered": [],
+      "expected": null
+    },
+    {
+      "kind": "resolve_display_language",
+      "value": "  JP  ",
+      "layered": [],
+      "expected": "ja"
+    },
+    {
+      "kind": "resolve_display_language",
+      "value": "xx-YY",
+      "layered": [
+        "xx"
+      ],
+      "expected": "xx"
+    },
+    {
+      "kind": "resolve_display_language",
+      "value": 123,
+      "layered": [],
+      "expected": null
+    },
+    {
+      "kind": "display_language_error",
+      "value": "",
+      "layered": [],
+      "expected": null
+    },
+    {
+      "kind": "display_language_error",
+      "value": "   ",
+      "layered": [],
+      "expected": null
+    },
+    {
+      "kind": "display_language_error",
+      "value": "pl",
+      "layered": [
+        "pl"
+      ],
+      "expected": null
+    },
+    {
+      "kind": "display_language_error",
+      "value": "klingon",
+      "layered": [],
+      "expected": "✗ Unknown language 'klingon' for display.language. Available: en, af, ar, de, es, fr, ga, hu, it, ja, ko, pt, ru, tr, uk, zh, zh-hant.\n  Install a language pack plugin (hermes plugins install <pack>) or drop <HERMES_HOME>/locales/<id>.yaml to add one."
+    },
+    {
+      "kind": "display_language_error",
+      "value": "klingon",
+      "layered": [
+        "pl",
+        "xx"
+      ],
+      "expected": "✗ Unknown language 'klingon' for display.language. Available: en, af, ar, de, es, fr, ga, hu, it, ja, ko, pl, pt, ru, tr, uk, xx, zh, zh-hant.\n  Install a language pack plugin (hermes plugins install <pack>) or drop <HERMES_HOME>/locales/<id>.yaml to add one."
+    },
+    {
+      "kind": "display_language_error",
+      "value": null,
+      "layered": [],
+      "expected": "✗ Unknown language None for display.language. Available: en, af, ar, de, es, fr, ga, hu, it, ja, ko, pt, ru, tr, uk, zh, zh-hant.\n  Install a language pack plugin (hermes plugins install <pack>) or drop <HERMES_HOME>/locales/<id>.yaml to add one."
+    },
+    {
+      "kind": "language_verdict",
+      "value": "ZH_CN",
+      "layered": [],
+      "expected": {
+        "supported": [
+          "en",
+          "af",
+          "ar",
+          "de",
+          "es",
+          "fr",
+          "ga",
+          "hu",
+          "it",
+          "ja",
+          "ko",
+          "pt",
+          "ru",
+          "tr",
+          "uk",
+          "zh",
+          "zh-hant"
+        ],
+        "normalized": "zh-cn",
+        "canonical": "zh",
+        "effective": "zh",
+        "error": null
+      }
+    },
+    {
+      "kind": "language_verdict",
+      "value": "klingon",
+      "layered": [
+        "pl"
+      ],
+      "expected": {
+        "supported": [
+          "en",
+          "af",
+          "ar",
+          "de",
+          "es",
+          "fr",
+          "ga",
+          "hu",
+          "it",
+          "ja",
+          "ko",
+          "pl",
+          "pt",
+          "ru",
+          "tr",
+          "uk",
+          "zh",
+          "zh-hant"
+        ],
+        "normalized": "klingon",
+        "canonical": null,
+        "effective": "en",
+        "error": "✗ Unknown language 'klingon' for display.language. Available: en, af, ar, de, es, fr, ga, hu, it, ja, ko, pl, pt, ru, tr, uk, zh, zh-hant.\n  Install a language pack plugin (hermes plugins install <pack>) or drop <HERMES_HOME>/locales/<id>.yaml to add one."
+      }
+    },
+    {
+      "kind": "language_verdict",
+      "value": "",
+      "layered": [],
+      "expected": {
+        "supported": [
+          "en",
+          "af",
+          "ar",
+          "de",
+          "es",
+          "fr",
+          "ga",
+          "hu",
+          "it",
+          "ja",
+          "ko",
+          "pt",
+          "ru",
+          "tr",
+          "uk",
+          "zh",
+          "zh-hant"
+        ],
+        "normalized": "",
+        "canonical": null,
+        "effective": "en",
+        "error": null
+      }
+    }
+  ]
+}

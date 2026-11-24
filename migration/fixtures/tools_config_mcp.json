@@ -1,0 +1,990 @@
+{
+  "schema": "hermes-tools-config-mcp-v1",
+  "partial": "pure decisions only: no fs, env, clock, network, subprocess or secret values",
+  "source": "hermes_cli.tools_config_mcp::_mcp_preselected + _apply_mcp_checklist + _apply_mcp_change + tools_disable_enable_command target split; tools.mcp_tool_schema::matches_name_filter",
+  "cases": [
+    {
+      "id": "unfiltered_all_chosen",
+      "facts": {
+        "server_name": "srv",
+        "tool_names": [
+          "alpha",
+          "beta",
+          "gamma"
+        ],
+        "include": null,
+        "exclude": null,
+        "chosen": [
+          0,
+          1,
+          2
+        ],
+        "targets": [],
+        "rejected": [],
+        "change_action": "disable",
+        "server_excludes": []
+      },
+      "expected": {
+        "preselected": [
+          0,
+          1,
+          2
+        ],
+        "checklist": {
+          "include": null,
+          "exclude": null
+        },
+        "glob_shadowed": [],
+        "toolset_targets": [],
+        "mcp_targets": [],
+        "changed_excludes": [],
+        "failed_servers": [],
+        "successful": []
+      }
+    },
+    {
+      "id": "include_all_chosen",
+      "facts": {
+        "server_name": "srv",
+        "tool_names": [
+          "alpha",
+          "beta",
+          "gamma"
+        ],
+        "include": [
+          "alpha",
+          "beta",
+          "gamma"
+        ],
+        "exclude": null,
+        "chosen": [
+          0,
+          1,
+          2
+        ],
+        "targets": [],
+        "rejected": [],
+        "change_action": "disable",
+        "server_excludes": []
+      },
+      "expected": {
+        "preselected": [
+          0,
+          1,
+          2
+        ],
+        "checklist": {
+          "include": null,
+          "exclude": null
+        },
+        "glob_shadowed": [],
+        "toolset_targets": [],
+        "mcp_targets": [],
+        "changed_excludes": [],
+        "failed_servers": [],
+        "successful": []
+      }
+    },
+    {
+      "id": "include_partial_choice",
+      "facts": {
+        "server_name": "srv",
+        "tool_names": [
+          "alpha",
+          "beta",
+          "gamma"
+        ],
+        "include": [
+          "alpha",
+          "beta",
+          "gamma"
+        ],
+        "exclude": null,
+        "chosen": [
+          2,
+          0
+        ],
+        "targets": [],
+        "rejected": [],
+        "change_action": "disable",
+        "server_excludes": []
+      },
+      "expected": {
+        "preselected": [
+          0,
+          1,
+          2
+        ],
+        "checklist": {
+          "include": [
+            "alpha",
+            "gamma"
+          ],
+          "exclude": null
+        },
+        "glob_shadowed": [],
+        "toolset_targets": [],
+        "mcp_targets": [],
+        "changed_excludes": [],
+        "failed_servers": [],
+        "successful": []
+      }
+    },
+    {
+      "id": "include_empty_block_all",
+      "facts": {
+        "server_name": "srv",
+        "tool_names": [
+          "alpha",
+          "beta",
+          "gamma"
+        ],
+        "include": [],
+        "exclude": null,
+        "chosen": [],
+        "targets": [],
+        "rejected": [],
+        "change_action": "disable",
+        "server_excludes": []
+      },
+      "expected": {
+        "preselected": [],
+        "checklist": {
+          "include": [],
+          "exclude": null
+        },
+        "glob_shadowed": [],
+        "toolset_targets": [],
+        "mcp_targets": [],
+        "changed_excludes": [],
+        "failed_servers": [],
+        "successful": []
+      }
+    },
+    {
+      "id": "include_empty_then_all_chosen",
+      "facts": {
+        "server_name": "srv",
+        "tool_names": [
+          "alpha",
+          "beta",
+          "gamma"
+        ],
+        "include": [],
+        "exclude": null,
+        "chosen": [
+          0,
+          1,
+          2
+        ],
+        "targets": [],
+        "rejected": [],
+        "change_action": "disable",
+        "server_excludes": []
+      },
+      "expected": {
+        "preselected": [],
+        "checklist": {
+          "include": null,
+          "exclude": null
+        },
+        "glob_shadowed": [],
+        "toolset_targets": [],
+        "mcp_targets": [],
+        "changed_excludes": [],
+        "failed_servers": [],
+        "successful": []
+      }
+    },
+    {
+      "id": "include_and_exclude_present",
+      "facts": {
+        "server_name": "srv",
+        "tool_names": [
+          "alpha",
+          "beta",
+          "gamma"
+        ],
+        "include": [
+          "alpha"
+        ],
+        "exclude": [
+          "beta"
+        ],
+        "chosen": [
+          0,
+          2
+        ],
+        "targets": [],
+        "rejected": [],
+        "change_action": "disable",
+        "server_excludes": []
+      },
+      "expected": {
+        "preselected": [
+          0
+        ],
+        "checklist": {
+          "include": [
+            "alpha",
+            "gamma"
+          ],
+          "exclude": null
+        },
+        "glob_shadowed": [],
+        "toolset_targets": [],
+        "mcp_targets": [],
+        "changed_excludes": [],
+        "failed_servers": [],
+        "successful": []
+      }
+    },
+    {
+      "id": "exclude_literal",
+      "facts": {
+        "server_name": "srv",
+        "tool_names": [
+          "alpha",
+          "beta",
+          "gamma"
+        ],
+        "include": null,
+        "exclude": [
+          "beta"
+        ],
+        "chosen": [
+          0,
+          2
+        ],
+        "targets": [],
+        "rejected": [],
+        "change_action": "disable",
+        "server_excludes": []
+      },
+      "expected": {
+        "preselected": [
+          0,
+          2
+        ],
+        "checklist": {
+          "include": null,
+          "exclude": [
+            "beta"
+          ]
+        },
+        "glob_shadowed": [],
+        "toolset_targets": [],
+        "mcp_targets": [],
+        "changed_excludes": [],
+        "failed_servers": [],
+        "successful": []
+      }
+    },
+    {
+      "id": "exclude_all_rechecked",
+      "facts": {
+        "server_name": "srv",
+        "tool_names": [
+          "alpha",
+          "beta",
+          "gamma"
+        ],
+        "include": null,
+        "exclude": [
+          "beta"
+        ],
+        "chosen": [
+          0,
+          1,
+          2
+        ],
+        "targets": [],
+        "rejected": [],
+        "change_action": "disable",
+        "server_excludes": []
+      },
+      "expected": {
+        "preselected": [
+          0,
+          2
+        ],
+        "checklist": {
+          "include": null,
+          "exclude": null
+        },
+        "glob_shadowed": [],
+        "toolset_targets": [],
+        "mcp_targets": [],
+        "changed_excludes": [],
+        "failed_servers": [],
+        "successful": []
+      }
+    },
+    {
+      "id": "exclude_literal_rechecked",
+      "facts": {
+        "server_name": "srv",
+        "tool_names": [
+          "alpha",
+          "beta",
+          "gamma"
+        ],
+        "include": null,
+        "exclude": [
+          "beta"
+        ],
+        "chosen": [
+          0,
+          1,
+          2
+        ],
+        "targets": [],
+        "rejected": [],
+        "change_action": "disable",
+        "server_excludes": []
+      },
+      "expected": {
+        "preselected": [
+          0,
+          2
+        ],
+        "checklist": {
+          "include": null,
+          "exclude": null
+        },
+        "glob_shadowed": [],
+        "toolset_targets": [],
+        "mcp_targets": [],
+        "changed_excludes": [],
+        "failed_servers": [],
+        "successful": []
+      }
+    },
+    {
+      "id": "exclude_glob_star",
+      "facts": {
+        "server_name": "srv",
+        "tool_names": [
+          "alpha",
+          "team_member",
+          "other_team_tool"
+        ],
+        "include": null,
+        "exclude": [
+          "*team*"
+        ],
+        "chosen": [
+          0
+        ],
+        "targets": [],
+        "rejected": [],
+        "change_action": "disable",
+        "server_excludes": []
+      },
+      "expected": {
+        "preselected": [
+          0
+        ],
+        "checklist": {
+          "include": null,
+          "exclude": [
+            "*team*"
+          ]
+        },
+        "glob_shadowed": [],
+        "toolset_targets": [],
+        "mcp_targets": [],
+        "changed_excludes": [],
+        "failed_servers": [],
+        "successful": []
+      }
+    },
+    {
+      "id": "exclude_glob_question",
+      "facts": {
+        "server_name": "srv",
+        "tool_names": [
+          "tool1",
+          "tool2",
+          "alpha"
+        ],
+        "include": null,
+        "exclude": [
+          "tool?"
+        ],
+        "chosen": [
+          2
+        ],
+        "targets": [],
+        "rejected": [],
+        "change_action": "disable",
+        "server_excludes": []
+      },
+      "expected": {
+        "preselected": [
+          2
+        ],
+        "checklist": {
+          "include": null,
+          "exclude": [
+            "tool?"
+          ]
+        },
+        "glob_shadowed": [],
+        "toolset_targets": [],
+        "mcp_targets": [],
+        "changed_excludes": [],
+        "failed_servers": [],
+        "successful": []
+      }
+    },
+    {
+      "id": "exclude_glob_class",
+      "facts": {
+        "server_name": "srv",
+        "tool_names": [
+          "a_tool",
+          "b_tool",
+          "c_tool"
+        ],
+        "include": null,
+        "exclude": [
+          "[ab]_tool"
+        ],
+        "chosen": [
+          2
+        ],
+        "targets": [],
+        "rejected": [],
+        "change_action": "disable",
+        "server_excludes": []
+      },
+      "expected": {
+        "preselected": [
+          2
+        ],
+        "checklist": {
+          "include": null,
+          "exclude": [
+            "[ab]_tool"
+          ]
+        },
+        "glob_shadowed": [],
+        "toolset_targets": [],
+        "mcp_targets": [],
+        "changed_excludes": [],
+        "failed_servers": [],
+        "successful": []
+      }
+    },
+    {
+      "id": "exclude_glob_negated_class",
+      "facts": {
+        "server_name": "srv",
+        "tool_names": [
+          "a_tool",
+          "b_tool",
+          "c_tool"
+        ],
+        "include": null,
+        "exclude": [
+          "[!ab]_tool"
+        ],
+        "chosen": [
+          0,
+          1
+        ],
+        "targets": [],
+        "rejected": [],
+        "change_action": "disable",
+        "server_excludes": []
+      },
+      "expected": {
+        "preselected": [
+          0,
+          1
+        ],
+        "checklist": {
+          "include": null,
+          "exclude": [
+            "[!ab]_tool"
+          ]
+        },
+        "glob_shadowed": [],
+        "toolset_targets": [],
+        "mcp_targets": [],
+        "changed_excludes": [],
+        "failed_servers": [],
+        "successful": []
+      }
+    },
+    {
+      "id": "exclude_glob_shadowed_recheck",
+      "facts": {
+        "server_name": "srv",
+        "tool_names": [
+          "alpha",
+          "team_member",
+          "other_team_tool"
+        ],
+        "include": null,
+        "exclude": [
+          "*team*"
+        ],
+        "chosen": [
+          0,
+          1,
+          2
+        ],
+        "targets": [],
+        "rejected": [],
+        "change_action": "disable",
+        "server_excludes": []
+      },
+      "expected": {
+        "preselected": [
+          0
+        ],
+        "checklist": {
+          "include": null,
+          "exclude": [
+            "*team*"
+          ]
+        },
+        "glob_shadowed": [
+          "other_team_tool",
+          "team_member"
+        ],
+        "toolset_targets": [],
+        "mcp_targets": [],
+        "changed_excludes": [],
+        "failed_servers": [],
+        "successful": []
+      }
+    },
+    {
+      "id": "exclude_mixed_sorted",
+      "facts": {
+        "server_name": "srv",
+        "tool_names": [
+          "alpha",
+          "beta",
+          "team_one"
+        ],
+        "include": null,
+        "exclude": [
+          "team*",
+          "beta",
+          "alpha"
+        ],
+        "chosen": [],
+        "targets": [],
+        "rejected": [],
+        "change_action": "disable",
+        "server_excludes": []
+      },
+      "expected": {
+        "preselected": [],
+        "checklist": {
+          "include": null,
+          "exclude": [
+            "team*",
+            "alpha",
+            "beta"
+          ]
+        },
+        "glob_shadowed": [],
+        "toolset_targets": [],
+        "mcp_targets": [],
+        "changed_excludes": [],
+        "failed_servers": [],
+        "successful": []
+      }
+    },
+    {
+      "id": "matcher_exact_outranks_glob",
+      "facts": {
+        "server_name": "srv",
+        "tool_names": [
+          "star*name",
+          "other"
+        ],
+        "include": null,
+        "exclude": [
+          "star*name"
+        ],
+        "chosen": [
+          1
+        ],
+        "targets": [],
+        "rejected": [],
+        "change_action": "disable",
+        "server_excludes": []
+      },
+      "expected": {
+        "preselected": [
+          1
+        ],
+        "checklist": {
+          "include": null,
+          "exclude": [
+            "star*name"
+          ]
+        },
+        "glob_shadowed": [],
+        "toolset_targets": [],
+        "mcp_targets": [],
+        "changed_excludes": [],
+        "failed_servers": [],
+        "successful": []
+      }
+    },
+    {
+      "id": "change_disable_append",
+      "facts": {
+        "server_name": "srv",
+        "tool_names": [
+          "alpha",
+          "beta",
+          "gamma"
+        ],
+        "include": null,
+        "exclude": null,
+        "chosen": [
+          0,
+          1,
+          2
+        ],
+        "targets": [
+          "srv:beta"
+        ],
+        "rejected": [],
+        "change_action": "disable",
+        "server_excludes": [
+          [
+            "srv",
+            [
+              "alpha"
+            ]
+          ]
+        ]
+      },
+      "expected": {
+        "preselected": [
+          0,
+          1,
+          2
+        ],
+        "checklist": {
+          "include": null,
+          "exclude": null
+        },
+        "glob_shadowed": [],
+        "toolset_targets": [],
+        "mcp_targets": [
+          "srv:beta"
+        ],
+        "changed_excludes": [
+          [
+            "srv",
+            [
+              "alpha",
+              "beta"
+            ]
+          ]
+        ],
+        "failed_servers": [],
+        "successful": [
+          "srv:beta"
+        ]
+      }
+    },
+    {
+      "id": "change_enable_remove",
+      "facts": {
+        "server_name": "srv",
+        "tool_names": [
+          "alpha",
+          "beta",
+          "gamma"
+        ],
+        "include": null,
+        "exclude": null,
+        "chosen": [
+          0,
+          1,
+          2
+        ],
+        "targets": [
+          "srv:alpha"
+        ],
+        "rejected": [],
+        "change_action": "enable",
+        "server_excludes": [
+          [
+            "srv",
+            [
+              "alpha",
+              "beta",
+              "alpha"
+            ]
+          ]
+        ]
+      },
+      "expected": {
+        "preselected": [
+          0,
+          1,
+          2
+        ],
+        "checklist": {
+          "include": null,
+          "exclude": null
+        },
+        "glob_shadowed": [],
+        "toolset_targets": [],
+        "mcp_targets": [
+          "srv:alpha"
+        ],
+        "changed_excludes": [
+          [
+            "srv",
+            [
+              "beta"
+            ]
+          ]
+        ],
+        "failed_servers": [],
+        "successful": [
+          "srv:alpha"
+        ]
+      }
+    },
+    {
+      "id": "change_unknown_server_fails",
+      "facts": {
+        "server_name": "srv",
+        "tool_names": [
+          "alpha",
+          "beta",
+          "gamma"
+        ],
+        "include": null,
+        "exclude": null,
+        "chosen": [
+          0,
+          1,
+          2
+        ],
+        "targets": [
+          "missing:tool",
+          "srv:alpha"
+        ],
+        "rejected": [],
+        "change_action": "disable",
+        "server_excludes": [
+          [
+            "srv",
+            []
+          ]
+        ]
+      },
+      "expected": {
+        "preselected": [
+          0,
+          1,
+          2
+        ],
+        "checklist": {
+          "include": null,
+          "exclude": null
+        },
+        "glob_shadowed": [],
+        "toolset_targets": [],
+        "mcp_targets": [
+          "missing:tool",
+          "srv:alpha"
+        ],
+        "changed_excludes": [
+          [
+            "srv",
+            [
+              "alpha"
+            ]
+          ]
+        ],
+        "failed_servers": [
+          "missing"
+        ],
+        "successful": [
+          "srv:alpha"
+        ]
+      }
+    },
+    {
+      "id": "change_tool_name_with_colon",
+      "facts": {
+        "server_name": "srv",
+        "tool_names": [
+          "alpha",
+          "beta",
+          "gamma"
+        ],
+        "include": null,
+        "exclude": null,
+        "chosen": [
+          0,
+          1,
+          2
+        ],
+        "targets": [
+          "srv:ns:tool"
+        ],
+        "rejected": [],
+        "change_action": "disable",
+        "server_excludes": [
+          [
+            "srv",
+            []
+          ]
+        ]
+      },
+      "expected": {
+        "preselected": [
+          0,
+          1,
+          2
+        ],
+        "checklist": {
+          "include": null,
+          "exclude": null
+        },
+        "glob_shadowed": [],
+        "toolset_targets": [],
+        "mcp_targets": [
+          "srv:ns:tool"
+        ],
+        "changed_excludes": [
+          [
+            "srv",
+            [
+              "ns:tool"
+            ]
+          ]
+        ],
+        "failed_servers": [],
+        "successful": [
+          "srv:ns:tool"
+        ]
+      }
+    },
+    {
+      "id": "change_mixed_targets",
+      "facts": {
+        "server_name": "srv",
+        "tool_names": [
+          "alpha",
+          "beta",
+          "gamma"
+        ],
+        "include": null,
+        "exclude": null,
+        "chosen": [
+          0,
+          1,
+          2
+        ],
+        "targets": [
+          "file",
+          "srv:alpha",
+          "missing:x",
+          "web"
+        ],
+        "rejected": [
+          "web"
+        ],
+        "change_action": "disable",
+        "server_excludes": [
+          [
+            "srv",
+            []
+          ]
+        ]
+      },
+      "expected": {
+        "preselected": [
+          0,
+          1,
+          2
+        ],
+        "checklist": {
+          "include": null,
+          "exclude": null
+        },
+        "glob_shadowed": [],
+        "toolset_targets": [
+          "file",
+          "web"
+        ],
+        "mcp_targets": [
+          "srv:alpha",
+          "missing:x"
+        ],
+        "changed_excludes": [
+          [
+            "srv",
+            [
+              "alpha"
+            ]
+          ]
+        ],
+        "failed_servers": [
+          "missing"
+        ],
+        "successful": [
+          "file",
+          "srv:alpha"
+        ]
+      }
+    },
+    {
+      "id": "change_no_targets",
+      "facts": {
+        "server_name": "srv",
+        "tool_names": [
+          "alpha",
+          "beta",
+          "gamma"
+        ],
+        "include": null,
+        "exclude": null,
+        "chosen": [
+          0,
+          1,
+          2
+        ],
+        "targets": [],
+        "rejected": [],
+        "change_action": "disable",
+        "server_excludes": []
+      },
+      "expected": {
+        "preselected": [
+          0,
+          1,
+          2
+        ],
+        "checklist": {
+          "include": null,
+          "exclude": null
+        },
+        "glob_shadowed": [],
+        "toolset_targets": [],
+        "mcp_targets": [],
+        "changed_excludes": [],
+        "failed_servers": [],
+        "successful": []
+      }
+    }
+  ]
+}

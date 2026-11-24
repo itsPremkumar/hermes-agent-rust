@@ -1,0 +1,477 @@
+[
+  {
+    "kind": "systemctl_unavailable",
+    "name": "su_missing_systemctl",
+    "facts": {
+      "exc_kind": "systemctl_unavailable",
+      "cmd_shape": "none",
+      "cmd_tokens": [],
+      "cmd_text": "",
+      "returncode": 0,
+      "details": "systemctl is not available on this system"
+    },
+    "expected": {
+      "lines": [
+        "This system has no systemd, so Hermes cannot install a background service here.",
+        "Run the gateway directly with `hermes gateway run` (keep it alive with tmux or screen)."
+      ],
+      "verdict": "exit_1",
+      "exit_code": 1
+    }
+  },
+  {
+    "kind": "called_process_error",
+    "name": "cpe_start_list",
+    "facts": {
+      "exc_kind": "called_process_error",
+      "cmd_shape": "tokens",
+      "cmd_tokens": [
+        "systemctl",
+        "start",
+        "hermes-gateway"
+      ],
+      "cmd_text": "",
+      "returncode": 1,
+      "details": "Command '['systemctl', 'start', 'hermes-gateway']' returned non-zero exit status 1."
+    },
+    "expected": {
+      "lines": [
+        "Could not start the gateway service; systemd reported an error.",
+        "See why with `hermes gateway status --deep` or `journalctl --user -u hermes-gateway --since \"5 min ago\"`.",
+        "To reinstall the service run `hermes gateway install --force`.",
+        "Details: Command '['systemctl', 'start', 'hermes-gateway']' returned non-zero exit status 1."
+      ],
+      "verb": "start",
+      "verdict": "exit_1",
+      "exit_code": 1
+    }
+  },
+  {
+    "kind": "called_process_error",
+    "name": "cpe_stop_list_user_flag",
+    "facts": {
+      "exc_kind": "called_process_error",
+      "cmd_shape": "tokens",
+      "cmd_tokens": [
+        "systemctl",
+        "--user",
+        "stop",
+        "hermes-gateway"
+      ],
+      "cmd_text": "",
+      "returncode": 1,
+      "details": "Command '['systemctl', '--user', 'stop', 'hermes-gateway']' returned non-zero exit status 1."
+    },
+    "expected": {
+      "lines": [
+        "Could not stop the gateway service; systemd reported an error.",
+        "See why with `hermes gateway status --deep` or `journalctl --user -u hermes-gateway --since \"5 min ago\"`.",
+        "To reinstall the service run `hermes gateway install --force`.",
+        "Details: Command '['systemctl', '--user', 'stop', 'hermes-gateway']' returned non-zero exit status 1."
+      ],
+      "verb": "stop",
+      "verdict": "exit_1",
+      "exit_code": 1
+    }
+  },
+  {
+    "kind": "called_process_error",
+    "name": "cpe_restart_list",
+    "facts": {
+      "exc_kind": "called_process_error",
+      "cmd_shape": "tokens",
+      "cmd_tokens": [
+        "systemctl",
+        "restart",
+        "hermes-gateway"
+      ],
+      "cmd_text": "",
+      "returncode": 1,
+      "details": "Command '['systemctl', 'restart', 'hermes-gateway']' returned non-zero exit status 1."
+    },
+    "expected": {
+      "lines": [
+        "Could not restart the gateway service; systemd reported an error.",
+        "See why with `hermes gateway status --deep` or `journalctl --user -u hermes-gateway --since \"5 min ago\"`.",
+        "To reinstall the service run `hermes gateway install --force`.",
+        "Details: Command '['systemctl', 'restart', 'hermes-gateway']' returned non-zero exit status 1."
+      ],
+      "verb": "restart",
+      "verdict": "exit_1",
+      "exit_code": 1
+    }
+  },
+  {
+    "kind": "called_process_error",
+    "name": "cpe_multi_verb_first_wins",
+    "facts": {
+      "exc_kind": "called_process_error",
+      "cmd_shape": "tokens",
+      "cmd_tokens": [
+        "systemctl",
+        "start",
+        "then",
+        "restart"
+      ],
+      "cmd_text": "",
+      "returncode": 1,
+      "details": "Command '['systemctl', 'start', 'then', 'restart']' returned non-zero exit status 1."
+    },
+    "expected": {
+      "lines": [
+        "Could not start the gateway service; systemd reported an error.",
+        "See why with `hermes gateway status --deep` or `journalctl --user -u hermes-gateway --since \"5 min ago\"`.",
+        "To reinstall the service run `hermes gateway install --force`.",
+        "Details: Command '['systemctl', 'start', 'then', 'restart']' returned non-zero exit status 1."
+      ],
+      "verb": "start",
+      "verdict": "exit_1",
+      "exit_code": 1
+    }
+  },
+  {
+    "kind": "called_process_error",
+    "name": "cpe_no_verb_defaults_start",
+    "facts": {
+      "exc_kind": "called_process_error",
+      "cmd_shape": "tokens",
+      "cmd_tokens": [
+        "systemctl",
+        "--user",
+        "status"
+      ],
+      "cmd_text": "",
+      "returncode": 1,
+      "details": "Command '['systemctl', '--user', 'status']' returned non-zero exit status 1."
+    },
+    "expected": {
+      "lines": [
+        "Could not start the gateway service; systemd reported an error.",
+        "See why with `hermes gateway status --deep` or `journalctl --user -u hermes-gateway --since \"5 min ago\"`.",
+        "To reinstall the service run `hermes gateway install --force`.",
+        "Details: Command '['systemctl', '--user', 'status']' returned non-zero exit status 1."
+      ],
+      "verb": "start",
+      "verdict": "exit_1",
+      "exit_code": 1
+    }
+  },
+  {
+    "kind": "called_process_error",
+    "name": "cpe_text_cmd",
+    "facts": {
+      "exc_kind": "called_process_error",
+      "cmd_shape": "text",
+      "cmd_tokens": [],
+      "cmd_text": "systemctl --user restart hermes-gateway",
+      "returncode": 1,
+      "details": "Command 'systemctl --user restart hermes-gateway' returned non-zero exit status 1."
+    },
+    "expected": {
+      "lines": [
+        "Could not restart the gateway service; systemd reported an error.",
+        "See why with `hermes gateway status --deep` or `journalctl --user -u hermes-gateway --since \"5 min ago\"`.",
+        "To reinstall the service run `hermes gateway install --force`.",
+        "Details: Command 'systemctl --user restart hermes-gateway' returned non-zero exit status 1."
+      ],
+      "verb": "restart",
+      "verdict": "exit_1",
+      "exit_code": 1
+    }
+  },
+  {
+    "kind": "called_process_error",
+    "name": "cpe_text_extra_spaces",
+    "facts": {
+      "exc_kind": "called_process_error",
+      "cmd_shape": "text",
+      "cmd_tokens": [],
+      "cmd_text": "systemctl   stop   hermes-gateway  ",
+      "returncode": 1,
+      "details": "Command 'systemctl   stop   hermes-gateway  ' returned non-zero exit status 1."
+    },
+    "expected": {
+      "lines": [
+        "Could not stop the gateway service; systemd reported an error.",
+        "See why with `hermes gateway status --deep` or `journalctl --user -u hermes-gateway --since \"5 min ago\"`.",
+        "To reinstall the service run `hermes gateway install --force`.",
+        "Details: Command 'systemctl   stop   hermes-gateway  ' returned non-zero exit status 1."
+      ],
+      "verb": "stop",
+      "verdict": "exit_1",
+      "exit_code": 1
+    }
+  },
+  {
+    "kind": "called_process_error",
+    "name": "cpe_text_no_verb",
+    "facts": {
+      "exc_kind": "called_process_error",
+      "cmd_shape": "text",
+      "cmd_tokens": [],
+      "cmd_text": "systemctl is-active",
+      "returncode": 1,
+      "details": "Command 'systemctl is-active' returned non-zero exit status 1."
+    },
+    "expected": {
+      "lines": [
+        "Could not start the gateway service; systemd reported an error.",
+        "See why with `hermes gateway status --deep` or `journalctl --user -u hermes-gateway --since \"5 min ago\"`.",
+        "To reinstall the service run `hermes gateway install --force`.",
+        "Details: Command 'systemctl is-active' returned non-zero exit status 1."
+      ],
+      "verb": "start",
+      "verdict": "exit_1",
+      "exit_code": 1
+    }
+  },
+  {
+    "kind": "called_process_error",
+    "name": "cpe_tuple_cmd",
+    "facts": {
+      "exc_kind": "called_process_error",
+      "cmd_shape": "tokens",
+      "cmd_tokens": [
+        "systemctl",
+        "start",
+        "hermes-gateway"
+      ],
+      "cmd_text": "",
+      "returncode": 1,
+      "details": "Command '('systemctl', 'start', 'hermes-gateway')' returned non-zero exit status 1."
+    },
+    "expected": {
+      "lines": [
+        "Could not start the gateway service; systemd reported an error.",
+        "See why with `hermes gateway status --deep` or `journalctl --user -u hermes-gateway --since \"5 min ago\"`.",
+        "To reinstall the service run `hermes gateway install --force`.",
+        "Details: Command '('systemctl', 'start', 'hermes-gateway')' returned non-zero exit status 1."
+      ],
+      "verb": "start",
+      "verdict": "exit_1",
+      "exit_code": 1
+    }
+  },
+  {
+    "kind": "called_process_error",
+    "name": "cpe_empty_list",
+    "facts": {
+      "exc_kind": "called_process_error",
+      "cmd_shape": "tokens",
+      "cmd_tokens": [],
+      "cmd_text": "",
+      "returncode": 1,
+      "details": "Command '[]' returned non-zero exit status 1."
+    },
+    "expected": {
+      "lines": [
+        "Could not start the gateway service; systemd reported an error.",
+        "See why with `hermes gateway status --deep` or `journalctl --user -u hermes-gateway --since \"5 min ago\"`.",
+        "To reinstall the service run `hermes gateway install --force`.",
+        "Details: Command '[]' returned non-zero exit status 1."
+      ],
+      "verb": "start",
+      "verdict": "exit_1",
+      "exit_code": 1
+    }
+  },
+  {
+    "kind": "called_process_error",
+    "name": "cpe_empty_text",
+    "facts": {
+      "exc_kind": "called_process_error",
+      "cmd_shape": "text",
+      "cmd_tokens": [],
+      "cmd_text": "",
+      "returncode": 1,
+      "details": "Command '' returned non-zero exit status 1."
+    },
+    "expected": {
+      "lines": [
+        "Could not start the gateway service; systemd reported an error.",
+        "See why with `hermes gateway status --deep` or `journalctl --user -u hermes-gateway --since \"5 min ago\"`.",
+        "To reinstall the service run `hermes gateway install --force`.",
+        "Details: Command '' returned non-zero exit status 1."
+      ],
+      "verb": "start",
+      "verdict": "exit_1",
+      "exit_code": 1
+    }
+  },
+  {
+    "kind": "called_process_error",
+    "name": "cpe_verb_in_path",
+    "facts": {
+      "exc_kind": "called_process_error",
+      "cmd_shape": "tokens",
+      "cmd_tokens": [
+        "/usr/bin/systemctl",
+        "restart",
+        "hermes-gateway"
+      ],
+      "cmd_text": "",
+      "returncode": 1,
+      "details": "Command '['/usr/bin/systemctl', 'restart', 'hermes-gateway']' returned non-zero exit status 1."
+    },
+    "expected": {
+      "lines": [
+        "Could not restart the gateway service; systemd reported an error.",
+        "See why with `hermes gateway status --deep` or `journalctl --user -u hermes-gateway --since \"5 min ago\"`.",
+        "To reinstall the service run `hermes gateway install --force`.",
+        "Details: Command '['/usr/bin/systemctl', 'restart', 'hermes-gateway']' returned non-zero exit status 1."
+      ],
+      "verb": "restart",
+      "verdict": "exit_1",
+      "exit_code": 1
+    }
+  },
+  {
+    "kind": "called_process_error",
+    "name": "cpe_case_sensitive",
+    "facts": {
+      "exc_kind": "called_process_error",
+      "cmd_shape": "tokens",
+      "cmd_tokens": [
+        "systemctl",
+        "START",
+        "hermes-gateway"
+      ],
+      "cmd_text": "",
+      "returncode": 1,
+      "details": "Command '['systemctl', 'START', 'hermes-gateway']' returned non-zero exit status 1."
+    },
+    "expected": {
+      "lines": [
+        "Could not start the gateway service; systemd reported an error.",
+        "See why with `hermes gateway status --deep` or `journalctl --user -u hermes-gateway --since \"5 min ago\"`.",
+        "To reinstall the service run `hermes gateway install --force`.",
+        "Details: Command '['systemctl', 'START', 'hermes-gateway']' returned non-zero exit status 1."
+      ],
+      "verb": "start",
+      "verdict": "exit_1",
+      "exit_code": 1
+    }
+  },
+  {
+    "kind": "called_process_error",
+    "name": "cpe_returncode_1",
+    "facts": {
+      "exc_kind": "called_process_error",
+      "cmd_shape": "tokens",
+      "cmd_tokens": [
+        "systemctl",
+        "start",
+        "hermes-gateway"
+      ],
+      "cmd_text": "",
+      "returncode": 1,
+      "details": "Command '['systemctl', 'start', 'hermes-gateway']' returned non-zero exit status 1."
+    },
+    "expected": {
+      "lines": [
+        "Could not start the gateway service; systemd reported an error.",
+        "See why with `hermes gateway status --deep` or `journalctl --user -u hermes-gateway --since \"5 min ago\"`.",
+        "To reinstall the service run `hermes gateway install --force`.",
+        "Details: Command '['systemctl', 'start', 'hermes-gateway']' returned non-zero exit status 1."
+      ],
+      "verb": "start",
+      "verdict": "exit_1",
+      "exit_code": 1
+    }
+  },
+  {
+    "kind": "called_process_error",
+    "name": "cpe_returncode_127",
+    "facts": {
+      "exc_kind": "called_process_error",
+      "cmd_shape": "tokens",
+      "cmd_tokens": [
+        "systemctl",
+        "stop",
+        "hermes-gateway"
+      ],
+      "cmd_text": "",
+      "returncode": 127,
+      "details": "Command '['systemctl', 'stop', 'hermes-gateway']' returned non-zero exit status 127."
+    },
+    "expected": {
+      "lines": [
+        "Could not stop the gateway service; systemd reported an error.",
+        "See why with `hermes gateway status --deep` or `journalctl --user -u hermes-gateway --since \"5 min ago\"`.",
+        "To reinstall the service run `hermes gateway install --force`.",
+        "Details: Command '['systemctl', 'stop', 'hermes-gateway']' returned non-zero exit status 127."
+      ],
+      "verb": "stop",
+      "verdict": "exit_1",
+      "exit_code": 1
+    }
+  },
+  {
+    "kind": "other",
+    "name": "other_runtime_error",
+    "facts": {
+      "exc_kind": "other",
+      "cmd_shape": "none",
+      "cmd_tokens": [],
+      "cmd_text": "",
+      "returncode": 0,
+      "details": "systemctl is not available"
+    },
+    "expected": {
+      "lines": null,
+      "verdict": "propagate",
+      "exit_code": null
+    }
+  },
+  {
+    "kind": "other",
+    "name": "other_value_error",
+    "facts": {
+      "exc_kind": "other",
+      "cmd_shape": "none",
+      "cmd_tokens": [],
+      "cmd_text": "",
+      "returncode": 0,
+      "details": "unknown gateway failure"
+    },
+    "expected": {
+      "lines": null,
+      "verdict": "propagate",
+      "exit_code": null
+    }
+  },
+  {
+    "kind": "other",
+    "name": "other_type_error",
+    "facts": {
+      "exc_kind": "other",
+      "cmd_shape": "none",
+      "cmd_tokens": [],
+      "cmd_text": "",
+      "returncode": 0,
+      "details": "bad argument"
+    },
+    "expected": {
+      "lines": null,
+      "verdict": "propagate",
+      "exit_code": null
+    }
+  },
+  {
+    "kind": "other",
+    "name": "other_user_systemd_unavailable",
+    "facts": {
+      "exc_kind": "other",
+      "cmd_shape": "none",
+      "cmd_tokens": [],
+      "cmd_text": "",
+      "returncode": 0,
+      "details": "User systemd not reachable"
+    },
+    "expected": {
+      "lines": null,
+      "verdict": "propagate",
+      "exit_code": null
+    }
+  }
+]
