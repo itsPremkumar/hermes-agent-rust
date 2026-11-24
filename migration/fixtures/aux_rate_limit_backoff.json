@@ -1,0 +1,911 @@
+[
+  {
+    "name": "schedule_attempt_1",
+    "facts": {
+      "provider_retry_after": null,
+      "botocore_response_dict": false,
+      "botocore_headers_retry_after": null,
+      "attempt": 1,
+      "route_task": "",
+      "route_tag": "",
+      "call_succeeded": true,
+      "accepts": true,
+      "same_key_retry": true,
+      "response_label": "response-ok",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "call",
+        "retry_after": null,
+        "wait": 1.0,
+        "steps": [
+          {
+            "kind": "wait",
+            "seconds": 1.0
+          },
+          {
+            "kind": "call"
+          }
+        ],
+        "outcome": {
+          "kind": "response",
+          "response": "response-ok"
+        },
+        "same_key_retry": false
+      }
+    }
+  },
+  {
+    "name": "schedule_attempt_2",
+    "facts": {
+      "provider_retry_after": null,
+      "botocore_response_dict": false,
+      "botocore_headers_retry_after": null,
+      "attempt": 2,
+      "route_task": "",
+      "route_tag": "",
+      "call_succeeded": true,
+      "accepts": true,
+      "same_key_retry": true,
+      "response_label": "response-ok",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "call",
+        "retry_after": null,
+        "wait": 2.0,
+        "steps": [
+          {
+            "kind": "wait",
+            "seconds": 1.0
+          },
+          {
+            "kind": "call"
+          }
+        ],
+        "outcome": {
+          "kind": "response",
+          "response": "response-ok"
+        },
+        "same_key_retry": false
+      }
+    }
+  },
+  {
+    "name": "schedule_attempt_3",
+    "facts": {
+      "provider_retry_after": null,
+      "botocore_response_dict": false,
+      "botocore_headers_retry_after": null,
+      "attempt": 3,
+      "route_task": "",
+      "route_tag": "",
+      "call_succeeded": true,
+      "accepts": true,
+      "same_key_retry": true,
+      "response_label": "response-ok",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "call",
+        "retry_after": null,
+        "wait": 4.0,
+        "steps": [
+          {
+            "kind": "wait",
+            "seconds": 1.0
+          },
+          {
+            "kind": "call"
+          }
+        ],
+        "outcome": {
+          "kind": "response",
+          "response": "response-ok"
+        },
+        "same_key_retry": false
+      }
+    }
+  },
+  {
+    "name": "schedule_attempt_4_capped",
+    "facts": {
+      "provider_retry_after": null,
+      "botocore_response_dict": false,
+      "botocore_headers_retry_after": null,
+      "attempt": 4,
+      "route_task": "",
+      "route_tag": "",
+      "call_succeeded": true,
+      "accepts": true,
+      "same_key_retry": true,
+      "response_label": "response-ok",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "call",
+        "retry_after": null,
+        "wait": 4.0,
+        "steps": [
+          {
+            "kind": "wait",
+            "seconds": 1.0
+          },
+          {
+            "kind": "call"
+          }
+        ],
+        "outcome": {
+          "kind": "response",
+          "response": "response-ok"
+        },
+        "same_key_retry": false
+      }
+    }
+  },
+  {
+    "name": "schedule_no_response_attr",
+    "facts": {
+      "provider_retry_after": null,
+      "botocore_response_dict": false,
+      "botocore_headers_retry_after": null,
+      "attempt": 1,
+      "route_task": "",
+      "route_tag": "",
+      "call_succeeded": true,
+      "accepts": true,
+      "same_key_retry": true,
+      "response_label": "response-ok",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "call",
+        "retry_after": null,
+        "wait": 1.0,
+        "steps": [
+          {
+            "kind": "wait",
+            "seconds": 1.0
+          },
+          {
+            "kind": "call"
+          }
+        ],
+        "outcome": {
+          "kind": "response",
+          "response": "response-ok"
+        },
+        "same_key_retry": false
+      }
+    }
+  },
+  {
+    "name": "header_small",
+    "facts": {
+      "provider_retry_after": 2.0,
+      "botocore_response_dict": false,
+      "botocore_headers_retry_after": null,
+      "attempt": 1,
+      "route_task": "",
+      "route_tag": "",
+      "call_succeeded": true,
+      "accepts": true,
+      "same_key_retry": true,
+      "response_label": "response-ok",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "call",
+        "retry_after": 2.0,
+        "wait": 2.0,
+        "steps": [
+          {
+            "kind": "wait",
+            "seconds": 2.0
+          },
+          {
+            "kind": "call"
+          }
+        ],
+        "outcome": {
+          "kind": "response",
+          "response": "response-ok"
+        },
+        "same_key_retry": false
+      }
+    }
+  },
+  {
+    "name": "header_exact_cap",
+    "facts": {
+      "provider_retry_after": 5.0,
+      "botocore_response_dict": false,
+      "botocore_headers_retry_after": null,
+      "attempt": 1,
+      "route_task": "",
+      "route_tag": "",
+      "call_succeeded": true,
+      "accepts": true,
+      "same_key_retry": true,
+      "response_label": "response-ok",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "call",
+        "retry_after": 5.0,
+        "wait": 5.0,
+        "steps": [
+          {
+            "kind": "wait",
+            "seconds": 5.0
+          },
+          {
+            "kind": "call"
+          }
+        ],
+        "outcome": {
+          "kind": "response",
+          "response": "response-ok"
+        },
+        "same_key_retry": false
+      }
+    }
+  },
+  {
+    "name": "header_over_cap",
+    "facts": {
+      "provider_retry_after": 6.0,
+      "botocore_response_dict": false,
+      "botocore_headers_retry_after": null,
+      "attempt": 1,
+      "route_task": "",
+      "route_tag": "",
+      "call_succeeded": true,
+      "accepts": true,
+      "same_key_retry": true,
+      "response_label": "response-ok",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "call",
+        "retry_after": 6.0,
+        "wait": null,
+        "steps": [],
+        "outcome": {
+          "kind": "failure",
+          "error": "rate-limited"
+        },
+        "same_key_retry": false
+      }
+    }
+  },
+  {
+    "name": "header_lowercase",
+    "facts": {
+      "provider_retry_after": 4.0,
+      "botocore_response_dict": false,
+      "botocore_headers_retry_after": null,
+      "attempt": 1,
+      "route_task": "",
+      "route_tag": "",
+      "call_succeeded": true,
+      "accepts": true,
+      "same_key_retry": true,
+      "response_label": "response-ok",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "call",
+        "retry_after": 4.0,
+        "wait": 4.0,
+        "steps": [
+          {
+            "kind": "wait",
+            "seconds": 4.0
+          },
+          {
+            "kind": "call"
+          }
+        ],
+        "outcome": {
+          "kind": "response",
+          "response": "response-ok"
+        },
+        "same_key_retry": false
+      }
+    }
+  },
+  {
+    "name": "header_zero",
+    "facts": {
+      "provider_retry_after": null,
+      "botocore_response_dict": false,
+      "botocore_headers_retry_after": null,
+      "attempt": 1,
+      "route_task": "",
+      "route_tag": "",
+      "call_succeeded": true,
+      "accepts": true,
+      "same_key_retry": true,
+      "response_label": "response-ok",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "call",
+        "retry_after": null,
+        "wait": 1.0,
+        "steps": [
+          {
+            "kind": "wait",
+            "seconds": 1.0
+          },
+          {
+            "kind": "call"
+          }
+        ],
+        "outcome": {
+          "kind": "response",
+          "response": "response-ok"
+        },
+        "same_key_retry": false
+      }
+    }
+  },
+  {
+    "name": "header_negative",
+    "facts": {
+      "provider_retry_after": null,
+      "botocore_response_dict": false,
+      "botocore_headers_retry_after": null,
+      "attempt": 1,
+      "route_task": "",
+      "route_tag": "",
+      "call_succeeded": true,
+      "accepts": true,
+      "same_key_retry": true,
+      "response_label": "response-ok",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "call",
+        "retry_after": null,
+        "wait": 1.0,
+        "steps": [
+          {
+            "kind": "wait",
+            "seconds": 1.0
+          },
+          {
+            "kind": "call"
+          }
+        ],
+        "outcome": {
+          "kind": "response",
+          "response": "response-ok"
+        },
+        "same_key_retry": false
+      }
+    }
+  },
+  {
+    "name": "header_unparseable",
+    "facts": {
+      "provider_retry_after": null,
+      "botocore_response_dict": false,
+      "botocore_headers_retry_after": null,
+      "attempt": 1,
+      "route_task": "",
+      "route_tag": "",
+      "call_succeeded": true,
+      "accepts": true,
+      "same_key_retry": true,
+      "response_label": "response-ok",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "call",
+        "retry_after": null,
+        "wait": 1.0,
+        "steps": [
+          {
+            "kind": "wait",
+            "seconds": 1.0
+          },
+          {
+            "kind": "call"
+          }
+        ],
+        "outcome": {
+          "kind": "response",
+          "response": "response-ok"
+        },
+        "same_key_retry": false
+      }
+    }
+  },
+  {
+    "name": "body_retry_after",
+    "facts": {
+      "provider_retry_after": 3.5,
+      "botocore_response_dict": false,
+      "botocore_headers_retry_after": null,
+      "attempt": 1,
+      "route_task": "",
+      "route_tag": "",
+      "call_succeeded": true,
+      "accepts": true,
+      "same_key_retry": true,
+      "response_label": "response-ok",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "call",
+        "retry_after": 3.5,
+        "wait": 3.5,
+        "steps": [
+          {
+            "kind": "wait",
+            "seconds": 3.5
+          },
+          {
+            "kind": "call"
+          }
+        ],
+        "outcome": {
+          "kind": "response",
+          "response": "response-ok"
+        },
+        "same_key_retry": false
+      }
+    }
+  },
+  {
+    "name": "nested_body_retry_after",
+    "facts": {
+      "provider_retry_after": 2.25,
+      "botocore_response_dict": false,
+      "botocore_headers_retry_after": null,
+      "attempt": 1,
+      "route_task": "",
+      "route_tag": "",
+      "call_succeeded": true,
+      "accepts": true,
+      "same_key_retry": true,
+      "response_label": "response-ok",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "call",
+        "retry_after": 2.25,
+        "wait": 2.25,
+        "steps": [
+          {
+            "kind": "wait",
+            "seconds": 2.25
+          },
+          {
+            "kind": "call"
+          }
+        ],
+        "outcome": {
+          "kind": "response",
+          "response": "response-ok"
+        },
+        "same_key_retry": false
+      }
+    }
+  },
+  {
+    "name": "header_beats_body",
+    "facts": {
+      "provider_retry_after": 1.5,
+      "botocore_response_dict": false,
+      "botocore_headers_retry_after": null,
+      "attempt": 1,
+      "route_task": "",
+      "route_tag": "",
+      "call_succeeded": true,
+      "accepts": true,
+      "same_key_retry": true,
+      "response_label": "response-ok",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "call",
+        "retry_after": 1.5,
+        "wait": 1.5,
+        "steps": [
+          {
+            "kind": "wait",
+            "seconds": 1.5
+          },
+          {
+            "kind": "call"
+          }
+        ],
+        "outcome": {
+          "kind": "response",
+          "response": "response-ok"
+        },
+        "same_key_retry": false
+      }
+    }
+  },
+  {
+    "name": "botocore_headers",
+    "facts": {
+      "provider_retry_after": null,
+      "botocore_response_dict": true,
+      "botocore_headers_retry_after": 3.0,
+      "attempt": 1,
+      "route_task": "",
+      "route_tag": "",
+      "call_succeeded": true,
+      "accepts": true,
+      "same_key_retry": true,
+      "response_label": "response-ok",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "call",
+        "retry_after": 3.0,
+        "wait": 3.0,
+        "steps": [
+          {
+            "kind": "wait",
+            "seconds": 3.0
+          },
+          {
+            "kind": "call"
+          }
+        ],
+        "outcome": {
+          "kind": "response",
+          "response": "response-ok"
+        },
+        "same_key_retry": false
+      }
+    }
+  },
+  {
+    "name": "botocore_zero_falls_through",
+    "facts": {
+      "provider_retry_after": null,
+      "botocore_response_dict": true,
+      "botocore_headers_retry_after": 0.0,
+      "attempt": 1,
+      "route_task": "",
+      "route_tag": "",
+      "call_succeeded": true,
+      "accepts": true,
+      "same_key_retry": true,
+      "response_label": "response-ok",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "call",
+        "retry_after": null,
+        "wait": 1.0,
+        "steps": [
+          {
+            "kind": "wait",
+            "seconds": 1.0
+          },
+          {
+            "kind": "call"
+          }
+        ],
+        "outcome": {
+          "kind": "response",
+          "response": "response-ok"
+        },
+        "same_key_retry": false
+      }
+    }
+  },
+  {
+    "name": "provider_beats_botocore",
+    "facts": {
+      "provider_retry_after": 2.0,
+      "botocore_response_dict": true,
+      "botocore_headers_retry_after": 3.0,
+      "attempt": 1,
+      "route_task": "",
+      "route_tag": "",
+      "call_succeeded": true,
+      "accepts": true,
+      "same_key_retry": true,
+      "response_label": "response-ok",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "call",
+        "retry_after": 2.0,
+        "wait": 2.0,
+        "steps": [
+          {
+            "kind": "wait",
+            "seconds": 2.0
+          },
+          {
+            "kind": "call"
+          }
+        ],
+        "outcome": {
+          "kind": "response",
+          "response": "response-ok"
+        },
+        "same_key_retry": false
+      }
+    }
+  },
+  {
+    "name": "call_success",
+    "facts": {
+      "provider_retry_after": 1.0,
+      "botocore_response_dict": false,
+      "botocore_headers_retry_after": null,
+      "attempt": 1,
+      "route_task": "",
+      "route_tag": "",
+      "call_succeeded": true,
+      "accepts": true,
+      "same_key_retry": true,
+      "response_label": "resp-42",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "call",
+        "retry_after": 1.0,
+        "wait": 1.0,
+        "steps": [
+          {
+            "kind": "wait",
+            "seconds": 1.0
+          },
+          {
+            "kind": "call"
+          }
+        ],
+        "outcome": {
+          "kind": "response",
+          "response": "resp-42"
+        },
+        "same_key_retry": false
+      }
+    }
+  },
+  {
+    "name": "call_failure_same_key",
+    "facts": {
+      "provider_retry_after": 1.0,
+      "botocore_response_dict": false,
+      "botocore_headers_retry_after": null,
+      "attempt": 1,
+      "route_task": "",
+      "route_tag": "",
+      "call_succeeded": false,
+      "accepts": true,
+      "same_key_retry": true,
+      "response_label": "response-ok",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "call",
+        "retry_after": 1.0,
+        "wait": 1.0,
+        "steps": [
+          {
+            "kind": "wait",
+            "seconds": 1.0
+          },
+          {
+            "kind": "call"
+          }
+        ],
+        "outcome": {
+          "kind": "failure",
+          "error": "rate-limited"
+        },
+        "same_key_retry": true
+      }
+    }
+  },
+  {
+    "name": "call_failure_not_same_key",
+    "facts": {
+      "provider_retry_after": 1.0,
+      "botocore_response_dict": false,
+      "botocore_headers_retry_after": null,
+      "attempt": 1,
+      "route_task": "",
+      "route_tag": "",
+      "call_succeeded": false,
+      "accepts": true,
+      "same_key_retry": false,
+      "response_label": "response-ok",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "call",
+        "retry_after": 1.0,
+        "wait": 1.0,
+        "steps": [
+          {
+            "kind": "wait",
+            "seconds": 1.0
+          },
+          {
+            "kind": "call"
+          }
+        ],
+        "outcome": {
+          "kind": "failure",
+          "error": "rate-limited"
+        },
+        "same_key_retry": false
+      }
+    }
+  },
+  {
+    "name": "call_failure_rejected",
+    "facts": {
+      "provider_retry_after": 1.0,
+      "botocore_response_dict": false,
+      "botocore_headers_retry_after": null,
+      "attempt": 1,
+      "route_task": "",
+      "route_tag": "",
+      "call_succeeded": false,
+      "accepts": false,
+      "same_key_retry": true,
+      "response_label": "response-ok",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "call",
+        "retry_after": 1.0,
+        "wait": 1.0,
+        "steps": [
+          {
+            "kind": "wait",
+            "seconds": 1.0
+          },
+          {
+            "kind": "call"
+          }
+        ],
+        "outcome": {
+          "kind": "raised",
+          "error": "rate-limited"
+        },
+        "same_key_retry": false
+      }
+    }
+  },
+  {
+    "name": "cooldown_too_long",
+    "facts": {
+      "provider_retry_after": 30.0,
+      "botocore_response_dict": false,
+      "botocore_headers_retry_after": null,
+      "attempt": 1,
+      "route_task": "",
+      "route_tag": "",
+      "call_succeeded": true,
+      "accepts": true,
+      "same_key_retry": true,
+      "response_label": "response-ok",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "call",
+        "retry_after": 30.0,
+        "wait": null,
+        "steps": [],
+        "outcome": {
+          "kind": "failure",
+          "error": "rate-limited"
+        },
+        "same_key_retry": false
+      }
+    }
+  },
+  {
+    "name": "route_label_task",
+    "facts": {
+      "provider_retry_after": null,
+      "botocore_response_dict": false,
+      "botocore_headers_retry_after": null,
+      "attempt": 1,
+      "route_task": "vision",
+      "route_tag": ":gpt-4o",
+      "call_succeeded": true,
+      "accepts": true,
+      "same_key_retry": true,
+      "response_label": "resp-v",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "vision:gpt-4o",
+        "retry_after": null,
+        "wait": 1.0,
+        "steps": [
+          {
+            "kind": "wait",
+            "seconds": 1.0
+          },
+          {
+            "kind": "call"
+          }
+        ],
+        "outcome": {
+          "kind": "response",
+          "response": "resp-v"
+        },
+        "same_key_retry": false
+      }
+    }
+  },
+  {
+    "name": "route_label_blank_task",
+    "facts": {
+      "provider_retry_after": null,
+      "botocore_response_dict": false,
+      "botocore_headers_retry_after": null,
+      "attempt": 1,
+      "route_task": "   ",
+      "route_tag": "|x",
+      "call_succeeded": true,
+      "accepts": true,
+      "same_key_retry": true,
+      "response_label": "response-ok",
+      "failure_error_label": "rate-limited"
+    },
+    "expected": {
+      "verdict": {
+        "label": "   |x",
+        "retry_after": null,
+        "wait": 1.0,
+        "steps": [
+          {
+            "kind": "wait",
+            "seconds": 1.0
+          },
+          {
+            "kind": "call"
+          }
+        ],
+        "outcome": {
+          "kind": "response",
+          "response": "response-ok"
+        },
+        "same_key_retry": false
+      }
+    }
+  }
+]

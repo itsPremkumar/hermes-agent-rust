@@ -72,7 +72,9 @@ def _make_client(
     class _FakeClient(base):  # type: ignore[valid-type,misc]
         pass
 
-    client = _FakeClient()
+    # Skip OpenAI.__init__: it reads credentials from the environment, which is
+    # not an injected fact here. The real helper only inspects attributes.
+    client = _FakeClient.__new__(_FakeClient)
     # A provider attribute is attached for both OpenAI and non-OpenAI clients so
     # the fixture proves the isinstance guard short-circuits first. The kind only
     # selects which real `callable()` branch runs; the recorded fact is the bool.

@@ -10,6 +10,8 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+pub mod account_usage_cache;
+pub mod acp_openai_bridge;
 pub mod activity_tracking;
 pub mod agent_init_fallback;
 pub mod agent_init_ollama;
@@ -23,8 +25,10 @@ pub mod async_utils;
 pub mod autorecover_ladder;
 pub mod aux_accounting;
 pub mod aux_async_rebuild;
+pub mod aux_rate_limit_backoff;
 pub mod aux_stream_watchdog;
 pub mod aux_task_config;
+pub mod backend_identity;
 pub mod client_lifecycle;
 pub mod codex_runtime_history_seed;
 pub mod compression;
@@ -65,6 +69,22 @@ pub mod turn_preflight;
 pub mod turn_summary;
 pub mod turn_usage;
 
+pub use account_usage_cache::{
+    CachedVerdict, REFRESH_AFTER_S, RefreshClaimVerdict, RefreshEntriesVerdict,
+    RefreshProvidersVerdict, RefreshRequestFact, ReleaseVerdict, RememberVerdict,
+    SNAPSHOT_STALE_AFTER_S, SlotKey, UsageCacheFacts, UsageCacheVerdict, cached_lookup,
+    claim_refresh_decision, has_account_usage_decision, identity_id_for, refresh_due_entries,
+    refresh_due_providers, release_refresh, remember_decision, slot_key,
+    snapshot_is_stale_decision, usage_cache_verdict,
+};
+pub use acp_openai_bridge::{
+    AcpBridgeFacts, AcpBridgeVerdict, BuildCallFact, ChunkChoice, ChunkFact, CompletionFact,
+    ExtractResult, FunctionDelta, FunctionInput, MessageInput, NamedFunctionResult, OpenAiToolCall,
+    StreamChunksVerdict, StreamDelta, TOOL_CALL_CONTRACT, ToolCallDelta, ToolCallFunction,
+    ToolCallInput, ToolSpecFact, build_openai_tool_call, completion_to_stream_chunks,
+    extract_tool_calls_from_text, named_function, parse_tool_call, py_json_dumps_utf8,
+    render_tool_bridge_sections, tool_specs_from_openai_tools,
+};
 pub use activity_tracking::{
     ACTIVITY_DESCRIPTION_MAX, ActivityFacts, ActivityLabels, ActivityProvenance, ActivityVerdict,
     SESSION_ACTIVITY_HEARTBEAT_MIN_INTERVAL_SECONDS, TouchOutcome, activity_verdict,
@@ -130,10 +150,21 @@ pub use aux_async_rebuild::{
     CredentialSource, RebuildFacts, RebuildVerdict, async_api_key, configured_default_headers,
     rebuild_verdict,
 };
+pub use aux_rate_limit_backoff::{
+    LadderStep, RATE_LIMIT_BACKOFF_BASE, RATE_LIMIT_BACKOFF_CAP, RATE_LIMIT_RETRIES,
+    RATE_LIMIT_RETRY_AFTER_CAP, RateLimitFacts, RateLimitVerdict, RungsDecision, RungsOutcome,
+    backoff_base, rate_limit_retry_after, rate_limit_rungs_decision, rate_limit_verdict,
+    rate_limit_wait, rate_limit_wait_for, route_label,
+};
 pub use aux_task_config::{
     AUX_ROUTE_KEYS, INHERITED_ROUTE_KEYS, PluginEntryFacts, TaskConfigFacts, TaskConfigVerdict,
     authoritative_auxiliary_task, auxiliary_task_config, core_rooted, holds_task_override,
     layer_over_inherited, route_is_pinned,
+};
+pub use backend_identity::{
+    BackendIdentity, FailureScope, IdentityFacts, IdentityVerdict, both_first_class,
+    identity_verdict, norm, same_credential_surface, same_deployment, same_endpoint,
+    should_skip_candidate,
 };
 pub use client_lifecycle::{
     CheckoutAction, ClientLifecycleVerdict, ClosedAttr, LifecycleFacts, TakeOutcome,

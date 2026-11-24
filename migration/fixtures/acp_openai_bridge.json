@@ -1,0 +1,2692 @@
+[
+  {
+    "name": "stream_text_only",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": "hello",
+              "tool_calls": []
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "model": "acp",
+        "usage": null
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage"
+      ],
+      "build_call": {
+        "call_id": "c1",
+        "name": "memory",
+        "arguments": "{}"
+      },
+      "named_container": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        }
+      },
+      "tools": [],
+      "allowlist": null,
+      "tool_choice": null,
+      "raw_json": "",
+      "ordinal": 1,
+      "text": null
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": "hello",
+                  "tool_calls": null,
+                  "reasoning_content": null,
+                  "reasoning": null
+                },
+                "finish_reason": "stop"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": null
+          }
+        ],
+        "extras": []
+      },
+      "build_openai_tool_call": {
+        "id": "c1",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c1",
+        "response_item_id": null
+      },
+      "named_function": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        },
+        "name": "memory"
+      },
+      "tool_specs": [],
+      "render_sections": [],
+      "parse_tool_call": null,
+      "extract_tool_calls": {
+        "calls": [],
+        "cleaned_text": ""
+      }
+    }
+  },
+  {
+    "name": "stream_empty_content_becomes_none",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": "",
+              "tool_calls": []
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "model": "acp",
+        "usage": null
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage"
+      ],
+      "build_call": {
+        "call_id": "c1",
+        "name": "memory",
+        "arguments": "{}"
+      },
+      "named_container": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        }
+      },
+      "tools": [],
+      "allowlist": null,
+      "tool_choice": null,
+      "raw_json": "",
+      "ordinal": 1,
+      "text": null
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": null,
+                  "tool_calls": null,
+                  "reasoning_content": null,
+                  "reasoning": null
+                },
+                "finish_reason": "stop"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": null
+          }
+        ],
+        "extras": []
+      },
+      "build_openai_tool_call": {
+        "id": "c1",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c1",
+        "response_item_id": null
+      },
+      "named_function": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        },
+        "name": "memory"
+      },
+      "tool_specs": [],
+      "render_sections": [],
+      "parse_tool_call": null,
+      "extract_tool_calls": {
+        "calls": [],
+        "cleaned_text": ""
+      }
+    }
+  },
+  {
+    "name": "stream_tool_calls_defaults",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": "",
+              "tool_calls": [
+                {
+                  "id": "c1",
+                  "function": {
+                    "name": "memory",
+                    "arguments": "{}"
+                  }
+                }
+              ]
+            },
+            "finish_reason": "tool_calls"
+          }
+        ],
+        "model": "acp",
+        "usage": {
+          "total_tokens": 3
+        }
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage"
+      ],
+      "build_call": {
+        "call_id": "c1",
+        "name": "memory",
+        "arguments": "{}"
+      },
+      "named_container": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        }
+      },
+      "tools": [],
+      "allowlist": null,
+      "tool_choice": null,
+      "raw_json": "",
+      "ordinal": 1,
+      "text": null
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": null,
+                  "tool_calls": [
+                    {
+                      "index": 0,
+                      "id": "c1",
+                      "type": "function",
+                      "function": {
+                        "name": "memory",
+                        "arguments": "{}"
+                      }
+                    }
+                  ],
+                  "reasoning_content": null,
+                  "reasoning": null
+                },
+                "finish_reason": "tool_calls"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": {
+              "total_tokens": 3
+            }
+          }
+        ],
+        "extras": []
+      },
+      "build_openai_tool_call": {
+        "id": "c1",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c1",
+        "response_item_id": null
+      },
+      "named_function": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        },
+        "name": "memory"
+      },
+      "tool_specs": [],
+      "render_sections": [],
+      "parse_tool_call": null,
+      "extract_tool_calls": {
+        "calls": [],
+        "cleaned_text": ""
+      }
+    }
+  },
+  {
+    "name": "stream_multiple_tool_calls_missing_id",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": null,
+              "tool_calls": [
+                {
+                  "function": {
+                    "name": "a",
+                    "arguments": "{}"
+                  }
+                },
+                {
+                  "id": "",
+                  "type": "function",
+                  "function": {
+                    "name": "b",
+                    "arguments": "{\"k\": 1}"
+                  }
+                }
+              ]
+            },
+            "finish_reason": "tool_calls"
+          }
+        ],
+        "model": "acp",
+        "usage": null
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage"
+      ],
+      "build_call": {
+        "call_id": "c1",
+        "name": "memory",
+        "arguments": "{}"
+      },
+      "named_container": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        }
+      },
+      "tools": [],
+      "allowlist": null,
+      "tool_choice": null,
+      "raw_json": "",
+      "ordinal": 1,
+      "text": null
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": null,
+                  "tool_calls": [
+                    {
+                      "index": 0,
+                      "id": null,
+                      "type": "function",
+                      "function": {
+                        "name": "a",
+                        "arguments": "{}"
+                      }
+                    },
+                    {
+                      "index": 1,
+                      "id": "",
+                      "type": "function",
+                      "function": {
+                        "name": "b",
+                        "arguments": "{\"k\": 1}"
+                      }
+                    }
+                  ],
+                  "reasoning_content": null,
+                  "reasoning": null
+                },
+                "finish_reason": "tool_calls"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": null
+          }
+        ],
+        "extras": []
+      },
+      "build_openai_tool_call": {
+        "id": "c1",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c1",
+        "response_item_id": null
+      },
+      "named_function": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        },
+        "name": "memory"
+      },
+      "tool_specs": [],
+      "render_sections": [],
+      "parse_tool_call": null,
+      "extract_tool_calls": {
+        "calls": [],
+        "cleaned_text": ""
+      }
+    }
+  },
+  {
+    "name": "stream_reasoning_and_extras",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": "hi",
+              "tool_calls": [],
+              "reasoning_content": "rc",
+              "reasoning": "r"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "model": "acp",
+        "usage": null,
+        "hermes_projected_messages": [
+          {
+            "role": "tool",
+            "content": "x"
+          }
+        ],
+        "trace_id": "t"
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage",
+        "hermes_projected_messages",
+        "trace_id"
+      ],
+      "build_call": {
+        "call_id": "c1",
+        "name": "memory",
+        "arguments": "{}"
+      },
+      "named_container": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        }
+      },
+      "tools": [],
+      "allowlist": null,
+      "tool_choice": null,
+      "raw_json": "",
+      "ordinal": 1,
+      "text": null
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": "hi",
+                  "tool_calls": null,
+                  "reasoning_content": "rc",
+                  "reasoning": "r"
+                },
+                "finish_reason": "stop"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": null
+          }
+        ],
+        "extras": [
+          [
+            "hermes_projected_messages",
+            [
+              {
+                "role": "tool",
+                "content": "x"
+              }
+            ]
+          ],
+          [
+            "trace_id",
+            "t"
+          ]
+        ]
+      },
+      "build_openai_tool_call": {
+        "id": "c1",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c1",
+        "response_item_id": null
+      },
+      "named_function": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        },
+        "name": "memory"
+      },
+      "tool_specs": [],
+      "render_sections": [],
+      "parse_tool_call": null,
+      "extract_tool_calls": {
+        "calls": [],
+        "cleaned_text": ""
+      }
+    }
+  },
+  {
+    "name": "build_call_basic",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": "hello",
+              "tool_calls": []
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "model": "acp",
+        "usage": null
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage"
+      ],
+      "build_call": {
+        "call_id": "c7",
+        "name": "todo",
+        "arguments": "{\"op\": \"list\"}"
+      },
+      "named_container": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        }
+      },
+      "tools": [],
+      "allowlist": null,
+      "tool_choice": null,
+      "raw_json": "",
+      "ordinal": 1,
+      "text": null
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": "hello",
+                  "tool_calls": null,
+                  "reasoning_content": null,
+                  "reasoning": null
+                },
+                "finish_reason": "stop"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": null
+          }
+        ],
+        "extras": []
+      },
+      "build_openai_tool_call": {
+        "id": "c7",
+        "function": {
+          "arguments": "{\"op\": \"list\"}",
+          "name": "todo"
+        },
+        "type": "function",
+        "call_id": "c7",
+        "response_item_id": null
+      },
+      "named_function": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        },
+        "name": "memory"
+      },
+      "tool_specs": [],
+      "render_sections": [],
+      "parse_tool_call": null,
+      "extract_tool_calls": {
+        "calls": [],
+        "cleaned_text": ""
+      }
+    }
+  },
+  {
+    "name": "named_ok_strips",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": "hello",
+              "tool_calls": []
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "model": "acp",
+        "usage": null
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage"
+      ],
+      "build_call": {
+        "call_id": "c1",
+        "name": "memory",
+        "arguments": "{}"
+      },
+      "named_container": {
+        "function": {
+          "name": "  memory  ",
+          "description": "d"
+        }
+      },
+      "tools": [],
+      "allowlist": null,
+      "tool_choice": null,
+      "raw_json": "",
+      "ordinal": 1,
+      "text": null
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": "hello",
+                  "tool_calls": null,
+                  "reasoning_content": null,
+                  "reasoning": null
+                },
+                "finish_reason": "stop"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": null
+          }
+        ],
+        "extras": []
+      },
+      "build_openai_tool_call": {
+        "id": "c1",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c1",
+        "response_item_id": null
+      },
+      "named_function": {
+        "function": {
+          "name": "  memory  ",
+          "description": "d"
+        },
+        "name": "memory"
+      },
+      "tool_specs": [],
+      "render_sections": [],
+      "parse_tool_call": null,
+      "extract_tool_calls": {
+        "calls": [],
+        "cleaned_text": ""
+      }
+    }
+  },
+  {
+    "name": "named_blank_name",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": "hello",
+              "tool_calls": []
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "model": "acp",
+        "usage": null
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage"
+      ],
+      "build_call": {
+        "call_id": "c1",
+        "name": "memory",
+        "arguments": "{}"
+      },
+      "named_container": {
+        "function": {
+          "name": "   "
+        }
+      },
+      "tools": [],
+      "allowlist": null,
+      "tool_choice": null,
+      "raw_json": "",
+      "ordinal": 1,
+      "text": null
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": "hello",
+                  "tool_calls": null,
+                  "reasoning_content": null,
+                  "reasoning": null
+                },
+                "finish_reason": "stop"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": null
+          }
+        ],
+        "extras": []
+      },
+      "build_openai_tool_call": {
+        "id": "c1",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c1",
+        "response_item_id": null
+      },
+      "named_function": null,
+      "tool_specs": [],
+      "render_sections": [],
+      "parse_tool_call": null,
+      "extract_tool_calls": {
+        "calls": [],
+        "cleaned_text": ""
+      }
+    }
+  },
+  {
+    "name": "named_non_dict_container",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": "hello",
+              "tool_calls": []
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "model": "acp",
+        "usage": null
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage"
+      ],
+      "build_call": {
+        "call_id": "c1",
+        "name": "memory",
+        "arguments": "{}"
+      },
+      "named_container": "junk",
+      "tools": [],
+      "allowlist": null,
+      "tool_choice": null,
+      "raw_json": "",
+      "ordinal": 1,
+      "text": null
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": "hello",
+                  "tool_calls": null,
+                  "reasoning_content": null,
+                  "reasoning": null
+                },
+                "finish_reason": "stop"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": null
+          }
+        ],
+        "extras": []
+      },
+      "build_openai_tool_call": {
+        "id": "c1",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c1",
+        "response_item_id": null
+      },
+      "named_function": null,
+      "tool_specs": [],
+      "render_sections": [],
+      "parse_tool_call": null,
+      "extract_tool_calls": {
+        "calls": [],
+        "cleaned_text": ""
+      }
+    }
+  },
+  {
+    "name": "specs_flatten_skip_malformed",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": "hello",
+              "tool_calls": []
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "model": "acp",
+        "usage": null
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage"
+      ],
+      "build_call": {
+        "call_id": "c1",
+        "name": "memory",
+        "arguments": "{}"
+      },
+      "named_container": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        }
+      },
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "memory",
+            "description": "d1",
+            "parameters": {
+              "a": 1
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "description": "d2",
+            "parameters": {}
+          }
+        },
+        "junk",
+        null,
+        {
+          "function": null
+        },
+        {
+          "function": {
+            "name": "  "
+          }
+        }
+      ],
+      "allowlist": null,
+      "tool_choice": null,
+      "raw_json": "",
+      "ordinal": 1,
+      "text": null
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": "hello",
+                  "tool_calls": null,
+                  "reasoning_content": null,
+                  "reasoning": null
+                },
+                "finish_reason": "stop"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": null
+          }
+        ],
+        "extras": []
+      },
+      "build_openai_tool_call": {
+        "id": "c1",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c1",
+        "response_item_id": null
+      },
+      "named_function": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        },
+        "name": "memory"
+      },
+      "tool_specs": [
+        {
+          "name": "memory",
+          "description": "d1",
+          "parameters": {
+            "a": 1
+          }
+        },
+        {
+          "name": "read_file",
+          "description": "d2",
+          "parameters": {}
+        }
+      ],
+      "render_sections": [
+        "Available tools (OpenAI function schema). When using a tool, emit ONLY <tool_call>{...}</tool_call> with one JSON object containing id/type/function{name,arguments}. arguments must be a JSON string.\n[{\"name\": \"memory\", \"description\": \"d1\", \"parameters\": {\"a\": 1}}, {\"name\": \"read_file\", \"description\": \"d2\", \"parameters\": {}}]"
+      ],
+      "parse_tool_call": null,
+      "extract_tool_calls": {
+        "calls": [],
+        "cleaned_text": ""
+      }
+    }
+  },
+  {
+    "name": "specs_allowlist_forward_one",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": "hello",
+              "tool_calls": []
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "model": "acp",
+        "usage": null
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage"
+      ],
+      "build_call": {
+        "call_id": "c1",
+        "name": "memory",
+        "arguments": "{}"
+      },
+      "named_container": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        }
+      },
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "memory",
+            "description": "d1",
+            "parameters": {
+              "a": 1
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "description": "d2",
+            "parameters": {}
+          }
+        }
+      ],
+      "allowlist": [
+        "memory"
+      ],
+      "tool_choice": null,
+      "raw_json": "",
+      "ordinal": 1,
+      "text": null
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": "hello",
+                  "tool_calls": null,
+                  "reasoning_content": null,
+                  "reasoning": null
+                },
+                "finish_reason": "stop"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": null
+          }
+        ],
+        "extras": []
+      },
+      "build_openai_tool_call": {
+        "id": "c1",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c1",
+        "response_item_id": null
+      },
+      "named_function": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        },
+        "name": "memory"
+      },
+      "tool_specs": [
+        {
+          "name": "memory",
+          "description": "d1",
+          "parameters": {
+            "a": 1
+          }
+        }
+      ],
+      "render_sections": [
+        "Available tools (OpenAI function schema). When using a tool, emit ONLY <tool_call>{...}</tool_call> with one JSON object containing id/type/function{name,arguments}. arguments must be a JSON string.\n[{\"name\": \"memory\", \"description\": \"d1\", \"parameters\": {\"a\": 1}}]"
+      ],
+      "parse_tool_call": null,
+      "extract_tool_calls": {
+        "calls": [],
+        "cleaned_text": ""
+      }
+    }
+  },
+  {
+    "name": "specs_empty_allowlist",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": "hello",
+              "tool_calls": []
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "model": "acp",
+        "usage": null
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage"
+      ],
+      "build_call": {
+        "call_id": "c1",
+        "name": "memory",
+        "arguments": "{}"
+      },
+      "named_container": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        }
+      },
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "memory",
+            "description": "d1",
+            "parameters": {
+              "a": 1
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "description": "d2",
+            "parameters": {}
+          }
+        }
+      ],
+      "allowlist": [],
+      "tool_choice": null,
+      "raw_json": "",
+      "ordinal": 1,
+      "text": null
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": "hello",
+                  "tool_calls": null,
+                  "reasoning_content": null,
+                  "reasoning": null
+                },
+                "finish_reason": "stop"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": null
+          }
+        ],
+        "extras": []
+      },
+      "build_openai_tool_call": {
+        "id": "c1",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c1",
+        "response_item_id": null
+      },
+      "named_function": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        },
+        "name": "memory"
+      },
+      "tool_specs": [],
+      "render_sections": [],
+      "parse_tool_call": null,
+      "extract_tool_calls": {
+        "calls": [],
+        "cleaned_text": ""
+      }
+    }
+  },
+  {
+    "name": "specs_missing_description_parameters",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": "hello",
+              "tool_calls": []
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "model": "acp",
+        "usage": null
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage"
+      ],
+      "build_call": {
+        "call_id": "c1",
+        "name": "memory",
+        "arguments": "{}"
+      },
+      "named_container": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        }
+      },
+      "tools": [
+        {
+          "function": {
+            "name": "todo"
+          }
+        }
+      ],
+      "allowlist": null,
+      "tool_choice": null,
+      "raw_json": "",
+      "ordinal": 1,
+      "text": null
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": "hello",
+                  "tool_calls": null,
+                  "reasoning_content": null,
+                  "reasoning": null
+                },
+                "finish_reason": "stop"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": null
+          }
+        ],
+        "extras": []
+      },
+      "build_openai_tool_call": {
+        "id": "c1",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c1",
+        "response_item_id": null
+      },
+      "named_function": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        },
+        "name": "memory"
+      },
+      "tool_specs": [
+        {
+          "name": "todo",
+          "description": "",
+          "parameters": {}
+        }
+      ],
+      "render_sections": [
+        "Available tools (OpenAI function schema). When using a tool, emit ONLY <tool_call>{...}</tool_call> with one JSON object containing id/type/function{name,arguments}. arguments must be a JSON string.\n[{\"name\": \"todo\", \"description\": \"\", \"parameters\": {}}]"
+      ],
+      "parse_tool_call": null,
+      "extract_tool_calls": {
+        "calls": [],
+        "cleaned_text": ""
+      }
+    }
+  },
+  {
+    "name": "render_contract_and_hint",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": "hello",
+              "tool_calls": []
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "model": "acp",
+        "usage": null
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage"
+      ],
+      "build_call": {
+        "call_id": "c1",
+        "name": "memory",
+        "arguments": "{}"
+      },
+      "named_container": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        }
+      },
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "memory",
+            "description": "d1",
+            "parameters": {
+              "a": 1
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "read_file",
+            "description": "d2",
+            "parameters": {}
+          }
+        }
+      ],
+      "allowlist": null,
+      "tool_choice": {
+        "type": "function"
+      },
+      "raw_json": "",
+      "ordinal": 1,
+      "text": null
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": "hello",
+                  "tool_calls": null,
+                  "reasoning_content": null,
+                  "reasoning": null
+                },
+                "finish_reason": "stop"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": null
+          }
+        ],
+        "extras": []
+      },
+      "build_openai_tool_call": {
+        "id": "c1",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c1",
+        "response_item_id": null
+      },
+      "named_function": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        },
+        "name": "memory"
+      },
+      "tool_specs": [
+        {
+          "name": "memory",
+          "description": "d1",
+          "parameters": {
+            "a": 1
+          }
+        },
+        {
+          "name": "read_file",
+          "description": "d2",
+          "parameters": {}
+        }
+      ],
+      "render_sections": [
+        "Available tools (OpenAI function schema). When using a tool, emit ONLY <tool_call>{...}</tool_call> with one JSON object containing id/type/function{name,arguments}. arguments must be a JSON string.\n[{\"name\": \"memory\", \"description\": \"d1\", \"parameters\": {\"a\": 1}}, {\"name\": \"read_file\", \"description\": \"d2\", \"parameters\": {}}]",
+        "Tool choice hint: {\"type\": \"function\"}"
+      ],
+      "parse_tool_call": null,
+      "extract_tool_calls": {
+        "calls": [],
+        "cleaned_text": ""
+      }
+    }
+  },
+  {
+    "name": "render_empty_no_tools_no_choice",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": "hello",
+              "tool_calls": []
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "model": "acp",
+        "usage": null
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage"
+      ],
+      "build_call": {
+        "call_id": "c1",
+        "name": "memory",
+        "arguments": "{}"
+      },
+      "named_container": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        }
+      },
+      "tools": [],
+      "allowlist": null,
+      "tool_choice": null,
+      "raw_json": "",
+      "ordinal": 1,
+      "text": null
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": "hello",
+                  "tool_calls": null,
+                  "reasoning_content": null,
+                  "reasoning": null
+                },
+                "finish_reason": "stop"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": null
+          }
+        ],
+        "extras": []
+      },
+      "build_openai_tool_call": {
+        "id": "c1",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c1",
+        "response_item_id": null
+      },
+      "named_function": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        },
+        "name": "memory"
+      },
+      "tool_specs": [],
+      "render_sections": [],
+      "parse_tool_call": null,
+      "extract_tool_calls": {
+        "calls": [],
+        "cleaned_text": ""
+      }
+    }
+  },
+  {
+    "name": "render_hint_only",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": "hello",
+              "tool_calls": []
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "model": "acp",
+        "usage": null
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage"
+      ],
+      "build_call": {
+        "call_id": "c1",
+        "name": "memory",
+        "arguments": "{}"
+      },
+      "named_container": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        }
+      },
+      "tools": [
+        {
+          "function": {}
+        }
+      ],
+      "allowlist": null,
+      "tool_choice": "auto",
+      "raw_json": "",
+      "ordinal": 1,
+      "text": null
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": "hello",
+                  "tool_calls": null,
+                  "reasoning_content": null,
+                  "reasoning": null
+                },
+                "finish_reason": "stop"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": null
+          }
+        ],
+        "extras": []
+      },
+      "build_openai_tool_call": {
+        "id": "c1",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c1",
+        "response_item_id": null
+      },
+      "named_function": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        },
+        "name": "memory"
+      },
+      "tool_specs": [],
+      "render_sections": [
+        "Tool choice hint: \"auto\""
+      ],
+      "parse_tool_call": null,
+      "extract_tool_calls": {
+        "calls": [],
+        "cleaned_text": ""
+      }
+    }
+  },
+  {
+    "name": "parse_valid_with_id",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": "hello",
+              "tool_calls": []
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "model": "acp",
+        "usage": null
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage"
+      ],
+      "build_call": {
+        "call_id": "c1",
+        "name": "memory",
+        "arguments": "{}"
+      },
+      "named_container": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        }
+      },
+      "tools": [],
+      "allowlist": null,
+      "tool_choice": null,
+      "raw_json": "{\"id\": \"c9\", \"type\": \"function\", \"function\": {\"name\": \"memory\", \"arguments\": \"{}\"}}",
+      "ordinal": 1,
+      "text": null
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": "hello",
+                  "tool_calls": null,
+                  "reasoning_content": null,
+                  "reasoning": null
+                },
+                "finish_reason": "stop"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": null
+          }
+        ],
+        "extras": []
+      },
+      "build_openai_tool_call": {
+        "id": "c1",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c1",
+        "response_item_id": null
+      },
+      "named_function": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        },
+        "name": "memory"
+      },
+      "tool_specs": [],
+      "render_sections": [],
+      "parse_tool_call": {
+        "id": "c9",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c9",
+        "response_item_id": null
+      },
+      "extract_tool_calls": {
+        "calls": [],
+        "cleaned_text": ""
+      }
+    }
+  },
+  {
+    "name": "parse_missing_id_non_string_args",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": "hello",
+              "tool_calls": []
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "model": "acp",
+        "usage": null
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage"
+      ],
+      "build_call": {
+        "call_id": "c1",
+        "name": "memory",
+        "arguments": "{}"
+      },
+      "named_container": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        }
+      },
+      "tools": [],
+      "allowlist": null,
+      "tool_choice": null,
+      "raw_json": "{\"type\": \"function\", \"function\": {\"name\": \"todo\", \"arguments\": {\"op\": \"list\"}}}",
+      "ordinal": 3,
+      "text": null
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": "hello",
+                  "tool_calls": null,
+                  "reasoning_content": null,
+                  "reasoning": null
+                },
+                "finish_reason": "stop"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": null
+          }
+        ],
+        "extras": []
+      },
+      "build_openai_tool_call": {
+        "id": "c1",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c1",
+        "response_item_id": null
+      },
+      "named_function": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        },
+        "name": "memory"
+      },
+      "tool_specs": [],
+      "render_sections": [],
+      "parse_tool_call": {
+        "id": "acp_call_3",
+        "function": {
+          "arguments": "{\"op\": \"list\"}",
+          "name": "todo"
+        },
+        "type": "function",
+        "call_id": "acp_call_3",
+        "response_item_id": null
+      },
+      "extract_tool_calls": {
+        "calls": [],
+        "cleaned_text": ""
+      }
+    }
+  },
+  {
+    "name": "parse_invalid_json",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": "hello",
+              "tool_calls": []
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "model": "acp",
+        "usage": null
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage"
+      ],
+      "build_call": {
+        "call_id": "c1",
+        "name": "memory",
+        "arguments": "{}"
+      },
+      "named_container": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        }
+      },
+      "tools": [],
+      "allowlist": null,
+      "tool_choice": null,
+      "raw_json": "{not json}",
+      "ordinal": 2,
+      "text": null
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": "hello",
+                  "tool_calls": null,
+                  "reasoning_content": null,
+                  "reasoning": null
+                },
+                "finish_reason": "stop"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": null
+          }
+        ],
+        "extras": []
+      },
+      "build_openai_tool_call": {
+        "id": "c1",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c1",
+        "response_item_id": null
+      },
+      "named_function": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        },
+        "name": "memory"
+      },
+      "tool_specs": [],
+      "render_sections": [],
+      "parse_tool_call": null,
+      "extract_tool_calls": {
+        "calls": [],
+        "cleaned_text": ""
+      }
+    }
+  },
+  {
+    "name": "extract_block_strip",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": "hello",
+              "tool_calls": []
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "model": "acp",
+        "usage": null
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage"
+      ],
+      "build_call": {
+        "call_id": "c1",
+        "name": "memory",
+        "arguments": "{}"
+      },
+      "named_container": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        }
+      },
+      "tools": [],
+      "allowlist": null,
+      "tool_choice": null,
+      "raw_json": "",
+      "ordinal": 1,
+      "text": "Sure.\n<tool_call>{\"id\": \"c1\", \"type\": \"function\", \"function\": {\"name\": \"memory\", \"arguments\": \"{\\\"action\\\": \\\"add\\\"}\"}}</tool_call>\nDone."
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": "hello",
+                  "tool_calls": null,
+                  "reasoning_content": null,
+                  "reasoning": null
+                },
+                "finish_reason": "stop"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": null
+          }
+        ],
+        "extras": []
+      },
+      "build_openai_tool_call": {
+        "id": "c1",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c1",
+        "response_item_id": null
+      },
+      "named_function": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        },
+        "name": "memory"
+      },
+      "tool_specs": [],
+      "render_sections": [],
+      "parse_tool_call": null,
+      "extract_tool_calls": {
+        "calls": [
+          {
+            "id": "c1",
+            "function": {
+              "arguments": "{\"action\": \"add\"}",
+              "name": "memory"
+            },
+            "type": "function",
+            "call_id": "c1",
+            "response_item_id": null
+          }
+        ],
+        "cleaned_text": "Sure.\nDone."
+      }
+    }
+  },
+  {
+    "name": "extract_multiple_blocks",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": "hello",
+              "tool_calls": []
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "model": "acp",
+        "usage": null
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage"
+      ],
+      "build_call": {
+        "call_id": "c1",
+        "name": "memory",
+        "arguments": "{}"
+      },
+      "named_container": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        }
+      },
+      "tools": [],
+      "allowlist": null,
+      "tool_choice": null,
+      "raw_json": "",
+      "ordinal": 1,
+      "text": "<tool_call>{\"id\": \"c0\", \"type\": \"function\", \"function\": {\"name\": \"todo\", \"arguments\": \"{}\"}}</tool_call><tool_call>{\"id\": \"c1\", \"type\": \"function\", \"function\": {\"name\": \"todo\", \"arguments\": \"{}\"}}</tool_call><tool_call>{\"id\": \"c2\", \"type\": \"function\", \"function\": {\"name\": \"todo\", \"arguments\": \"{}\"}}</tool_call>"
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": "hello",
+                  "tool_calls": null,
+                  "reasoning_content": null,
+                  "reasoning": null
+                },
+                "finish_reason": "stop"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": null
+          }
+        ],
+        "extras": []
+      },
+      "build_openai_tool_call": {
+        "id": "c1",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c1",
+        "response_item_id": null
+      },
+      "named_function": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        },
+        "name": "memory"
+      },
+      "tool_specs": [],
+      "render_sections": [],
+      "parse_tool_call": null,
+      "extract_tool_calls": {
+        "calls": [
+          {
+            "id": "c0",
+            "function": {
+              "arguments": "{}",
+              "name": "todo"
+            },
+            "type": "function",
+            "call_id": "c0",
+            "response_item_id": null
+          },
+          {
+            "id": "c1",
+            "function": {
+              "arguments": "{}",
+              "name": "todo"
+            },
+            "type": "function",
+            "call_id": "c1",
+            "response_item_id": null
+          },
+          {
+            "id": "c2",
+            "function": {
+              "arguments": "{}",
+              "name": "todo"
+            },
+            "type": "function",
+            "call_id": "c2",
+            "response_item_id": null
+          }
+        ],
+        "cleaned_text": ""
+      }
+    }
+  },
+  {
+    "name": "extract_bare_json_fallback",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": "hello",
+              "tool_calls": []
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "model": "acp",
+        "usage": null
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage"
+      ],
+      "build_call": {
+        "call_id": "c1",
+        "name": "memory",
+        "arguments": "{}"
+      },
+      "named_container": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        }
+      },
+      "tools": [],
+      "allowlist": null,
+      "tool_choice": null,
+      "raw_json": "",
+      "ordinal": 1,
+      "text": "before {\"id\": \"c9\", \"type\": \"function\", \"function\": {\"name\": \"memory\", \"arguments\": \"{}\"}} after"
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": "hello",
+                  "tool_calls": null,
+                  "reasoning_content": null,
+                  "reasoning": null
+                },
+                "finish_reason": "stop"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": null
+          }
+        ],
+        "extras": []
+      },
+      "build_openai_tool_call": {
+        "id": "c1",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c1",
+        "response_item_id": null
+      },
+      "named_function": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        },
+        "name": "memory"
+      },
+      "tool_specs": [],
+      "render_sections": [],
+      "parse_tool_call": null,
+      "extract_tool_calls": {
+        "calls": [
+          {
+            "id": "c9",
+            "function": {
+              "arguments": "{}",
+              "name": "memory"
+            },
+            "type": "function",
+            "call_id": "c9",
+            "response_item_id": null
+          }
+        ],
+        "cleaned_text": "before\nafter"
+      }
+    }
+  },
+  {
+    "name": "extract_block_beats_bare",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": "hello",
+              "tool_calls": []
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "model": "acp",
+        "usage": null
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage"
+      ],
+      "build_call": {
+        "call_id": "c1",
+        "name": "memory",
+        "arguments": "{}"
+      },
+      "named_container": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        }
+      },
+      "tools": [],
+      "allowlist": null,
+      "tool_choice": null,
+      "raw_json": "",
+      "ordinal": 1,
+      "text": "<tool_call>{\"id\": \"c1\", \"type\": \"function\", \"function\": {\"name\": \"memory\", \"arguments\": \"{\\\"action\\\": \\\"add\\\"}\"}}</tool_call> and {\"id\": \"c9\", \"type\": \"function\", \"function\": {\"name\": \"memory\", \"arguments\": \"{}\"}}"
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": "hello",
+                  "tool_calls": null,
+                  "reasoning_content": null,
+                  "reasoning": null
+                },
+                "finish_reason": "stop"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": null
+          }
+        ],
+        "extras": []
+      },
+      "build_openai_tool_call": {
+        "id": "c1",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c1",
+        "response_item_id": null
+      },
+      "named_function": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        },
+        "name": "memory"
+      },
+      "tool_specs": [],
+      "render_sections": [],
+      "parse_tool_call": null,
+      "extract_tool_calls": {
+        "calls": [
+          {
+            "id": "c1",
+            "function": {
+              "arguments": "{\"action\": \"add\"}",
+              "name": "memory"
+            },
+            "type": "function",
+            "call_id": "c1",
+            "response_item_id": null
+          }
+        ],
+        "cleaned_text": "and {\"id\": \"c9\", \"type\": \"function\", \"function\": {\"name\": \"memory\", \"arguments\": \"{}\"}}"
+      }
+    }
+  },
+  {
+    "name": "extract_empty_non_string",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": "hello",
+              "tool_calls": []
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "model": "acp",
+        "usage": null
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage"
+      ],
+      "build_call": {
+        "call_id": "c1",
+        "name": "memory",
+        "arguments": "{}"
+      },
+      "named_container": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        }
+      },
+      "tools": [],
+      "allowlist": null,
+      "tool_choice": null,
+      "raw_json": "",
+      "ordinal": 1,
+      "text": null
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": "hello",
+                  "tool_calls": null,
+                  "reasoning_content": null,
+                  "reasoning": null
+                },
+                "finish_reason": "stop"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": null
+          }
+        ],
+        "extras": []
+      },
+      "build_openai_tool_call": {
+        "id": "c1",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c1",
+        "response_item_id": null
+      },
+      "named_function": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        },
+        "name": "memory"
+      },
+      "tool_specs": [],
+      "render_sections": [],
+      "parse_tool_call": null,
+      "extract_tool_calls": {
+        "calls": [],
+        "cleaned_text": ""
+      }
+    }
+  },
+  {
+    "name": "extract_malformed_block",
+    "facts": {
+      "completion": {
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "content": "hello",
+              "tool_calls": []
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "model": "acp",
+        "usage": null
+      },
+      "completion_attr_keys": [
+        "choices",
+        "model",
+        "usage"
+      ],
+      "build_call": {
+        "call_id": "c1",
+        "name": "memory",
+        "arguments": "{}"
+      },
+      "named_container": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        }
+      },
+      "tools": [],
+      "allowlist": null,
+      "tool_choice": null,
+      "raw_json": "",
+      "ordinal": 1,
+      "text": "<tool_call>{not json}</tool_call>plain"
+    },
+    "expected": {
+      "completion_to_stream_chunks": {
+        "chunks": [
+          {
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": "hello",
+                  "tool_calls": null,
+                  "reasoning_content": null,
+                  "reasoning": null
+                },
+                "finish_reason": "stop"
+              }
+            ],
+            "model": "acp",
+            "usage": null
+          },
+          {
+            "choices": [],
+            "model": "acp",
+            "usage": null
+          }
+        ],
+        "extras": []
+      },
+      "build_openai_tool_call": {
+        "id": "c1",
+        "function": {
+          "arguments": "{}",
+          "name": "memory"
+        },
+        "type": "function",
+        "call_id": "c1",
+        "response_item_id": null
+      },
+      "named_function": {
+        "function": {
+          "name": "memory",
+          "description": "d",
+          "parameters": {}
+        },
+        "name": "memory"
+      },
+      "tool_specs": [],
+      "render_sections": [],
+      "parse_tool_call": null,
+      "extract_tool_calls": {
+        "calls": [],
+        "cleaned_text": "plain"
+      }
+    }
+  }
+]

@@ -1,0 +1,914 @@
+[
+  {
+    "name": "identical_fully_specified",
+    "facts": {
+      "candidate": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://api.x.ai/v1"
+      },
+      "failed": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://api.x.ai/v1"
+      },
+      "candidate_in_registry": true,
+      "failed_in_registry": true,
+      "scope": "model"
+    },
+    "expected": {
+      "candidate": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://api.x.ai/v1"
+      },
+      "failed": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://api.x.ai/v1"
+      },
+      "both_first_class": false,
+      "same_credential_surface": true,
+      "same_endpoint": true,
+      "same_deployment": true,
+      "skip_model": true,
+      "skip_credential": true,
+      "skip_endpoint": true,
+      "skip_scoped": true
+    }
+  },
+  {
+    "name": "first_class_distinct_providers_shim_url",
+    "facts": {
+      "candidate": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "failed": {
+        "provider": "anthropic",
+        "model": "grok-4",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "candidate_in_registry": true,
+      "failed_in_registry": true,
+      "scope": "model"
+    },
+    "expected": {
+      "candidate": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "failed": {
+        "provider": "anthropic",
+        "model": "grok-4",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "both_first_class": true,
+      "same_credential_surface": false,
+      "same_endpoint": true,
+      "same_deployment": false,
+      "skip_model": false,
+      "skip_credential": false,
+      "skip_endpoint": true,
+      "skip_scoped": false
+    }
+  },
+  {
+    "name": "custom_aliases_same_url_same_model",
+    "facts": {
+      "candidate": {
+        "provider": "custom-shim",
+        "model": "grok-4",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "failed": {
+        "provider": "my-proxy",
+        "model": "grok-4",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "candidate_in_registry": false,
+      "failed_in_registry": false,
+      "scope": "model"
+    },
+    "expected": {
+      "candidate": {
+        "provider": "custom-shim",
+        "model": "grok-4",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "failed": {
+        "provider": "my-proxy",
+        "model": "grok-4",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "both_first_class": false,
+      "same_credential_surface": false,
+      "same_endpoint": true,
+      "same_deployment": true,
+      "skip_model": true,
+      "skip_credential": false,
+      "skip_endpoint": true,
+      "skip_scoped": true
+    }
+  },
+  {
+    "name": "same_provider_model_two_explicit_urls",
+    "facts": {
+      "candidate": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://a.x.ai/v1"
+      },
+      "failed": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://b.x.ai/v1"
+      },
+      "candidate_in_registry": true,
+      "failed_in_registry": true,
+      "scope": "model"
+    },
+    "expected": {
+      "candidate": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://a.x.ai/v1"
+      },
+      "failed": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://b.x.ai/v1"
+      },
+      "both_first_class": false,
+      "same_credential_surface": true,
+      "same_endpoint": false,
+      "same_deployment": false,
+      "skip_model": false,
+      "skip_credential": true,
+      "skip_endpoint": false,
+      "skip_scoped": false
+    }
+  },
+  {
+    "name": "same_provider_different_model_same_url",
+    "facts": {
+      "candidate": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://api.x.ai/v1"
+      },
+      "failed": {
+        "provider": "xai-oauth",
+        "model": "grok-3",
+        "base_url": "https://api.x.ai/v1"
+      },
+      "candidate_in_registry": true,
+      "failed_in_registry": true,
+      "scope": "model"
+    },
+    "expected": {
+      "candidate": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://api.x.ai/v1"
+      },
+      "failed": {
+        "provider": "xai-oauth",
+        "model": "grok-3",
+        "base_url": "https://api.x.ai/v1"
+      },
+      "both_first_class": false,
+      "same_credential_surface": true,
+      "same_endpoint": true,
+      "same_deployment": false,
+      "skip_model": false,
+      "skip_credential": true,
+      "skip_endpoint": true,
+      "skip_scoped": false
+    }
+  },
+  {
+    "name": "same_provider_no_urls_same_model",
+    "facts": {
+      "candidate": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": ""
+      },
+      "failed": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": ""
+      },
+      "candidate_in_registry": true,
+      "failed_in_registry": true,
+      "scope": "model"
+    },
+    "expected": {
+      "candidate": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": ""
+      },
+      "failed": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": ""
+      },
+      "both_first_class": false,
+      "same_credential_surface": true,
+      "same_endpoint": true,
+      "same_deployment": true,
+      "skip_model": true,
+      "skip_credential": true,
+      "skip_endpoint": true,
+      "skip_scoped": true
+    }
+  },
+  {
+    "name": "same_provider_no_urls_different_model",
+    "facts": {
+      "candidate": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": ""
+      },
+      "failed": {
+        "provider": "xai-oauth",
+        "model": "grok-3",
+        "base_url": ""
+      },
+      "candidate_in_registry": true,
+      "failed_in_registry": true,
+      "scope": "model"
+    },
+    "expected": {
+      "candidate": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": ""
+      },
+      "failed": {
+        "provider": "xai-oauth",
+        "model": "grok-3",
+        "base_url": ""
+      },
+      "both_first_class": false,
+      "same_credential_surface": true,
+      "same_endpoint": true,
+      "same_deployment": false,
+      "skip_model": false,
+      "skip_credential": true,
+      "skip_endpoint": true,
+      "skip_scoped": false
+    }
+  },
+  {
+    "name": "distinct_first_class_providers_no_urls",
+    "facts": {
+      "candidate": {
+        "provider": "anthropic",
+        "model": "grok-4",
+        "base_url": ""
+      },
+      "failed": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": ""
+      },
+      "candidate_in_registry": true,
+      "failed_in_registry": true,
+      "scope": "model"
+    },
+    "expected": {
+      "candidate": {
+        "provider": "anthropic",
+        "model": "grok-4",
+        "base_url": ""
+      },
+      "failed": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": ""
+      },
+      "both_first_class": true,
+      "same_credential_surface": false,
+      "same_endpoint": false,
+      "same_deployment": false,
+      "skip_model": false,
+      "skip_credential": false,
+      "skip_endpoint": false,
+      "skip_scoped": false
+    }
+  },
+  {
+    "name": "unknown_provider_shared_local_url",
+    "facts": {
+      "candidate": {
+        "provider": null,
+        "model": "llama-3",
+        "base_url": "http://localhost:11434/v1"
+      },
+      "failed": {
+        "provider": null,
+        "model": "llama-3",
+        "base_url": "http://localhost:11434/v1"
+      },
+      "candidate_in_registry": false,
+      "failed_in_registry": false,
+      "scope": "model"
+    },
+    "expected": {
+      "candidate": {
+        "provider": "",
+        "model": "llama-3",
+        "base_url": "http://localhost:11434/v1"
+      },
+      "failed": {
+        "provider": "",
+        "model": "llama-3",
+        "base_url": "http://localhost:11434/v1"
+      },
+      "both_first_class": false,
+      "same_credential_surface": true,
+      "same_endpoint": true,
+      "same_deployment": true,
+      "skip_model": true,
+      "skip_credential": true,
+      "skip_endpoint": true,
+      "skip_scoped": true
+    }
+  },
+  {
+    "name": "one_provider_missing_shared_url",
+    "facts": {
+      "candidate": {
+        "provider": null,
+        "model": "llama-3",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "failed": {
+        "provider": "custom-shim",
+        "model": "llama-3",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "candidate_in_registry": false,
+      "failed_in_registry": false,
+      "scope": "model"
+    },
+    "expected": {
+      "candidate": {
+        "provider": "",
+        "model": "llama-3",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "failed": {
+        "provider": "custom-shim",
+        "model": "llama-3",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "both_first_class": false,
+      "same_credential_surface": true,
+      "same_endpoint": true,
+      "same_deployment": true,
+      "skip_model": true,
+      "skip_credential": true,
+      "skip_endpoint": true,
+      "skip_scoped": true
+    }
+  },
+  {
+    "name": "credential_scope_distinct_shims_shared_url",
+    "facts": {
+      "candidate": {
+        "provider": "custom-shim",
+        "model": "grok-4",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "failed": {
+        "provider": "my-proxy",
+        "model": "grok-4",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "candidate_in_registry": false,
+      "failed_in_registry": false,
+      "scope": "credential"
+    },
+    "expected": {
+      "candidate": {
+        "provider": "custom-shim",
+        "model": "grok-4",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "failed": {
+        "provider": "my-proxy",
+        "model": "grok-4",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "both_first_class": false,
+      "same_credential_surface": false,
+      "same_endpoint": true,
+      "same_deployment": true,
+      "skip_model": true,
+      "skip_credential": false,
+      "skip_endpoint": true,
+      "skip_scoped": false
+    }
+  },
+  {
+    "name": "endpoint_scope_same_provider_no_url",
+    "facts": {
+      "candidate": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": ""
+      },
+      "failed": {
+        "provider": "xai-oauth",
+        "model": "grok-3",
+        "base_url": ""
+      },
+      "candidate_in_registry": true,
+      "failed_in_registry": true,
+      "scope": "endpoint"
+    },
+    "expected": {
+      "candidate": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": ""
+      },
+      "failed": {
+        "provider": "xai-oauth",
+        "model": "grok-3",
+        "base_url": ""
+      },
+      "both_first_class": false,
+      "same_credential_surface": true,
+      "same_endpoint": true,
+      "same_deployment": false,
+      "skip_model": false,
+      "skip_credential": true,
+      "skip_endpoint": true,
+      "skip_scoped": true
+    }
+  },
+  {
+    "name": "unknown_scope_falls_back_to_deployment",
+    "facts": {
+      "candidate": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://a.x.ai/v1"
+      },
+      "failed": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://b.x.ai/v1"
+      },
+      "candidate_in_registry": true,
+      "failed_in_registry": true,
+      "scope": "bogus"
+    },
+    "expected": {
+      "candidate": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://a.x.ai/v1"
+      },
+      "failed": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://b.x.ai/v1"
+      },
+      "both_first_class": false,
+      "same_credential_surface": true,
+      "same_endpoint": false,
+      "same_deployment": false,
+      "skip_model": false,
+      "skip_credential": true,
+      "skip_endpoint": false,
+      "skip_scoped": false
+    }
+  },
+  {
+    "name": "normalize_whitespace_case_and_default_port",
+    "facts": {
+      "candidate": {
+        "provider": "  XAI-OAUTH  ",
+        "model": "  Grok-4  ",
+        "base_url": "https://api.x.ai/v1"
+      },
+      "failed": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://api.x.ai/v1"
+      },
+      "candidate_in_registry": true,
+      "failed_in_registry": true,
+      "scope": "model"
+    },
+    "expected": {
+      "candidate": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://api.x.ai/v1"
+      },
+      "failed": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://api.x.ai/v1"
+      },
+      "both_first_class": false,
+      "same_credential_surface": true,
+      "same_endpoint": true,
+      "same_deployment": true,
+      "skip_model": true,
+      "skip_credential": true,
+      "skip_endpoint": true,
+      "skip_scoped": true
+    }
+  },
+  {
+    "name": "both_identities_empty",
+    "facts": {
+      "candidate": {
+        "provider": null,
+        "model": null,
+        "base_url": ""
+      },
+      "failed": {
+        "provider": null,
+        "model": null,
+        "base_url": ""
+      },
+      "candidate_in_registry": false,
+      "failed_in_registry": false,
+      "scope": "model"
+    },
+    "expected": {
+      "candidate": {
+        "provider": "",
+        "model": "",
+        "base_url": ""
+      },
+      "failed": {
+        "provider": "",
+        "model": "",
+        "base_url": ""
+      },
+      "both_first_class": false,
+      "same_credential_surface": false,
+      "same_endpoint": false,
+      "same_deployment": false,
+      "skip_model": false,
+      "skip_credential": false,
+      "skip_endpoint": false,
+      "skip_scoped": false
+    }
+  },
+  {
+    "name": "one_sided_base_url_same_provider_model",
+    "facts": {
+      "candidate": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://api.x.ai/v1"
+      },
+      "failed": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": ""
+      },
+      "candidate_in_registry": true,
+      "failed_in_registry": true,
+      "scope": "model"
+    },
+    "expected": {
+      "candidate": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://api.x.ai/v1"
+      },
+      "failed": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": ""
+      },
+      "both_first_class": false,
+      "same_credential_surface": true,
+      "same_endpoint": true,
+      "same_deployment": true,
+      "skip_model": true,
+      "skip_credential": true,
+      "skip_endpoint": true,
+      "skip_scoped": true
+    }
+  },
+  {
+    "name": "credential_scope_different_models_same_credential",
+    "facts": {
+      "candidate": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://api.x.ai/v1"
+      },
+      "failed": {
+        "provider": "xai-oauth",
+        "model": "grok-3",
+        "base_url": "https://api.x.ai/v1"
+      },
+      "candidate_in_registry": true,
+      "failed_in_registry": true,
+      "scope": "credential"
+    },
+    "expected": {
+      "candidate": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://api.x.ai/v1"
+      },
+      "failed": {
+        "provider": "xai-oauth",
+        "model": "grok-3",
+        "base_url": "https://api.x.ai/v1"
+      },
+      "both_first_class": false,
+      "same_credential_surface": true,
+      "same_endpoint": true,
+      "same_deployment": false,
+      "skip_model": false,
+      "skip_credential": true,
+      "skip_endpoint": true,
+      "skip_scoped": true
+    }
+  },
+  {
+    "name": "first_class_vs_custom_alias_same_url_model",
+    "facts": {
+      "candidate": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "failed": {
+        "provider": "custom-shim",
+        "model": "grok-4",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "candidate_in_registry": true,
+      "failed_in_registry": false,
+      "scope": "model"
+    },
+    "expected": {
+      "candidate": {
+        "provider": "xai-oauth",
+        "model": "grok-4",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "failed": {
+        "provider": "custom-shim",
+        "model": "grok-4",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "both_first_class": false,
+      "same_credential_surface": false,
+      "same_endpoint": true,
+      "same_deployment": true,
+      "skip_model": true,
+      "skip_credential": false,
+      "skip_endpoint": true,
+      "skip_scoped": true
+    }
+  },
+  {
+    "name": "first_class_distinct_no_urls_different_model",
+    "facts": {
+      "candidate": {
+        "provider": "anthropic",
+        "model": "grok-4",
+        "base_url": ""
+      },
+      "failed": {
+        "provider": "xai-oauth",
+        "model": "grok-3",
+        "base_url": ""
+      },
+      "candidate_in_registry": true,
+      "failed_in_registry": true,
+      "scope": "model"
+    },
+    "expected": {
+      "candidate": {
+        "provider": "anthropic",
+        "model": "grok-4",
+        "base_url": ""
+      },
+      "failed": {
+        "provider": "xai-oauth",
+        "model": "grok-3",
+        "base_url": ""
+      },
+      "both_first_class": true,
+      "same_credential_surface": false,
+      "same_endpoint": false,
+      "same_deployment": false,
+      "skip_model": false,
+      "skip_credential": false,
+      "skip_endpoint": false,
+      "skip_scoped": false
+    }
+  },
+  {
+    "name": "same_provider_model_first_class_no_url",
+    "facts": {
+      "candidate": {
+        "provider": "gemini",
+        "model": "gemini-2.5",
+        "base_url": ""
+      },
+      "failed": {
+        "provider": "gemini",
+        "model": "gemini-2.5",
+        "base_url": ""
+      },
+      "candidate_in_registry": true,
+      "failed_in_registry": true,
+      "scope": "model"
+    },
+    "expected": {
+      "candidate": {
+        "provider": "gemini",
+        "model": "gemini-2.5",
+        "base_url": ""
+      },
+      "failed": {
+        "provider": "gemini",
+        "model": "gemini-2.5",
+        "base_url": ""
+      },
+      "both_first_class": false,
+      "same_credential_surface": true,
+      "same_endpoint": true,
+      "same_deployment": true,
+      "skip_model": true,
+      "skip_credential": true,
+      "skip_endpoint": true,
+      "skip_scoped": true
+    }
+  },
+  {
+    "name": "shim_aliases_different_models_same_url",
+    "facts": {
+      "candidate": {
+        "provider": "custom-shim",
+        "model": "grok-4",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "failed": {
+        "provider": "my-proxy",
+        "model": "grok-3",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "candidate_in_registry": false,
+      "failed_in_registry": false,
+      "scope": "model"
+    },
+    "expected": {
+      "candidate": {
+        "provider": "custom-shim",
+        "model": "grok-4",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "failed": {
+        "provider": "my-proxy",
+        "model": "grok-3",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "both_first_class": false,
+      "same_credential_surface": false,
+      "same_endpoint": true,
+      "same_deployment": false,
+      "skip_model": false,
+      "skip_credential": false,
+      "skip_endpoint": true,
+      "skip_scoped": false
+    }
+  },
+  {
+    "name": "no_provider_no_url_same_model",
+    "facts": {
+      "candidate": {
+        "provider": null,
+        "model": "llama-3",
+        "base_url": ""
+      },
+      "failed": {
+        "provider": null,
+        "model": "llama-3",
+        "base_url": ""
+      },
+      "candidate_in_registry": false,
+      "failed_in_registry": false,
+      "scope": "model"
+    },
+    "expected": {
+      "candidate": {
+        "provider": "",
+        "model": "llama-3",
+        "base_url": ""
+      },
+      "failed": {
+        "provider": "",
+        "model": "llama-3",
+        "base_url": ""
+      },
+      "both_first_class": false,
+      "same_credential_surface": false,
+      "same_endpoint": false,
+      "same_deployment": false,
+      "skip_model": false,
+      "skip_credential": false,
+      "skip_endpoint": false,
+      "skip_scoped": false
+    }
+  },
+  {
+    "name": "credential_scope_same_shim_label_same_url",
+    "facts": {
+      "candidate": {
+        "provider": "custom-shim",
+        "model": "grok-4",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "failed": {
+        "provider": "custom-shim",
+        "model": "grok-3",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "candidate_in_registry": false,
+      "failed_in_registry": false,
+      "scope": "credential"
+    },
+    "expected": {
+      "candidate": {
+        "provider": "custom-shim",
+        "model": "grok-4",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "failed": {
+        "provider": "custom-shim",
+        "model": "grok-3",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "both_first_class": false,
+      "same_credential_surface": true,
+      "same_endpoint": true,
+      "same_deployment": false,
+      "skip_model": false,
+      "skip_credential": true,
+      "skip_endpoint": true,
+      "skip_scoped": true
+    }
+  },
+  {
+    "name": "endpoint_scope_distinct_shims_shared_url",
+    "facts": {
+      "candidate": {
+        "provider": "custom-shim",
+        "model": "grok-4",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "failed": {
+        "provider": "my-proxy",
+        "model": "grok-3",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "candidate_in_registry": false,
+      "failed_in_registry": false,
+      "scope": "endpoint"
+    },
+    "expected": {
+      "candidate": {
+        "provider": "custom-shim",
+        "model": "grok-4",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "failed": {
+        "provider": "my-proxy",
+        "model": "grok-3",
+        "base_url": "https://shared.infer.dev/v1"
+      },
+      "both_first_class": false,
+      "same_credential_surface": false,
+      "same_endpoint": true,
+      "same_deployment": false,
+      "skip_model": false,
+      "skip_credential": false,
+      "skip_endpoint": true,
+      "skip_scoped": true
+    }
+  }
+]
