@@ -1,0 +1,670 @@
+{
+  "schema": "hermes-runtime-session-store-v1",
+  "partial": "pure decisions only: worker flag, message/annotation rows, stack frames and the loop probe are injected facts; no fs, db, env, clock, network, thread pool or secret values",
+  "source": "agent.runtime_session_store::is_worker_process + apply_row_annotations + _caller_summary + call_off_event_loop(decision core)",
+  "cases": [
+    {
+      "id": "worker_owner_process",
+      "kind": "is_worker_process",
+      "facts": {
+        "worker_process": false,
+        "messages": [],
+        "annotations": [],
+        "event_loop_running": false,
+        "caller_frames": [],
+        "caller_limit": 8
+      },
+      "expected": {
+        "value": false
+      }
+    },
+    {
+      "id": "worker_registered_process",
+      "kind": "is_worker_process",
+      "facts": {
+        "worker_process": true,
+        "messages": [],
+        "annotations": [],
+        "event_loop_running": false,
+        "caller_frames": [],
+        "caller_limit": 8
+      },
+      "expected": {
+        "value": true
+      }
+    },
+    {
+      "id": "annotations_no_rows",
+      "kind": "apply_row_annotations",
+      "facts": {
+        "worker_process": false,
+        "messages": [],
+        "annotations": [],
+        "event_loop_running": false,
+        "caller_frames": [],
+        "caller_limit": 8
+      },
+      "expected": {
+        "verdict": "annotations_applied",
+        "messages": []
+      }
+    },
+    {
+      "id": "annotations_set_new_key",
+      "kind": "apply_row_annotations",
+      "facts": {
+        "worker_process": false,
+        "messages": [
+          {
+            "role": "user",
+            "content": "hello"
+          }
+        ],
+        "annotations": [
+          {
+            "reasoning": "compacted"
+          }
+        ],
+        "event_loop_running": false,
+        "caller_frames": [],
+        "caller_limit": 8
+      },
+      "expected": {
+        "verdict": "annotations_applied",
+        "messages": [
+          {
+            "role": "user",
+            "content": "hello",
+            "reasoning": "compacted"
+          }
+        ]
+      }
+    },
+    {
+      "id": "annotations_replace_in_place",
+      "kind": "apply_row_annotations",
+      "facts": {
+        "worker_process": false,
+        "messages": [
+          {
+            "role": "user",
+            "content": "hello"
+          }
+        ],
+        "annotations": [
+          {
+            "role": "assistant"
+          }
+        ],
+        "event_loop_running": false,
+        "caller_frames": [],
+        "caller_limit": 8
+      },
+      "expected": {
+        "verdict": "annotations_applied",
+        "messages": [
+          {
+            "role": "assistant",
+            "content": "hello"
+          }
+        ]
+      }
+    },
+    {
+      "id": "annotations_null_pops_key",
+      "kind": "apply_row_annotations",
+      "facts": {
+        "worker_process": false,
+        "messages": [
+          {
+            "role": "assistant",
+            "reasoning": "old",
+            "content": "x"
+          }
+        ],
+        "annotations": [
+          {
+            "reasoning": null
+          }
+        ],
+        "event_loop_running": false,
+        "caller_frames": [],
+        "caller_limit": 8
+      },
+      "expected": {
+        "verdict": "annotations_applied",
+        "messages": [
+          {
+            "role": "assistant",
+            "content": "x"
+          }
+        ]
+      }
+    },
+    {
+      "id": "annotations_null_missing_key_is_noop",
+      "kind": "apply_row_annotations",
+      "facts": {
+        "worker_process": false,
+        "messages": [
+          {
+            "role": "user"
+          }
+        ],
+        "annotations": [
+          {
+            "absent": null
+          }
+        ],
+        "event_loop_running": false,
+        "caller_frames": [],
+        "caller_limit": 8
+      },
+      "expected": {
+        "verdict": "annotations_applied",
+        "messages": [
+          {
+            "role": "user"
+          }
+        ]
+      }
+    },
+    {
+      "id": "annotations_mixed_stamps",
+      "kind": "apply_row_annotations",
+      "facts": {
+        "worker_process": false,
+        "messages": [
+          {
+            "role": "assistant",
+            "reasoning": "stale",
+            "usage": {
+              "n": 1
+            },
+            "keep": "yes"
+          }
+        ],
+        "annotations": [
+          {
+            "reasoning": "fresh",
+            "usage": null,
+            "added": 7
+          }
+        ],
+        "event_loop_running": false,
+        "caller_frames": [],
+        "caller_limit": 8
+      },
+      "expected": {
+        "verdict": "annotations_applied",
+        "messages": [
+          {
+            "role": "assistant",
+            "reasoning": "fresh",
+            "keep": "yes",
+            "added": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "annotations_nested_value",
+      "kind": "apply_row_annotations",
+      "facts": {
+        "worker_process": false,
+        "messages": [
+          {
+            "role": "tool",
+            "parts": [
+              1,
+              {
+                "k": "v"
+              }
+            ]
+          }
+        ],
+        "annotations": [
+          {
+            "parts": {
+              "deep": [
+                true,
+                false
+              ]
+            }
+          }
+        ],
+        "event_loop_running": false,
+        "caller_frames": [],
+        "caller_limit": 8
+      },
+      "expected": {
+        "verdict": "annotations_applied",
+        "messages": [
+          {
+            "role": "tool",
+            "parts": {
+              "deep": [
+                true,
+                false
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "annotations_unicode_keys_and_values",
+      "kind": "apply_row_annotations",
+      "facts": {
+        "worker_process": false,
+        "messages": [
+          {
+            "role": "user",
+            "内容": "旧"
+          }
+        ],
+        "annotations": [
+          {
+            "内容": "新",
+            "résumé": "✓"
+          }
+        ],
+        "event_loop_running": false,
+        "caller_frames": [],
+        "caller_limit": 8
+      },
+      "expected": {
+        "verdict": "annotations_applied",
+        "messages": [
+          {
+            "role": "user",
+            "内容": "新",
+            "résumé": "✓"
+          }
+        ]
+      }
+    },
+    {
+      "id": "annotations_three_rows",
+      "kind": "apply_row_annotations",
+      "facts": {
+        "worker_process": false,
+        "messages": [
+          {
+            "role": "user",
+            "tag": "a"
+          },
+          {
+            "role": "assistant",
+            "tag": "b"
+          },
+          {
+            "role": "tool",
+            "tag": "c"
+          }
+        ],
+        "annotations": [
+          {
+            "tag": null
+          },
+          {
+            "tag": "B"
+          },
+          {
+            "extra": [
+              1,
+              2
+            ]
+          }
+        ],
+        "event_loop_running": false,
+        "caller_frames": [],
+        "caller_limit": 8
+      },
+      "expected": {
+        "verdict": "annotations_applied",
+        "messages": [
+          {
+            "role": "user"
+          },
+          {
+            "role": "assistant",
+            "tag": "B"
+          },
+          {
+            "role": "tool",
+            "tag": "c",
+            "extra": [
+              1,
+              2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "annotations_mismatch_second_longer",
+      "kind": "apply_row_annotations",
+      "facts": {
+        "worker_process": false,
+        "messages": [
+          {
+            "role": "user"
+          }
+        ],
+        "annotations": [
+          {
+            "a": 1
+          },
+          {
+            "b": 2
+          }
+        ],
+        "event_loop_running": false,
+        "caller_frames": [],
+        "caller_limit": 8
+      },
+      "expected": {
+        "verdict": "annotation_length_mismatch"
+      }
+    },
+    {
+      "id": "annotations_mismatch_first_longer",
+      "kind": "apply_row_annotations",
+      "facts": {
+        "worker_process": false,
+        "messages": [
+          {
+            "role": "user"
+          },
+          {
+            "role": "assistant"
+          }
+        ],
+        "annotations": [
+          {
+            "a": 1
+          }
+        ],
+        "event_loop_running": false,
+        "caller_frames": [],
+        "caller_limit": 8
+      },
+      "expected": {
+        "verdict": "annotation_length_mismatch"
+      }
+    },
+    {
+      "id": "summary_no_frames",
+      "kind": "caller_summary",
+      "facts": {
+        "worker_process": false,
+        "messages": [],
+        "annotations": [],
+        "event_loop_running": false,
+        "caller_frames": [],
+        "caller_limit": 8
+      },
+      "expected": {
+        "summary": ""
+      }
+    },
+    {
+      "id": "summary_single_external_frame",
+      "kind": "caller_summary",
+      "facts": {
+        "worker_process": false,
+        "messages": [],
+        "annotations": [],
+        "event_loop_running": false,
+        "caller_frames": [
+          {
+            "module": "gateway.relay",
+            "function": "dispatch",
+            "line": 17
+          }
+        ],
+        "caller_limit": 8
+      },
+      "expected": {
+        "summary": "gateway.relay:dispatch:17"
+      }
+    },
+    {
+      "id": "summary_skips_store_frames",
+      "kind": "caller_summary",
+      "facts": {
+        "worker_process": false,
+        "messages": [],
+        "annotations": [],
+        "event_loop_running": false,
+        "caller_frames": [
+          {
+            "module": "agent.runtime_session_store",
+            "function": "_save",
+            "line": 301
+          },
+          {
+            "module": "agent.runtime_session_compression",
+            "function": "append",
+            "line": 44
+          },
+          {
+            "module": "tools.delegate",
+            "function": "run",
+            "line": 9
+          }
+        ],
+        "caller_limit": 8
+      },
+      "expected": {
+        "summary": "tools.delegate:run:9"
+      }
+    },
+    {
+      "id": "summary_limit_counts_only_rendered_frames",
+      "kind": "caller_summary",
+      "facts": {
+        "worker_process": false,
+        "messages": [],
+        "annotations": [],
+        "event_loop_running": false,
+        "caller_frames": [
+          {
+            "module": "agent.runtime_session_lifecycle",
+            "function": "end",
+            "line": 1
+          },
+          {
+            "module": "one",
+            "function": "f",
+            "line": 2
+          },
+          {
+            "module": "agent.runtime_session_store",
+            "function": "_apply",
+            "line": 3
+          },
+          {
+            "module": "two",
+            "function": "g",
+            "line": 4
+          },
+          {
+            "module": "three",
+            "function": "h",
+            "line": 5
+          }
+        ],
+        "caller_limit": 2
+      },
+      "expected": {
+        "summary": "one:f:2 <- two:g:4"
+      }
+    },
+    {
+      "id": "summary_missing_module_is_question_mark",
+      "kind": "caller_summary",
+      "facts": {
+        "worker_process": false,
+        "messages": [],
+        "annotations": [],
+        "event_loop_running": false,
+        "caller_frames": [
+          {
+            "module": null,
+            "function": "unknown",
+            "line": 42
+          }
+        ],
+        "caller_limit": 8
+      },
+      "expected": {
+        "summary": "?:unknown:42"
+      }
+    },
+    {
+      "id": "summary_default_limit_eight",
+      "kind": "caller_summary",
+      "facts": {
+        "worker_process": false,
+        "messages": [],
+        "annotations": [],
+        "event_loop_running": false,
+        "caller_frames": [
+          {
+            "module": "pkg.m0",
+            "function": "f0",
+            "line": 0
+          },
+          {
+            "module": "pkg.m1",
+            "function": "f1",
+            "line": 1
+          },
+          {
+            "module": "pkg.m2",
+            "function": "f2",
+            "line": 2
+          },
+          {
+            "module": "pkg.m3",
+            "function": "f3",
+            "line": 3
+          },
+          {
+            "module": "pkg.m4",
+            "function": "f4",
+            "line": 4
+          },
+          {
+            "module": "pkg.m5",
+            "function": "f5",
+            "line": 5
+          },
+          {
+            "module": "pkg.m6",
+            "function": "f6",
+            "line": 6
+          },
+          {
+            "module": "pkg.m7",
+            "function": "f7",
+            "line": 7
+          },
+          {
+            "module": "pkg.m8",
+            "function": "f8",
+            "line": 8
+          },
+          {
+            "module": "pkg.m9",
+            "function": "f9",
+            "line": 9
+          }
+        ],
+        "caller_limit": 8
+      },
+      "expected": {
+        "summary": "pkg.m0:f0:0 <- pkg.m1:f1:1 <- pkg.m2:f2:2 <- pkg.m3:f3:3 <- pkg.m4:f4:4 <- pkg.m5:f5:5 <- pkg.m6:f6:6 <- pkg.m7:f7:7"
+      }
+    },
+    {
+      "id": "summary_all_store_frames",
+      "kind": "caller_summary",
+      "facts": {
+        "worker_process": false,
+        "messages": [],
+        "annotations": [],
+        "event_loop_running": false,
+        "caller_frames": [
+          {
+            "module": "agent.runtime_session_store",
+            "function": "retry_pending",
+            "line": 333
+          },
+          {
+            "module": "agent.runtime_session_store",
+            "function": "_apply",
+            "line": 315
+          }
+        ],
+        "caller_limit": 8
+      },
+      "expected": {
+        "summary": ""
+      }
+    },
+    {
+      "id": "summary_zero_limit",
+      "kind": "caller_summary",
+      "facts": {
+        "worker_process": false,
+        "messages": [],
+        "annotations": [],
+        "event_loop_running": false,
+        "caller_frames": [
+          {
+            "module": "pkg",
+            "function": "f",
+            "line": 1
+          }
+        ],
+        "caller_limit": 0
+      },
+      "expected": {
+        "summary": ""
+      }
+    },
+    {
+      "id": "off_loop_no_running_loop",
+      "kind": "call_off_event_loop",
+      "facts": {
+        "worker_process": false,
+        "messages": [],
+        "annotations": [],
+        "event_loop_running": false,
+        "caller_frames": [],
+        "caller_limit": 8
+      },
+      "expected": {
+        "verdict": "call_inline"
+      }
+    },
+    {
+      "id": "off_loop_running_loop",
+      "kind": "call_off_event_loop",
+      "facts": {
+        "worker_process": false,
+        "messages": [],
+        "annotations": [],
+        "event_loop_running": true,
+        "caller_frames": [],
+        "caller_limit": 8
+      },
+      "expected": {
+        "verdict": "hop_to_thread"
+      }
+    }
+  ]
+}

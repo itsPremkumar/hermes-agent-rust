@@ -1,0 +1,527 @@
+[
+  {
+    "name": "publish_contextvar_ok",
+    "facts": {
+      "session_id": "s-ctx",
+      "contextvar_bridge_ok": true,
+      "delegation_check_ok": true,
+      "delegated_child": false,
+      "persistence_handle": null,
+      "persistence_read_only": false,
+      "store_present": false,
+      "hermes_state_imported": false,
+      "session_db_is_session_db": false,
+      "session_db_read_only": false,
+      "session_db_store_handle": null,
+      "agent_persistence_handle": null,
+      "agent_persistence_read_only": false,
+      "agent_session_db_present": false
+    },
+    "expected": {
+      "publish_route": "contextvar",
+      "writer_interface": null,
+      "stand_in_interface": null,
+      "agent_interface": null
+    }
+  },
+  {
+    "name": "publish_env_fallback_root",
+    "facts": {
+      "session_id": "s-env",
+      "contextvar_bridge_ok": false,
+      "delegation_check_ok": true,
+      "delegated_child": false,
+      "persistence_handle": null,
+      "persistence_read_only": false,
+      "store_present": false,
+      "hermes_state_imported": false,
+      "session_db_is_session_db": false,
+      "session_db_read_only": false,
+      "session_db_store_handle": null,
+      "agent_persistence_handle": null,
+      "agent_persistence_read_only": false,
+      "agent_session_db_present": false
+    },
+    "expected": {
+      "publish_route": "env_fallback",
+      "writer_interface": null,
+      "stand_in_interface": null,
+      "agent_interface": null
+    }
+  },
+  {
+    "name": "publish_env_fallback_check_failed",
+    "facts": {
+      "session_id": "s-failcheck",
+      "contextvar_bridge_ok": false,
+      "delegation_check_ok": false,
+      "delegated_child": false,
+      "persistence_handle": null,
+      "persistence_read_only": false,
+      "store_present": false,
+      "hermes_state_imported": false,
+      "session_db_is_session_db": false,
+      "session_db_read_only": false,
+      "session_db_store_handle": null,
+      "agent_persistence_handle": null,
+      "agent_persistence_read_only": false,
+      "agent_session_db_present": false
+    },
+    "expected": {
+      "publish_route": "env_fallback",
+      "writer_interface": null,
+      "stand_in_interface": null,
+      "agent_interface": null
+    }
+  },
+  {
+    "name": "publish_none_delegated_child",
+    "facts": {
+      "session_id": "s-child",
+      "contextvar_bridge_ok": false,
+      "delegation_check_ok": true,
+      "delegated_child": true,
+      "persistence_handle": null,
+      "persistence_read_only": false,
+      "store_present": false,
+      "hermes_state_imported": false,
+      "session_db_is_session_db": false,
+      "session_db_read_only": false,
+      "session_db_store_handle": null,
+      "agent_persistence_handle": null,
+      "agent_persistence_read_only": false,
+      "agent_session_db_present": false
+    },
+    "expected": {
+      "publish_route": "none",
+      "writer_interface": null,
+      "stand_in_interface": null,
+      "agent_interface": null
+    }
+  },
+  {
+    "name": "publish_env_check_failed_ignores_delegated_flag",
+    "facts": {
+      "session_id": "s-failflag",
+      "contextvar_bridge_ok": false,
+      "delegation_check_ok": false,
+      "delegated_child": true,
+      "persistence_handle": null,
+      "persistence_read_only": false,
+      "store_present": false,
+      "hermes_state_imported": false,
+      "session_db_is_session_db": false,
+      "session_db_read_only": false,
+      "session_db_store_handle": null,
+      "agent_persistence_handle": null,
+      "agent_persistence_read_only": false,
+      "agent_session_db_present": false
+    },
+    "expected": {
+      "publish_route": "env_fallback",
+      "writer_interface": null,
+      "stand_in_interface": null,
+      "agent_interface": null
+    }
+  },
+  {
+    "name": "writer_no_store",
+    "facts": {
+      "session_id": "session-1",
+      "contextvar_bridge_ok": false,
+      "delegation_check_ok": true,
+      "delegated_child": false,
+      "persistence_handle": "h-writer",
+      "persistence_read_only": false,
+      "store_present": false,
+      "hermes_state_imported": false,
+      "session_db_is_session_db": false,
+      "session_db_read_only": false,
+      "session_db_store_handle": null,
+      "agent_persistence_handle": null,
+      "agent_persistence_read_only": false,
+      "agent_session_db_present": false
+    },
+    "expected": {
+      "publish_route": "env_fallback",
+      "writer_interface": null,
+      "stand_in_interface": null,
+      "agent_interface": null
+    }
+  },
+  {
+    "name": "writer_no_persistence",
+    "facts": {
+      "session_id": "session-1",
+      "contextvar_bridge_ok": false,
+      "delegation_check_ok": true,
+      "delegated_child": false,
+      "persistence_handle": null,
+      "persistence_read_only": false,
+      "store_present": true,
+      "hermes_state_imported": false,
+      "session_db_is_session_db": false,
+      "session_db_read_only": false,
+      "session_db_store_handle": null,
+      "agent_persistence_handle": null,
+      "agent_persistence_read_only": false,
+      "agent_session_db_present": false
+    },
+    "expected": {
+      "publish_route": "env_fallback",
+      "writer_interface": null,
+      "stand_in_interface": null,
+      "agent_interface": null
+    }
+  },
+  {
+    "name": "writer_read_only",
+    "facts": {
+      "session_id": "session-1",
+      "contextvar_bridge_ok": false,
+      "delegation_check_ok": true,
+      "delegated_child": false,
+      "persistence_handle": "h-ro",
+      "persistence_read_only": true,
+      "store_present": true,
+      "hermes_state_imported": false,
+      "session_db_is_session_db": false,
+      "session_db_read_only": false,
+      "session_db_store_handle": null,
+      "agent_persistence_handle": null,
+      "agent_persistence_read_only": false,
+      "agent_session_db_present": false
+    },
+    "expected": {
+      "publish_route": "env_fallback",
+      "writer_interface": null,
+      "stand_in_interface": null,
+      "agent_interface": null
+    }
+  },
+  {
+    "name": "writer_writable",
+    "facts": {
+      "session_id": "session-1",
+      "contextvar_bridge_ok": false,
+      "delegation_check_ok": true,
+      "delegated_child": false,
+      "persistence_handle": "h-ok",
+      "persistence_read_only": false,
+      "store_present": true,
+      "hermes_state_imported": false,
+      "session_db_is_session_db": false,
+      "session_db_read_only": false,
+      "session_db_store_handle": null,
+      "agent_persistence_handle": null,
+      "agent_persistence_read_only": false,
+      "agent_session_db_present": false
+    },
+    "expected": {
+      "publish_route": "env_fallback",
+      "writer_interface": "h-ok",
+      "stand_in_interface": null,
+      "agent_interface": null
+    }
+  },
+  {
+    "name": "stand_in_module_missing",
+    "facts": {
+      "session_id": "session-1",
+      "contextvar_bridge_ok": false,
+      "delegation_check_ok": true,
+      "delegated_child": false,
+      "persistence_handle": null,
+      "persistence_read_only": false,
+      "store_present": false,
+      "hermes_state_imported": false,
+      "session_db_is_session_db": true,
+      "session_db_read_only": false,
+      "session_db_store_handle": "h-standin",
+      "agent_persistence_handle": null,
+      "agent_persistence_read_only": false,
+      "agent_session_db_present": false
+    },
+    "expected": {
+      "publish_route": "env_fallback",
+      "writer_interface": null,
+      "stand_in_interface": null,
+      "agent_interface": null
+    }
+  },
+  {
+    "name": "stand_in_not_session_db",
+    "facts": {
+      "session_id": "session-1",
+      "contextvar_bridge_ok": false,
+      "delegation_check_ok": true,
+      "delegated_child": false,
+      "persistence_handle": null,
+      "persistence_read_only": false,
+      "store_present": false,
+      "hermes_state_imported": true,
+      "session_db_is_session_db": false,
+      "session_db_read_only": false,
+      "session_db_store_handle": "h-standin",
+      "agent_persistence_handle": null,
+      "agent_persistence_read_only": false,
+      "agent_session_db_present": false
+    },
+    "expected": {
+      "publish_route": "env_fallback",
+      "writer_interface": null,
+      "stand_in_interface": null,
+      "agent_interface": null
+    }
+  },
+  {
+    "name": "stand_in_read_only",
+    "facts": {
+      "session_id": "session-1",
+      "contextvar_bridge_ok": false,
+      "delegation_check_ok": true,
+      "delegated_child": false,
+      "persistence_handle": null,
+      "persistence_read_only": false,
+      "store_present": false,
+      "hermes_state_imported": true,
+      "session_db_is_session_db": true,
+      "session_db_read_only": true,
+      "session_db_store_handle": "h-standin",
+      "agent_persistence_handle": null,
+      "agent_persistence_read_only": false,
+      "agent_session_db_present": false
+    },
+    "expected": {
+      "publish_route": "env_fallback",
+      "writer_interface": null,
+      "stand_in_interface": null,
+      "agent_interface": null
+    }
+  },
+  {
+    "name": "stand_in_writable_with_store",
+    "facts": {
+      "session_id": "session-1",
+      "contextvar_bridge_ok": false,
+      "delegation_check_ok": true,
+      "delegated_child": false,
+      "persistence_handle": null,
+      "persistence_read_only": false,
+      "store_present": false,
+      "hermes_state_imported": true,
+      "session_db_is_session_db": true,
+      "session_db_read_only": false,
+      "session_db_store_handle": "h-standin",
+      "agent_persistence_handle": null,
+      "agent_persistence_read_only": false,
+      "agent_session_db_present": false
+    },
+    "expected": {
+      "publish_route": "env_fallback",
+      "writer_interface": null,
+      "stand_in_interface": "h-standin",
+      "agent_interface": null
+    }
+  },
+  {
+    "name": "stand_in_writable_no_store",
+    "facts": {
+      "session_id": "session-1",
+      "contextvar_bridge_ok": false,
+      "delegation_check_ok": true,
+      "delegated_child": false,
+      "persistence_handle": null,
+      "persistence_read_only": false,
+      "store_present": false,
+      "hermes_state_imported": true,
+      "session_db_is_session_db": true,
+      "session_db_read_only": false,
+      "session_db_store_handle": null,
+      "agent_persistence_handle": null,
+      "agent_persistence_read_only": false,
+      "agent_session_db_present": false
+    },
+    "expected": {
+      "publish_route": "env_fallback",
+      "writer_interface": null,
+      "stand_in_interface": null,
+      "agent_interface": null
+    }
+  },
+  {
+    "name": "agent_writer_no_session_db",
+    "facts": {
+      "session_id": "session-1",
+      "contextvar_bridge_ok": false,
+      "delegation_check_ok": true,
+      "delegated_child": false,
+      "persistence_handle": null,
+      "persistence_read_only": false,
+      "store_present": false,
+      "hermes_state_imported": false,
+      "session_db_is_session_db": false,
+      "session_db_read_only": false,
+      "session_db_store_handle": null,
+      "agent_persistence_handle": "h-agent",
+      "agent_persistence_read_only": false,
+      "agent_session_db_present": false
+    },
+    "expected": {
+      "publish_route": "env_fallback",
+      "writer_interface": null,
+      "stand_in_interface": null,
+      "agent_interface": null
+    }
+  },
+  {
+    "name": "agent_writer_no_persistence",
+    "facts": {
+      "session_id": "session-1",
+      "contextvar_bridge_ok": false,
+      "delegation_check_ok": true,
+      "delegated_child": false,
+      "persistence_handle": null,
+      "persistence_read_only": false,
+      "store_present": false,
+      "hermes_state_imported": false,
+      "session_db_is_session_db": false,
+      "session_db_read_only": false,
+      "session_db_store_handle": null,
+      "agent_persistence_handle": null,
+      "agent_persistence_read_only": false,
+      "agent_session_db_present": true
+    },
+    "expected": {
+      "publish_route": "env_fallback",
+      "writer_interface": null,
+      "stand_in_interface": null,
+      "agent_interface": null
+    }
+  },
+  {
+    "name": "agent_writer_read_only",
+    "facts": {
+      "session_id": "session-1",
+      "contextvar_bridge_ok": false,
+      "delegation_check_ok": true,
+      "delegated_child": false,
+      "persistence_handle": null,
+      "persistence_read_only": false,
+      "store_present": false,
+      "hermes_state_imported": false,
+      "session_db_is_session_db": false,
+      "session_db_read_only": false,
+      "session_db_store_handle": null,
+      "agent_persistence_handle": "h-ro",
+      "agent_persistence_read_only": true,
+      "agent_session_db_present": true
+    },
+    "expected": {
+      "publish_route": "env_fallback",
+      "writer_interface": null,
+      "stand_in_interface": null,
+      "agent_interface": null
+    }
+  },
+  {
+    "name": "agent_writer_writable",
+    "facts": {
+      "session_id": "session-1",
+      "contextvar_bridge_ok": false,
+      "delegation_check_ok": true,
+      "delegated_child": false,
+      "persistence_handle": null,
+      "persistence_read_only": false,
+      "store_present": false,
+      "hermes_state_imported": false,
+      "session_db_is_session_db": false,
+      "session_db_read_only": false,
+      "session_db_store_handle": null,
+      "agent_persistence_handle": "h-agent",
+      "agent_persistence_read_only": false,
+      "agent_session_db_present": true
+    },
+    "expected": {
+      "publish_route": "env_fallback",
+      "writer_interface": null,
+      "stand_in_interface": null,
+      "agent_interface": "h-agent"
+    }
+  },
+  {
+    "name": "combined_all_helpers_writable",
+    "facts": {
+      "session_id": "s-combo",
+      "contextvar_bridge_ok": false,
+      "delegation_check_ok": false,
+      "delegated_child": false,
+      "persistence_handle": "h-writer",
+      "persistence_read_only": false,
+      "store_present": true,
+      "hermes_state_imported": true,
+      "session_db_is_session_db": true,
+      "session_db_read_only": false,
+      "session_db_store_handle": "h-standin",
+      "agent_persistence_handle": "h-agent",
+      "agent_persistence_read_only": false,
+      "agent_session_db_present": true
+    },
+    "expected": {
+      "publish_route": "env_fallback",
+      "writer_interface": "h-writer",
+      "stand_in_interface": "h-standin",
+      "agent_interface": "h-agent"
+    }
+  },
+  {
+    "name": "combined_delegated_and_read_only",
+    "facts": {
+      "session_id": "s-combo2",
+      "contextvar_bridge_ok": false,
+      "delegation_check_ok": true,
+      "delegated_child": true,
+      "persistence_handle": "h-writer",
+      "persistence_read_only": true,
+      "store_present": true,
+      "hermes_state_imported": true,
+      "session_db_is_session_db": true,
+      "session_db_read_only": true,
+      "session_db_store_handle": "h-standin",
+      "agent_persistence_handle": "h-agent",
+      "agent_persistence_read_only": true,
+      "agent_session_db_present": true
+    },
+    "expected": {
+      "publish_route": "none",
+      "writer_interface": null,
+      "stand_in_interface": null,
+      "agent_interface": null
+    }
+  },
+  {
+    "name": "combined_contextvar_and_writable",
+    "facts": {
+      "session_id": "s-combo3",
+      "contextvar_bridge_ok": true,
+      "delegation_check_ok": true,
+      "delegated_child": false,
+      "persistence_handle": "h-writer",
+      "persistence_read_only": false,
+      "store_present": true,
+      "hermes_state_imported": true,
+      "session_db_is_session_db": true,
+      "session_db_read_only": false,
+      "session_db_store_handle": "h-standin",
+      "agent_persistence_handle": "h-agent",
+      "agent_persistence_read_only": false,
+      "agent_session_db_present": true
+    },
+    "expected": {
+      "publish_route": "contextvar",
+      "writer_interface": "h-writer",
+      "stand_in_interface": "h-standin",
+      "agent_interface": "h-agent"
+    }
+  }
+]

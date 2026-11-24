@@ -14,6 +14,7 @@ pub mod activity_tracking;
 pub mod agent_init_fallback;
 pub mod agent_init_ollama;
 pub mod agent_init_params;
+pub mod agent_init_session;
 pub mod api_call;
 pub mod api_error_recovery;
 pub mod api_request;
@@ -22,6 +23,7 @@ pub mod aux_async_rebuild;
 pub mod aux_stream_watchdog;
 pub mod aux_task_config;
 pub mod client_lifecycle;
+pub mod codex_runtime_history_seed;
 pub mod compression;
 pub mod compression_plan;
 pub mod context_compaction;
@@ -75,6 +77,10 @@ pub use agent_init_params::{
     PASSTHROUGH_PARAMS, callback_attrs, effective_param, gateway_identity_attrs,
     init_params_verdict, memory_provider_kwargs, passthrough_attrs,
 };
+pub use agent_init_session::{
+    PublishRoute, SessionInitFacts, SessionInitVerdict, agent_interface, publish_route,
+    session_init_verdict, stand_in_interface, writer_interface,
+};
 pub use api_call::{
     ApiCallFacts, ApiCallVerdict, CallDecision, CallRole, InterruptDecision, NousRateDecision,
     call_role, handle_api_interrupt_decision, nous_rate_guard_decision, perform_api_call_decision,
@@ -111,6 +117,10 @@ pub use client_lifecycle::{
     api_kwargs_have_image_parts, checkout_request_slot, client_lifecycle_verdict,
     is_openai_client_closed, is_reuse_reason, release_request_slot, should_adopt_env_credentials,
     should_store_request_slot, take_request_slot, valid_credential_pair,
+};
+pub use codex_runtime_history_seed::{
+    HistorySeedFacts, HistorySeedVerdict, MAX_HISTORY_SEED_CHARS, render_history_seed, render_row,
+    text_of,
 };
 pub use compression::{
     bullets, dedupe_append, extract_pruned_skill_names, failure_suffix, is_summary_refusal,

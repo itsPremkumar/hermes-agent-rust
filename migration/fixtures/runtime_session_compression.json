@@ -1,0 +1,438 @@
+{
+  "schema": "hermes-runtime-session-compression-v1",
+  "partial": "pure handoff projection, session-access gate, receipt gate, numeric normalizers and archive field projections: scope/annotations/lease/store effects are injected facts; no fs, env, clock, network or secrets",
+  "source": "agent.runtime_session_compression::_handoff_rows + RuntimeSessionCompressionMixin.{get_session,_compression_receipt_journal,set_compression_fallback_streak,set_compression_ineffective_count,set_compression_recovery_deadline,archive_and_compact} + persistence.workers.vocabulary::HANDOFF_MESSAGE_FIELDS",
+  "handoff_fields": [
+    "_absorbed_message_uids",
+    "_absorbed_row_ids",
+    "_canonical_content",
+    "_canonical_row",
+    "_compressed_summary",
+    "_compressed_summary_has_user_turn",
+    "_db_row_snapshot",
+    "_merged_durable_rows",
+    "_merged_turn_prefix",
+    "_restored_from_store",
+    "_retired_durable_rows",
+    "_row_id",
+    "_submit_row_session_id",
+    "_tool_call_uid",
+    "_tool_call_uids",
+    "_unnamed_durable_rows",
+    "api_content",
+    "codex_message_items",
+    "codex_reasoning_items",
+    "content",
+    "data_use",
+    "display_kind",
+    "display_metadata",
+    "effect_disposition",
+    "finish_reason",
+    "message_id",
+    "message_uid",
+    "observed",
+    "platform_message_id",
+    "reasoning",
+    "reasoning_content",
+    "reasoning_details",
+    "role",
+    "timestamp",
+    "token_count",
+    "tool_call_id",
+    "tool_calls",
+    "tool_name"
+  ],
+  "cases": [
+    {
+      "kind": "handoff_rows",
+      "name": "hr_empty",
+      "facts": {
+        "messages": []
+      },
+      "expected": {
+        "rows": []
+      }
+    },
+    {
+      "kind": "handoff_rows",
+      "name": "hr_mixed",
+      "facts": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "hi",
+            "_db_persisted": true,
+            "_micro_compact_marker": "drop",
+            "mystery": "x"
+          },
+          {
+            "role": "assistant",
+            "content": "yo",
+            "tool_calls": []
+          }
+        ]
+      },
+      "expected": {
+        "rows": [
+          {
+            "role": "user",
+            "content": "hi"
+          },
+          {
+            "role": "assistant",
+            "content": "yo",
+            "tool_calls": []
+          }
+        ]
+      }
+    },
+    {
+      "kind": "handoff_rows",
+      "name": "hr_non_dict_passthrough",
+      "facts": {
+        "messages": [
+          "opaque",
+          42,
+          null,
+          {
+            "content": "c",
+            "_compressed_summary_has_user_turn": true,
+            "junk": 1
+          }
+        ]
+      },
+      "expected": {
+        "rows": [
+          "opaque",
+          42,
+          null,
+          {
+            "content": "c",
+            "_compressed_summary_has_user_turn": true
+          }
+        ]
+      }
+    },
+    {
+      "kind": "handoff_rows",
+      "name": "hr_all_stripped",
+      "facts": {
+        "messages": [
+          {
+            "_db_persisted": 1,
+            "_micro_compact_marker": 2
+          }
+        ]
+      },
+      "expected": {
+        "rows": [
+          {}
+        ]
+      }
+    },
+    {
+      "kind": "session_access",
+      "name": "sa_same_session",
+      "facts": {
+        "own_session_id": "sess-1",
+        "requested_session_id": "sess-1",
+        "readable_ids": []
+      },
+      "expected": "allowed"
+    },
+    {
+      "kind": "session_access",
+      "name": "sa_in_readable_ids",
+      "facts": {
+        "own_session_id": "sess-1",
+        "requested_session_id": "sess-2",
+        "readable_ids": [
+          "sess-2",
+          "sess-3"
+        ]
+      },
+      "expected": "allowed"
+    },
+    {
+      "kind": "session_access",
+      "name": "sa_denied",
+      "facts": {
+        "own_session_id": "sess-1",
+        "requested_session_id": "sess-2",
+        "readable_ids": [
+          "sess-3"
+        ]
+      },
+      "expected": "permission_denied"
+    },
+    {
+      "kind": "session_access",
+      "name": "sa_no_readable_ids",
+      "facts": {
+        "own_session_id": "sess-1",
+        "requested_session_id": "sess-2",
+        "readable_ids": []
+      },
+      "expected": "permission_denied"
+    },
+    {
+      "kind": "receipt_journal",
+      "name": "rj_no_assignment",
+      "facts": {
+        "own_session_id": "parent-1",
+        "candidate_scope_session_id": "cand-1",
+        "assignment_parent": null,
+        "assignment_session_id": null
+      },
+      "expected": {
+        "verdict": "pass_through",
+        "scope_session_id": "cand-1"
+      }
+    },
+    {
+      "kind": "receipt_journal",
+      "name": "rj_parent_matches",
+      "facts": {
+        "own_session_id": "parent-1",
+        "candidate_scope_session_id": "parent-1",
+        "assignment_parent": "parent-1",
+        "assignment_session_id": "child-1"
+      },
+      "expected": {
+        "verdict": "redirected",
+        "scope_session_id": "child-1"
+      }
+    },
+    {
+      "kind": "receipt_journal",
+      "name": "rj_parent_mismatch",
+      "facts": {
+        "own_session_id": "parent-1",
+        "candidate_scope_session_id": "parent-1",
+        "assignment_parent": "parent-2",
+        "assignment_session_id": "child-2"
+      },
+      "expected": {
+        "verdict": "outbox_scope_mismatch",
+        "scope_session_id": "parent-1"
+      }
+    },
+    {
+      "kind": "receipt_journal",
+      "name": "rj_empty_parent",
+      "facts": {
+        "own_session_id": "parent-1",
+        "candidate_scope_session_id": "cand-2",
+        "assignment_parent": "",
+        "assignment_session_id": "child-3"
+      },
+      "expected": {
+        "verdict": "outbox_scope_mismatch",
+        "scope_session_id": "cand-2"
+      }
+    },
+    {
+      "kind": "fallback_streak",
+      "name": "fs_positive_int",
+      "facts": {
+        "raw": {
+          "kind": "int",
+          "value": 5
+        }
+      },
+      "expected": 5
+    },
+    {
+      "kind": "fallback_streak",
+      "name": "fs_negative_float",
+      "facts": {
+        "raw": {
+          "kind": "float",
+          "value": -2.9
+        }
+      },
+      "expected": 0
+    },
+    {
+      "kind": "fallback_streak",
+      "name": "fs_padded_string",
+      "facts": {
+        "raw": {
+          "kind": "str",
+          "value": " 12 "
+        }
+      },
+      "expected": 12
+    },
+    {
+      "kind": "fallback_streak",
+      "name": "fs_invalid_string",
+      "facts": {
+        "raw": {
+          "kind": "str",
+          "value": "oops"
+        }
+      },
+      "expected": null
+    },
+    {
+      "kind": "ineffective_count",
+      "name": "ic_positive",
+      "facts": {
+        "raw": {
+          "kind": "int",
+          "value": 3
+        }
+      },
+      "expected": 3
+    },
+    {
+      "kind": "ineffective_count",
+      "name": "ic_zero_string",
+      "facts": {
+        "raw": {
+          "kind": "str",
+          "value": "0"
+        }
+      },
+      "expected": 0
+    },
+    {
+      "kind": "ineffective_count",
+      "name": "ic_null",
+      "facts": {
+        "raw": {
+          "kind": "null",
+          "value": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "kind": "recovery_deadline",
+      "name": "rd_positive_float",
+      "facts": {
+        "raw": {
+          "kind": "float",
+          "value": 12.5
+        }
+      },
+      "expected": 12.5
+    },
+    {
+      "kind": "recovery_deadline",
+      "name": "rd_negative",
+      "facts": {
+        "raw": {
+          "kind": "float",
+          "value": -4.0
+        }
+      },
+      "expected": null
+    },
+    {
+      "kind": "recovery_deadline",
+      "name": "rd_invalid_string",
+      "facts": {
+        "raw": {
+          "kind": "str",
+          "value": "later"
+        }
+      },
+      "expected": null
+    },
+    {
+      "kind": "recovery_deadline",
+      "name": "rd_none",
+      "facts": {
+        "raw": {
+          "kind": "null",
+          "value": null
+        }
+      },
+      "expected": null
+    },
+    {
+      "kind": "archive_projection",
+      "name": "ap_full",
+      "facts": {
+        "compacted": [
+          {
+            "role": "user",
+            "content": "x",
+            "_db_persisted": true,
+            "drop_me": 1
+          },
+          "opaque"
+        ],
+        "carried": [
+          {
+            "_row_id": "r1",
+            "content": "c",
+            "extra": 2
+          },
+          9
+        ],
+        "unresolved": [
+          {
+            "content": "u",
+            "noise": true
+          },
+          7
+        ],
+        "cas": [
+          {
+            "_db_persisted": true,
+            "content": "v",
+            "junk": "drop"
+          },
+          "opaque"
+        ]
+      },
+      "expected": {
+        "handoff_rows": [
+          {
+            "role": "user",
+            "content": "x"
+          },
+          "opaque"
+        ],
+        "carried_rows": [
+          {
+            "_row_id": "r1",
+            "content": "c",
+            "extra": 2
+          }
+        ],
+        "unresolved_rows": [
+          {
+            "content": "u",
+            "noise": true
+          }
+        ],
+        "cas_rows": [
+          {
+            "_db_persisted": true,
+            "content": "v"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "archive_projection",
+      "name": "ap_none_optionals",
+      "facts": {
+        "compacted": [],
+        "carried": null,
+        "unresolved": null,
+        "cas": null
+      },
+      "expected": {
+        "handoff_rows": [],
+        "carried_rows": [],
+        "unresolved_rows": null,
+        "cas_rows": null
+      }
+    }
+  ]
+}
