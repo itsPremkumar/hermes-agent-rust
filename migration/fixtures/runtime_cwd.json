@@ -1,0 +1,1481 @@
+{
+  "schema": "hermes-runtime-cwd-v1",
+  "partial": "pure decisions only: contextvar, is_dir, getcwd and resolve are injected facts; no fs, env, clock, network or secret values",
+  "source": "agent.runtime_cwd::_is_install_tree + _resolve_configured_cwd + resolve_agent_cwd + resolve_context_cwd + scoped_session_cwd",
+  "cases": [
+    {
+      "id": "no_cwd_anywhere",
+      "facts": {
+        "session_cwd_unset": true,
+        "session_cwd_raw": "",
+        "session_dir_exists": false,
+        "session_dir_parts": [],
+        "terminal_cwd_raw": "",
+        "terminal_dir_exists": false,
+        "terminal_dir_parts": [],
+        "launch_cwd": "/launch",
+        "launch_dir_parts": [
+          "\\",
+          "launch"
+        ],
+        "resolved_path_parts": [
+          "\\",
+          "srv",
+          "other",
+          "project"
+        ],
+        "package_root_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ]
+      },
+      "expected": {
+        "declared": "",
+        "configured": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "agent": {
+          "verdict": "launch_dir",
+          "path": [
+            "\\",
+            "launch"
+          ]
+        },
+        "context": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "context_skip_session": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "install_tree": false
+      }
+    },
+    {
+      "id": "session_override_existing",
+      "facts": {
+        "session_cwd_unset": false,
+        "session_cwd_raw": "/work/project",
+        "session_dir_exists": true,
+        "session_dir_parts": [
+          "\\",
+          "work",
+          "project"
+        ],
+        "terminal_cwd_raw": "",
+        "terminal_dir_exists": false,
+        "terminal_dir_parts": [],
+        "launch_cwd": "/launch",
+        "launch_dir_parts": [
+          "\\",
+          "launch"
+        ],
+        "resolved_path_parts": [
+          "\\",
+          "srv",
+          "other",
+          "project"
+        ],
+        "package_root_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ]
+      },
+      "expected": {
+        "declared": "/work/project",
+        "configured": {
+          "verdict": "session_override",
+          "path": [
+            "\\",
+            "work",
+            "project"
+          ]
+        },
+        "agent": {
+          "verdict": "session_override",
+          "path": [
+            "\\",
+            "work",
+            "project"
+          ]
+        },
+        "context": {
+          "verdict": "session_override",
+          "path": [
+            "\\",
+            "work",
+            "project"
+          ]
+        },
+        "context_skip_session": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "install_tree": false
+      }
+    },
+    {
+      "id": "session_missing_final_no_terminal",
+      "facts": {
+        "session_cwd_unset": false,
+        "session_cwd_raw": "/work/missing",
+        "session_dir_exists": false,
+        "session_dir_parts": [
+          "\\",
+          "work",
+          "missing"
+        ],
+        "terminal_cwd_raw": "",
+        "terminal_dir_exists": false,
+        "terminal_dir_parts": [],
+        "launch_cwd": "/launch",
+        "launch_dir_parts": [
+          "\\",
+          "launch"
+        ],
+        "resolved_path_parts": [
+          "\\",
+          "srv",
+          "other",
+          "project"
+        ],
+        "package_root_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ]
+      },
+      "expected": {
+        "declared": "/work/missing",
+        "configured": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "agent": {
+          "verdict": "launch_dir",
+          "path": [
+            "\\",
+            "launch"
+          ]
+        },
+        "context": {
+          "verdict": "session_override_missing_final",
+          "path": null
+        },
+        "context_skip_session": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "install_tree": false
+      }
+    },
+    {
+      "id": "session_missing_falls_to_terminal",
+      "facts": {
+        "session_cwd_unset": false,
+        "session_cwd_raw": "/work/missing",
+        "session_dir_exists": false,
+        "session_dir_parts": [
+          "\\",
+          "work",
+          "missing"
+        ],
+        "terminal_cwd_raw": "/tmp/terminal",
+        "terminal_dir_exists": true,
+        "terminal_dir_parts": [
+          "\\",
+          "tmp",
+          "terminal"
+        ],
+        "launch_cwd": "/launch",
+        "launch_dir_parts": [
+          "\\",
+          "launch"
+        ],
+        "resolved_path_parts": [
+          "\\",
+          "srv",
+          "other",
+          "project"
+        ],
+        "package_root_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ]
+      },
+      "expected": {
+        "declared": "/work/missing",
+        "configured": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "\\",
+            "tmp",
+            "terminal"
+          ]
+        },
+        "agent": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "\\",
+            "tmp",
+            "terminal"
+          ]
+        },
+        "context": {
+          "verdict": "session_override_missing_final",
+          "path": null
+        },
+        "context_skip_session": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "\\",
+            "tmp",
+            "terminal"
+          ]
+        },
+        "install_tree": false
+      }
+    },
+    {
+      "id": "terminal_only",
+      "facts": {
+        "session_cwd_unset": true,
+        "session_cwd_raw": "",
+        "session_dir_exists": false,
+        "session_dir_parts": [],
+        "terminal_cwd_raw": "/tmp/terminal",
+        "terminal_dir_exists": true,
+        "terminal_dir_parts": [
+          "\\",
+          "tmp",
+          "terminal"
+        ],
+        "launch_cwd": "/launch",
+        "launch_dir_parts": [
+          "\\",
+          "launch"
+        ],
+        "resolved_path_parts": [
+          "\\",
+          "srv",
+          "other",
+          "project"
+        ],
+        "package_root_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ]
+      },
+      "expected": {
+        "declared": "",
+        "configured": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "\\",
+            "tmp",
+            "terminal"
+          ]
+        },
+        "agent": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "\\",
+            "tmp",
+            "terminal"
+          ]
+        },
+        "context": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "\\",
+            "tmp",
+            "terminal"
+          ]
+        },
+        "context_skip_session": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "\\",
+            "tmp",
+            "terminal"
+          ]
+        },
+        "install_tree": false
+      }
+    },
+    {
+      "id": "terminal_dir_missing",
+      "facts": {
+        "session_cwd_unset": true,
+        "session_cwd_raw": "",
+        "session_dir_exists": false,
+        "session_dir_parts": [],
+        "terminal_cwd_raw": "/tmp/nope",
+        "terminal_dir_exists": false,
+        "terminal_dir_parts": [
+          "\\",
+          "tmp",
+          "nope"
+        ],
+        "launch_cwd": "/launch",
+        "launch_dir_parts": [
+          "\\",
+          "launch"
+        ],
+        "resolved_path_parts": [
+          "\\",
+          "srv",
+          "other",
+          "project"
+        ],
+        "package_root_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ]
+      },
+      "expected": {
+        "declared": "",
+        "configured": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "agent": {
+          "verdict": "launch_dir",
+          "path": [
+            "\\",
+            "launch"
+          ]
+        },
+        "context": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "context_skip_session": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "install_tree": false
+      }
+    },
+    {
+      "id": "session_whitespace_only_falls_to_terminal",
+      "facts": {
+        "session_cwd_unset": false,
+        "session_cwd_raw": "   ",
+        "session_dir_exists": false,
+        "session_dir_parts": [],
+        "terminal_cwd_raw": "/tmp/terminal",
+        "terminal_dir_exists": true,
+        "terminal_dir_parts": [
+          "\\",
+          "tmp",
+          "terminal"
+        ],
+        "launch_cwd": "/launch",
+        "launch_dir_parts": [
+          "\\",
+          "launch"
+        ],
+        "resolved_path_parts": [
+          "\\",
+          "srv",
+          "other",
+          "project"
+        ],
+        "package_root_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ]
+      },
+      "expected": {
+        "declared": "",
+        "configured": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "\\",
+            "tmp",
+            "terminal"
+          ]
+        },
+        "agent": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "\\",
+            "tmp",
+            "terminal"
+          ]
+        },
+        "context": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "\\",
+            "tmp",
+            "terminal"
+          ]
+        },
+        "context_skip_session": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "\\",
+            "tmp",
+            "terminal"
+          ]
+        },
+        "install_tree": false
+      }
+    },
+    {
+      "id": "session_raw_surrounding_space",
+      "facts": {
+        "session_cwd_unset": false,
+        "session_cwd_raw": "  /work/project  ",
+        "session_dir_exists": true,
+        "session_dir_parts": [
+          "\\",
+          "work",
+          "project"
+        ],
+        "terminal_cwd_raw": "",
+        "terminal_dir_exists": false,
+        "terminal_dir_parts": [],
+        "launch_cwd": "/launch",
+        "launch_dir_parts": [
+          "\\",
+          "launch"
+        ],
+        "resolved_path_parts": [
+          "\\",
+          "srv",
+          "other",
+          "project"
+        ],
+        "package_root_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ]
+      },
+      "expected": {
+        "declared": "/work/project",
+        "configured": {
+          "verdict": "session_override",
+          "path": [
+            "\\",
+            "work",
+            "project"
+          ]
+        },
+        "agent": {
+          "verdict": "session_override",
+          "path": [
+            "\\",
+            "work",
+            "project"
+          ]
+        },
+        "context": {
+          "verdict": "session_override",
+          "path": [
+            "\\",
+            "work",
+            "project"
+          ]
+        },
+        "context_skip_session": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "install_tree": false
+      }
+    },
+    {
+      "id": "terminal_raw_surrounding_space",
+      "facts": {
+        "session_cwd_unset": true,
+        "session_cwd_raw": "",
+        "session_dir_exists": false,
+        "session_dir_parts": [],
+        "terminal_cwd_raw": "  /tmp/terminal  ",
+        "terminal_dir_exists": true,
+        "terminal_dir_parts": [
+          "\\",
+          "tmp",
+          "terminal"
+        ],
+        "launch_cwd": "/launch",
+        "launch_dir_parts": [
+          "\\",
+          "launch"
+        ],
+        "resolved_path_parts": [
+          "\\",
+          "srv",
+          "other",
+          "project"
+        ],
+        "package_root_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ]
+      },
+      "expected": {
+        "declared": "",
+        "configured": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "\\",
+            "tmp",
+            "terminal"
+          ]
+        },
+        "agent": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "\\",
+            "tmp",
+            "terminal"
+          ]
+        },
+        "context": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "\\",
+            "tmp",
+            "terminal"
+          ]
+        },
+        "context_skip_session": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "\\",
+            "tmp",
+            "terminal"
+          ]
+        },
+        "install_tree": false
+      }
+    },
+    {
+      "id": "session_missing_terminal_whitespace",
+      "facts": {
+        "session_cwd_unset": false,
+        "session_cwd_raw": "/work/missing",
+        "session_dir_exists": false,
+        "session_dir_parts": [
+          "\\",
+          "work",
+          "missing"
+        ],
+        "terminal_cwd_raw": "   ",
+        "terminal_dir_exists": false,
+        "terminal_dir_parts": [],
+        "launch_cwd": "/launch",
+        "launch_dir_parts": [
+          "\\",
+          "launch"
+        ],
+        "resolved_path_parts": [
+          "\\",
+          "srv",
+          "other",
+          "project"
+        ],
+        "package_root_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ]
+      },
+      "expected": {
+        "declared": "/work/missing",
+        "configured": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "agent": {
+          "verdict": "launch_dir",
+          "path": [
+            "\\",
+            "launch"
+          ]
+        },
+        "context": {
+          "verdict": "session_override_missing_final",
+          "path": null
+        },
+        "context_skip_session": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "install_tree": false
+      }
+    },
+    {
+      "id": "skip_session_uses_terminal",
+      "facts": {
+        "session_cwd_unset": false,
+        "session_cwd_raw": "/work/project",
+        "session_dir_exists": true,
+        "session_dir_parts": [
+          "\\",
+          "work",
+          "project"
+        ],
+        "terminal_cwd_raw": "/tmp/terminal",
+        "terminal_dir_exists": true,
+        "terminal_dir_parts": [
+          "\\",
+          "tmp",
+          "terminal"
+        ],
+        "launch_cwd": "/launch",
+        "launch_dir_parts": [
+          "\\",
+          "launch"
+        ],
+        "resolved_path_parts": [
+          "\\",
+          "srv",
+          "other",
+          "project"
+        ],
+        "package_root_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ]
+      },
+      "expected": {
+        "declared": "/work/project",
+        "configured": {
+          "verdict": "session_override",
+          "path": [
+            "\\",
+            "work",
+            "project"
+          ]
+        },
+        "agent": {
+          "verdict": "session_override",
+          "path": [
+            "\\",
+            "work",
+            "project"
+          ]
+        },
+        "context": {
+          "verdict": "session_override",
+          "path": [
+            "\\",
+            "work",
+            "project"
+          ]
+        },
+        "context_skip_session": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "\\",
+            "tmp",
+            "terminal"
+          ]
+        },
+        "install_tree": false
+      }
+    },
+    {
+      "id": "skip_session_no_terminal_is_unresolved",
+      "facts": {
+        "session_cwd_unset": false,
+        "session_cwd_raw": "/work/project",
+        "session_dir_exists": true,
+        "session_dir_parts": [
+          "\\",
+          "work",
+          "project"
+        ],
+        "terminal_cwd_raw": "",
+        "terminal_dir_exists": false,
+        "terminal_dir_parts": [],
+        "launch_cwd": "/launch",
+        "launch_dir_parts": [
+          "\\",
+          "launch"
+        ],
+        "resolved_path_parts": [
+          "\\",
+          "srv",
+          "other",
+          "project"
+        ],
+        "package_root_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ]
+      },
+      "expected": {
+        "declared": "/work/project",
+        "configured": {
+          "verdict": "session_override",
+          "path": [
+            "\\",
+            "work",
+            "project"
+          ]
+        },
+        "agent": {
+          "verdict": "session_override",
+          "path": [
+            "\\",
+            "work",
+            "project"
+          ]
+        },
+        "context": {
+          "verdict": "session_override",
+          "path": [
+            "\\",
+            "work",
+            "project"
+          ]
+        },
+        "context_skip_session": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "install_tree": false
+      }
+    },
+    {
+      "id": "session_set_empty_string",
+      "facts": {
+        "session_cwd_unset": false,
+        "session_cwd_raw": "",
+        "session_dir_exists": false,
+        "session_dir_parts": [],
+        "terminal_cwd_raw": "/tmp/terminal",
+        "terminal_dir_exists": true,
+        "terminal_dir_parts": [
+          "\\",
+          "tmp",
+          "terminal"
+        ],
+        "launch_cwd": "/launch",
+        "launch_dir_parts": [
+          "\\",
+          "launch"
+        ],
+        "resolved_path_parts": [
+          "\\",
+          "srv",
+          "other",
+          "project"
+        ],
+        "package_root_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ]
+      },
+      "expected": {
+        "declared": "",
+        "configured": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "\\",
+            "tmp",
+            "terminal"
+          ]
+        },
+        "agent": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "\\",
+            "tmp",
+            "terminal"
+          ]
+        },
+        "context": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "\\",
+            "tmp",
+            "terminal"
+          ]
+        },
+        "context_skip_session": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "\\",
+            "tmp",
+            "terminal"
+          ]
+        },
+        "install_tree": false
+      }
+    },
+    {
+      "id": "both_existing_session_wins",
+      "facts": {
+        "session_cwd_unset": false,
+        "session_cwd_raw": "/work/project",
+        "session_dir_exists": true,
+        "session_dir_parts": [
+          "\\",
+          "work",
+          "project"
+        ],
+        "terminal_cwd_raw": "/tmp/terminal",
+        "terminal_dir_exists": true,
+        "terminal_dir_parts": [
+          "\\",
+          "tmp",
+          "terminal"
+        ],
+        "launch_cwd": "/launch",
+        "launch_dir_parts": [
+          "\\",
+          "launch"
+        ],
+        "resolved_path_parts": [
+          "\\",
+          "srv",
+          "other",
+          "project"
+        ],
+        "package_root_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ]
+      },
+      "expected": {
+        "declared": "/work/project",
+        "configured": {
+          "verdict": "session_override",
+          "path": [
+            "\\",
+            "work",
+            "project"
+          ]
+        },
+        "agent": {
+          "verdict": "session_override",
+          "path": [
+            "\\",
+            "work",
+            "project"
+          ]
+        },
+        "context": {
+          "verdict": "session_override",
+          "path": [
+            "\\",
+            "work",
+            "project"
+          ]
+        },
+        "context_skip_session": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "\\",
+            "tmp",
+            "terminal"
+          ]
+        },
+        "install_tree": false
+      }
+    },
+    {
+      "id": "session_existing_install_tree_is_legitimate_workspace",
+      "facts": {
+        "session_cwd_unset": false,
+        "session_cwd_raw": "/srv/hermes",
+        "session_dir_exists": true,
+        "session_dir_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ],
+        "terminal_cwd_raw": "",
+        "terminal_dir_exists": false,
+        "terminal_dir_parts": [],
+        "launch_cwd": "/launch",
+        "launch_dir_parts": [
+          "\\",
+          "launch"
+        ],
+        "resolved_path_parts": [
+          "\\",
+          "srv",
+          "hermes",
+          "agent",
+          "runtime_cwd.py"
+        ],
+        "package_root_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ]
+      },
+      "expected": {
+        "declared": "/srv/hermes",
+        "configured": {
+          "verdict": "session_override",
+          "path": [
+            "\\",
+            "srv",
+            "hermes"
+          ]
+        },
+        "agent": {
+          "verdict": "session_override",
+          "path": [
+            "\\",
+            "srv",
+            "hermes"
+          ]
+        },
+        "context": {
+          "verdict": "session_override",
+          "path": [
+            "\\",
+            "srv",
+            "hermes"
+          ]
+        },
+        "context_skip_session": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "install_tree": true
+      }
+    },
+    {
+      "id": "install_root_exact",
+      "facts": {
+        "session_cwd_unset": true,
+        "session_cwd_raw": "",
+        "session_dir_exists": false,
+        "session_dir_parts": [],
+        "terminal_cwd_raw": "",
+        "terminal_dir_exists": false,
+        "terminal_dir_parts": [],
+        "launch_cwd": "/launch",
+        "launch_dir_parts": [
+          "\\",
+          "launch"
+        ],
+        "resolved_path_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ],
+        "package_root_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ]
+      },
+      "expected": {
+        "declared": "",
+        "configured": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "agent": {
+          "verdict": "launch_dir",
+          "path": [
+            "\\",
+            "launch"
+          ]
+        },
+        "context": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "context_skip_session": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "install_tree": true
+      }
+    },
+    {
+      "id": "install_descendant_deep",
+      "facts": {
+        "session_cwd_unset": true,
+        "session_cwd_raw": "",
+        "session_dir_exists": false,
+        "session_dir_parts": [],
+        "terminal_cwd_raw": "",
+        "terminal_dir_exists": false,
+        "terminal_dir_parts": [],
+        "launch_cwd": "/launch",
+        "launch_dir_parts": [
+          "\\",
+          "launch"
+        ],
+        "resolved_path_parts": [
+          "\\",
+          "srv",
+          "hermes",
+          "agent",
+          "runtime_cwd.py"
+        ],
+        "package_root_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ]
+      },
+      "expected": {
+        "declared": "",
+        "configured": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "agent": {
+          "verdict": "launch_dir",
+          "path": [
+            "\\",
+            "launch"
+          ]
+        },
+        "context": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "context_skip_session": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "install_tree": true
+      }
+    },
+    {
+      "id": "install_sibling_shared_prefix",
+      "facts": {
+        "session_cwd_unset": true,
+        "session_cwd_raw": "",
+        "session_dir_exists": false,
+        "session_dir_parts": [],
+        "terminal_cwd_raw": "",
+        "terminal_dir_exists": false,
+        "terminal_dir_parts": [],
+        "launch_cwd": "/launch",
+        "launch_dir_parts": [
+          "\\",
+          "launch"
+        ],
+        "resolved_path_parts": [
+          "\\",
+          "srv",
+          "hermes-old",
+          "sub"
+        ],
+        "package_root_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ]
+      },
+      "expected": {
+        "declared": "",
+        "configured": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "agent": {
+          "verdict": "launch_dir",
+          "path": [
+            "\\",
+            "launch"
+          ]
+        },
+        "context": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "context_skip_session": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "install_tree": false
+      }
+    },
+    {
+      "id": "install_ancestor_is_outside",
+      "facts": {
+        "session_cwd_unset": true,
+        "session_cwd_raw": "",
+        "session_dir_exists": false,
+        "session_dir_parts": [],
+        "terminal_cwd_raw": "",
+        "terminal_dir_exists": false,
+        "terminal_dir_parts": [],
+        "launch_cwd": "/launch",
+        "launch_dir_parts": [
+          "\\",
+          "launch"
+        ],
+        "resolved_path_parts": [
+          "\\",
+          "srv"
+        ],
+        "package_root_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ]
+      },
+      "expected": {
+        "declared": "",
+        "configured": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "agent": {
+          "verdict": "launch_dir",
+          "path": [
+            "\\",
+            "launch"
+          ]
+        },
+        "context": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "context_skip_session": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "install_tree": false
+      }
+    },
+    {
+      "id": "install_unrelated",
+      "facts": {
+        "session_cwd_unset": true,
+        "session_cwd_raw": "",
+        "session_dir_exists": false,
+        "session_dir_parts": [],
+        "terminal_cwd_raw": "",
+        "terminal_dir_exists": false,
+        "terminal_dir_parts": [],
+        "launch_cwd": "/launch",
+        "launch_dir_parts": [
+          "\\",
+          "launch"
+        ],
+        "resolved_path_parts": [
+          "\\",
+          "tmp",
+          "other"
+        ],
+        "package_root_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ]
+      },
+      "expected": {
+        "declared": "",
+        "configured": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "agent": {
+          "verdict": "launch_dir",
+          "path": [
+            "\\",
+            "launch"
+          ]
+        },
+        "context": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "context_skip_session": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "install_tree": false
+      }
+    },
+    {
+      "id": "install_nested_sibling",
+      "facts": {
+        "session_cwd_unset": true,
+        "session_cwd_raw": "",
+        "session_dir_exists": false,
+        "session_dir_parts": [],
+        "terminal_cwd_raw": "",
+        "terminal_dir_exists": false,
+        "terminal_dir_parts": [],
+        "launch_cwd": "/launch",
+        "launch_dir_parts": [
+          "\\",
+          "launch"
+        ],
+        "resolved_path_parts": [
+          "\\",
+          "srv",
+          "hermes2",
+          "sub",
+          "dir"
+        ],
+        "package_root_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ]
+      },
+      "expected": {
+        "declared": "",
+        "configured": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "agent": {
+          "verdict": "launch_dir",
+          "path": [
+            "\\",
+            "launch"
+          ]
+        },
+        "context": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "context_skip_session": {
+          "verdict": "unresolved",
+          "path": null
+        },
+        "install_tree": false
+      }
+    },
+    {
+      "id": "terminal_tilde_expansion",
+      "facts": {
+        "session_cwd_unset": true,
+        "session_cwd_raw": "",
+        "session_dir_exists": false,
+        "session_dir_parts": [],
+        "terminal_cwd_raw": "~/work",
+        "terminal_dir_exists": true,
+        "terminal_dir_parts": [
+          "/",
+          "home",
+          "agent",
+          "work"
+        ],
+        "launch_cwd": "/launch",
+        "launch_dir_parts": [
+          "\\",
+          "launch"
+        ],
+        "resolved_path_parts": [
+          "\\",
+          "srv",
+          "other",
+          "project"
+        ],
+        "package_root_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ]
+      },
+      "expected": {
+        "declared": "",
+        "configured": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "/",
+            "home",
+            "agent",
+            "work"
+          ]
+        },
+        "agent": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "/",
+            "home",
+            "agent",
+            "work"
+          ]
+        },
+        "context": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "/",
+            "home",
+            "agent",
+            "work"
+          ]
+        },
+        "context_skip_session": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "/",
+            "home",
+            "agent",
+            "work"
+          ]
+        },
+        "install_tree": false
+      }
+    },
+    {
+      "id": "session_missing_terminal_tilde_expansion",
+      "facts": {
+        "session_cwd_unset": false,
+        "session_cwd_raw": "/work/missing",
+        "session_dir_exists": false,
+        "session_dir_parts": [
+          "\\",
+          "work",
+          "missing"
+        ],
+        "terminal_cwd_raw": "~/work",
+        "terminal_dir_exists": true,
+        "terminal_dir_parts": [
+          "/",
+          "home",
+          "agent",
+          "work"
+        ],
+        "launch_cwd": "/launch",
+        "launch_dir_parts": [
+          "\\",
+          "launch"
+        ],
+        "resolved_path_parts": [
+          "\\",
+          "srv",
+          "other",
+          "project"
+        ],
+        "package_root_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ]
+      },
+      "expected": {
+        "declared": "/work/missing",
+        "configured": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "/",
+            "home",
+            "agent",
+            "work"
+          ]
+        },
+        "agent": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "/",
+            "home",
+            "agent",
+            "work"
+          ]
+        },
+        "context": {
+          "verdict": "session_override_missing_final",
+          "path": null
+        },
+        "context_skip_session": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "/",
+            "home",
+            "agent",
+            "work"
+          ]
+        },
+        "install_tree": false
+      }
+    },
+    {
+      "id": "session_override_surrounding_space_missing_uses_terminal",
+      "facts": {
+        "session_cwd_unset": false,
+        "session_cwd_raw": "  /work/missing  ",
+        "session_dir_exists": false,
+        "session_dir_parts": [
+          "\\",
+          "work",
+          "missing"
+        ],
+        "terminal_cwd_raw": "/tmp/terminal",
+        "terminal_dir_exists": true,
+        "terminal_dir_parts": [
+          "\\",
+          "tmp",
+          "terminal"
+        ],
+        "launch_cwd": "/launch",
+        "launch_dir_parts": [
+          "\\",
+          "launch"
+        ],
+        "resolved_path_parts": [
+          "\\",
+          "srv",
+          "other",
+          "project"
+        ],
+        "package_root_parts": [
+          "\\",
+          "srv",
+          "hermes"
+        ]
+      },
+      "expected": {
+        "declared": "/work/missing",
+        "configured": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "\\",
+            "tmp",
+            "terminal"
+          ]
+        },
+        "agent": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "\\",
+            "tmp",
+            "terminal"
+          ]
+        },
+        "context": {
+          "verdict": "session_override_missing_final",
+          "path": null
+        },
+        "context_skip_session": {
+          "verdict": "terminal_cwd",
+          "path": [
+            "\\",
+            "tmp",
+            "terminal"
+          ]
+        },
+        "install_tree": false
+      }
+    }
+  ]
+}

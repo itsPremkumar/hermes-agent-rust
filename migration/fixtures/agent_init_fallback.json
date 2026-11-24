@@ -1,0 +1,687 @@
+[
+  {
+    "name": "legacy_single_dict_banner",
+    "facts": {
+      "fallback_model": {
+        "provider": "openai",
+        "model": "gpt-test"
+      },
+      "quiet_mode": false,
+      "prior_fallback_activated": false,
+      "detection_succeeded": true,
+      "resolved_api_mode": "chat_completions",
+      "primary_api_mode": "codex_responses",
+      "has_transport_cache": false
+    },
+    "expected": {
+      "entries": [
+        {
+          "provider": "openai",
+          "model": "gpt-test"
+        }
+      ],
+      "legacy_fallback_model": {
+        "provider": "openai",
+        "model": "gpt-test"
+      },
+      "fallback_activated": false,
+      "notice": "🔄 Fallback model: gpt-test (openai)\n",
+      "api_mode": "chat_completions",
+      "transport_cache_cleared": false
+    }
+  },
+  {
+    "name": "single_item_list_banner",
+    "facts": {
+      "fallback_model": [
+        {
+          "provider": "anthropic",
+          "model": "claude-test"
+        }
+      ],
+      "quiet_mode": false,
+      "prior_fallback_activated": false,
+      "detection_succeeded": true,
+      "resolved_api_mode": "chat_completions",
+      "primary_api_mode": "codex_responses",
+      "has_transport_cache": false
+    },
+    "expected": {
+      "entries": [
+        {
+          "provider": "anthropic",
+          "model": "claude-test"
+        }
+      ],
+      "legacy_fallback_model": {
+        "provider": "anthropic",
+        "model": "claude-test"
+      },
+      "fallback_activated": false,
+      "notice": "🔄 Fallback model: claude-test (anthropic)\n",
+      "api_mode": "chat_completions",
+      "transport_cache_cleared": false
+    }
+  },
+  {
+    "name": "multi_item_chain_banner",
+    "facts": {
+      "fallback_model": [
+        {
+          "provider": "openai",
+          "model": "m-a"
+        },
+        {
+          "provider": "anthropic",
+          "model": "m-b"
+        },
+        {
+          "provider": "nous",
+          "model": "m-c"
+        }
+      ],
+      "quiet_mode": false,
+      "prior_fallback_activated": false,
+      "detection_succeeded": true,
+      "resolved_api_mode": "chat_completions",
+      "primary_api_mode": "codex_responses",
+      "has_transport_cache": false
+    },
+    "expected": {
+      "entries": [
+        {
+          "provider": "openai",
+          "model": "m-a"
+        },
+        {
+          "provider": "anthropic",
+          "model": "m-b"
+        },
+        {
+          "provider": "nous",
+          "model": "m-c"
+        }
+      ],
+      "legacy_fallback_model": {
+        "provider": "openai",
+        "model": "m-a"
+      },
+      "fallback_activated": false,
+      "notice": "🔄 Fallback chain (3 providers): m-a (openai) → m-b (anthropic) → m-c (nous)\n",
+      "api_mode": "chat_completions",
+      "transport_cache_cleared": false
+    }
+  },
+  {
+    "name": "empty_list_no_chain",
+    "facts": {
+      "fallback_model": [],
+      "quiet_mode": false,
+      "prior_fallback_activated": false,
+      "detection_succeeded": true,
+      "resolved_api_mode": "chat_completions",
+      "primary_api_mode": "codex_responses",
+      "has_transport_cache": false
+    },
+    "expected": {
+      "entries": [],
+      "legacy_fallback_model": null,
+      "fallback_activated": false,
+      "notice": "",
+      "api_mode": "chat_completions",
+      "transport_cache_cleared": false
+    }
+  },
+  {
+    "name": "none_fallback_no_chain",
+    "facts": {
+      "fallback_model": null,
+      "quiet_mode": false,
+      "prior_fallback_activated": false,
+      "detection_succeeded": true,
+      "resolved_api_mode": "chat_completions",
+      "primary_api_mode": "codex_responses",
+      "has_transport_cache": false
+    },
+    "expected": {
+      "entries": [],
+      "legacy_fallback_model": null,
+      "fallback_activated": false,
+      "notice": "",
+      "api_mode": "chat_completions",
+      "transport_cache_cleared": false
+    }
+  },
+  {
+    "name": "string_fallback_no_chain",
+    "facts": {
+      "fallback_model": "openai/gpt-test",
+      "quiet_mode": false,
+      "prior_fallback_activated": false,
+      "detection_succeeded": true,
+      "resolved_api_mode": "chat_completions",
+      "primary_api_mode": "codex_responses",
+      "has_transport_cache": false
+    },
+    "expected": {
+      "entries": [],
+      "legacy_fallback_model": null,
+      "fallback_activated": false,
+      "notice": "",
+      "api_mode": "chat_completions",
+      "transport_cache_cleared": false
+    }
+  },
+  {
+    "name": "integer_fallback_no_chain",
+    "facts": {
+      "fallback_model": 7,
+      "quiet_mode": false,
+      "prior_fallback_activated": false,
+      "detection_succeeded": true,
+      "resolved_api_mode": "chat_completions",
+      "primary_api_mode": "codex_responses",
+      "has_transport_cache": false
+    },
+    "expected": {
+      "entries": [],
+      "legacy_fallback_model": null,
+      "fallback_activated": false,
+      "notice": "",
+      "api_mode": "chat_completions",
+      "transport_cache_cleared": false
+    }
+  },
+  {
+    "name": "dict_missing_provider_filtered",
+    "facts": {
+      "fallback_model": {
+        "model": "m"
+      },
+      "quiet_mode": false,
+      "prior_fallback_activated": false,
+      "detection_succeeded": true,
+      "resolved_api_mode": "chat_completions",
+      "primary_api_mode": "codex_responses",
+      "has_transport_cache": false
+    },
+    "expected": {
+      "entries": [],
+      "legacy_fallback_model": null,
+      "fallback_activated": false,
+      "notice": "",
+      "api_mode": "chat_completions",
+      "transport_cache_cleared": false
+    }
+  },
+  {
+    "name": "dict_missing_model_filtered",
+    "facts": {
+      "fallback_model": {
+        "provider": "p"
+      },
+      "quiet_mode": false,
+      "prior_fallback_activated": false,
+      "detection_succeeded": true,
+      "resolved_api_mode": "chat_completions",
+      "primary_api_mode": "codex_responses",
+      "has_transport_cache": false
+    },
+    "expected": {
+      "entries": [],
+      "legacy_fallback_model": null,
+      "fallback_activated": false,
+      "notice": "",
+      "api_mode": "chat_completions",
+      "transport_cache_cleared": false
+    }
+  },
+  {
+    "name": "empty_provider_filtered",
+    "facts": {
+      "fallback_model": {
+        "provider": "",
+        "model": "m"
+      },
+      "quiet_mode": false,
+      "prior_fallback_activated": false,
+      "detection_succeeded": true,
+      "resolved_api_mode": "chat_completions",
+      "primary_api_mode": "codex_responses",
+      "has_transport_cache": false
+    },
+    "expected": {
+      "entries": [],
+      "legacy_fallback_model": null,
+      "fallback_activated": false,
+      "notice": "",
+      "api_mode": "chat_completions",
+      "transport_cache_cleared": false
+    }
+  },
+  {
+    "name": "empty_model_filtered",
+    "facts": {
+      "fallback_model": {
+        "provider": "p",
+        "model": ""
+      },
+      "quiet_mode": false,
+      "prior_fallback_activated": false,
+      "detection_succeeded": true,
+      "resolved_api_mode": "chat_completions",
+      "primary_api_mode": "codex_responses",
+      "has_transport_cache": false
+    },
+    "expected": {
+      "entries": [],
+      "legacy_fallback_model": null,
+      "fallback_activated": false,
+      "notice": "",
+      "api_mode": "chat_completions",
+      "transport_cache_cleared": false
+    }
+  },
+  {
+    "name": "null_provider_filtered",
+    "facts": {
+      "fallback_model": {
+        "provider": null,
+        "model": "m"
+      },
+      "quiet_mode": false,
+      "prior_fallback_activated": false,
+      "detection_succeeded": true,
+      "resolved_api_mode": "chat_completions",
+      "primary_api_mode": "codex_responses",
+      "has_transport_cache": false
+    },
+    "expected": {
+      "entries": [],
+      "legacy_fallback_model": null,
+      "fallback_activated": false,
+      "notice": "",
+      "api_mode": "chat_completions",
+      "transport_cache_cleared": false
+    }
+  },
+  {
+    "name": "zero_provider_filtered",
+    "facts": {
+      "fallback_model": {
+        "provider": 0,
+        "model": "m"
+      },
+      "quiet_mode": false,
+      "prior_fallback_activated": false,
+      "detection_succeeded": true,
+      "resolved_api_mode": "chat_completions",
+      "primary_api_mode": "codex_responses",
+      "has_transport_cache": false
+    },
+    "expected": {
+      "entries": [],
+      "legacy_fallback_model": null,
+      "fallback_activated": false,
+      "notice": "",
+      "api_mode": "chat_completions",
+      "transport_cache_cleared": false
+    }
+  },
+  {
+    "name": "mixed_valid_invalid_entries",
+    "facts": {
+      "fallback_model": [
+        null,
+        "bad",
+        {
+          "provider": "p",
+          "model": "m"
+        },
+        {
+          "provider": "p2"
+        },
+        {
+          "provider": "p3",
+          "model": "m3"
+        }
+      ],
+      "quiet_mode": false,
+      "prior_fallback_activated": false,
+      "detection_succeeded": true,
+      "resolved_api_mode": "chat_completions",
+      "primary_api_mode": "codex_responses",
+      "has_transport_cache": false
+    },
+    "expected": {
+      "entries": [
+        {
+          "provider": "p",
+          "model": "m"
+        },
+        {
+          "provider": "p3",
+          "model": "m3"
+        }
+      ],
+      "legacy_fallback_model": {
+        "provider": "p",
+        "model": "m"
+      },
+      "fallback_activated": false,
+      "notice": "🔄 Fallback chain (2 providers): m (p) → m3 (p3)\n",
+      "api_mode": "chat_completions",
+      "transport_cache_cleared": false
+    }
+  },
+  {
+    "name": "non_dict_entries_only_filtered",
+    "facts": {
+      "fallback_model": [
+        null,
+        1,
+        "x",
+        [],
+        {}
+      ],
+      "quiet_mode": false,
+      "prior_fallback_activated": false,
+      "detection_succeeded": true,
+      "resolved_api_mode": "chat_completions",
+      "primary_api_mode": "codex_responses",
+      "has_transport_cache": false
+    },
+    "expected": {
+      "entries": [],
+      "legacy_fallback_model": null,
+      "fallback_activated": false,
+      "notice": "",
+      "api_mode": "chat_completions",
+      "transport_cache_cleared": false
+    }
+  },
+  {
+    "name": "quiet_mode_suppresses_banner",
+    "facts": {
+      "fallback_model": [
+        {
+          "provider": "p",
+          "model": "m"
+        }
+      ],
+      "quiet_mode": true,
+      "prior_fallback_activated": false,
+      "detection_succeeded": true,
+      "resolved_api_mode": "chat_completions",
+      "primary_api_mode": "codex_responses",
+      "has_transport_cache": false
+    },
+    "expected": {
+      "entries": [
+        {
+          "provider": "p",
+          "model": "m"
+        }
+      ],
+      "legacy_fallback_model": {
+        "provider": "p",
+        "model": "m"
+      },
+      "fallback_activated": false,
+      "notice": "",
+      "api_mode": "chat_completions",
+      "transport_cache_cleared": false
+    }
+  },
+  {
+    "name": "prior_fallback_activated_preserved",
+    "facts": {
+      "fallback_model": {
+        "provider": "p",
+        "model": "m"
+      },
+      "quiet_mode": false,
+      "prior_fallback_activated": true,
+      "detection_succeeded": true,
+      "resolved_api_mode": "chat_completions",
+      "primary_api_mode": "codex_responses",
+      "has_transport_cache": false
+    },
+    "expected": {
+      "entries": [
+        {
+          "provider": "p",
+          "model": "m"
+        }
+      ],
+      "legacy_fallback_model": {
+        "provider": "p",
+        "model": "m"
+      },
+      "fallback_activated": true,
+      "notice": "🔄 Fallback model: m (p)\n",
+      "api_mode": "chat_completions",
+      "transport_cache_cleared": false
+    }
+  },
+  {
+    "name": "detection_failure_keeps_primary",
+    "facts": {
+      "fallback_model": [
+        {
+          "provider": "p",
+          "model": "m"
+        }
+      ],
+      "quiet_mode": false,
+      "prior_fallback_activated": false,
+      "detection_succeeded": false,
+      "resolved_api_mode": "codex_responses",
+      "primary_api_mode": "chat_completions",
+      "has_transport_cache": true
+    },
+    "expected": {
+      "entries": [
+        {
+          "provider": "p",
+          "model": "m"
+        }
+      ],
+      "legacy_fallback_model": {
+        "provider": "p",
+        "model": "m"
+      },
+      "fallback_activated": false,
+      "notice": "🔄 Fallback model: m (p)\n",
+      "api_mode": "chat_completions",
+      "transport_cache_cleared": false
+    }
+  },
+  {
+    "name": "detection_success_no_cache",
+    "facts": {
+      "fallback_model": [
+        {
+          "provider": "p",
+          "model": "m"
+        }
+      ],
+      "quiet_mode": false,
+      "prior_fallback_activated": false,
+      "detection_succeeded": true,
+      "resolved_api_mode": "codex_responses",
+      "primary_api_mode": "chat_completions",
+      "has_transport_cache": false
+    },
+    "expected": {
+      "entries": [
+        {
+          "provider": "p",
+          "model": "m"
+        }
+      ],
+      "legacy_fallback_model": {
+        "provider": "p",
+        "model": "m"
+      },
+      "fallback_activated": false,
+      "notice": "🔄 Fallback model: m (p)\n",
+      "api_mode": "codex_responses",
+      "transport_cache_cleared": false
+    }
+  },
+  {
+    "name": "detection_success_clears_cache",
+    "facts": {
+      "fallback_model": [
+        {
+          "provider": "p",
+          "model": "m"
+        }
+      ],
+      "quiet_mode": false,
+      "prior_fallback_activated": false,
+      "detection_succeeded": true,
+      "resolved_api_mode": "anthropic_messages",
+      "primary_api_mode": "codex_responses",
+      "has_transport_cache": true
+    },
+    "expected": {
+      "entries": [
+        {
+          "provider": "p",
+          "model": "m"
+        }
+      ],
+      "legacy_fallback_model": {
+        "provider": "p",
+        "model": "m"
+      },
+      "fallback_activated": false,
+      "notice": "🔄 Fallback model: m (p)\n",
+      "api_mode": "anthropic_messages",
+      "transport_cache_cleared": true
+    }
+  },
+  {
+    "name": "extra_keys_preserved",
+    "facts": {
+      "fallback_model": [
+        {
+          "provider": "p",
+          "model": "m",
+          "api_mode": "codex_responses",
+          "weight": 2
+        },
+        {
+          "provider": "p2",
+          "model": "m2"
+        }
+      ],
+      "quiet_mode": false,
+      "prior_fallback_activated": false,
+      "detection_succeeded": true,
+      "resolved_api_mode": "chat_completions",
+      "primary_api_mode": "codex_responses",
+      "has_transport_cache": false
+    },
+    "expected": {
+      "entries": [
+        {
+          "provider": "p",
+          "model": "m",
+          "api_mode": "codex_responses",
+          "weight": 2
+        },
+        {
+          "provider": "p2",
+          "model": "m2"
+        }
+      ],
+      "legacy_fallback_model": {
+        "provider": "p",
+        "model": "m",
+        "api_mode": "codex_responses",
+        "weight": 2
+      },
+      "fallback_activated": false,
+      "notice": "🔄 Fallback chain (2 providers): m (p) → m2 (p2)\n",
+      "api_mode": "chat_completions",
+      "transport_cache_cleared": false
+    }
+  },
+  {
+    "name": "nous_codex_mode_recompute",
+    "facts": {
+      "fallback_model": [
+        {
+          "provider": "nous",
+          "model": "m"
+        }
+      ],
+      "quiet_mode": false,
+      "prior_fallback_activated": false,
+      "detection_succeeded": true,
+      "resolved_api_mode": "codex_responses",
+      "primary_api_mode": "chat_completions",
+      "has_transport_cache": true
+    },
+    "expected": {
+      "entries": [
+        {
+          "provider": "nous",
+          "model": "m"
+        }
+      ],
+      "legacy_fallback_model": {
+        "provider": "nous",
+        "model": "m"
+      },
+      "fallback_activated": false,
+      "notice": "🔄 Fallback model: m (nous)\n",
+      "api_mode": "codex_responses",
+      "transport_cache_cleared": true
+    }
+  },
+  {
+    "name": "quiet_multi_chain_no_banner",
+    "facts": {
+      "fallback_model": [
+        {
+          "provider": "p",
+          "model": "m"
+        },
+        {
+          "provider": "p2",
+          "model": "m2"
+        }
+      ],
+      "quiet_mode": true,
+      "prior_fallback_activated": false,
+      "detection_succeeded": true,
+      "resolved_api_mode": "chat_completions",
+      "primary_api_mode": "codex_responses",
+      "has_transport_cache": false
+    },
+    "expected": {
+      "entries": [
+        {
+          "provider": "p",
+          "model": "m"
+        },
+        {
+          "provider": "p2",
+          "model": "m2"
+        }
+      ],
+      "legacy_fallback_model": {
+        "provider": "p",
+        "model": "m"
+      },
+      "fallback_activated": false,
+      "notice": "",
+      "api_mode": "chat_completions",
+      "transport_cache_cleared": false
+    }
+  }
+]

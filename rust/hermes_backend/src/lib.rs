@@ -35,6 +35,7 @@ pub mod plugin_host;
 pub mod profile_distribution;
 pub mod profile_identity;
 pub mod quota_hold;
+pub mod runtime_cwd;
 pub mod safe_worker_policy;
 pub mod scheduler_delivery;
 pub mod scheduler_policy;
@@ -163,6 +164,11 @@ pub use profile_identity::{
 pub use quota_hold::{
     HOLD_SLACK_SECONDS, QuotaDecision, QuotaFacts, QuotaScheduleKind, QuotaVerdict, hold_eligible,
     is_recovery_fire, plan_hold, release_verdict, window_end_ms,
+};
+pub use runtime_cwd::{
+    CwdFacts, CwdVerdict, agent_cwd_path, agent_cwd_verdict, configured_cwd_path,
+    configured_cwd_verdict, context_cwd_path, context_cwd_verdict, declared_session_cwd,
+    install_tree_verdict, is_install_tree, resolve_configured_cwd_verdict, scoped_terminal_cwd,
 };
 pub use safe_worker_policy::{
     BindKind, ConfigShape, FlagValue, RUNTIME_IMPORTS, WorkerFacts, WorkerVerdict, bind_verdict,

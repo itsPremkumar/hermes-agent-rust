@@ -11,12 +11,15 @@
 #![deny(warnings)]
 
 pub mod activity_tracking;
+pub mod agent_init_fallback;
+pub mod agent_init_ollama;
 pub mod api_call;
 pub mod api_error_recovery;
 pub mod api_request;
 pub mod autorecover_ladder;
 pub mod aux_async_rebuild;
 pub mod aux_stream_watchdog;
+pub mod aux_task_config;
 pub mod client_lifecycle;
 pub mod compression;
 pub mod compression_plan;
@@ -57,6 +60,14 @@ pub use activity_tracking::{
     bound_activity_description, build_activity_snapshot, is_terminal_compression_provenance,
     labels_after_turn, normalize_activity_provenance, persist_activity_due, touch_activity,
 };
+pub use agent_init_fallback::{
+    ApiModeDecision, InitFallbackFacts, InitFallbackVerdict, chain_notice, fallback_entries,
+    init_fallback_verdict, recompute_api_mode,
+};
+pub use agent_init_ollama::{
+    ClampDecision, NumCtxDecision, NumCtxSource, OllamaFacts, OllamaVerdict,
+    clamp_compressor_to_ollama_num_ctx, configure_ollama_num_ctx, ollama_verdict,
+};
 pub use api_call::{
     ApiCallFacts, ApiCallVerdict, CallDecision, CallRole, InterruptDecision, NousRateDecision,
     call_role, handle_api_interrupt_decision, nous_rate_guard_decision, perform_api_call_decision,
@@ -82,6 +93,11 @@ pub use autorecover_ladder::{
 pub use aux_async_rebuild::{
     CredentialSource, RebuildFacts, RebuildVerdict, async_api_key, configured_default_headers,
     rebuild_verdict,
+};
+pub use aux_task_config::{
+    AUX_ROUTE_KEYS, INHERITED_ROUTE_KEYS, PluginEntryFacts, TaskConfigFacts, TaskConfigVerdict,
+    authoritative_auxiliary_task, auxiliary_task_config, core_rooted, holds_task_override,
+    layer_over_inherited, route_is_pinned,
 };
 pub use client_lifecycle::{
     CheckoutAction, ClientLifecycleVerdict, ClosedAttr, LifecycleFacts, TakeOutcome,

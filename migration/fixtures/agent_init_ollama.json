@@ -1,0 +1,952 @@
+[
+  {
+    "name": "default_hosted_no_probe",
+    "facts": {
+      "override": null,
+      "is_local_server": false,
+      "api_key_is_string": true,
+      "api_key": "fixture-key",
+      "detected_num_ctx": 0,
+      "detection_raises": false,
+      "config_context_length": 0,
+      "quiet_mode": false,
+      "compressor_context_length": 0,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": null,
+        "invalid_override_logged": false,
+        "detection_attempted": false,
+        "detection_api_key": null,
+        "detection_accepted": false,
+        "detection_failed_logged": false,
+        "cap_applied": false,
+        "cap_from": null,
+        "cap_to": 0,
+        "info_logged": false,
+        "info_source": null
+      },
+      "clamp": {
+        "applied": false,
+        "from": 0,
+        "to": 0
+      }
+    }
+  },
+  {
+    "name": "override_int_wins",
+    "facts": {
+      "override": 8192,
+      "is_local_server": true,
+      "api_key_is_string": true,
+      "api_key": "fixture-key",
+      "detected_num_ctx": 4096,
+      "detection_raises": false,
+      "config_context_length": 0,
+      "quiet_mode": false,
+      "compressor_context_length": 0,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": 8192,
+        "invalid_override_logged": false,
+        "detection_attempted": false,
+        "detection_api_key": null,
+        "detection_accepted": false,
+        "detection_failed_logged": false,
+        "cap_applied": false,
+        "cap_from": null,
+        "cap_to": 0,
+        "info_logged": true,
+        "info_source": "model.ollama_num_ctx"
+      },
+      "clamp": {
+        "applied": false,
+        "from": 0,
+        "to": 0
+      }
+    }
+  },
+  {
+    "name": "override_numeric_string",
+    "facts": {
+      "override": "16384",
+      "is_local_server": true,
+      "api_key_is_string": true,
+      "api_key": "fixture-key",
+      "detected_num_ctx": 0,
+      "detection_raises": false,
+      "config_context_length": 0,
+      "quiet_mode": false,
+      "compressor_context_length": 0,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": 16384,
+        "invalid_override_logged": false,
+        "detection_attempted": false,
+        "detection_api_key": null,
+        "detection_accepted": false,
+        "detection_failed_logged": false,
+        "cap_applied": false,
+        "cap_from": null,
+        "cap_to": 0,
+        "info_logged": true,
+        "info_source": "model.ollama_num_ctx"
+      },
+      "clamp": {
+        "applied": false,
+        "from": 0,
+        "to": 0
+      }
+    }
+  },
+  {
+    "name": "override_float_truncates",
+    "facts": {
+      "override": 8192.9,
+      "is_local_server": true,
+      "api_key_is_string": true,
+      "api_key": "fixture-key",
+      "detected_num_ctx": 0,
+      "detection_raises": false,
+      "config_context_length": 0,
+      "quiet_mode": false,
+      "compressor_context_length": 0,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": 8192,
+        "invalid_override_logged": false,
+        "detection_attempted": false,
+        "detection_api_key": null,
+        "detection_accepted": false,
+        "detection_failed_logged": false,
+        "cap_applied": false,
+        "cap_from": null,
+        "cap_to": 0,
+        "info_logged": true,
+        "info_source": "model.ollama_num_ctx"
+      },
+      "clamp": {
+        "applied": false,
+        "from": 0,
+        "to": 0
+      }
+    }
+  },
+  {
+    "name": "override_bool_true",
+    "facts": {
+      "override": true,
+      "is_local_server": false,
+      "api_key_is_string": true,
+      "api_key": "fixture-key",
+      "detected_num_ctx": 0,
+      "detection_raises": false,
+      "config_context_length": 0,
+      "quiet_mode": false,
+      "compressor_context_length": 0,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": 1,
+        "invalid_override_logged": false,
+        "detection_attempted": false,
+        "detection_api_key": null,
+        "detection_accepted": false,
+        "detection_failed_logged": false,
+        "cap_applied": false,
+        "cap_from": null,
+        "cap_to": 0,
+        "info_logged": true,
+        "info_source": "model.ollama_num_ctx"
+      },
+      "clamp": {
+        "applied": false,
+        "from": 0,
+        "to": 0
+      }
+    }
+  },
+  {
+    "name": "override_bool_false",
+    "facts": {
+      "override": false,
+      "is_local_server": true,
+      "api_key_is_string": true,
+      "api_key": "fixture-key",
+      "detected_num_ctx": 4096,
+      "detection_raises": false,
+      "config_context_length": 0,
+      "quiet_mode": false,
+      "compressor_context_length": 0,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": 0,
+        "invalid_override_logged": false,
+        "detection_attempted": false,
+        "detection_api_key": null,
+        "detection_accepted": false,
+        "detection_failed_logged": false,
+        "cap_applied": false,
+        "cap_from": null,
+        "cap_to": 0,
+        "info_logged": false,
+        "info_source": null
+      },
+      "clamp": {
+        "applied": false,
+        "from": 0,
+        "to": 0
+      }
+    }
+  },
+  {
+    "name": "override_zero_blocks_probe",
+    "facts": {
+      "override": 0,
+      "is_local_server": true,
+      "api_key_is_string": true,
+      "api_key": "fixture-key",
+      "detected_num_ctx": 32768,
+      "detection_raises": false,
+      "config_context_length": 0,
+      "quiet_mode": false,
+      "compressor_context_length": 0,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": 0,
+        "invalid_override_logged": false,
+        "detection_attempted": false,
+        "detection_api_key": null,
+        "detection_accepted": false,
+        "detection_failed_logged": false,
+        "cap_applied": false,
+        "cap_from": null,
+        "cap_to": 0,
+        "info_logged": false,
+        "info_source": null
+      },
+      "clamp": {
+        "applied": false,
+        "from": 0,
+        "to": 0
+      }
+    }
+  },
+  {
+    "name": "override_negative_accepted",
+    "facts": {
+      "override": -1,
+      "is_local_server": true,
+      "api_key_is_string": true,
+      "api_key": "fixture-key",
+      "detected_num_ctx": 0,
+      "detection_raises": false,
+      "config_context_length": 0,
+      "quiet_mode": false,
+      "compressor_context_length": 0,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": -1,
+        "invalid_override_logged": false,
+        "detection_attempted": false,
+        "detection_api_key": null,
+        "detection_accepted": false,
+        "detection_failed_logged": false,
+        "cap_applied": false,
+        "cap_from": null,
+        "cap_to": 0,
+        "info_logged": true,
+        "info_source": "model.ollama_num_ctx"
+      },
+      "clamp": {
+        "applied": false,
+        "from": 0,
+        "to": 0
+      }
+    }
+  },
+  {
+    "name": "override_invalid_string",
+    "facts": {
+      "override": "not-a-number",
+      "is_local_server": false,
+      "api_key_is_string": true,
+      "api_key": "fixture-key",
+      "detected_num_ctx": 0,
+      "detection_raises": false,
+      "config_context_length": 0,
+      "quiet_mode": false,
+      "compressor_context_length": 0,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": null,
+        "invalid_override_logged": true,
+        "detection_attempted": false,
+        "detection_api_key": null,
+        "detection_accepted": false,
+        "detection_failed_logged": false,
+        "cap_applied": false,
+        "cap_from": null,
+        "cap_to": 0,
+        "info_logged": false,
+        "info_source": null
+      },
+      "clamp": {
+        "applied": false,
+        "from": 0,
+        "to": 0
+      }
+    }
+  },
+  {
+    "name": "override_invalid_then_probe_success",
+    "facts": {
+      "override": "bogus",
+      "is_local_server": true,
+      "api_key_is_string": true,
+      "api_key": "fixture-key",
+      "detected_num_ctx": 8192,
+      "detection_raises": false,
+      "config_context_length": 0,
+      "quiet_mode": false,
+      "compressor_context_length": 0,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": 8192,
+        "invalid_override_logged": true,
+        "detection_attempted": true,
+        "detection_api_key": "fixture-key",
+        "detection_accepted": true,
+        "detection_failed_logged": false,
+        "cap_applied": false,
+        "cap_from": null,
+        "cap_to": 0,
+        "info_logged": true,
+        "info_source": "model.ollama_num_ctx"
+      },
+      "clamp": {
+        "applied": false,
+        "from": 0,
+        "to": 0
+      }
+    }
+  },
+  {
+    "name": "local_probe_accepted",
+    "facts": {
+      "override": null,
+      "is_local_server": true,
+      "api_key_is_string": true,
+      "api_key": "fixture-key",
+      "detected_num_ctx": 8192,
+      "detection_raises": false,
+      "config_context_length": 0,
+      "quiet_mode": false,
+      "compressor_context_length": 0,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": 8192,
+        "invalid_override_logged": false,
+        "detection_attempted": true,
+        "detection_api_key": "fixture-key",
+        "detection_accepted": true,
+        "detection_failed_logged": false,
+        "cap_applied": false,
+        "cap_from": null,
+        "cap_to": 0,
+        "info_logged": true,
+        "info_source": "model max from Ollama /api/show"
+      },
+      "clamp": {
+        "applied": false,
+        "from": 0,
+        "to": 0
+      }
+    }
+  },
+  {
+    "name": "local_probe_non_string_api_key",
+    "facts": {
+      "override": null,
+      "is_local_server": true,
+      "api_key_is_string": false,
+      "api_key": "fixture-key",
+      "detected_num_ctx": 8192,
+      "detection_raises": false,
+      "config_context_length": 0,
+      "quiet_mode": false,
+      "compressor_context_length": 0,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": 8192,
+        "invalid_override_logged": false,
+        "detection_attempted": true,
+        "detection_api_key": "",
+        "detection_accepted": true,
+        "detection_failed_logged": false,
+        "cap_applied": false,
+        "cap_from": null,
+        "cap_to": 0,
+        "info_logged": true,
+        "info_source": "model max from Ollama /api/show"
+      },
+      "clamp": {
+        "applied": false,
+        "from": 0,
+        "to": 0
+      }
+    }
+  },
+  {
+    "name": "local_probe_empty_api_key",
+    "facts": {
+      "override": null,
+      "is_local_server": true,
+      "api_key_is_string": true,
+      "api_key": "",
+      "detected_num_ctx": 8192,
+      "detection_raises": false,
+      "config_context_length": 0,
+      "quiet_mode": false,
+      "compressor_context_length": 0,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": 8192,
+        "invalid_override_logged": false,
+        "detection_attempted": true,
+        "detection_api_key": "",
+        "detection_accepted": true,
+        "detection_failed_logged": false,
+        "cap_applied": false,
+        "cap_from": null,
+        "cap_to": 0,
+        "info_logged": true,
+        "info_source": "model max from Ollama /api/show"
+      },
+      "clamp": {
+        "applied": false,
+        "from": 0,
+        "to": 0
+      }
+    }
+  },
+  {
+    "name": "local_probe_zero_rejected",
+    "facts": {
+      "override": null,
+      "is_local_server": true,
+      "api_key_is_string": true,
+      "api_key": "fixture-key",
+      "detected_num_ctx": 0,
+      "detection_raises": false,
+      "config_context_length": 0,
+      "quiet_mode": false,
+      "compressor_context_length": 0,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": null,
+        "invalid_override_logged": false,
+        "detection_attempted": true,
+        "detection_api_key": "fixture-key",
+        "detection_accepted": false,
+        "detection_failed_logged": false,
+        "cap_applied": false,
+        "cap_from": null,
+        "cap_to": 0,
+        "info_logged": false,
+        "info_source": null
+      },
+      "clamp": {
+        "applied": false,
+        "from": 0,
+        "to": 0
+      }
+    }
+  },
+  {
+    "name": "local_probe_negative_rejected",
+    "facts": {
+      "override": null,
+      "is_local_server": true,
+      "api_key_is_string": true,
+      "api_key": "fixture-key",
+      "detected_num_ctx": -1,
+      "detection_raises": false,
+      "config_context_length": 0,
+      "quiet_mode": false,
+      "compressor_context_length": 0,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": null,
+        "invalid_override_logged": false,
+        "detection_attempted": true,
+        "detection_api_key": "fixture-key",
+        "detection_accepted": false,
+        "detection_failed_logged": false,
+        "cap_applied": false,
+        "cap_from": null,
+        "cap_to": 0,
+        "info_logged": false,
+        "info_source": null
+      },
+      "clamp": {
+        "applied": false,
+        "from": 0,
+        "to": 0
+      }
+    }
+  },
+  {
+    "name": "local_probe_raises",
+    "facts": {
+      "override": null,
+      "is_local_server": true,
+      "api_key_is_string": true,
+      "api_key": "fixture-key",
+      "detected_num_ctx": 0,
+      "detection_raises": true,
+      "config_context_length": 0,
+      "quiet_mode": false,
+      "compressor_context_length": 0,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": null,
+        "invalid_override_logged": false,
+        "detection_attempted": true,
+        "detection_api_key": "fixture-key",
+        "detection_accepted": false,
+        "detection_failed_logged": true,
+        "cap_applied": false,
+        "cap_from": null,
+        "cap_to": 0,
+        "info_logged": false,
+        "info_source": null
+      },
+      "clamp": {
+        "applied": false,
+        "from": 0,
+        "to": 0
+      }
+    }
+  },
+  {
+    "name": "detected_capped",
+    "facts": {
+      "override": null,
+      "is_local_server": true,
+      "api_key_is_string": true,
+      "api_key": "fixture-key",
+      "detected_num_ctx": 65536,
+      "detection_raises": false,
+      "config_context_length": 8192,
+      "quiet_mode": false,
+      "compressor_context_length": 0,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": 8192,
+        "invalid_override_logged": false,
+        "detection_attempted": true,
+        "detection_api_key": "fixture-key",
+        "detection_accepted": true,
+        "detection_failed_logged": false,
+        "cap_applied": true,
+        "cap_from": 65536,
+        "cap_to": 8192,
+        "info_logged": true,
+        "info_source": "model max from Ollama /api/show"
+      },
+      "clamp": {
+        "applied": false,
+        "from": 0,
+        "to": 0
+      }
+    }
+  },
+  {
+    "name": "detected_equal_cap_no_change",
+    "facts": {
+      "override": null,
+      "is_local_server": true,
+      "api_key_is_string": true,
+      "api_key": "fixture-key",
+      "detected_num_ctx": 8192,
+      "detection_raises": false,
+      "config_context_length": 8192,
+      "quiet_mode": false,
+      "compressor_context_length": 0,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": 8192,
+        "invalid_override_logged": false,
+        "detection_attempted": true,
+        "detection_api_key": "fixture-key",
+        "detection_accepted": true,
+        "detection_failed_logged": false,
+        "cap_applied": false,
+        "cap_from": null,
+        "cap_to": 8192,
+        "info_logged": true,
+        "info_source": "model max from Ollama /api/show"
+      },
+      "clamp": {
+        "applied": false,
+        "from": 0,
+        "to": 0
+      }
+    }
+  },
+  {
+    "name": "override_never_capped",
+    "facts": {
+      "override": 16384,
+      "is_local_server": false,
+      "api_key_is_string": true,
+      "api_key": "fixture-key",
+      "detected_num_ctx": 0,
+      "detection_raises": false,
+      "config_context_length": 8192,
+      "quiet_mode": false,
+      "compressor_context_length": 0,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": 16384,
+        "invalid_override_logged": false,
+        "detection_attempted": false,
+        "detection_api_key": null,
+        "detection_accepted": false,
+        "detection_failed_logged": false,
+        "cap_applied": false,
+        "cap_from": null,
+        "cap_to": 8192,
+        "info_logged": true,
+        "info_source": "model.ollama_num_ctx"
+      },
+      "clamp": {
+        "applied": false,
+        "from": 0,
+        "to": 0
+      }
+    }
+  },
+  {
+    "name": "hosted_never_probed_or_capped",
+    "facts": {
+      "override": null,
+      "is_local_server": false,
+      "api_key_is_string": true,
+      "api_key": "fixture-key",
+      "detected_num_ctx": 65536,
+      "detection_raises": false,
+      "config_context_length": 8192,
+      "quiet_mode": false,
+      "compressor_context_length": 0,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": null,
+        "invalid_override_logged": false,
+        "detection_attempted": false,
+        "detection_api_key": null,
+        "detection_accepted": false,
+        "detection_failed_logged": false,
+        "cap_applied": false,
+        "cap_from": null,
+        "cap_to": 8192,
+        "info_logged": false,
+        "info_source": null
+      },
+      "clamp": {
+        "applied": false,
+        "from": 0,
+        "to": 0
+      }
+    }
+  },
+  {
+    "name": "quiet_mode_suppresses_info",
+    "facts": {
+      "override": 4096,
+      "is_local_server": false,
+      "api_key_is_string": true,
+      "api_key": "fixture-key",
+      "detected_num_ctx": 0,
+      "detection_raises": false,
+      "config_context_length": 0,
+      "quiet_mode": true,
+      "compressor_context_length": 0,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": 4096,
+        "invalid_override_logged": false,
+        "detection_attempted": false,
+        "detection_api_key": null,
+        "detection_accepted": false,
+        "detection_failed_logged": false,
+        "cap_applied": false,
+        "cap_from": null,
+        "cap_to": 0,
+        "info_logged": false,
+        "info_source": null
+      },
+      "clamp": {
+        "applied": false,
+        "from": 0,
+        "to": 0
+      }
+    }
+  },
+  {
+    "name": "clamp_to_smaller_num_ctx",
+    "facts": {
+      "override": 4096,
+      "is_local_server": false,
+      "api_key_is_string": true,
+      "api_key": "fixture-key",
+      "detected_num_ctx": 0,
+      "detection_raises": false,
+      "config_context_length": 0,
+      "quiet_mode": false,
+      "compressor_context_length": 8192,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": 4096,
+        "invalid_override_logged": false,
+        "detection_attempted": false,
+        "detection_api_key": null,
+        "detection_accepted": false,
+        "detection_failed_logged": false,
+        "cap_applied": false,
+        "cap_from": null,
+        "cap_to": 0,
+        "info_logged": true,
+        "info_source": "model.ollama_num_ctx"
+      },
+      "clamp": {
+        "applied": true,
+        "from": 8192,
+        "to": 4096
+      }
+    }
+  },
+  {
+    "name": "clamp_skipped_equal_window",
+    "facts": {
+      "override": 4096,
+      "is_local_server": false,
+      "api_key_is_string": true,
+      "api_key": "fixture-key",
+      "detected_num_ctx": 0,
+      "detection_raises": false,
+      "config_context_length": 0,
+      "quiet_mode": false,
+      "compressor_context_length": 4096,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": 4096,
+        "invalid_override_logged": false,
+        "detection_attempted": false,
+        "detection_api_key": null,
+        "detection_accepted": false,
+        "detection_failed_logged": false,
+        "cap_applied": false,
+        "cap_from": null,
+        "cap_to": 0,
+        "info_logged": true,
+        "info_source": "model.ollama_num_ctx"
+      },
+      "clamp": {
+        "applied": false,
+        "from": 4096,
+        "to": 0
+      }
+    }
+  },
+  {
+    "name": "clamp_skipped_no_num_ctx",
+    "facts": {
+      "override": null,
+      "is_local_server": false,
+      "api_key_is_string": true,
+      "api_key": "fixture-key",
+      "detected_num_ctx": 0,
+      "detection_raises": false,
+      "config_context_length": 0,
+      "quiet_mode": false,
+      "compressor_context_length": 8192,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": null,
+        "invalid_override_logged": false,
+        "detection_attempted": false,
+        "detection_api_key": null,
+        "detection_accepted": false,
+        "detection_failed_logged": false,
+        "cap_applied": false,
+        "cap_from": null,
+        "cap_to": 0,
+        "info_logged": false,
+        "info_source": null
+      },
+      "clamp": {
+        "applied": false,
+        "from": 8192,
+        "to": 0
+      }
+    }
+  },
+  {
+    "name": "combined_detection_cap_and_clamp",
+    "facts": {
+      "override": null,
+      "is_local_server": true,
+      "api_key_is_string": false,
+      "api_key": "fixture-key",
+      "detected_num_ctx": 65536,
+      "detection_raises": false,
+      "config_context_length": 8192,
+      "quiet_mode": false,
+      "compressor_context_length": 16384,
+      "base_url": "http://127.0.0.1:11434",
+      "provider": "ollama",
+      "model": "fixture-model",
+      "api_mode": "chat_completions"
+    },
+    "expected": {
+      "num_ctx": {
+        "num_ctx": 8192,
+        "invalid_override_logged": false,
+        "detection_attempted": true,
+        "detection_api_key": "",
+        "detection_accepted": true,
+        "detection_failed_logged": false,
+        "cap_applied": true,
+        "cap_from": 65536,
+        "cap_to": 8192,
+        "info_logged": true,
+        "info_source": "model max from Ollama /api/show"
+      },
+      "clamp": {
+        "applied": true,
+        "from": 16384,
+        "to": 8192
+      }
+    }
+  }
+]

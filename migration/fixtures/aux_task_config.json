@@ -1,0 +1,1049 @@
+[
+  {
+    "name": "empty_task_returns_empty",
+    "facts": {
+      "task": "",
+      "task_is_authoritative": false,
+      "auxiliary": {},
+      "plugin_entries": {},
+      "allow_task_override": false
+    },
+    "expected": {
+      "config": {},
+      "config_canonical": "{}",
+      "pinned": false,
+      "route_authoritative": false,
+      "inherited_from": null,
+      "circular_inheritance": false,
+      "inherited_route": false,
+      "core_rooted": true,
+      "holds_override": false,
+      "authoritative_name": ""
+    }
+  },
+  {
+    "name": "authoritative_empty_task_returns_empty",
+    "facts": {
+      "task": "",
+      "task_is_authoritative": true,
+      "auxiliary": {},
+      "plugin_entries": {},
+      "allow_task_override": false
+    },
+    "expected": {
+      "config": {},
+      "config_canonical": "{}",
+      "pinned": false,
+      "route_authoritative": true,
+      "inherited_from": null,
+      "circular_inheritance": false,
+      "inherited_route": false,
+      "core_rooted": true,
+      "holds_override": false,
+      "authoritative_name": ""
+    }
+  },
+  {
+    "name": "unknown_task_no_aux_no_plugin",
+    "facts": {
+      "task": "curator",
+      "task_is_authoritative": false,
+      "auxiliary": {},
+      "plugin_entries": {},
+      "allow_task_override": false
+    },
+    "expected": {
+      "config": {},
+      "config_canonical": "{}",
+      "pinned": false,
+      "route_authoritative": false,
+      "inherited_from": null,
+      "circular_inheritance": false,
+      "inherited_route": false,
+      "core_rooted": true,
+      "holds_override": false,
+      "authoritative_name": "curator"
+    }
+  },
+  {
+    "name": "plain_task_own_block_passthrough",
+    "facts": {
+      "task": "curator",
+      "task_is_authoritative": false,
+      "auxiliary": {
+        "curator": {
+          "provider": "demo",
+          "model": "fast",
+          "timeout_s": 30
+        }
+      },
+      "plugin_entries": {},
+      "allow_task_override": false
+    },
+    "expected": {
+      "config": {
+        "provider": "demo",
+        "model": "fast",
+        "timeout_s": 30
+      },
+      "config_canonical": "{\"model\":\"fast\",\"provider\":\"demo\",\"timeout_s\":30}",
+      "pinned": true,
+      "route_authoritative": false,
+      "inherited_from": null,
+      "circular_inheritance": false,
+      "inherited_route": false,
+      "core_rooted": true,
+      "holds_override": false,
+      "authoritative_name": "curator"
+    }
+  },
+  {
+    "name": "non_dict_own_block_is_empty",
+    "facts": {
+      "task": "curator",
+      "task_is_authoritative": false,
+      "auxiliary": {
+        "curator": "not-a-dict"
+      },
+      "plugin_entries": {},
+      "allow_task_override": false
+    },
+    "expected": {
+      "config": {},
+      "config_canonical": "{}",
+      "pinned": false,
+      "route_authoritative": false,
+      "inherited_from": null,
+      "circular_inheritance": false,
+      "inherited_route": false,
+      "core_rooted": true,
+      "holds_override": false,
+      "authoritative_name": "curator"
+    }
+  },
+  {
+    "name": "non_dict_aux_section_is_empty",
+    "facts": {
+      "task": "curator",
+      "task_is_authoritative": false,
+      "auxiliary": {},
+      "plugin_entries": {},
+      "allow_task_override": false
+    },
+    "expected": {
+      "config": {},
+      "config_canonical": "{}",
+      "pinned": false,
+      "route_authoritative": false,
+      "inherited_from": null,
+      "circular_inheritance": false,
+      "inherited_route": false,
+      "core_rooted": true,
+      "holds_override": false,
+      "authoritative_name": "curator"
+    }
+  },
+  {
+    "name": "authoritative_task_strips_route_keys",
+    "facts": {
+      "task": "curator",
+      "task_is_authoritative": true,
+      "auxiliary": {
+        "curator": {
+          "provider": "demo",
+          "model": "fast",
+          "base_url": "https://example.invalid/v1",
+          "api_key": "FAKE-KEY-DO-NOT-USE",
+          "api_mode": "chat_completions",
+          "key_env": "FAKE_KEY_ENV",
+          "api_key_env": "FAKE_API_KEY_ENV",
+          "reasoning_effort": "high",
+          "timeout_s": 30,
+          "extra_body": {
+            "route": [
+              "a",
+              "b"
+            ]
+          }
+        }
+      },
+      "plugin_entries": {},
+      "allow_task_override": false
+    },
+    "expected": {
+      "config": {
+        "timeout_s": 30,
+        "extra_body": {
+          "route": [
+            "a",
+            "b"
+          ]
+        }
+      },
+      "config_canonical": "{\"extra_body\":{\"route\":[\"a\",\"b\"]},\"timeout_s\":30}",
+      "pinned": true,
+      "route_authoritative": true,
+      "inherited_from": null,
+      "circular_inheritance": false,
+      "inherited_route": false,
+      "core_rooted": true,
+      "holds_override": false,
+      "authoritative_name": "curator"
+    }
+  },
+  {
+    "name": "plugin_defaults_under_user_config",
+    "facts": {
+      "task": "vision",
+      "task_is_authoritative": false,
+      "auxiliary": {
+        "vision": {
+          "model": "user-model",
+          "timeout_s": 5
+        }
+      },
+      "plugin_entries": {
+        "vision": {
+          "defaults": {
+            "model": "plugin-default",
+            "temperature": 0.2
+          },
+          "inherit_from": null,
+          "plugin": null
+        }
+      },
+      "allow_task_override": false
+    },
+    "expected": {
+      "config": {
+        "model": "user-model",
+        "temperature": 0.2,
+        "timeout_s": 5
+      },
+      "config_canonical": "{\"model\":\"user-model\",\"temperature\":0.2,\"timeout_s\":5}",
+      "pinned": true,
+      "route_authoritative": false,
+      "inherited_from": null,
+      "circular_inheritance": false,
+      "inherited_route": false,
+      "core_rooted": true,
+      "holds_override": false,
+      "authoritative_name": "vision"
+    }
+  },
+  {
+    "name": "plugin_non_dict_defaults_ignored",
+    "facts": {
+      "task": "vision",
+      "task_is_authoritative": false,
+      "auxiliary": {
+        "vision": {
+          "model": "user-model"
+        }
+      },
+      "plugin_entries": {
+        "vision": {
+          "defaults": {},
+          "inherit_from": null,
+          "plugin": null
+        }
+      },
+      "allow_task_override": false
+    },
+    "expected": {
+      "config": {
+        "model": "user-model"
+      },
+      "config_canonical": "{\"model\":\"user-model\"}",
+      "pinned": true,
+      "route_authoritative": false,
+      "inherited_from": null,
+      "circular_inheritance": false,
+      "inherited_route": false,
+      "core_rooted": true,
+      "holds_override": false,
+      "authoritative_name": "vision"
+    }
+  },
+  {
+    "name": "inherit_core_block_strips_route_and_steering",
+    "facts": {
+      "task": "curator",
+      "task_is_authoritative": false,
+      "auxiliary": {
+        "curator": {
+          "provider": "auto",
+          "model": "",
+          "timeout_s": 9
+        },
+        "base": {
+          "provider": "core-provider",
+          "model": "core-model",
+          "base_url": "https://core.invalid/v1",
+          "api_key": "FAKE-CORE-KEY",
+          "api_mode": "chat_completions",
+          "key_env": "FAKE_CORE_ENV",
+          "api_key_env": "FAKE_CORE_KEY_ENV",
+          "reasoning_effort": "medium",
+          "extra_body": {
+            "routing": [
+              "x"
+            ]
+          },
+          "fallback_chain": [
+            "backup"
+          ],
+          "timeout_s": 60
+        }
+      },
+      "plugin_entries": {
+        "curator": {
+          "defaults": {
+            "temperature": 0.1
+          },
+          "inherit_from": "base",
+          "plugin": "side-plugin"
+        }
+      },
+      "allow_task_override": false
+    },
+    "expected": {
+      "config": {
+        "timeout_s": 9,
+        "temperature": 0.1
+      },
+      "config_canonical": "{\"temperature\":0.1,\"timeout_s\":9}",
+      "pinned": false,
+      "route_authoritative": false,
+      "inherited_from": "base",
+      "circular_inheritance": false,
+      "inherited_route": false,
+      "core_rooted": true,
+      "holds_override": false,
+      "authoritative_name": "curator"
+    }
+  },
+  {
+    "name": "inherit_core_block_with_trust_override_keeps_route",
+    "facts": {
+      "task": "curator",
+      "task_is_authoritative": false,
+      "auxiliary": {
+        "curator": {
+          "provider": "auto",
+          "model": ""
+        },
+        "base": {
+          "provider": "core-provider",
+          "model": "core-model",
+          "base_url": "https://core.invalid/v1",
+          "api_key": "FAKE-CORE-KEY",
+          "api_mode": "chat_completions",
+          "reasoning_effort": "medium",
+          "extra_body": {
+            "routing": [
+              "x"
+            ]
+          },
+          "fallback_chain": [
+            "backup"
+          ],
+          "timeout_s": 60
+        }
+      },
+      "plugin_entries": {
+        "curator": {
+          "defaults": {},
+          "inherit_from": "base",
+          "plugin": "trusted-plugin"
+        }
+      },
+      "allow_task_override": true
+    },
+    "expected": {
+      "config": {
+        "provider": "core-provider",
+        "model": "core-model",
+        "base_url": "https://core.invalid/v1",
+        "api_key": "FAKE-CORE-KEY",
+        "api_mode": "chat_completions",
+        "reasoning_effort": "medium",
+        "extra_body": {
+          "routing": [
+            "x"
+          ]
+        },
+        "fallback_chain": [
+          "backup"
+        ],
+        "timeout_s": 60
+      },
+      "config_canonical": "{\"api_key\":\"FAKE-CORE-KEY\",\"api_mode\":\"chat_completions\",\"base_url\":\"https://core.invalid/v1\",\"extra_body\":{\"routing\":[\"x\"]},\"fallback_chain\":[\"backup\"],\"model\":\"core-model\",\"provider\":\"core-provider\",\"reasoning_effort\":\"medium\",\"timeout_s\":60}",
+      "pinned": false,
+      "route_authoritative": false,
+      "inherited_from": "base",
+      "circular_inheritance": false,
+      "inherited_route": true,
+      "core_rooted": true,
+      "holds_override": true,
+      "authoritative_name": "curator"
+    }
+  },
+  {
+    "name": "inherit_plugin_chain_ending_in_core",
+    "facts": {
+      "task": "curator",
+      "task_is_authoritative": false,
+      "auxiliary": {
+        "curator": {
+          "provider": "auto"
+        },
+        "middle": {
+          "provider": "inherited-provider",
+          "model": "inherited-model",
+          "timeout_s": 12
+        },
+        "base": {
+          "base_url": "https://core.invalid/v1",
+          "timeout_s": 77
+        }
+      },
+      "plugin_entries": {
+        "curator": {
+          "defaults": {
+            "temperature": 0.3
+          },
+          "inherit_from": "middle",
+          "plugin": "side-plugin"
+        },
+        "middle": {
+          "defaults": {},
+          "inherit_from": "base",
+          "plugin": "other-plugin"
+        }
+      },
+      "allow_task_override": false
+    },
+    "expected": {
+      "config": {
+        "timeout_s": 12,
+        "temperature": 0.3
+      },
+      "config_canonical": "{\"temperature\":0.3,\"timeout_s\":12}",
+      "pinned": false,
+      "route_authoritative": false,
+      "inherited_from": "middle",
+      "circular_inheritance": false,
+      "inherited_route": false,
+      "core_rooted": true,
+      "holds_override": false,
+      "authoritative_name": "curator"
+    }
+  },
+  {
+    "name": "inherit_plugin_only_chain_keeps_route",
+    "facts": {
+      "task": "curator",
+      "task_is_authoritative": false,
+      "auxiliary": {
+        "curator": {
+          "provider": "auto"
+        },
+        "middle": {
+          "provider": "plugin-provider",
+          "model": "plugin-model",
+          "timeout_s": 12
+        }
+      },
+      "plugin_entries": {
+        "curator": {
+          "defaults": {},
+          "inherit_from": "middle",
+          "plugin": "side-plugin"
+        },
+        "middle": {
+          "defaults": {},
+          "inherit_from": null,
+          "plugin": null
+        }
+      },
+      "allow_task_override": false
+    },
+    "expected": {
+      "config": {
+        "provider": "plugin-provider",
+        "model": "plugin-model",
+        "timeout_s": 12
+      },
+      "config_canonical": "{\"model\":\"plugin-model\",\"provider\":\"plugin-provider\",\"timeout_s\":12}",
+      "pinned": false,
+      "route_authoritative": false,
+      "inherited_from": "middle",
+      "circular_inheritance": false,
+      "inherited_route": true,
+      "core_rooted": false,
+      "holds_override": false,
+      "authoritative_name": "curator"
+    }
+  },
+  {
+    "name": "circular_inherit_ignores_inheritance",
+    "facts": {
+      "task": "curator",
+      "task_is_authoritative": false,
+      "auxiliary": {
+        "curator": {
+          "provider": "auto",
+          "timeout_s": 4
+        },
+        "other": {
+          "provider": "other-provider",
+          "model": "other-model"
+        }
+      },
+      "plugin_entries": {
+        "curator": {
+          "defaults": {
+            "temperature": 0.4
+          },
+          "inherit_from": "other",
+          "plugin": "side-plugin"
+        },
+        "other": {
+          "defaults": {},
+          "inherit_from": "curator",
+          "plugin": "side-plugin"
+        }
+      },
+      "allow_task_override": false
+    },
+    "expected": {
+      "config": {
+        "temperature": 0.4,
+        "timeout_s": 4,
+        "provider": "other-provider",
+        "model": "other-model"
+      },
+      "config_canonical": "{\"model\":\"other-model\",\"provider\":\"other-provider\",\"temperature\":0.4,\"timeout_s\":4}",
+      "pinned": false,
+      "route_authoritative": false,
+      "inherited_from": "other",
+      "circular_inheritance": true,
+      "inherited_route": true,
+      "core_rooted": false,
+      "holds_override": false,
+      "authoritative_name": "curator"
+    }
+  },
+  {
+    "name": "pinned_provider_drops_all_inherited_route",
+    "facts": {
+      "task": "curator",
+      "task_is_authoritative": false,
+      "auxiliary": {
+        "curator": {
+          "provider": "pinned-provider",
+          "model": "",
+          "base_url": "",
+          "api_key": "",
+          "reasoning_effort": "",
+          "timeout_s": 8
+        },
+        "base": {
+          "provider": "base-provider",
+          "model": "base-model",
+          "base_url": "https://base.invalid/v1",
+          "api_key": "FAKE-BASE-KEY",
+          "api_mode": "chat_completions",
+          "key_env": "FAKE_BASE_ENV",
+          "api_key_env": "FAKE_BASE_KEY_ENV",
+          "reasoning_effort": "low",
+          "extra_body": {
+            "routing": [
+              "y"
+            ]
+          },
+          "fallback_chain": [
+            "alt"
+          ],
+          "timeout_s": 90,
+          "temperature": 0.5
+        }
+      },
+      "plugin_entries": {
+        "curator": {
+          "defaults": {
+            "top_p": 0.9
+          },
+          "inherit_from": "base",
+          "plugin": "trusted-plugin"
+        }
+      },
+      "allow_task_override": true
+    },
+    "expected": {
+      "config": {
+        "extra_body": {
+          "routing": [
+            "y"
+          ]
+        },
+        "fallback_chain": [
+          "alt"
+        ],
+        "timeout_s": 8,
+        "temperature": 0.5,
+        "top_p": 0.9,
+        "provider": "pinned-provider",
+        "model": "",
+        "base_url": "",
+        "api_key": "",
+        "reasoning_effort": ""
+      },
+      "config_canonical": "{\"api_key\":\"\",\"base_url\":\"\",\"extra_body\":{\"routing\":[\"y\"]},\"fallback_chain\":[\"alt\"],\"model\":\"\",\"provider\":\"pinned-provider\",\"reasoning_effort\":\"\",\"temperature\":0.5,\"timeout_s\":8,\"top_p\":0.9}",
+      "pinned": true,
+      "route_authoritative": false,
+      "inherited_from": "base",
+      "circular_inheritance": false,
+      "inherited_route": true,
+      "core_rooted": true,
+      "holds_override": true,
+      "authoritative_name": "curator"
+    }
+  },
+  {
+    "name": "pinned_model_drops_all_inherited_route",
+    "facts": {
+      "task": "curator",
+      "task_is_authoritative": false,
+      "auxiliary": {
+        "curator": {
+          "model": "pinned-model",
+          "provider": "auto"
+        },
+        "base": {
+          "provider": "base-provider",
+          "model": "base-model",
+          "timeout_s": 33
+        }
+      },
+      "plugin_entries": {
+        "curator": {
+          "defaults": {},
+          "inherit_from": "middle",
+          "plugin": "side-plugin"
+        },
+        "middle": {
+          "defaults": {},
+          "inherit_from": "base",
+          "plugin": "other-plugin"
+        }
+      },
+      "allow_task_override": false
+    },
+    "expected": {
+      "config": {
+        "timeout_s": 33,
+        "model": "pinned-model",
+        "provider": "auto"
+      },
+      "config_canonical": "{\"model\":\"pinned-model\",\"provider\":\"auto\",\"timeout_s\":33}",
+      "pinned": true,
+      "route_authoritative": false,
+      "inherited_from": "middle",
+      "circular_inheritance": false,
+      "inherited_route": false,
+      "core_rooted": true,
+      "holds_override": false,
+      "authoritative_name": "curator"
+    }
+  },
+  {
+    "name": "pinned_base_url_drops_all_inherited_route",
+    "facts": {
+      "task": "curator",
+      "task_is_authoritative": false,
+      "auxiliary": {
+        "curator": {
+          "base_url": "https://pinned.invalid/v1",
+          "provider": "auto"
+        },
+        "base": {
+          "provider": "base-provider",
+          "model": "base-model",
+          "timeout_s": 33
+        }
+      },
+      "plugin_entries": {
+        "curator": {
+          "defaults": {},
+          "inherit_from": "base",
+          "plugin": "side-plugin"
+        }
+      },
+      "allow_task_override": false
+    },
+    "expected": {
+      "config": {
+        "timeout_s": 33,
+        "base_url": "https://pinned.invalid/v1",
+        "provider": "auto"
+      },
+      "config_canonical": "{\"base_url\":\"https://pinned.invalid/v1\",\"provider\":\"auto\",\"timeout_s\":33}",
+      "pinned": true,
+      "route_authoritative": false,
+      "inherited_from": "base",
+      "circular_inheritance": false,
+      "inherited_route": false,
+      "core_rooted": true,
+      "holds_override": false,
+      "authoritative_name": "curator"
+    }
+  },
+  {
+    "name": "auto_provider_and_empty_placeholders_follow_base",
+    "facts": {
+      "task": "curator",
+      "task_is_authoritative": false,
+      "auxiliary": {
+        "curator": {
+          "provider": "  AUTO  ",
+          "model": "",
+          "base_url": "",
+          "api_key": "",
+          "reasoning_effort": "",
+          "timeout_s": 0
+        },
+        "base": {
+          "provider": "base-provider",
+          "model": "base-model",
+          "base_url": "https://base.invalid/v1",
+          "api_key": "FAKE-BASE-KEY",
+          "reasoning_effort": "high",
+          "timeout_s": 44
+        }
+      },
+      "plugin_entries": {
+        "curator": {
+          "defaults": {},
+          "inherit_from": "base",
+          "plugin": "trusted-plugin"
+        }
+      },
+      "allow_task_override": true
+    },
+    "expected": {
+      "config": {
+        "provider": "base-provider",
+        "model": "base-model",
+        "base_url": "https://base.invalid/v1",
+        "api_key": "FAKE-BASE-KEY",
+        "reasoning_effort": "high",
+        "timeout_s": 0
+      },
+      "config_canonical": "{\"api_key\":\"FAKE-BASE-KEY\",\"base_url\":\"https://base.invalid/v1\",\"model\":\"base-model\",\"provider\":\"base-provider\",\"reasoning_effort\":\"high\",\"timeout_s\":0}",
+      "pinned": false,
+      "route_authoritative": false,
+      "inherited_from": "base",
+      "circular_inheritance": false,
+      "inherited_route": true,
+      "core_rooted": true,
+      "holds_override": true,
+      "authoritative_name": "curator"
+    }
+  },
+  {
+    "name": "explicit_false_reasoning_effort_is_kept",
+    "facts": {
+      "task": "curator",
+      "task_is_authoritative": false,
+      "auxiliary": {
+        "curator": {
+          "provider": "auto",
+          "reasoning_effort": false,
+          "timeout_s": false
+        },
+        "base": {
+          "provider": "base-provider",
+          "reasoning_effort": "high",
+          "timeout_s": 44
+        }
+      },
+      "plugin_entries": {
+        "curator": {
+          "defaults": {},
+          "inherit_from": "base",
+          "plugin": "trusted-plugin"
+        }
+      },
+      "allow_task_override": true
+    },
+    "expected": {
+      "config": {
+        "provider": "base-provider",
+        "reasoning_effort": false,
+        "timeout_s": false
+      },
+      "config_canonical": "{\"provider\":\"base-provider\",\"reasoning_effort\":false,\"timeout_s\":false}",
+      "pinned": false,
+      "route_authoritative": false,
+      "inherited_from": "base",
+      "circular_inheritance": false,
+      "inherited_route": true,
+      "core_rooted": true,
+      "holds_override": true,
+      "authoritative_name": "curator"
+    }
+  },
+  {
+    "name": "empty_containers_are_not_dropped",
+    "facts": {
+      "task": "curator",
+      "task_is_authoritative": false,
+      "auxiliary": {
+        "curator": {
+          "provider": "auto",
+          "extra_body": {},
+          "fallback_chain": []
+        },
+        "base": {
+          "provider": "base-provider",
+          "extra_body": {
+            "x": 1
+          },
+          "fallback_chain": [
+            "a"
+          ]
+        }
+      },
+      "plugin_entries": {
+        "curator": {
+          "defaults": {},
+          "inherit_from": "base",
+          "plugin": "trusted-plugin"
+        }
+      },
+      "allow_task_override": true
+    },
+    "expected": {
+      "config": {
+        "provider": "base-provider",
+        "extra_body": {},
+        "fallback_chain": []
+      },
+      "config_canonical": "{\"extra_body\":{},\"fallback_chain\":[],\"provider\":\"base-provider\"}",
+      "pinned": false,
+      "route_authoritative": false,
+      "inherited_from": "base",
+      "circular_inheritance": false,
+      "inherited_route": true,
+      "core_rooted": true,
+      "holds_override": true,
+      "authoritative_name": "curator"
+    }
+  },
+  {
+    "name": "non_string_plugin_id_cannot_override_route",
+    "facts": {
+      "task": "curator",
+      "task_is_authoritative": false,
+      "auxiliary": {
+        "curator": {
+          "provider": "auto"
+        },
+        "base": {
+          "provider": "base-provider",
+          "model": "base-model",
+          "base_url": "https://base.invalid/v1"
+        }
+      },
+      "plugin_entries": {
+        "curator": {
+          "defaults": {},
+          "inherit_from": "base",
+          "plugin": 12345
+        }
+      },
+      "allow_task_override": true
+    },
+    "expected": {
+      "config": {},
+      "config_canonical": "{}",
+      "pinned": false,
+      "route_authoritative": false,
+      "inherited_from": "base",
+      "circular_inheritance": false,
+      "inherited_route": false,
+      "core_rooted": true,
+      "holds_override": false,
+      "authoritative_name": "curator"
+    }
+  },
+  {
+    "name": "authoritative_task_with_plugin_inheritance",
+    "facts": {
+      "task": "curator",
+      "task_is_authoritative": true,
+      "auxiliary": {
+        "curator": {
+          "provider": "pinned-provider",
+          "model": "pinned-model",
+          "timeout_s": 7
+        },
+        "base": {
+          "provider": "base-provider",
+          "model": "base-model",
+          "api_key": "FAKE-BASE-KEY",
+          "timeout_s": 71
+        }
+      },
+      "plugin_entries": {
+        "curator": {
+          "defaults": {
+            "temperature": 0.6
+          },
+          "inherit_from": "base",
+          "plugin": "trusted-plugin"
+        }
+      },
+      "allow_task_override": true
+    },
+    "expected": {
+      "config": {
+        "timeout_s": 7,
+        "temperature": 0.6
+      },
+      "config_canonical": "{\"temperature\":0.6,\"timeout_s\":7}",
+      "pinned": true,
+      "route_authoritative": true,
+      "inherited_from": "base",
+      "circular_inheritance": false,
+      "inherited_route": true,
+      "core_rooted": true,
+      "holds_override": true,
+      "authoritative_name": "curator"
+    }
+  },
+  {
+    "name": "nested_user_value_replaces_nested_default",
+    "facts": {
+      "task": "vision",
+      "task_is_authoritative": false,
+      "auxiliary": {
+        "vision": {
+          "extra_body": {
+            "user": true
+          },
+          "timeout_s": 3
+        }
+      },
+      "plugin_entries": {
+        "vision": {
+          "defaults": {
+            "extra_body": {
+              "default": true,
+              "kept": 1
+            },
+            "temperature": 0.7
+          },
+          "inherit_from": null,
+          "plugin": null
+        }
+      },
+      "allow_task_override": false
+    },
+    "expected": {
+      "config": {
+        "extra_body": {
+          "user": true
+        },
+        "temperature": 0.7,
+        "timeout_s": 3
+      },
+      "config_canonical": "{\"extra_body\":{\"user\":true},\"temperature\":0.7,\"timeout_s\":3}",
+      "pinned": false,
+      "route_authoritative": false,
+      "inherited_from": null,
+      "circular_inheritance": false,
+      "inherited_route": false,
+      "core_rooted": true,
+      "holds_override": false,
+      "authoritative_name": "vision"
+    }
+  },
+  {
+    "name": "other_task_route_is_not_leaked",
+    "facts": {
+      "task": "curator",
+      "task_is_authoritative": false,
+      "auxiliary": {
+        "curator": {},
+        "other": {
+          "provider": "other-provider",
+          "api_key": "FAKE-OTHER-KEY"
+        }
+      },
+      "plugin_entries": {
+        "other": {
+          "defaults": {
+            "model": "other-model"
+          },
+          "inherit_from": null,
+          "plugin": null
+        }
+      },
+      "allow_task_override": false
+    },
+    "expected": {
+      "config": {},
+      "config_canonical": "{}",
+      "pinned": false,
+      "route_authoritative": false,
+      "inherited_from": null,
+      "circular_inheritance": false,
+      "inherited_route": false,
+      "core_rooted": true,
+      "holds_override": false,
+      "authoritative_name": "curator"
+    }
+  },
+  {
+    "name": "self_inherit_is_cycle",
+    "facts": {
+      "task": "curator",
+      "task_is_authoritative": false,
+      "auxiliary": {
+        "curator": {
+          "provider": "auto",
+          "timeout_s": 6
+        }
+      },
+      "plugin_entries": {
+        "curator": {
+          "defaults": {
+            "temperature": 0.8
+          },
+          "inherit_from": "curator",
+          "plugin": "side-plugin"
+        }
+      },
+      "allow_task_override": false
+    },
+    "expected": {
+      "config": {
+        "temperature": 0.8,
+        "provider": "auto",
+        "timeout_s": 6
+      },
+      "config_canonical": "{\"provider\":\"auto\",\"temperature\":0.8,\"timeout_s\":6}",
+      "pinned": false,
+      "route_authoritative": false,
+      "inherited_from": "curator",
+      "circular_inheritance": true,
+      "inherited_route": true,
+      "core_rooted": false,
+      "holds_override": false,
+      "authoritative_name": "curator"
+    }
+  }
+]
