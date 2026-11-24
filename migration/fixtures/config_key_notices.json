@@ -1,0 +1,256 @@
+{
+  "cases": [
+    {
+      "kind": "notice_line",
+      "color": "Red",
+      "text": "sample line",
+      "use_color": false,
+      "expected": "sample line"
+    },
+    {
+      "kind": "notice_line",
+      "color": "Red",
+      "text": "sample line",
+      "use_color": true,
+      "expected": "\u001b[31msample line\u001b[0m"
+    },
+    {
+      "kind": "notice_line",
+      "color": "Yellow",
+      "text": "  Did you mean: stt.provider",
+      "use_color": false,
+      "expected": "  Did you mean: stt.provider"
+    },
+    {
+      "kind": "notice_line",
+      "color": "Yellow",
+      "text": "  Did you mean: stt.provider",
+      "use_color": true,
+      "expected": "\u001b[33m  Did you mean: stt.provider\u001b[0m"
+    },
+    {
+      "kind": "notice_line",
+      "color": "Dim",
+      "text": "sample line",
+      "use_color": false,
+      "expected": "sample line"
+    },
+    {
+      "kind": "notice_line",
+      "color": "Dim",
+      "text": "sample line",
+      "use_color": true,
+      "expected": "\u001b[2msample line\u001b[0m"
+    },
+    {
+      "kind": "unknown_subkey_refusal",
+      "facts": {
+        "key": "gateway.discord.foo",
+        "suggestion": "discord.foo",
+        "use_color": false,
+        "top_level": false
+      },
+      "expected": "✗ 'gateway.discord.foo' is not a recognized config key — nothing was written.\n  Did you mean: discord.foo\n  (Custom top-level keys are supported; use --force to write this path anyway.)"
+    },
+    {
+      "kind": "unknown_subkey_refusal",
+      "facts": {
+        "key": "gateway.discord.foo",
+        "suggestion": "discord.foo",
+        "use_color": true,
+        "top_level": false
+      },
+      "expected": "\u001b[31m✗ 'gateway.discord.foo' is not a recognized config key — nothing was written.\u001b[0m\n\u001b[33m  Did you mean: discord.foo\u001b[0m\n\u001b[2m  (Custom top-level keys are supported; use --force to write this path anyway.)\u001b[0m"
+    },
+    {
+      "kind": "unknown_subkey_refusal",
+      "facts": {
+        "key": "agent.gateway.strict",
+        "suggestion": "gateway.strict",
+        "use_color": false,
+        "top_level": false
+      },
+      "expected": "✗ 'agent.gateway.strict' is not a recognized config key — nothing was written.\n  Did you mean: gateway.strict\n  (Custom top-level keys are supported; use --force to write this path anyway.)"
+    },
+    {
+      "kind": "unknown_subkey_refusal",
+      "facts": {
+        "key": "model.temperature",
+        "suggestion": null,
+        "use_color": false,
+        "top_level": false
+      },
+      "expected": "✗ 'model.temperature' is not a recognized config key — nothing was written.\n  (Custom top-level keys are supported; use --force to write this path anyway.)"
+    },
+    {
+      "kind": "unknown_subkey_refusal",
+      "facts": {
+        "key": "custom_root",
+        "suggestion": null,
+        "use_color": true,
+        "top_level": false
+      },
+      "expected": "\u001b[31m✗ 'custom_root' is not a recognized config key — nothing was written.\u001b[0m\n\u001b[2m  (Custom top-level keys are supported; use --force to write this path anyway.)\u001b[0m"
+    },
+    {
+      "kind": "unknown_subkey_refusal",
+      "facts": {
+        "key": "custom_root",
+        "suggestion": "",
+        "use_color": false,
+        "top_level": false
+      },
+      "expected": "✗ 'custom_root' is not a recognized config key — nothing was written.\n  (Custom top-level keys are supported; use --force to write this path anyway.)"
+    },
+    {
+      "kind": "unknown_subkey_refusal",
+      "facts": {
+        "key": "stt.providr",
+        "suggestion": "stt.provider",
+        "use_color": false,
+        "top_level": false
+      },
+      "expected": "✗ 'stt.providr' is not a recognized config key — nothing was written.\n  Did you mean: stt.provider\n  (Custom top-level keys are supported; use --force to write this path anyway.)"
+    },
+    {
+      "kind": "unknown_subkey_refusal",
+      "facts": {
+        "key": "weird 'quoted' key",
+        "suggestion": "quoted.key",
+        "use_color": true,
+        "top_level": false
+      },
+      "expected": "\u001b[31m✗ 'weird 'quoted' key' is not a recognized config key — nothing was written.\u001b[0m\n\u001b[33m  Did you mean: quoted.key\u001b[0m\n\u001b[2m  (Custom top-level keys are supported; use --force to write this path anyway.)\u001b[0m"
+    },
+    {
+      "kind": "unknown_subkey_refusal",
+      "facts": {
+        "key": "emoji.🔑",
+        "suggestion": "emoji.key",
+        "use_color": false,
+        "top_level": false
+      },
+      "expected": "✗ 'emoji.🔑' is not a recognized config key — nothing was written.\n  Did you mean: emoji.key\n  (Custom top-level keys are supported; use --force to write this path anyway.)"
+    },
+    {
+      "kind": "unknown_subkey_refusal",
+      "facts": {
+        "key": "my\\.key",
+        "suggestion": null,
+        "use_color": false,
+        "top_level": false
+      },
+      "expected": "✗ 'my\\.key' is not a recognized config key — nothing was written.\n  (Custom top-level keys are supported; use --force to write this path anyway.)"
+    },
+    {
+      "kind": "unknown_subkey_refusal",
+      "facts": {
+        "key": "",
+        "suggestion": "x",
+        "use_color": false,
+        "top_level": false
+      },
+      "expected": "✗ '' is not a recognized config key — nothing was written.\n  Did you mean: x\n  (Custom top-level keys are supported; use --force to write this path anyway.)"
+    },
+    {
+      "kind": "unknown_subkey_refusal",
+      "facts": {
+        "key": "line\nbreak",
+        "suggestion": "ok",
+        "use_color": true,
+        "top_level": false
+      },
+      "expected": "\u001b[31m✗ 'line\nbreak' is not a recognized config key — nothing was written.\u001b[0m\n\u001b[33m  Did you mean: ok\u001b[0m\n\u001b[2m  (Custom top-level keys are supported; use --force to write this path anyway.)\u001b[0m"
+    },
+    {
+      "kind": "notice_verdict",
+      "facts": {
+        "key": "gateway.discord.foo",
+        "suggestion": "discord.foo",
+        "use_color": false,
+        "top_level": false
+      },
+      "expected": {
+        "refusal": "✗ 'gateway.discord.foo' is not a recognized config key — nothing was written.\n  Did you mean: discord.foo\n  (Custom top-level keys are supported; use --force to write this path anyway.)",
+        "refusal_lines": [
+          "✗ 'gateway.discord.foo' is not a recognized config key — nothing was written.",
+          "  Did you mean: discord.foo",
+          "  (Custom top-level keys are supported; use --force to write this path anyway.)"
+        ],
+        "has_suggestion": true,
+        "notice_lines": [
+          "⚠ 'gateway.discord.foo' is not a recognized config key — it was saved anyway, but Hermes may not read it.",
+          "  Did you mean: discord.foo",
+          "  (Use --force to skip this notice.)"
+        ]
+      }
+    },
+    {
+      "kind": "notice_verdict",
+      "facts": {
+        "key": "custom_root",
+        "suggestion": null,
+        "use_color": false,
+        "top_level": true
+      },
+      "expected": {
+        "refusal": "✗ 'custom_root' is not a recognized config key — nothing was written.\n  (Custom top-level keys are supported; use --force to write this path anyway.)",
+        "refusal_lines": [
+          "✗ 'custom_root' is not a recognized config key — nothing was written.",
+          "  (Custom top-level keys are supported; use --force to write this path anyway.)"
+        ],
+        "has_suggestion": false,
+        "notice_lines": [
+          "⚠ 'custom_root' is not a recognized config key — it was saved anyway, but Hermes may not read it.",
+          "  (Custom top-level keys are supported and bridged to the environment for skills/external tools. Use --force to skip this notice.)"
+        ]
+      }
+    },
+    {
+      "kind": "notice_verdict",
+      "facts": {
+        "key": "custom_root",
+        "suggestion": "custm_root",
+        "use_color": true,
+        "top_level": true
+      },
+      "expected": {
+        "refusal": "\u001b[31m✗ 'custom_root' is not a recognized config key — nothing was written.\u001b[0m\n\u001b[33m  Did you mean: custm_root\u001b[0m\n\u001b[2m  (Custom top-level keys are supported; use --force to write this path anyway.)\u001b[0m",
+        "refusal_lines": [
+          "\u001b[31m✗ 'custom_root' is not a recognized config key — nothing was written.\u001b[0m",
+          "\u001b[33m  Did you mean: custm_root\u001b[0m",
+          "\u001b[2m  (Custom top-level keys are supported; use --force to write this path anyway.)\u001b[0m"
+        ],
+        "has_suggestion": true,
+        "notice_lines": [
+          "\u001b[33m⚠ 'custom_root' is not a recognized config key — it was saved anyway, but Hermes may not read it.\u001b[0m",
+          "\u001b[33m  Did you mean: custm_root\u001b[0m",
+          "\u001b[2m  (Custom top-level keys are supported and bridged to the environment for skills/external tools. Use --force to skip this notice.)\u001b[0m"
+        ]
+      }
+    },
+    {
+      "kind": "notice_verdict",
+      "facts": {
+        "key": "stt.providr",
+        "suggestion": "stt.provider",
+        "use_color": true,
+        "top_level": false
+      },
+      "expected": {
+        "refusal": "\u001b[31m✗ 'stt.providr' is not a recognized config key — nothing was written.\u001b[0m\n\u001b[33m  Did you mean: stt.provider\u001b[0m\n\u001b[2m  (Custom top-level keys are supported; use --force to write this path anyway.)\u001b[0m",
+        "refusal_lines": [
+          "\u001b[31m✗ 'stt.providr' is not a recognized config key — nothing was written.\u001b[0m",
+          "\u001b[33m  Did you mean: stt.provider\u001b[0m",
+          "\u001b[2m  (Custom top-level keys are supported; use --force to write this path anyway.)\u001b[0m"
+        ],
+        "has_suggestion": true,
+        "notice_lines": [
+          "\u001b[33m⚠ 'stt.providr' is not a recognized config key — it was saved anyway, but Hermes may not read it.\u001b[0m",
+          "\u001b[33m  Did you mean: stt.provider\u001b[0m",
+          "\u001b[2m  (Use --force to skip this notice.)\u001b[0m"
+        ]
+      }
+    }
+  ]
+}

@@ -17,6 +17,7 @@ pub mod api_request;
 pub mod autorecover_ladder;
 pub mod aux_async_rebuild;
 pub mod aux_stream_watchdog;
+pub mod client_lifecycle;
 pub mod compression;
 pub mod compression_plan;
 pub mod context_compaction;
@@ -81,6 +82,12 @@ pub use autorecover_ladder::{
 pub use aux_async_rebuild::{
     CredentialSource, RebuildFacts, RebuildVerdict, async_api_key, configured_default_headers,
     rebuild_verdict,
+};
+pub use client_lifecycle::{
+    CheckoutAction, ClientLifecycleVerdict, ClosedAttr, LifecycleFacts, TakeOutcome,
+    api_kwargs_have_image_parts, checkout_request_slot, client_lifecycle_verdict,
+    is_openai_client_closed, is_reuse_reason, release_request_slot, should_adopt_env_credentials,
+    should_store_request_slot, take_request_slot, valid_credential_pair,
 };
 pub use compression::{
     bullets, dedupe_append, extract_pruned_skill_names, failure_suffix, is_summary_refusal,

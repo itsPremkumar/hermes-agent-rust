@@ -1,0 +1,517 @@
+{
+  "cases": [
+    {
+      "kind": "covered",
+      "key": "browser.cloud_provider",
+      "paths": [
+        "browser"
+      ],
+      "expected": true
+    },
+    {
+      "kind": "covered",
+      "key": "browserX.cloud_provider",
+      "paths": [
+        "browser"
+      ],
+      "expected": false
+    },
+    {
+      "kind": "covered",
+      "key": "dashboard.kanban.tabs",
+      "paths": [
+        "dashboard.kanban"
+      ],
+      "expected": true
+    },
+    {
+      "kind": "covered",
+      "key": "stt.provider",
+      "paths": [
+        "stt.provider",
+        "tts.provider"
+      ],
+      "expected": true
+    },
+    {
+      "kind": "in_default_config",
+      "default_config": {
+        "model": {
+          "provider": "auto",
+          "default": "gpt-4o-mini"
+        },
+        "agent": {
+          "max_turns": 12
+        },
+        "browser": {
+          "cloud_provider": "local"
+        },
+        "memory": {
+          "provider": "none"
+        }
+      },
+      "path": "model.provider",
+      "expected": true
+    },
+    {
+      "kind": "in_default_config",
+      "default_config": {
+        "model": {
+          "provider": "auto",
+          "default": "gpt-4o-mini"
+        },
+        "agent": {
+          "max_turns": 12
+        },
+        "browser": {
+          "cloud_provider": "local"
+        },
+        "memory": {
+          "provider": "none"
+        }
+      },
+      "path": "memory.retaindb",
+      "expected": false
+    },
+    {
+      "kind": "in_default_config",
+      "default_config": {
+        "model": {
+          "provider": "auto",
+          "default": "gpt-4o-mini"
+        },
+        "agent": {
+          "max_turns": 12
+        },
+        "browser": {
+          "cloud_provider": "local"
+        },
+        "memory": {
+          "provider": "none"
+        }
+      },
+      "path": "model.default.x",
+      "expected": false
+    },
+    {
+      "kind": "plugin_declared_config_keys",
+      "default_config": {
+        "model": {
+          "provider": "auto",
+          "default": "gpt-4o-mini"
+        },
+        "agent": {
+          "max_turns": 12
+        },
+        "browser": {
+          "cloud_provider": "local"
+        },
+        "memory": {
+          "provider": "none"
+        }
+      },
+      "declared": [
+        [
+          "memory.retaindb"
+        ],
+        [
+          "model.provider"
+        ],
+        [
+          "companion.tone",
+          "companion.tone.nested"
+        ]
+      ],
+      "expected": [
+        "companion.tone",
+        "companion.tone.nested",
+        "memory.retaindb"
+      ]
+    },
+    {
+      "kind": "plugin_declared_config_keys",
+      "default_config": {},
+      "declared": [
+        [
+          "a",
+          "a.b",
+          "a"
+        ]
+      ],
+      "expected": [
+        "a",
+        "a.b"
+      ]
+    },
+    {
+      "kind": "is_preset_field_path",
+      "parts": [
+        "moa",
+        "presets",
+        "review",
+        "fanout"
+      ],
+      "expected": true
+    },
+    {
+      "kind": "is_preset_field_path",
+      "parts": [
+        "moa",
+        "presets",
+        "review",
+        "aggregator",
+        "provider"
+      ],
+      "expected": true
+    },
+    {
+      "kind": "is_preset_field_path",
+      "parts": [
+        "moa",
+        "presets",
+        "review",
+        "aggregator",
+        "junk"
+      ],
+      "expected": false
+    },
+    {
+      "kind": "is_preset_field_path",
+      "parts": [
+        "moa",
+        "presets",
+        " review ",
+        "enabled"
+      ],
+      "expected": false
+    },
+    {
+      "kind": "is_preset_field_path",
+      "parts": [
+        "moa",
+        "presets",
+        "review",
+        "unknown_field"
+      ],
+      "expected": false
+    },
+    {
+      "kind": "is_preset_field_path",
+      "parts": [
+        "model",
+        "provider"
+      ],
+      "expected": false
+    },
+    {
+      "kind": "selection_config_keys",
+      "expected": [
+        "browser.cloud_provider",
+        "browser.use_gateway",
+        "image_gen.backend",
+        "image_gen.cloud_provider",
+        "image_gen.provider",
+        "image_gen.use_gateway",
+        "stt.backend",
+        "stt.cloud_provider",
+        "stt.provider",
+        "stt.use_gateway",
+        "tts.backend",
+        "tts.cloud_provider",
+        "tts.provider",
+        "tts.use_gateway",
+        "video_gen.backend",
+        "video_gen.cloud_provider",
+        "video_gen.provider",
+        "video_gen.use_gateway",
+        "web.backend",
+        "web.extract_backend",
+        "web.search_backend",
+        "web.use_gateway"
+      ]
+    },
+    {
+      "kind": "is_runtime_read_key",
+      "parts": [
+        "moa",
+        "presets",
+        "review",
+        "fanout"
+      ],
+      "default_config": {
+        "model": {
+          "provider": "auto",
+          "default": "gpt-4o-mini"
+        },
+        "agent": {
+          "max_turns": 12
+        },
+        "browser": {
+          "cloud_provider": "local"
+        },
+        "memory": {
+          "provider": "none"
+        }
+      },
+      "declared": [],
+      "expected": {
+        "dotted": "moa.presets.review.fanout",
+        "is_preset_field": true,
+        "in_selection_keys": false,
+        "in_core_runtime_keys": false,
+        "in_default_config": false,
+        "plugin_declared_config_keys": [],
+        "in_plugin_declared": false,
+        "is_runtime_read_key": true
+      }
+    },
+    {
+      "kind": "is_runtime_read_key",
+      "parts": [
+        "browser",
+        "cloud_provider"
+      ],
+      "default_config": {
+        "model": {
+          "provider": "auto",
+          "default": "gpt-4o-mini"
+        },
+        "agent": {
+          "max_turns": 12
+        },
+        "browser": {
+          "cloud_provider": "local"
+        },
+        "memory": {
+          "provider": "none"
+        }
+      },
+      "declared": [],
+      "expected": {
+        "dotted": "browser.cloud_provider",
+        "is_preset_field": false,
+        "in_selection_keys": true,
+        "in_core_runtime_keys": false,
+        "in_default_config": true,
+        "plugin_declared_config_keys": [],
+        "in_plugin_declared": false,
+        "is_runtime_read_key": true
+      }
+    },
+    {
+      "kind": "is_runtime_read_key",
+      "parts": [
+        "stt",
+        "provider"
+      ],
+      "default_config": {
+        "model": {
+          "provider": "auto",
+          "default": "gpt-4o-mini"
+        },
+        "agent": {
+          "max_turns": 12
+        },
+        "browser": {
+          "cloud_provider": "local"
+        },
+        "memory": {
+          "provider": "none"
+        }
+      },
+      "declared": [],
+      "expected": {
+        "dotted": "stt.provider",
+        "is_preset_field": false,
+        "in_selection_keys": true,
+        "in_core_runtime_keys": false,
+        "in_default_config": false,
+        "plugin_declared_config_keys": [],
+        "in_plugin_declared": false,
+        "is_runtime_read_key": true
+      }
+    },
+    {
+      "kind": "is_runtime_read_key",
+      "parts": [
+        "computer_use",
+        "backend"
+      ],
+      "default_config": {
+        "model": {
+          "provider": "auto",
+          "default": "gpt-4o-mini"
+        },
+        "agent": {
+          "max_turns": 12
+        },
+        "browser": {
+          "cloud_provider": "local"
+        },
+        "memory": {
+          "provider": "none"
+        }
+      },
+      "declared": [],
+      "expected": {
+        "dotted": "computer_use.backend",
+        "is_preset_field": false,
+        "in_selection_keys": false,
+        "in_core_runtime_keys": true,
+        "in_default_config": false,
+        "plugin_declared_config_keys": [],
+        "in_plugin_declared": false,
+        "is_runtime_read_key": true
+      }
+    },
+    {
+      "kind": "is_runtime_read_key",
+      "parts": [
+        "dashboard",
+        "kanban",
+        "tabs"
+      ],
+      "default_config": {
+        "model": {
+          "provider": "auto",
+          "default": "gpt-4o-mini"
+        },
+        "agent": {
+          "max_turns": 12
+        },
+        "browser": {
+          "cloud_provider": "local"
+        },
+        "memory": {
+          "provider": "none"
+        }
+      },
+      "declared": [],
+      "expected": {
+        "dotted": "dashboard.kanban.tabs",
+        "is_preset_field": false,
+        "in_selection_keys": false,
+        "in_core_runtime_keys": true,
+        "in_default_config": false,
+        "plugin_declared_config_keys": [],
+        "in_plugin_declared": false,
+        "is_runtime_read_key": true
+      }
+    },
+    {
+      "kind": "is_runtime_read_key",
+      "parts": [
+        "memory",
+        "retaindb"
+      ],
+      "default_config": {
+        "model": {
+          "provider": "auto",
+          "default": "gpt-4o-mini"
+        },
+        "agent": {
+          "max_turns": 12
+        },
+        "browser": {
+          "cloud_provider": "local"
+        },
+        "memory": {
+          "provider": "none"
+        }
+      },
+      "declared": [
+        [
+          "memory.retaindb"
+        ]
+      ],
+      "expected": {
+        "dotted": "memory.retaindb",
+        "is_preset_field": false,
+        "in_selection_keys": false,
+        "in_core_runtime_keys": false,
+        "in_default_config": false,
+        "plugin_declared_config_keys": [
+          "memory.retaindb"
+        ],
+        "in_plugin_declared": true,
+        "is_runtime_read_key": true
+      }
+    },
+    {
+      "kind": "is_runtime_read_key",
+      "parts": [
+        "memory",
+        "provider"
+      ],
+      "default_config": {
+        "model": {
+          "provider": "auto",
+          "default": "gpt-4o-mini"
+        },
+        "agent": {
+          "max_turns": 12
+        },
+        "browser": {
+          "cloud_provider": "local"
+        },
+        "memory": {
+          "provider": "none"
+        }
+      },
+      "declared": [
+        [
+          "memory.provider"
+        ]
+      ],
+      "expected": {
+        "dotted": "memory.provider",
+        "is_preset_field": false,
+        "in_selection_keys": false,
+        "in_core_runtime_keys": false,
+        "in_default_config": true,
+        "plugin_declared_config_keys": [],
+        "in_plugin_declared": false,
+        "is_runtime_read_key": false
+      }
+    },
+    {
+      "kind": "is_runtime_read_key",
+      "parts": [
+        "totally",
+        "unknown"
+      ],
+      "default_config": {
+        "model": {
+          "provider": "auto",
+          "default": "gpt-4o-mini"
+        },
+        "agent": {
+          "max_turns": 12
+        },
+        "browser": {
+          "cloud_provider": "local"
+        },
+        "memory": {
+          "provider": "none"
+        }
+      },
+      "declared": [
+        [
+          "memory.retaindb"
+        ]
+      ],
+      "expected": {
+        "dotted": "totally.unknown",
+        "is_preset_field": false,
+        "in_selection_keys": false,
+        "in_core_runtime_keys": false,
+        "in_default_config": false,
+        "plugin_declared_config_keys": [
+          "memory.retaindb"
+        ],
+        "in_plugin_declared": false,
+        "is_runtime_read_key": false
+      }
+    }
+  ]
+}

@@ -22,10 +22,13 @@ pub mod config_defaults_env;
 pub mod config_defaults_voice;
 pub mod config_effective;
 pub mod config_home;
+pub mod config_key_notices;
 pub mod config_language;
 pub mod config_migrations;
 pub mod config_model_section;
 pub mod config_read_errors;
+pub mod config_route_guard;
+pub mod config_runtime_keys;
 pub mod config_secret_display;
 pub mod config_secret_refs;
 pub mod config_section_guard;
@@ -61,6 +64,10 @@ pub use config_effective::{
     resolve_prefill_messages_file, root_is_mapping,
 };
 
+pub use config_key_notices::{
+    NoticeColor, NoticeFacts, NoticeVerdict, notice_line, notice_verdict, unknown_key_notice_lines,
+    unknown_subkey_refusal,
+};
 pub use config_migrations::{
     BROWSER_ENV_KEYS, BrowserMove, BrowserPathFacts, LEGACY_KEY_STEPS, LadderVerdict,
     MIGRATION_VERSIONS, MigrationFacts, MigrationVerdict, STAMP_INDEPENDENT_STEPS,
@@ -91,6 +98,15 @@ pub use config_read_errors::{
     MarkFacts, ReadErrorFacts, ReadErrorKind, ReadErrorVerdict, RefusalKind, RefusalVerdict,
     format_config_parse_failure, read_error_fix, read_error_verdict, refuse_failed_read,
     refuse_overwrite, yaml_error_details, yaml_error_location,
+};
+pub use config_route_guard::{
+    RouteGuardFacts, RouteGuardVerdict, normalize_route_base_url, route_guard_verdict, route_of,
+    same_base_url_origin, url,
+};
+pub use config_runtime_keys::{
+    CORE_RUNTIME_KEYS, RuntimeKeyFacts, RuntimeKeyVerdict, covered, in_default_config,
+    is_preset_field_path, is_runtime_read_key, plugin_declared_config_keys, runtime_key_verdict,
+    selection_config_keys,
 };
 pub use config_secret_display::{
     DisplayFacts, DisplayVerdict, display_verdict, is_env_config_key, is_env_placeholder,

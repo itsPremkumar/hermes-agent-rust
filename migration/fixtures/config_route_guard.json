@@ -1,0 +1,943 @@
+{
+  "scope_notes": "Pure route-identity and eligibility/decision logic replayed from the real hermes_cli.config_route_guard helpers. provider_owns_route is injected as the owns_route fact (the single late-imported non-pure collaborator); all other collaborators are the real pure helpers. Old credential fields avoid env references, so _expand_env_vars is an identity. No fs/env/clock/network.",
+  "source_function": "hermes_cli.config_route_guard",
+  "helpers": [
+    "hermes_cli.config_route_guard._route_of",
+    "hermes_cli.config_route_guard._url",
+    "hermes_cli.config_route_guard.clear_aux_credentials_on_route_change",
+    "hermes_cli.config_route_guard.drop_carried_route_state",
+    "hermes_cli.route_identity.normalize_route_base_url",
+    "utils.urls.same_base_url_origin"
+  ],
+  "cases": [
+    {
+      "name": "empty_to_openai",
+      "facts": {
+        "provider": "openai",
+        "base_url": "",
+        "old": {},
+        "new": {
+          "provider": "openai",
+          "base_url": ""
+        },
+        "owns_route": null
+      },
+      "expected": {
+        "old_route": [
+          "",
+          ""
+        ],
+        "new_route": [
+          "openai",
+          ""
+        ],
+        "route_changed": true,
+        "bare_custom_same_origin": false,
+        "clear_credentials": true,
+        "cleared_fields": [],
+        "url": "",
+        "carried_url": false,
+        "drop_base_url": false,
+        "drop_credential_fields": [],
+        "same_endpoint": false
+      }
+    },
+    {
+      "name": "auto_to_openai",
+      "facts": {
+        "provider": "openai",
+        "base_url": "",
+        "old": {
+          "provider": "auto",
+          "base_url": ""
+        },
+        "new": {
+          "provider": "openai",
+          "base_url": "",
+          "api_key": "k",
+          "key_env": "e"
+        },
+        "owns_route": null
+      },
+      "expected": {
+        "old_route": [
+          "",
+          ""
+        ],
+        "new_route": [
+          "openai",
+          ""
+        ],
+        "route_changed": true,
+        "bare_custom_same_origin": false,
+        "clear_credentials": true,
+        "cleared_fields": [],
+        "url": "",
+        "carried_url": false,
+        "drop_base_url": false,
+        "drop_credential_fields": [],
+        "same_endpoint": false
+      }
+    },
+    {
+      "name": "carried_url_owned",
+      "facts": {
+        "provider": "anthropic",
+        "base_url": "https://api.openai.com/v1",
+        "old": {
+          "provider": "openai",
+          "base_url": "https://api.openai.com/v1",
+          "api_key": "k-old",
+          "api_mode": "chat"
+        },
+        "new": {
+          "provider": "anthropic",
+          "base_url": "https://api.openai.com/v1",
+          "api_key": "k-old",
+          "api_mode": "chat"
+        },
+        "owns_route": true
+      },
+      "expected": {
+        "old_route": [
+          "openai",
+          "https://api.openai.com/v1"
+        ],
+        "new_route": [
+          "anthropic",
+          "https://api.openai.com/v1"
+        ],
+        "route_changed": true,
+        "bare_custom_same_origin": false,
+        "clear_credentials": true,
+        "cleared_fields": [
+          "api_key",
+          "api_mode"
+        ],
+        "url": "https://api.openai.com/v1",
+        "carried_url": true,
+        "drop_base_url": false,
+        "drop_credential_fields": [],
+        "same_endpoint": false
+      }
+    },
+    {
+      "name": "carried_url_unowned",
+      "facts": {
+        "provider": "anthropic",
+        "base_url": "https://api.openai.com/v1",
+        "old": {
+          "provider": "openai",
+          "base_url": "https://api.openai.com/v1",
+          "api_key": "k-old",
+          "api_mode": "chat"
+        },
+        "new": {
+          "provider": "anthropic",
+          "base_url": "https://api.openai.com/v1",
+          "api_key": "k-old",
+          "api_mode": "chat"
+        },
+        "owns_route": false
+      },
+      "expected": {
+        "old_route": [
+          "openai",
+          "https://api.openai.com/v1"
+        ],
+        "new_route": [
+          "anthropic",
+          "https://api.openai.com/v1"
+        ],
+        "route_changed": true,
+        "bare_custom_same_origin": false,
+        "clear_credentials": true,
+        "cleared_fields": [
+          "api_key",
+          "api_mode"
+        ],
+        "url": "https://api.openai.com/v1",
+        "carried_url": false,
+        "drop_base_url": true,
+        "drop_credential_fields": [
+          "api_key",
+          "api_mode"
+        ],
+        "same_endpoint": false
+      }
+    },
+    {
+      "name": "carried_url_unknown",
+      "facts": {
+        "provider": "anthropic",
+        "base_url": "https://api.openai.com/v1",
+        "old": {
+          "provider": "openai",
+          "base_url": "https://api.openai.com/v1",
+          "api_key": "k-old",
+          "api_mode": "chat"
+        },
+        "new": {
+          "provider": "anthropic",
+          "base_url": "https://api.openai.com/v1",
+          "api_key": "k-old",
+          "api_mode": "chat"
+        },
+        "owns_route": null
+      },
+      "expected": {
+        "old_route": [
+          "openai",
+          "https://api.openai.com/v1"
+        ],
+        "new_route": [
+          "anthropic",
+          "https://api.openai.com/v1"
+        ],
+        "route_changed": true,
+        "bare_custom_same_origin": false,
+        "clear_credentials": true,
+        "cleared_fields": [
+          "api_key",
+          "api_mode"
+        ],
+        "url": "https://api.openai.com/v1",
+        "carried_url": false,
+        "drop_base_url": true,
+        "drop_credential_fields": [
+          "api_key",
+          "api_mode"
+        ],
+        "same_endpoint": false
+      }
+    },
+    {
+      "name": "same_route_trailing_slash",
+      "facts": {
+        "provider": "openai",
+        "base_url": "https://api.openai.com/v1",
+        "old": {
+          "provider": "openai",
+          "base_url": "https://api.openai.com/v1/"
+        },
+        "new": {
+          "provider": "openai",
+          "base_url": "https://api.openai.com/v1"
+        },
+        "owns_route": null
+      },
+      "expected": {
+        "old_route": [
+          "openai",
+          "https://api.openai.com/v1"
+        ],
+        "new_route": [
+          "openai",
+          "https://api.openai.com/v1"
+        ],
+        "route_changed": false,
+        "bare_custom_same_origin": false,
+        "clear_credentials": false,
+        "cleared_fields": [],
+        "url": "https://api.openai.com/v1",
+        "carried_url": false,
+        "drop_base_url": false,
+        "drop_credential_fields": [],
+        "same_endpoint": false
+      }
+    },
+    {
+      "name": "bare_custom_same_origin_path",
+      "facts": {
+        "provider": "custom",
+        "base_url": "https://x.test/v2",
+        "old": {
+          "provider": "custom",
+          "base_url": "https://x.test/v1",
+          "api_key": "k",
+          "key_env": "e"
+        },
+        "new": {
+          "provider": "custom",
+          "base_url": "https://x.test/v2",
+          "api_key": "k",
+          "key_env": "e"
+        },
+        "owns_route": null
+      },
+      "expected": {
+        "old_route": [
+          "custom",
+          "https://x.test/v1"
+        ],
+        "new_route": [
+          "custom",
+          "https://x.test/v2"
+        ],
+        "route_changed": true,
+        "bare_custom_same_origin": true,
+        "clear_credentials": false,
+        "cleared_fields": [],
+        "url": "https://x.test/v2",
+        "carried_url": false,
+        "drop_base_url": false,
+        "drop_credential_fields": [],
+        "same_endpoint": true
+      }
+    },
+    {
+      "name": "bare_custom_different_origin",
+      "facts": {
+        "provider": "custom",
+        "base_url": "https://y.test/v1",
+        "old": {
+          "provider": "custom",
+          "base_url": "https://x.test/v1",
+          "api_key": "k"
+        },
+        "new": {
+          "provider": "custom",
+          "base_url": "https://y.test/v1",
+          "api_key": "k"
+        },
+        "owns_route": null
+      },
+      "expected": {
+        "old_route": [
+          "custom",
+          "https://x.test/v1"
+        ],
+        "new_route": [
+          "custom",
+          "https://y.test/v1"
+        ],
+        "route_changed": true,
+        "bare_custom_same_origin": false,
+        "clear_credentials": true,
+        "cleared_fields": [
+          "api_key"
+        ],
+        "url": "https://y.test/v1",
+        "carried_url": false,
+        "drop_base_url": false,
+        "drop_credential_fields": [
+          "api_key"
+        ],
+        "same_endpoint": false
+      }
+    },
+    {
+      "name": "custom_http_vs_https",
+      "facts": {
+        "provider": "custom",
+        "base_url": "http://x.test/v1",
+        "old": {
+          "provider": "custom",
+          "base_url": "https://x.test/v1",
+          "api_key": "k"
+        },
+        "new": {
+          "provider": "custom",
+          "base_url": "http://x.test/v1",
+          "api_key": "k"
+        },
+        "owns_route": null
+      },
+      "expected": {
+        "old_route": [
+          "custom",
+          "https://x.test/v1"
+        ],
+        "new_route": [
+          "custom",
+          "http://x.test/v1"
+        ],
+        "route_changed": true,
+        "bare_custom_same_origin": false,
+        "clear_credentials": true,
+        "cleared_fields": [
+          "api_key"
+        ],
+        "url": "http://x.test/v1",
+        "carried_url": false,
+        "drop_base_url": false,
+        "drop_credential_fields": [
+          "api_key"
+        ],
+        "same_endpoint": false
+      }
+    },
+    {
+      "name": "auto_to_custom_inline_key",
+      "facts": {
+        "provider": "custom",
+        "base_url": "https://my.local/v1",
+        "old": {
+          "provider": "",
+          "base_url": ""
+        },
+        "new": {
+          "provider": "custom",
+          "base_url": "https://my.local/v1",
+          "api_key": "k",
+          "key_env": "e",
+          "api_key_env": "ee",
+          "api_mode": "chat"
+        },
+        "owns_route": null
+      },
+      "expected": {
+        "old_route": [
+          "",
+          ""
+        ],
+        "new_route": [
+          "custom",
+          "https://my.local/v1"
+        ],
+        "route_changed": true,
+        "bare_custom_same_origin": false,
+        "clear_credentials": true,
+        "cleared_fields": [],
+        "url": "https://my.local/v1",
+        "carried_url": false,
+        "drop_base_url": false,
+        "drop_credential_fields": [],
+        "same_endpoint": false
+      }
+    },
+    {
+      "name": "auto_with_credential_nulls",
+      "facts": {
+        "provider": "openai",
+        "base_url": "",
+        "old": {
+          "api_key": null,
+          "api_mode": null
+        },
+        "new": {
+          "provider": "openai",
+          "base_url": "",
+          "api_key": null,
+          "api_mode": null
+        },
+        "owns_route": null
+      },
+      "expected": {
+        "old_route": [
+          "",
+          ""
+        ],
+        "new_route": [
+          "openai",
+          ""
+        ],
+        "route_changed": true,
+        "bare_custom_same_origin": false,
+        "clear_credentials": true,
+        "cleared_fields": [
+          "api_key",
+          "api_mode"
+        ],
+        "url": "",
+        "carried_url": false,
+        "drop_base_url": false,
+        "drop_credential_fields": [
+          "api_mode"
+        ],
+        "same_endpoint": false
+      }
+    },
+    {
+      "name": "case_and_default_port",
+      "facts": {
+        "provider": "openai",
+        "base_url": "https://api.openai.com/v1",
+        "old": {
+          "provider": " OPENAI ",
+          "base_url": " HTTPS://API.OPENAI.COM:443/v1/ "
+        },
+        "new": {
+          "provider": "openai",
+          "base_url": "https://api.openai.com/v1"
+        },
+        "owns_route": null
+      },
+      "expected": {
+        "old_route": [
+          "openai",
+          "https://api.openai.com/v1"
+        ],
+        "new_route": [
+          "openai",
+          "https://api.openai.com/v1"
+        ],
+        "route_changed": false,
+        "bare_custom_same_origin": false,
+        "clear_credentials": false,
+        "cleared_fields": [],
+        "url": "https://api.openai.com/v1",
+        "carried_url": false,
+        "drop_base_url": false,
+        "drop_credential_fields": [],
+        "same_endpoint": false
+      }
+    },
+    {
+      "name": "query_delimiter",
+      "facts": {
+        "provider": "openai",
+        "base_url": "https://api.openai.com/v1",
+        "old": {
+          "provider": "openai",
+          "base_url": "https://api.openai.com/v1?"
+        },
+        "new": {
+          "provider": "openai",
+          "base_url": "https://api.openai.com/v1"
+        },
+        "owns_route": null
+      },
+      "expected": {
+        "old_route": [
+          "openai",
+          "https://api.openai.com/v1?"
+        ],
+        "new_route": [
+          "openai",
+          "https://api.openai.com/v1"
+        ],
+        "route_changed": true,
+        "bare_custom_same_origin": false,
+        "clear_credentials": true,
+        "cleared_fields": [],
+        "url": "https://api.openai.com/v1",
+        "carried_url": false,
+        "drop_base_url": false,
+        "drop_credential_fields": [],
+        "same_endpoint": false
+      }
+    },
+    {
+      "name": "userinfo",
+      "facts": {
+        "provider": "openai",
+        "base_url": "https://user@api.openai.com/v1/",
+        "old": {
+          "provider": "openai",
+          "base_url": "https://user@api.openai.com/v1"
+        },
+        "new": {
+          "provider": "openai",
+          "base_url": "https://user@api.openai.com/v1/"
+        },
+        "owns_route": null
+      },
+      "expected": {
+        "old_route": [
+          "openai",
+          "https://user@api.openai.com/v1"
+        ],
+        "new_route": [
+          "openai",
+          "https://user@api.openai.com/v1"
+        ],
+        "route_changed": false,
+        "bare_custom_same_origin": false,
+        "clear_credentials": false,
+        "cleared_fields": [],
+        "url": "https://user@api.openai.com/v1",
+        "carried_url": false,
+        "drop_base_url": false,
+        "drop_credential_fields": [],
+        "same_endpoint": false
+      }
+    },
+    {
+      "name": "ipv6_default_port",
+      "facts": {
+        "provider": "openai",
+        "base_url": "https://[::1]/v1",
+        "old": {
+          "provider": "openai",
+          "base_url": "https://[::1]:443/v1"
+        },
+        "new": {
+          "provider": "openai",
+          "base_url": "https://[::1]/v1"
+        },
+        "owns_route": null
+      },
+      "expected": {
+        "old_route": [
+          "openai",
+          "https://[::1]/v1"
+        ],
+        "new_route": [
+          "openai",
+          "https://[::1]/v1"
+        ],
+        "route_changed": false,
+        "bare_custom_same_origin": false,
+        "clear_credentials": false,
+        "cleared_fields": [],
+        "url": "https://[::1]/v1",
+        "carried_url": false,
+        "drop_base_url": false,
+        "drop_credential_fields": [],
+        "same_endpoint": false
+      }
+    },
+    {
+      "name": "http_port_80",
+      "facts": {
+        "provider": "openai",
+        "base_url": "http://x.test/v1",
+        "old": {
+          "provider": "openai",
+          "base_url": "http://x.test:80/v1"
+        },
+        "new": {
+          "provider": "openai",
+          "base_url": "http://x.test/v1"
+        },
+        "owns_route": null
+      },
+      "expected": {
+        "old_route": [
+          "openai",
+          "http://x.test/v1"
+        ],
+        "new_route": [
+          "openai",
+          "http://x.test/v1"
+        ],
+        "route_changed": false,
+        "bare_custom_same_origin": false,
+        "clear_credentials": false,
+        "cleared_fields": [],
+        "url": "http://x.test/v1",
+        "carried_url": false,
+        "drop_base_url": false,
+        "drop_credential_fields": [],
+        "same_endpoint": false
+      }
+    },
+    {
+      "name": "custom_default_port_same_origin",
+      "facts": {
+        "provider": "custom",
+        "base_url": "https://x.test/v2",
+        "old": {
+          "provider": "custom",
+          "base_url": "https://x.test:443/v1",
+          "api_key": "k"
+        },
+        "new": {
+          "provider": "custom",
+          "base_url": "https://x.test/v2",
+          "api_key": "k"
+        },
+        "owns_route": null
+      },
+      "expected": {
+        "old_route": [
+          "custom",
+          "https://x.test/v1"
+        ],
+        "new_route": [
+          "custom",
+          "https://x.test/v2"
+        ],
+        "route_changed": true,
+        "bare_custom_same_origin": true,
+        "clear_credentials": false,
+        "cleared_fields": [],
+        "url": "https://x.test/v2",
+        "carried_url": false,
+        "drop_base_url": false,
+        "drop_credential_fields": [],
+        "same_endpoint": true
+      }
+    },
+    {
+      "name": "custom_port_different_origin",
+      "facts": {
+        "provider": "custom",
+        "base_url": "https://x.test/v2",
+        "old": {
+          "provider": "custom",
+          "base_url": "https://x.test:8443/v1",
+          "api_key": "k"
+        },
+        "new": {
+          "provider": "custom",
+          "base_url": "https://x.test/v2",
+          "api_key": "k"
+        },
+        "owns_route": null
+      },
+      "expected": {
+        "old_route": [
+          "custom",
+          "https://x.test:8443/v1"
+        ],
+        "new_route": [
+          "custom",
+          "https://x.test/v2"
+        ],
+        "route_changed": true,
+        "bare_custom_same_origin": false,
+        "clear_credentials": true,
+        "cleared_fields": [
+          "api_key"
+        ],
+        "url": "https://x.test/v2",
+        "carried_url": false,
+        "drop_base_url": false,
+        "drop_credential_fields": [
+          "api_key"
+        ],
+        "same_endpoint": false
+      }
+    },
+    {
+      "name": "provider_slug_diff_carried_none",
+      "facts": {
+        "provider": "custom",
+        "base_url": "https://api.openai.com/v1",
+        "old": {
+          "provider": "openai",
+          "base_url": "https://api.openai.com/v1",
+          "api_key": "k",
+          "key_env": "e"
+        },
+        "new": {
+          "provider": "custom",
+          "base_url": "https://api.openai.com/v1",
+          "api_key": "k",
+          "key_env": "e"
+        },
+        "owns_route": null
+      },
+      "expected": {
+        "old_route": [
+          "openai",
+          "https://api.openai.com/v1"
+        ],
+        "new_route": [
+          "custom",
+          "https://api.openai.com/v1"
+        ],
+        "route_changed": true,
+        "bare_custom_same_origin": true,
+        "clear_credentials": false,
+        "cleared_fields": [],
+        "url": "https://api.openai.com/v1",
+        "carried_url": false,
+        "drop_base_url": true,
+        "drop_credential_fields": [],
+        "same_endpoint": true
+      }
+    },
+    {
+      "name": "no_new_fields",
+      "facts": {
+        "provider": "anthropic",
+        "base_url": "https://anthropic.test/v1",
+        "old": {
+          "provider": "openai",
+          "base_url": "https://api.openai.com/v1",
+          "api_key": "k"
+        },
+        "new": {
+          "provider": "anthropic",
+          "base_url": "https://anthropic.test/v1"
+        },
+        "owns_route": null
+      },
+      "expected": {
+        "old_route": [
+          "openai",
+          "https://api.openai.com/v1"
+        ],
+        "new_route": [
+          "anthropic",
+          "https://anthropic.test/v1"
+        ],
+        "route_changed": true,
+        "bare_custom_same_origin": false,
+        "clear_credentials": true,
+        "cleared_fields": [
+          "api_key"
+        ],
+        "url": "https://anthropic.test/v1",
+        "carried_url": false,
+        "drop_base_url": false,
+        "drop_credential_fields": [],
+        "same_endpoint": false
+      }
+    },
+    {
+      "name": "scalar_provider_values",
+      "facts": {
+        "provider": 5,
+        "base_url": false,
+        "old": {
+          "provider": 0,
+          "base_url": null
+        },
+        "new": {
+          "provider": 5,
+          "base_url": false
+        },
+        "owns_route": null
+      },
+      "expected": {
+        "old_route": [
+          "",
+          ""
+        ],
+        "new_route": [
+          "5",
+          ""
+        ],
+        "route_changed": true,
+        "bare_custom_same_origin": false,
+        "clear_credentials": true,
+        "cleared_fields": [],
+        "url": "",
+        "carried_url": false,
+        "drop_base_url": false,
+        "drop_credential_fields": [],
+        "same_endpoint": false
+      }
+    },
+    {
+      "name": "base_url_false_and_null",
+      "facts": {
+        "provider": "openai",
+        "base_url": false,
+        "old": {
+          "provider": "openai",
+          "base_url": null
+        },
+        "new": {
+          "provider": "openai",
+          "base_url": false
+        },
+        "owns_route": null
+      },
+      "expected": {
+        "old_route": [
+          "openai",
+          ""
+        ],
+        "new_route": [
+          "openai",
+          ""
+        ],
+        "route_changed": false,
+        "bare_custom_same_origin": false,
+        "clear_credentials": false,
+        "cleared_fields": [],
+        "url": "",
+        "carried_url": false,
+        "drop_base_url": false,
+        "drop_credential_fields": [],
+        "same_endpoint": false
+      }
+    },
+    {
+      "name": "bare_host_same_origin",
+      "facts": {
+        "provider": "custom",
+        "base_url": "x.test/v2",
+        "old": {
+          "provider": "custom",
+          "base_url": "x.test/v1",
+          "api_key": "k"
+        },
+        "new": {
+          "provider": "custom",
+          "base_url": "x.test/v2",
+          "api_key": "k"
+        },
+        "owns_route": null
+      },
+      "expected": {
+        "old_route": [
+          "custom",
+          "x.test/v1"
+        ],
+        "new_route": [
+          "custom",
+          "x.test/v2"
+        ],
+        "route_changed": true,
+        "bare_custom_same_origin": true,
+        "clear_credentials": false,
+        "cleared_fields": [],
+        "url": "x.test/v2",
+        "carried_url": false,
+        "drop_base_url": false,
+        "drop_credential_fields": [],
+        "same_endpoint": true
+      }
+    },
+    {
+      "name": "partial_carried_fields",
+      "facts": {
+        "provider": "anthropic",
+        "base_url": "https://anthropic.test/v1",
+        "old": {
+          "provider": "openai",
+          "base_url": "https://api.openai.com/v1",
+          "api_key": "k",
+          "api": "a",
+          "key_env": "e",
+          "api_key_env": "ee",
+          "api_mode": "m"
+        },
+        "new": {
+          "provider": "anthropic",
+          "base_url": "https://anthropic.test/v1",
+          "api_key": "changed",
+          "api": "a",
+          "key_env": "e",
+          "api_mode": "m"
+        },
+        "owns_route": null
+      },
+      "expected": {
+        "old_route": [
+          "openai",
+          "https://api.openai.com/v1"
+        ],
+        "new_route": [
+          "anthropic",
+          "https://anthropic.test/v1"
+        ],
+        "route_changed": true,
+        "bare_custom_same_origin": false,
+        "clear_credentials": true,
+        "cleared_fields": [
+          "api_key",
+          "api",
+          "key_env",
+          "api_key_env",
+          "api_mode"
+        ],
+        "url": "https://anthropic.test/v1",
+        "carried_url": false,
+        "drop_base_url": false,
+        "drop_credential_fields": [
+          "api",
+          "key_env",
+          "api_mode"
+        ],
+        "same_endpoint": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,1000 @@
+[
+  {
+    "name": "pair_valid_both",
+    "facts": {
+      "credential_api_key": "sk-fixture-key",
+      "credential_base_url": "https://provider.invalid/v1",
+      "client_is_mock": false,
+      "is_closed_kind": "absent",
+      "inner_http_is_closed": null,
+      "slot_present": true,
+      "cache_client_present": false,
+      "cache_in_use": false,
+      "cache_poisoned": false,
+      "cache_key_matches": true,
+      "client_is_cached": true,
+      "release_reason": "request_complete",
+      "env_prev_seen": null,
+      "env_api_key": "new-key",
+      "env_base_url": "https://new.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://default.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": false,
+      "env_pool_entry_id_present": false,
+      "api_kwargs": {}
+    },
+    "expected": {
+      "valid_credential_pair": true,
+      "is_openai_client_closed": false,
+      "checkout": "skip",
+      "store_stays_cached": true,
+      "release_stays_cached": false,
+      "take": {
+        "had_client": false,
+        "was_in_use": false
+      },
+      "adopt_env_credentials": true,
+      "api_kwargs_have_image_parts": false
+    }
+  },
+  {
+    "name": "pair_missing_key",
+    "facts": {
+      "credential_api_key": null,
+      "credential_base_url": "https://provider.invalid/v1",
+      "client_is_mock": false,
+      "is_closed_kind": "absent",
+      "inner_http_is_closed": null,
+      "slot_present": true,
+      "cache_client_present": false,
+      "cache_in_use": false,
+      "cache_poisoned": false,
+      "cache_key_matches": true,
+      "client_is_cached": true,
+      "release_reason": "request_complete",
+      "env_prev_seen": null,
+      "env_api_key": "new-key",
+      "env_base_url": "https://new.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://default.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": false,
+      "env_pool_entry_id_present": false,
+      "api_kwargs": {}
+    },
+    "expected": {
+      "valid_credential_pair": false,
+      "is_openai_client_closed": false,
+      "checkout": "skip",
+      "store_stays_cached": true,
+      "release_stays_cached": false,
+      "take": {
+        "had_client": false,
+        "was_in_use": false
+      },
+      "adopt_env_credentials": true,
+      "api_kwargs_have_image_parts": false
+    }
+  },
+  {
+    "name": "pair_blank_url",
+    "facts": {
+      "credential_api_key": "sk-fixture-key",
+      "credential_base_url": "   ",
+      "client_is_mock": false,
+      "is_closed_kind": "absent",
+      "inner_http_is_closed": null,
+      "slot_present": true,
+      "cache_client_present": false,
+      "cache_in_use": false,
+      "cache_poisoned": false,
+      "cache_key_matches": true,
+      "client_is_cached": true,
+      "release_reason": "request_complete",
+      "env_prev_seen": null,
+      "env_api_key": "new-key",
+      "env_base_url": "https://new.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://default.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": false,
+      "env_pool_entry_id_present": false,
+      "api_kwargs": {}
+    },
+    "expected": {
+      "valid_credential_pair": false,
+      "is_openai_client_closed": false,
+      "checkout": "skip",
+      "store_stays_cached": true,
+      "release_stays_cached": false,
+      "take": {
+        "had_client": false,
+        "was_in_use": false
+      },
+      "adopt_env_credentials": true,
+      "api_kwargs_have_image_parts": false
+    }
+  },
+  {
+    "name": "closed_property_true",
+    "facts": {
+      "credential_api_key": "sk-fixture-key",
+      "credential_base_url": "https://provider.invalid/v1",
+      "client_is_mock": false,
+      "is_closed_kind": "bool_true",
+      "inner_http_is_closed": null,
+      "slot_present": true,
+      "cache_client_present": false,
+      "cache_in_use": false,
+      "cache_poisoned": false,
+      "cache_key_matches": true,
+      "client_is_cached": true,
+      "release_reason": "request_complete",
+      "env_prev_seen": null,
+      "env_api_key": "new-key",
+      "env_base_url": "https://new.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://default.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": false,
+      "env_pool_entry_id_present": false,
+      "api_kwargs": {}
+    },
+    "expected": {
+      "valid_credential_pair": true,
+      "is_openai_client_closed": true,
+      "checkout": "skip",
+      "store_stays_cached": true,
+      "release_stays_cached": false,
+      "take": {
+        "had_client": false,
+        "was_in_use": false
+      },
+      "adopt_env_credentials": true,
+      "api_kwargs_have_image_parts": false
+    }
+  },
+  {
+    "name": "closed_method_true",
+    "facts": {
+      "credential_api_key": "sk-fixture-key",
+      "credential_base_url": "https://provider.invalid/v1",
+      "client_is_mock": false,
+      "is_closed_kind": "method_true",
+      "inner_http_is_closed": null,
+      "slot_present": true,
+      "cache_client_present": false,
+      "cache_in_use": false,
+      "cache_poisoned": false,
+      "cache_key_matches": true,
+      "client_is_cached": true,
+      "release_reason": "request_complete",
+      "env_prev_seen": null,
+      "env_api_key": "new-key",
+      "env_base_url": "https://new.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://default.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": false,
+      "env_pool_entry_id_present": false,
+      "api_kwargs": {}
+    },
+    "expected": {
+      "valid_credential_pair": true,
+      "is_openai_client_closed": true,
+      "checkout": "skip",
+      "store_stays_cached": true,
+      "release_stays_cached": false,
+      "take": {
+        "had_client": false,
+        "was_in_use": false
+      },
+      "adopt_env_credentials": true,
+      "api_kwargs_have_image_parts": false
+    }
+  },
+  {
+    "name": "closed_property_false_inner_true",
+    "facts": {
+      "credential_api_key": "sk-fixture-key",
+      "credential_base_url": "https://provider.invalid/v1",
+      "client_is_mock": false,
+      "is_closed_kind": "bool_false",
+      "inner_http_is_closed": true,
+      "slot_present": true,
+      "cache_client_present": false,
+      "cache_in_use": false,
+      "cache_poisoned": false,
+      "cache_key_matches": true,
+      "client_is_cached": true,
+      "release_reason": "request_complete",
+      "env_prev_seen": null,
+      "env_api_key": "new-key",
+      "env_base_url": "https://new.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://default.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": false,
+      "env_pool_entry_id_present": false,
+      "api_kwargs": {}
+    },
+    "expected": {
+      "valid_credential_pair": true,
+      "is_openai_client_closed": true,
+      "checkout": "skip",
+      "store_stays_cached": true,
+      "release_stays_cached": false,
+      "take": {
+        "had_client": false,
+        "was_in_use": false
+      },
+      "adopt_env_credentials": true,
+      "api_kwargs_have_image_parts": false
+    }
+  },
+  {
+    "name": "closed_mock_short_circuit",
+    "facts": {
+      "credential_api_key": "sk-fixture-key",
+      "credential_base_url": "https://provider.invalid/v1",
+      "client_is_mock": true,
+      "is_closed_kind": "method_true",
+      "inner_http_is_closed": null,
+      "slot_present": true,
+      "cache_client_present": false,
+      "cache_in_use": false,
+      "cache_poisoned": false,
+      "cache_key_matches": true,
+      "client_is_cached": true,
+      "release_reason": "request_complete",
+      "env_prev_seen": null,
+      "env_api_key": "new-key",
+      "env_base_url": "https://new.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://default.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": false,
+      "env_pool_entry_id_present": false,
+      "api_kwargs": {}
+    },
+    "expected": {
+      "valid_credential_pair": true,
+      "is_openai_client_closed": false,
+      "checkout": "skip",
+      "store_stays_cached": true,
+      "release_stays_cached": false,
+      "take": {
+        "had_client": false,
+        "was_in_use": false
+      },
+      "adopt_env_credentials": true,
+      "api_kwargs_have_image_parts": false
+    }
+  },
+  {
+    "name": "checkout_reuse",
+    "facts": {
+      "credential_api_key": "sk-fixture-key",
+      "credential_base_url": "https://provider.invalid/v1",
+      "client_is_mock": false,
+      "is_closed_kind": "absent",
+      "inner_http_is_closed": null,
+      "slot_present": true,
+      "cache_client_present": true,
+      "cache_in_use": false,
+      "cache_poisoned": false,
+      "cache_key_matches": true,
+      "client_is_cached": true,
+      "release_reason": "request_complete",
+      "env_prev_seen": null,
+      "env_api_key": "new-key",
+      "env_base_url": "https://new.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://default.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": false,
+      "env_pool_entry_id_present": false,
+      "api_kwargs": {}
+    },
+    "expected": {
+      "valid_credential_pair": true,
+      "is_openai_client_closed": false,
+      "checkout": "reuse",
+      "store_stays_cached": true,
+      "release_stays_cached": true,
+      "take": {
+        "had_client": true,
+        "was_in_use": false
+      },
+      "adopt_env_credentials": true,
+      "api_kwargs_have_image_parts": false
+    }
+  },
+  {
+    "name": "checkout_skip_in_use",
+    "facts": {
+      "credential_api_key": "sk-fixture-key",
+      "credential_base_url": "https://provider.invalid/v1",
+      "client_is_mock": false,
+      "is_closed_kind": "absent",
+      "inner_http_is_closed": null,
+      "slot_present": true,
+      "cache_client_present": true,
+      "cache_in_use": true,
+      "cache_poisoned": false,
+      "cache_key_matches": true,
+      "client_is_cached": true,
+      "release_reason": "request_complete",
+      "env_prev_seen": null,
+      "env_api_key": "new-key",
+      "env_base_url": "https://new.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://default.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": false,
+      "env_pool_entry_id_present": false,
+      "api_kwargs": {}
+    },
+    "expected": {
+      "valid_credential_pair": true,
+      "is_openai_client_closed": false,
+      "checkout": "skip",
+      "store_stays_cached": true,
+      "release_stays_cached": true,
+      "take": {
+        "had_client": true,
+        "was_in_use": true
+      },
+      "adopt_env_credentials": true,
+      "api_kwargs_have_image_parts": false
+    }
+  },
+  {
+    "name": "checkout_stale_poisoned",
+    "facts": {
+      "credential_api_key": "sk-fixture-key",
+      "credential_base_url": "https://provider.invalid/v1",
+      "client_is_mock": false,
+      "is_closed_kind": "absent",
+      "inner_http_is_closed": null,
+      "slot_present": true,
+      "cache_client_present": true,
+      "cache_in_use": false,
+      "cache_poisoned": true,
+      "cache_key_matches": true,
+      "client_is_cached": true,
+      "release_reason": "request_complete",
+      "env_prev_seen": null,
+      "env_api_key": "new-key",
+      "env_base_url": "https://new.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://default.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": false,
+      "env_pool_entry_id_present": false,
+      "api_kwargs": {}
+    },
+    "expected": {
+      "valid_credential_pair": true,
+      "is_openai_client_closed": false,
+      "checkout": "stale",
+      "store_stays_cached": true,
+      "release_stays_cached": false,
+      "take": {
+        "had_client": true,
+        "was_in_use": false
+      },
+      "adopt_env_credentials": true,
+      "api_kwargs_have_image_parts": false
+    }
+  },
+  {
+    "name": "checkout_stale_key_changed",
+    "facts": {
+      "credential_api_key": "sk-fixture-key",
+      "credential_base_url": "https://provider.invalid/v1",
+      "client_is_mock": false,
+      "is_closed_kind": "absent",
+      "inner_http_is_closed": null,
+      "slot_present": true,
+      "cache_client_present": true,
+      "cache_in_use": false,
+      "cache_poisoned": false,
+      "cache_key_matches": false,
+      "client_is_cached": true,
+      "release_reason": "request_complete",
+      "env_prev_seen": null,
+      "env_api_key": "new-key",
+      "env_base_url": "https://new.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://default.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": false,
+      "env_pool_entry_id_present": false,
+      "api_kwargs": {}
+    },
+    "expected": {
+      "valid_credential_pair": true,
+      "is_openai_client_closed": false,
+      "checkout": "stale",
+      "store_stays_cached": true,
+      "release_stays_cached": true,
+      "take": {
+        "had_client": true,
+        "was_in_use": false
+      },
+      "adopt_env_credentials": true,
+      "api_kwargs_have_image_parts": false
+    }
+  },
+  {
+    "name": "checkout_stale_closed",
+    "facts": {
+      "credential_api_key": "sk-fixture-key",
+      "credential_base_url": "https://provider.invalid/v1",
+      "client_is_mock": false,
+      "is_closed_kind": "bool_true",
+      "inner_http_is_closed": null,
+      "slot_present": true,
+      "cache_client_present": true,
+      "cache_in_use": false,
+      "cache_poisoned": false,
+      "cache_key_matches": true,
+      "client_is_cached": true,
+      "release_reason": "request_complete",
+      "env_prev_seen": null,
+      "env_api_key": "new-key",
+      "env_base_url": "https://new.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://default.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": false,
+      "env_pool_entry_id_present": false,
+      "api_kwargs": {}
+    },
+    "expected": {
+      "valid_credential_pair": true,
+      "is_openai_client_closed": true,
+      "checkout": "stale",
+      "store_stays_cached": true,
+      "release_stays_cached": true,
+      "take": {
+        "had_client": true,
+        "was_in_use": false
+      },
+      "adopt_env_credentials": true,
+      "api_kwargs_have_image_parts": false
+    }
+  },
+  {
+    "name": "store_empty_slot",
+    "facts": {
+      "credential_api_key": "sk-fixture-key",
+      "credential_base_url": "https://provider.invalid/v1",
+      "client_is_mock": false,
+      "is_closed_kind": "absent",
+      "inner_http_is_closed": null,
+      "slot_present": true,
+      "cache_client_present": false,
+      "cache_in_use": false,
+      "cache_poisoned": false,
+      "cache_key_matches": true,
+      "client_is_cached": true,
+      "release_reason": "request_complete",
+      "env_prev_seen": null,
+      "env_api_key": "new-key",
+      "env_base_url": "https://new.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://default.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": false,
+      "env_pool_entry_id_present": false,
+      "api_kwargs": {}
+    },
+    "expected": {
+      "valid_credential_pair": true,
+      "is_openai_client_closed": false,
+      "checkout": "skip",
+      "store_stays_cached": true,
+      "release_stays_cached": false,
+      "take": {
+        "had_client": false,
+        "was_in_use": false
+      },
+      "adopt_env_credentials": true,
+      "api_kwargs_have_image_parts": false
+    }
+  },
+  {
+    "name": "store_concurrent_holder",
+    "facts": {
+      "credential_api_key": "sk-fixture-key",
+      "credential_base_url": "https://provider.invalid/v1",
+      "client_is_mock": false,
+      "is_closed_kind": "absent",
+      "inner_http_is_closed": null,
+      "slot_present": true,
+      "cache_client_present": true,
+      "cache_in_use": false,
+      "cache_poisoned": false,
+      "cache_key_matches": true,
+      "client_is_cached": true,
+      "release_reason": "request_complete",
+      "env_prev_seen": null,
+      "env_api_key": "new-key",
+      "env_base_url": "https://new.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://default.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": false,
+      "env_pool_entry_id_present": false,
+      "api_kwargs": {}
+    },
+    "expected": {
+      "valid_credential_pair": true,
+      "is_openai_client_closed": false,
+      "checkout": "reuse",
+      "store_stays_cached": true,
+      "release_stays_cached": true,
+      "take": {
+        "had_client": true,
+        "was_in_use": false
+      },
+      "adopt_env_credentials": true,
+      "api_kwargs_have_image_parts": false
+    }
+  },
+  {
+    "name": "release_reuse_reason",
+    "facts": {
+      "credential_api_key": "sk-fixture-key",
+      "credential_base_url": "https://provider.invalid/v1",
+      "client_is_mock": false,
+      "is_closed_kind": "absent",
+      "inner_http_is_closed": null,
+      "slot_present": true,
+      "cache_client_present": true,
+      "cache_in_use": false,
+      "cache_poisoned": false,
+      "cache_key_matches": true,
+      "client_is_cached": true,
+      "release_reason": "request_complete",
+      "env_prev_seen": null,
+      "env_api_key": "new-key",
+      "env_base_url": "https://new.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://default.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": false,
+      "env_pool_entry_id_present": false,
+      "api_kwargs": {}
+    },
+    "expected": {
+      "valid_credential_pair": true,
+      "is_openai_client_closed": false,
+      "checkout": "reuse",
+      "store_stays_cached": true,
+      "release_stays_cached": true,
+      "take": {
+        "had_client": true,
+        "was_in_use": false
+      },
+      "adopt_env_credentials": true,
+      "api_kwargs_have_image_parts": false
+    }
+  },
+  {
+    "name": "release_stream_reason",
+    "facts": {
+      "credential_api_key": "sk-fixture-key",
+      "credential_base_url": "https://provider.invalid/v1",
+      "client_is_mock": false,
+      "is_closed_kind": "absent",
+      "inner_http_is_closed": null,
+      "slot_present": true,
+      "cache_client_present": true,
+      "cache_in_use": false,
+      "cache_poisoned": false,
+      "cache_key_matches": true,
+      "client_is_cached": true,
+      "release_reason": "stream_request_complete",
+      "env_prev_seen": null,
+      "env_api_key": "new-key",
+      "env_base_url": "https://new.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://default.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": false,
+      "env_pool_entry_id_present": false,
+      "api_kwargs": {}
+    },
+    "expected": {
+      "valid_credential_pair": true,
+      "is_openai_client_closed": false,
+      "checkout": "reuse",
+      "store_stays_cached": true,
+      "release_stays_cached": true,
+      "take": {
+        "had_client": true,
+        "was_in_use": false
+      },
+      "adopt_env_credentials": true,
+      "api_kwargs_have_image_parts": false
+    }
+  },
+  {
+    "name": "release_poisoned_resets",
+    "facts": {
+      "credential_api_key": "sk-fixture-key",
+      "credential_base_url": "https://provider.invalid/v1",
+      "client_is_mock": false,
+      "is_closed_kind": "absent",
+      "inner_http_is_closed": null,
+      "slot_present": true,
+      "cache_client_present": true,
+      "cache_in_use": false,
+      "cache_poisoned": true,
+      "cache_key_matches": true,
+      "client_is_cached": true,
+      "release_reason": "request_complete",
+      "env_prev_seen": null,
+      "env_api_key": "new-key",
+      "env_base_url": "https://new.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://default.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": false,
+      "env_pool_entry_id_present": false,
+      "api_kwargs": {}
+    },
+    "expected": {
+      "valid_credential_pair": true,
+      "is_openai_client_closed": false,
+      "checkout": "stale",
+      "store_stays_cached": true,
+      "release_stays_cached": false,
+      "take": {
+        "had_client": true,
+        "was_in_use": false
+      },
+      "adopt_env_credentials": true,
+      "api_kwargs_have_image_parts": false
+    }
+  },
+  {
+    "name": "release_other_client",
+    "facts": {
+      "credential_api_key": "sk-fixture-key",
+      "credential_base_url": "https://provider.invalid/v1",
+      "client_is_mock": false,
+      "is_closed_kind": "absent",
+      "inner_http_is_closed": null,
+      "slot_present": true,
+      "cache_client_present": true,
+      "cache_in_use": false,
+      "cache_poisoned": false,
+      "cache_key_matches": true,
+      "client_is_cached": false,
+      "release_reason": "request_complete",
+      "env_prev_seen": null,
+      "env_api_key": "new-key",
+      "env_base_url": "https://new.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://default.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": false,
+      "env_pool_entry_id_present": false,
+      "api_kwargs": {}
+    },
+    "expected": {
+      "valid_credential_pair": true,
+      "is_openai_client_closed": false,
+      "checkout": "reuse",
+      "store_stays_cached": true,
+      "release_stays_cached": false,
+      "take": {
+        "had_client": true,
+        "was_in_use": false
+      },
+      "adopt_env_credentials": true,
+      "api_kwargs_have_image_parts": false
+    }
+  },
+  {
+    "name": "take_cached_in_use",
+    "facts": {
+      "credential_api_key": "sk-fixture-key",
+      "credential_base_url": "https://provider.invalid/v1",
+      "client_is_mock": false,
+      "is_closed_kind": "absent",
+      "inner_http_is_closed": null,
+      "slot_present": true,
+      "cache_client_present": true,
+      "cache_in_use": true,
+      "cache_poisoned": false,
+      "cache_key_matches": true,
+      "client_is_cached": true,
+      "release_reason": "request_complete",
+      "env_prev_seen": null,
+      "env_api_key": "new-key",
+      "env_base_url": "https://new.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://default.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": false,
+      "env_pool_entry_id_present": false,
+      "api_kwargs": {}
+    },
+    "expected": {
+      "valid_credential_pair": true,
+      "is_openai_client_closed": false,
+      "checkout": "skip",
+      "store_stays_cached": true,
+      "release_stays_cached": true,
+      "take": {
+        "had_client": true,
+        "was_in_use": true
+      },
+      "adopt_env_credentials": true,
+      "api_kwargs_have_image_parts": false
+    }
+  },
+  {
+    "name": "take_absent_slot",
+    "facts": {
+      "credential_api_key": "sk-fixture-key",
+      "credential_base_url": "https://provider.invalid/v1",
+      "client_is_mock": false,
+      "is_closed_kind": "absent",
+      "inner_http_is_closed": null,
+      "slot_present": false,
+      "cache_client_present": false,
+      "cache_in_use": false,
+      "cache_poisoned": false,
+      "cache_key_matches": true,
+      "client_is_cached": true,
+      "release_reason": "request_complete",
+      "env_prev_seen": null,
+      "env_api_key": "new-key",
+      "env_base_url": "https://new.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://default.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": false,
+      "env_pool_entry_id_present": false,
+      "api_kwargs": {}
+    },
+    "expected": {
+      "valid_credential_pair": true,
+      "is_openai_client_closed": false,
+      "checkout": "skip",
+      "store_stays_cached": true,
+      "release_stays_cached": false,
+      "take": {
+        "had_client": false,
+        "was_in_use": false
+      },
+      "adopt_env_credentials": true,
+      "api_kwargs_have_image_parts": false
+    }
+  },
+  {
+    "name": "env_first_look_adopt_boot_default",
+    "facts": {
+      "credential_api_key": "sk-fixture-key",
+      "credential_base_url": "https://provider.invalid/v1",
+      "client_is_mock": false,
+      "is_closed_kind": "absent",
+      "inner_http_is_closed": null,
+      "slot_present": true,
+      "cache_client_present": false,
+      "cache_in_use": false,
+      "cache_poisoned": false,
+      "cache_key_matches": true,
+      "client_is_cached": true,
+      "release_reason": "request_complete",
+      "env_prev_seen": null,
+      "env_api_key": "new-key",
+      "env_base_url": "https://new.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://default.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": false,
+      "env_pool_entry_id_present": false,
+      "api_kwargs": {}
+    },
+    "expected": {
+      "valid_credential_pair": true,
+      "is_openai_client_closed": false,
+      "checkout": "skip",
+      "store_stays_cached": true,
+      "release_stays_cached": false,
+      "take": {
+        "had_client": false,
+        "was_in_use": false
+      },
+      "adopt_env_credentials": true,
+      "api_kwargs_have_image_parts": false
+    }
+  },
+  {
+    "name": "env_first_look_pool_rotated",
+    "facts": {
+      "credential_api_key": "sk-fixture-key",
+      "credential_base_url": "https://provider.invalid/v1",
+      "client_is_mock": false,
+      "is_closed_kind": "absent",
+      "inner_http_is_closed": null,
+      "slot_present": true,
+      "cache_client_present": false,
+      "cache_in_use": false,
+      "cache_poisoned": false,
+      "cache_key_matches": true,
+      "client_is_cached": true,
+      "release_reason": "request_complete",
+      "env_prev_seen": null,
+      "env_api_key": "new-key",
+      "env_base_url": "https://new.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://default.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": true,
+      "env_pool_entry_id_present": true,
+      "api_kwargs": {}
+    },
+    "expected": {
+      "valid_credential_pair": true,
+      "is_openai_client_closed": false,
+      "checkout": "skip",
+      "store_stays_cached": true,
+      "release_stays_cached": false,
+      "take": {
+        "had_client": false,
+        "was_in_use": false
+      },
+      "adopt_env_credentials": false,
+      "api_kwargs_have_image_parts": false
+    }
+  },
+  {
+    "name": "env_prev_adopt_changed",
+    "facts": {
+      "credential_api_key": "sk-fixture-key",
+      "credential_base_url": "https://provider.invalid/v1",
+      "client_is_mock": false,
+      "is_closed_kind": "absent",
+      "inner_http_is_closed": null,
+      "slot_present": true,
+      "cache_client_present": false,
+      "cache_in_use": false,
+      "cache_poisoned": false,
+      "cache_key_matches": true,
+      "client_is_cached": true,
+      "release_reason": "request_complete",
+      "env_prev_seen": [
+        "https://prev.invalid/v1",
+        "old-key"
+      ],
+      "env_api_key": "new-key",
+      "env_base_url": "https://new.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://prev.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": false,
+      "env_pool_entry_id_present": false,
+      "api_kwargs": {
+        "input": [
+          {
+            "type": "input_image"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "valid_credential_pair": true,
+      "is_openai_client_closed": false,
+      "checkout": "skip",
+      "store_stays_cached": true,
+      "release_stays_cached": false,
+      "take": {
+        "had_client": false,
+        "was_in_use": false
+      },
+      "adopt_env_credentials": true,
+      "api_kwargs_have_image_parts": true
+    }
+  },
+  {
+    "name": "env_prev_unchanged",
+    "facts": {
+      "credential_api_key": "sk-fixture-key",
+      "credential_base_url": "https://provider.invalid/v1",
+      "client_is_mock": false,
+      "is_closed_kind": "absent",
+      "inner_http_is_closed": null,
+      "slot_present": true,
+      "cache_client_present": false,
+      "cache_in_use": false,
+      "cache_poisoned": false,
+      "cache_key_matches": true,
+      "client_is_cached": true,
+      "release_reason": "request_complete",
+      "env_prev_seen": [
+        "https://default.invalid/v1",
+        "new-key"
+      ],
+      "env_api_key": "old-key",
+      "env_base_url": "https://default.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://default.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": false,
+      "env_pool_entry_id_present": false,
+      "api_kwargs": {}
+    },
+    "expected": {
+      "valid_credential_pair": true,
+      "is_openai_client_closed": false,
+      "checkout": "skip",
+      "store_stays_cached": true,
+      "release_stays_cached": false,
+      "take": {
+        "had_client": false,
+        "was_in_use": false
+      },
+      "adopt_env_credentials": false,
+      "api_kwargs_have_image_parts": false
+    }
+  },
+  {
+    "name": "image_parts_messages",
+    "facts": {
+      "credential_api_key": "sk-fixture-key",
+      "credential_base_url": "https://provider.invalid/v1",
+      "client_is_mock": false,
+      "is_closed_kind": "absent",
+      "inner_http_is_closed": null,
+      "slot_present": true,
+      "cache_client_present": false,
+      "cache_in_use": false,
+      "cache_poisoned": false,
+      "cache_key_matches": true,
+      "client_is_cached": true,
+      "release_reason": "request_complete",
+      "env_prev_seen": null,
+      "env_api_key": "new-key",
+      "env_base_url": "https://new.invalid/v1",
+      "env_default_base": "https://default.invalid/v1",
+      "env_current_base": "https://default.invalid/v1",
+      "env_current_api_key": "old-key",
+      "env_has_credential_pool": false,
+      "env_pool_entry_id_present": false,
+      "api_kwargs": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "image_url"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "expected": {
+      "valid_credential_pair": true,
+      "is_openai_client_closed": false,
+      "checkout": "skip",
+      "store_stays_cached": true,
+      "release_stays_cached": false,
+      "take": {
+        "had_client": false,
+        "was_in_use": false
+      },
+      "adopt_env_credentials": true,
+      "api_kwargs_have_image_parts": true
+    }
+  }
+]
