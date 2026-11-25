@@ -1,10 +1,12 @@
-"""Record deterministic F3 auxiliary error-policy PURE decisions from pinned Python.
+"""Record deterministic F4 auxiliary error-policy PURE decisions from pinned Python.
 
 Every case drives the REAL helpers in ``agent/auxiliary_error_policy.py`` with
 all impure facts injected (a ``ClassifiedError`` verdict built by hand, its
 ``error_context`` flags, and ``Failure.rejects_parameter``). No HTTP, clock, env,
-filesystem, credentials or LLM is read. This is the fixture source for
-``rust/hermes_providers/src/aux_error_policy.rs``.
+filesystem, credentials or LLM is read. This fixture is shared by two ports:
+``rust/hermes_providers/src/aux_error_policy.rs`` (``AuxErrorFacts``) and the
+``hermes_core``-native ``rust/hermes_core/src/aux_error_policy.rs``
+(``AuxErrorPolicyFacts``, Python-defaulted ``from_value``).
 
 Pinned Python helpers actually used (no invented API):
 
@@ -37,6 +39,44 @@ import agent.auxiliary_error_policy as ae  # noqa: E402
 from agent.error_classifier import ClassifiedError, FailoverReason as R  # noqa: E402
 
 OUT = _REPO / "migration" / "fixtures" / "aux_error_policy.json"
+
+# Freshness fact-shape allowlist. Every recorded case must carry exactly these
+# keys — no missing fact and no extra fact. Comparisons use sorted() so any
+# set-derived iteration order cannot change the verdict; the emitted JSON keeps
+# the pinned Python insertion order (byte-stability with the existing fixture).
+FACT_KEYS = (
+    "hook_declines_fallback",
+    "interrupted",
+    "quota_exhausted",
+    "reason",
+    "rejects_parameter",
+    "retryable",
+    "route_rejects_model",
+    "rung_spent",
+    "should_fallback",
+    "should_rotate_credential",
+    "status_code",
+    "statusless_structured",
+    "transport_connection",
+    "welcome_refusal",
+)
+EXPECTED_KEYS = (
+    "auth_refresh",
+    "benches_provider",
+    "fallback_label",
+    "ladder_accepts",
+    "resend_cannot_help",
+    "same_key_retry",
+    "same_provider_retry",
+    "stream_negotiation_reraises",
+)
+
+
+def _check_shape(name: str, record: dict) -> None:
+    """Guard the recorded fact/expected shapes against the allowlists."""
+    for label, allowlist in (("facts", FACT_KEYS), ("expected", EXPECTED_KEYS)):
+        actual = sorted(record[label])
+        assert actual == sorted(allowlist), f"{name}: {label} keys {actual} != {sorted(allowlist)}"
 
 
 def _case(
@@ -113,7 +153,9 @@ def _case(
         "ladder_accepts": ae.ladder_accepts(failure, rung_spent=rung_spent),
         "stream_negotiation_reraises": ae.stream_negotiation_reraises(verdict),
     }
-    return {"name": name, "facts": facts, "expected": expected}
+    record = {"name": name, "facts": facts, "expected": expected}
+    _check_shape(name, record)
+    return record
 
 
 def main() -> None:
@@ -150,6 +192,10 @@ def main() -> None:
         _case("ssl_cert_429", R.ssl_cert_verification, status_code=429, retryable=True),
         _case("welcome_refusal", R.unknown, retryable=False, welcome_refusal=True),
     ]
+    assert 15 <= len(cases) <= 25, f"expected 15-25 cases, got {len(cases)}"
+    assert len({case["name"] for case in cases}) == len(cases), "duplicate case names"
+    for case in cases:
+        _check_shape(case["name"], case)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(cases, indent=2, ensure_ascii=False, sort_keys=True) + "\n",
                    encoding="utf-8")

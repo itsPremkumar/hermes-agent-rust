@@ -1,0 +1,915 @@
+{
+  "schema": "hermes-aux-client-registry-v1",
+  "partial": "pure dispatch/gate/model/once decisions only: no SDK or client construction, no credential store, no logger write, no config, env, clock, filesystem, network or LLM call; plugin-OAuth arms are recorded as delegate",
+  "source": "agent.auxiliary_client_registry.py::REGISTRY_AUTHTYPE_ARMS + _resolve_vertex_arm + _resolve_bedrock_arm + _log_once_debug + _resolve_minimax_oauth_arm + _resolve_plugin_oauth_arm",
+  "cases": [
+    {
+      "name": "vertex_route",
+      "facts": {
+        "auth_type": "vertex",
+        "provider": "aux-demo",
+        "request_model": null,
+        "raw_codex": false,
+        "client_built": true,
+        "built_final_model": "vertex-final",
+        "probe_active": false,
+        "probe_access_token": null,
+        "probe_base_url": null,
+        "provider_default_model": null,
+        "credentials_outcome": "resolved",
+        "credentials_base_url": null,
+        "token_provider_callable": true,
+        "sdk_import_ok": true,
+        "is_oauth": false,
+        "seen_absent": [],
+        "seen_unexpected": [],
+        "log_key": "minimax-oauth"
+      },
+      "expected": {
+        "arm": "vertex",
+        "base_url": "",
+        "credentials_complete": false,
+        "is_oauth": false,
+        "log_once": true,
+        "log_once_seen_after": [
+          "minimax-oauth"
+        ],
+        "model_candidate": "",
+        "outcome": "route",
+        "probe_ready": false,
+        "raw_codex_forwarded": false,
+        "route_kind": "vertex",
+        "route_model": "vertex-final",
+        "sdk_client_built": false,
+        "unexpected_warn": false
+      }
+    },
+    {
+      "name": "vertex_client_absent",
+      "facts": {
+        "auth_type": "vertex",
+        "provider": "aux-demo",
+        "request_model": null,
+        "raw_codex": false,
+        "client_built": false,
+        "built_final_model": "vertex-final",
+        "probe_active": false,
+        "probe_access_token": null,
+        "probe_base_url": null,
+        "provider_default_model": null,
+        "credentials_outcome": "resolved",
+        "credentials_base_url": null,
+        "token_provider_callable": true,
+        "sdk_import_ok": true,
+        "is_oauth": false,
+        "seen_absent": [],
+        "seen_unexpected": [],
+        "log_key": "minimax-oauth"
+      },
+      "expected": {
+        "arm": "vertex",
+        "base_url": "",
+        "credentials_complete": false,
+        "is_oauth": false,
+        "log_once": true,
+        "log_once_seen_after": [
+          "minimax-oauth"
+        ],
+        "model_candidate": "",
+        "outcome": "absent",
+        "probe_ready": false,
+        "raw_codex_forwarded": false,
+        "route_kind": "vertex",
+        "route_model": "",
+        "sdk_client_built": false,
+        "unexpected_warn": false
+      }
+    },
+    {
+      "name": "bedrock_route_raw_codex",
+      "facts": {
+        "auth_type": "aws_sdk",
+        "provider": "aux-demo",
+        "request_model": null,
+        "raw_codex": true,
+        "client_built": true,
+        "built_final_model": "bedrock-final",
+        "probe_active": false,
+        "probe_access_token": null,
+        "probe_base_url": null,
+        "provider_default_model": null,
+        "credentials_outcome": "resolved",
+        "credentials_base_url": null,
+        "token_provider_callable": true,
+        "sdk_import_ok": true,
+        "is_oauth": false,
+        "seen_absent": [],
+        "seen_unexpected": [],
+        "log_key": "minimax-oauth"
+      },
+      "expected": {
+        "arm": "aws_sdk",
+        "base_url": "",
+        "credentials_complete": false,
+        "is_oauth": false,
+        "log_once": true,
+        "log_once_seen_after": [
+          "minimax-oauth"
+        ],
+        "model_candidate": "",
+        "outcome": "route",
+        "probe_ready": false,
+        "raw_codex_forwarded": true,
+        "route_kind": "bedrock",
+        "route_model": "bedrock-final",
+        "sdk_client_built": false,
+        "unexpected_warn": false
+      }
+    },
+    {
+      "name": "bedrock_absent_raw_codex",
+      "facts": {
+        "auth_type": "aws_sdk",
+        "provider": "aux-demo",
+        "request_model": null,
+        "raw_codex": true,
+        "client_built": false,
+        "built_final_model": "vertex-final",
+        "probe_active": false,
+        "probe_access_token": null,
+        "probe_base_url": null,
+        "provider_default_model": null,
+        "credentials_outcome": "resolved",
+        "credentials_base_url": null,
+        "token_provider_callable": true,
+        "sdk_import_ok": true,
+        "is_oauth": false,
+        "seen_absent": [],
+        "seen_unexpected": [],
+        "log_key": "minimax-oauth"
+      },
+      "expected": {
+        "arm": "aws_sdk",
+        "base_url": "",
+        "credentials_complete": false,
+        "is_oauth": false,
+        "log_once": true,
+        "log_once_seen_after": [
+          "minimax-oauth"
+        ],
+        "model_candidate": "",
+        "outcome": "absent",
+        "probe_ready": false,
+        "raw_codex_forwarded": true,
+        "route_kind": "bedrock",
+        "route_model": "",
+        "sdk_client_built": false,
+        "unexpected_warn": false
+      }
+    },
+    {
+      "name": "unregistered_auth_type_is_absent",
+      "facts": {
+        "auth_type": "api_key",
+        "provider": "aux-demo",
+        "request_model": null,
+        "raw_codex": false,
+        "client_built": true,
+        "built_final_model": "vertex-final",
+        "probe_active": false,
+        "probe_access_token": null,
+        "probe_base_url": null,
+        "provider_default_model": null,
+        "credentials_outcome": "resolved",
+        "credentials_base_url": null,
+        "token_provider_callable": true,
+        "sdk_import_ok": true,
+        "is_oauth": false,
+        "seen_absent": [],
+        "seen_unexpected": [],
+        "log_key": "minimax-oauth"
+      },
+      "expected": {
+        "arm": null,
+        "base_url": "",
+        "credentials_complete": false,
+        "is_oauth": false,
+        "log_once": true,
+        "log_once_seen_after": [
+          "minimax-oauth"
+        ],
+        "model_candidate": "",
+        "outcome": "absent",
+        "probe_ready": false,
+        "raw_codex_forwarded": false,
+        "route_kind": "none",
+        "route_model": "",
+        "sdk_client_built": false,
+        "unexpected_warn": false
+      }
+    },
+    {
+      "name": "plugin_oauth_device_code_delegates",
+      "facts": {
+        "auth_type": "oauth_device_code",
+        "provider": "aux-demo",
+        "request_model": null,
+        "raw_codex": false,
+        "client_built": true,
+        "built_final_model": "vertex-final",
+        "probe_active": false,
+        "probe_access_token": null,
+        "probe_base_url": null,
+        "provider_default_model": null,
+        "credentials_outcome": "resolved",
+        "credentials_base_url": null,
+        "token_provider_callable": true,
+        "sdk_import_ok": true,
+        "is_oauth": false,
+        "seen_absent": [],
+        "seen_unexpected": [],
+        "log_key": "minimax-oauth"
+      },
+      "expected": {
+        "arm": "oauth_device_code",
+        "base_url": "",
+        "credentials_complete": false,
+        "is_oauth": false,
+        "log_once": true,
+        "log_once_seen_after": [
+          "minimax-oauth"
+        ],
+        "model_candidate": "",
+        "outcome": "delegate",
+        "probe_ready": false,
+        "raw_codex_forwarded": false,
+        "route_kind": "plugin_oauth",
+        "route_model": "",
+        "sdk_client_built": false,
+        "unexpected_warn": false
+      }
+    },
+    {
+      "name": "plugin_oauth_external_delegates",
+      "facts": {
+        "auth_type": "oauth_external",
+        "provider": "aux-demo",
+        "request_model": null,
+        "raw_codex": false,
+        "client_built": true,
+        "built_final_model": "vertex-final",
+        "probe_active": false,
+        "probe_access_token": null,
+        "probe_base_url": null,
+        "provider_default_model": null,
+        "credentials_outcome": "resolved",
+        "credentials_base_url": null,
+        "token_provider_callable": true,
+        "sdk_import_ok": true,
+        "is_oauth": false,
+        "seen_absent": [],
+        "seen_unexpected": [],
+        "log_key": "minimax-oauth"
+      },
+      "expected": {
+        "arm": "oauth_external",
+        "base_url": "",
+        "credentials_complete": false,
+        "is_oauth": false,
+        "log_once": true,
+        "log_once_seen_after": [
+          "minimax-oauth"
+        ],
+        "model_candidate": "",
+        "outcome": "delegate",
+        "probe_ready": false,
+        "raw_codex_forwarded": false,
+        "route_kind": "plugin_oauth",
+        "route_model": "",
+        "sdk_client_built": false,
+        "unexpected_warn": false
+      }
+    },
+    {
+      "name": "probe_ready_explicit_model",
+      "facts": {
+        "auth_type": "oauth_minimax",
+        "provider": "aux-demo",
+        "request_model": "MiniMax-M3-Custom",
+        "raw_codex": false,
+        "client_built": true,
+        "built_final_model": "vertex-final",
+        "probe_active": true,
+        "probe_access_token": "FAKE-TOKEN",
+        "probe_base_url": "https://minimax.invalid/v1/",
+        "provider_default_model": null,
+        "credentials_outcome": "resolved",
+        "credentials_base_url": null,
+        "token_provider_callable": true,
+        "sdk_import_ok": true,
+        "is_oauth": true,
+        "seen_absent": [],
+        "seen_unexpected": [],
+        "log_key": "minimax-oauth"
+      },
+      "expected": {
+        "arm": "oauth_minimax",
+        "base_url": "https://minimax.invalid/v1",
+        "credentials_complete": false,
+        "is_oauth": true,
+        "log_once": true,
+        "log_once_seen_after": [
+          "minimax-oauth"
+        ],
+        "model_candidate": "MiniMax-M3-Custom",
+        "outcome": "route",
+        "probe_ready": true,
+        "raw_codex_forwarded": false,
+        "route_kind": "minimax_probe_stub",
+        "route_model": "MiniMax-M3-Custom",
+        "sdk_client_built": false,
+        "unexpected_warn": false
+      }
+    },
+    {
+      "name": "probe_missing_access_token",
+      "facts": {
+        "auth_type": "oauth_minimax",
+        "provider": "aux-demo",
+        "request_model": null,
+        "raw_codex": false,
+        "client_built": true,
+        "built_final_model": "vertex-final",
+        "probe_active": true,
+        "probe_access_token": null,
+        "probe_base_url": "https://minimax.invalid/v1",
+        "provider_default_model": null,
+        "credentials_outcome": "resolved",
+        "credentials_base_url": null,
+        "token_provider_callable": true,
+        "sdk_import_ok": true,
+        "is_oauth": false,
+        "seen_absent": [],
+        "seen_unexpected": [],
+        "log_key": "minimax-oauth"
+      },
+      "expected": {
+        "arm": "oauth_minimax",
+        "base_url": "https://minimax.invalid/v1",
+        "credentials_complete": false,
+        "is_oauth": false,
+        "log_once": true,
+        "log_once_seen_after": [
+          "minimax-oauth"
+        ],
+        "model_candidate": "",
+        "outcome": "absent",
+        "probe_ready": false,
+        "raw_codex_forwarded": false,
+        "route_kind": "minimax_probe_absent",
+        "route_model": "",
+        "sdk_client_built": false,
+        "unexpected_warn": false
+      }
+    },
+    {
+      "name": "probe_missing_base_url",
+      "facts": {
+        "auth_type": "oauth_minimax",
+        "provider": "aux-demo",
+        "request_model": null,
+        "raw_codex": false,
+        "client_built": true,
+        "built_final_model": "vertex-final",
+        "probe_active": true,
+        "probe_access_token": "FAKE-TOKEN",
+        "probe_base_url": "",
+        "provider_default_model": null,
+        "credentials_outcome": "resolved",
+        "credentials_base_url": null,
+        "token_provider_callable": true,
+        "sdk_import_ok": true,
+        "is_oauth": false,
+        "seen_absent": [],
+        "seen_unexpected": [],
+        "log_key": "minimax-oauth"
+      },
+      "expected": {
+        "arm": "oauth_minimax",
+        "base_url": "",
+        "credentials_complete": false,
+        "is_oauth": false,
+        "log_once": true,
+        "log_once_seen_after": [
+          "minimax-oauth"
+        ],
+        "model_candidate": "",
+        "outcome": "absent",
+        "probe_ready": false,
+        "raw_codex_forwarded": false,
+        "route_kind": "minimax_probe_absent",
+        "route_model": "",
+        "sdk_client_built": false,
+        "unexpected_warn": false
+      }
+    },
+    {
+      "name": "probe_provider_default_with_trailing_slashes",
+      "facts": {
+        "auth_type": "oauth_minimax",
+        "provider": "aux-demo",
+        "request_model": null,
+        "raw_codex": false,
+        "client_built": true,
+        "built_final_model": "vertex-final",
+        "probe_active": true,
+        "probe_access_token": "FAKE-TOKEN",
+        "probe_base_url": "  https://minimax.invalid/v1///  ",
+        "provider_default_model": "provider-default",
+        "credentials_outcome": "resolved",
+        "credentials_base_url": null,
+        "token_provider_callable": true,
+        "sdk_import_ok": true,
+        "is_oauth": false,
+        "seen_absent": [],
+        "seen_unexpected": [],
+        "log_key": "minimax-oauth"
+      },
+      "expected": {
+        "arm": "oauth_minimax",
+        "base_url": "https://minimax.invalid/v1",
+        "credentials_complete": false,
+        "is_oauth": false,
+        "log_once": true,
+        "log_once_seen_after": [
+          "minimax-oauth"
+        ],
+        "model_candidate": "provider-default",
+        "outcome": "route",
+        "probe_ready": true,
+        "raw_codex_forwarded": false,
+        "route_kind": "minimax_probe_stub",
+        "route_model": "provider-default",
+        "sdk_client_built": false,
+        "unexpected_warn": false
+      }
+    },
+    {
+      "name": "probe_literal_model_fallback",
+      "facts": {
+        "auth_type": "oauth_minimax",
+        "provider": "aux-demo",
+        "request_model": null,
+        "raw_codex": false,
+        "client_built": true,
+        "built_final_model": "vertex-final",
+        "probe_active": true,
+        "probe_access_token": "FAKE-TOKEN",
+        "probe_base_url": "https://minimax.invalid/v1",
+        "provider_default_model": null,
+        "credentials_outcome": "resolved",
+        "credentials_base_url": null,
+        "token_provider_callable": true,
+        "sdk_import_ok": true,
+        "is_oauth": false,
+        "seen_absent": [],
+        "seen_unexpected": [],
+        "log_key": "minimax-oauth"
+      },
+      "expected": {
+        "arm": "oauth_minimax",
+        "base_url": "https://minimax.invalid/v1",
+        "credentials_complete": false,
+        "is_oauth": false,
+        "log_once": true,
+        "log_once_seen_after": [
+          "minimax-oauth"
+        ],
+        "model_candidate": "MiniMax-M3",
+        "outcome": "route",
+        "probe_ready": true,
+        "raw_codex_forwarded": false,
+        "route_kind": "minimax_probe_stub",
+        "route_model": "MiniMax-M3",
+        "sdk_client_built": false,
+        "unexpected_warn": false
+      }
+    },
+    {
+      "name": "normal_route_is_oauth",
+      "facts": {
+        "auth_type": "oauth_minimax",
+        "provider": "aux-demo",
+        "request_model": "model-a",
+        "raw_codex": false,
+        "client_built": true,
+        "built_final_model": "vertex-final",
+        "probe_active": false,
+        "probe_access_token": null,
+        "probe_base_url": null,
+        "provider_default_model": null,
+        "credentials_outcome": "resolved",
+        "credentials_base_url": "https://minimax.invalid/v1/",
+        "token_provider_callable": true,
+        "sdk_import_ok": true,
+        "is_oauth": true,
+        "seen_absent": [],
+        "seen_unexpected": [],
+        "log_key": "minimax-oauth"
+      },
+      "expected": {
+        "arm": "oauth_minimax",
+        "base_url": "https://minimax.invalid/v1",
+        "credentials_complete": true,
+        "is_oauth": true,
+        "log_once": true,
+        "log_once_seen_after": [
+          "minimax-oauth"
+        ],
+        "model_candidate": "model-a",
+        "outcome": "route",
+        "probe_ready": false,
+        "raw_codex_forwarded": false,
+        "route_kind": "minimax_anthropic",
+        "route_model": "model-a",
+        "sdk_client_built": true,
+        "unexpected_warn": false
+      }
+    },
+    {
+      "name": "normal_non_callable_token_provider",
+      "facts": {
+        "auth_type": "oauth_minimax",
+        "provider": "aux-demo",
+        "request_model": null,
+        "raw_codex": false,
+        "client_built": true,
+        "built_final_model": "vertex-final",
+        "probe_active": false,
+        "probe_access_token": null,
+        "probe_base_url": null,
+        "provider_default_model": null,
+        "credentials_outcome": "resolved",
+        "credentials_base_url": "https://minimax.invalid/v1",
+        "token_provider_callable": false,
+        "sdk_import_ok": true,
+        "is_oauth": false,
+        "seen_absent": [],
+        "seen_unexpected": [],
+        "log_key": "minimax-oauth"
+      },
+      "expected": {
+        "arm": "oauth_minimax",
+        "base_url": "https://minimax.invalid/v1",
+        "credentials_complete": false,
+        "is_oauth": false,
+        "log_once": true,
+        "log_once_seen_after": [
+          "minimax-oauth"
+        ],
+        "model_candidate": "",
+        "outcome": "absent",
+        "probe_ready": false,
+        "raw_codex_forwarded": false,
+        "route_kind": "minimax_incomplete",
+        "route_model": "",
+        "sdk_client_built": false,
+        "unexpected_warn": false
+      }
+    },
+    {
+      "name": "normal_empty_credentials_base_url",
+      "facts": {
+        "auth_type": "oauth_minimax",
+        "provider": "aux-demo",
+        "request_model": null,
+        "raw_codex": false,
+        "client_built": true,
+        "built_final_model": "vertex-final",
+        "probe_active": false,
+        "probe_access_token": null,
+        "probe_base_url": null,
+        "provider_default_model": null,
+        "credentials_outcome": "resolved",
+        "credentials_base_url": null,
+        "token_provider_callable": true,
+        "sdk_import_ok": true,
+        "is_oauth": false,
+        "seen_absent": [],
+        "seen_unexpected": [],
+        "log_key": "minimax-oauth"
+      },
+      "expected": {
+        "arm": "oauth_minimax",
+        "base_url": "",
+        "credentials_complete": false,
+        "is_oauth": false,
+        "log_once": true,
+        "log_once_seen_after": [
+          "minimax-oauth"
+        ],
+        "model_candidate": "",
+        "outcome": "absent",
+        "probe_ready": false,
+        "raw_codex_forwarded": false,
+        "route_kind": "minimax_incomplete",
+        "route_model": "",
+        "sdk_client_built": false,
+        "unexpected_warn": false
+      }
+    },
+    {
+      "name": "normal_auth_error_seen_key",
+      "facts": {
+        "auth_type": "oauth_minimax",
+        "provider": "aux-demo",
+        "request_model": null,
+        "raw_codex": false,
+        "client_built": true,
+        "built_final_model": "vertex-final",
+        "probe_active": false,
+        "probe_access_token": null,
+        "probe_base_url": null,
+        "provider_default_model": null,
+        "credentials_outcome": "auth_error",
+        "credentials_base_url": null,
+        "token_provider_callable": true,
+        "sdk_import_ok": true,
+        "is_oauth": false,
+        "seen_absent": [
+          "minimax-oauth"
+        ],
+        "seen_unexpected": [],
+        "log_key": "minimax-oauth"
+      },
+      "expected": {
+        "arm": "oauth_minimax",
+        "base_url": "",
+        "credentials_complete": false,
+        "is_oauth": false,
+        "log_once": false,
+        "log_once_seen_after": [
+          "minimax-oauth"
+        ],
+        "model_candidate": "",
+        "outcome": "absent",
+        "probe_ready": false,
+        "raw_codex_forwarded": false,
+        "route_kind": "minimax_auth_error",
+        "route_model": "",
+        "sdk_client_built": false,
+        "unexpected_warn": false
+      }
+    },
+    {
+      "name": "normal_unexpected_exception_warns_once",
+      "facts": {
+        "auth_type": "oauth_minimax",
+        "provider": "aux-demo",
+        "request_model": null,
+        "raw_codex": false,
+        "client_built": true,
+        "built_final_model": "vertex-final",
+        "probe_active": false,
+        "probe_access_token": null,
+        "probe_base_url": null,
+        "provider_default_model": null,
+        "credentials_outcome": "unexpected",
+        "credentials_base_url": null,
+        "token_provider_callable": true,
+        "sdk_import_ok": true,
+        "is_oauth": false,
+        "seen_absent": [],
+        "seen_unexpected": [],
+        "log_key": "minimax-oauth"
+      },
+      "expected": {
+        "arm": "oauth_minimax",
+        "base_url": "",
+        "credentials_complete": false,
+        "is_oauth": false,
+        "log_once": true,
+        "log_once_seen_after": [
+          "minimax-oauth"
+        ],
+        "model_candidate": "",
+        "outcome": "absent",
+        "probe_ready": false,
+        "raw_codex_forwarded": false,
+        "route_kind": "minimax_unexpected",
+        "route_model": "",
+        "sdk_client_built": false,
+        "unexpected_warn": true
+      }
+    },
+    {
+      "name": "normal_unexpected_exception_already_seen",
+      "facts": {
+        "auth_type": "oauth_minimax",
+        "provider": "aux-demo",
+        "request_model": null,
+        "raw_codex": false,
+        "client_built": true,
+        "built_final_model": "vertex-final",
+        "probe_active": false,
+        "probe_access_token": null,
+        "probe_base_url": null,
+        "provider_default_model": null,
+        "credentials_outcome": "unexpected",
+        "credentials_base_url": null,
+        "token_provider_callable": true,
+        "sdk_import_ok": true,
+        "is_oauth": false,
+        "seen_absent": [],
+        "seen_unexpected": [
+          "minimax-oauth"
+        ],
+        "log_key": "minimax-oauth"
+      },
+      "expected": {
+        "arm": "oauth_minimax",
+        "base_url": "",
+        "credentials_complete": false,
+        "is_oauth": false,
+        "log_once": true,
+        "log_once_seen_after": [
+          "minimax-oauth"
+        ],
+        "model_candidate": "",
+        "outcome": "absent",
+        "probe_ready": false,
+        "raw_codex_forwarded": false,
+        "route_kind": "minimax_unexpected",
+        "route_model": "",
+        "sdk_client_built": false,
+        "unexpected_warn": false
+      }
+    },
+    {
+      "name": "normal_sdk_import_error",
+      "facts": {
+        "auth_type": "oauth_minimax",
+        "provider": "aux-demo",
+        "request_model": null,
+        "raw_codex": false,
+        "client_built": true,
+        "built_final_model": "vertex-final",
+        "probe_active": false,
+        "probe_access_token": null,
+        "probe_base_url": null,
+        "provider_default_model": null,
+        "credentials_outcome": "resolved",
+        "credentials_base_url": "https://minimax.invalid/v1",
+        "token_provider_callable": true,
+        "sdk_import_ok": false,
+        "is_oauth": false,
+        "seen_absent": [],
+        "seen_unexpected": [],
+        "log_key": "minimax-oauth"
+      },
+      "expected": {
+        "arm": "oauth_minimax",
+        "base_url": "https://minimax.invalid/v1",
+        "credentials_complete": true,
+        "is_oauth": false,
+        "log_once": true,
+        "log_once_seen_after": [
+          "minimax-oauth"
+        ],
+        "model_candidate": "",
+        "outcome": "absent",
+        "probe_ready": false,
+        "raw_codex_forwarded": false,
+        "route_kind": "minimax_import_error",
+        "route_model": "",
+        "sdk_client_built": false,
+        "unexpected_warn": false
+      }
+    },
+    {
+      "name": "normal_trailing_slashes_and_default_model",
+      "facts": {
+        "auth_type": "oauth_minimax",
+        "provider": "aux-demo",
+        "request_model": "",
+        "raw_codex": false,
+        "client_built": true,
+        "built_final_model": "vertex-final",
+        "probe_active": false,
+        "probe_access_token": null,
+        "probe_base_url": null,
+        "provider_default_model": "default-model",
+        "credentials_outcome": "resolved",
+        "credentials_base_url": "HTTPS://MINIMAX.INVALID:443/v1///",
+        "token_provider_callable": true,
+        "sdk_import_ok": true,
+        "is_oauth": false,
+        "seen_absent": [],
+        "seen_unexpected": [],
+        "log_key": "minimax-oauth"
+      },
+      "expected": {
+        "arm": "oauth_minimax",
+        "base_url": "HTTPS://MINIMAX.INVALID:443/v1",
+        "credentials_complete": true,
+        "is_oauth": false,
+        "log_once": true,
+        "log_once_seen_after": [
+          "minimax-oauth"
+        ],
+        "model_candidate": "default-model",
+        "outcome": "route",
+        "probe_ready": false,
+        "raw_codex_forwarded": false,
+        "route_kind": "minimax_anthropic",
+        "route_model": "default-model",
+        "sdk_client_built": true,
+        "unexpected_warn": false
+      }
+    },
+    {
+      "name": "probe_seen_key_stays_silent",
+      "facts": {
+        "auth_type": "oauth_minimax",
+        "provider": "aux-demo",
+        "request_model": null,
+        "raw_codex": false,
+        "client_built": true,
+        "built_final_model": "vertex-final",
+        "probe_active": true,
+        "probe_access_token": null,
+        "probe_base_url": "https://minimax.invalid/v1",
+        "provider_default_model": null,
+        "credentials_outcome": "resolved",
+        "credentials_base_url": null,
+        "token_provider_callable": true,
+        "sdk_import_ok": true,
+        "is_oauth": false,
+        "seen_absent": [
+          "minimax-oauth"
+        ],
+        "seen_unexpected": [],
+        "log_key": "minimax-oauth"
+      },
+      "expected": {
+        "arm": "oauth_minimax",
+        "base_url": "https://minimax.invalid/v1",
+        "credentials_complete": false,
+        "is_oauth": false,
+        "log_once": false,
+        "log_once_seen_after": [
+          "minimax-oauth"
+        ],
+        "model_candidate": "",
+        "outcome": "absent",
+        "probe_ready": false,
+        "raw_codex_forwarded": false,
+        "route_kind": "minimax_probe_absent",
+        "route_model": "",
+        "sdk_client_built": false,
+        "unexpected_warn": false
+      }
+    },
+    {
+      "name": "normal_default_model_fallback",
+      "facts": {
+        "auth_type": "oauth_minimax",
+        "provider": "aux-demo",
+        "request_model": null,
+        "raw_codex": false,
+        "client_built": true,
+        "built_final_model": "vertex-final",
+        "probe_active": false,
+        "probe_access_token": null,
+        "probe_base_url": null,
+        "provider_default_model": "aux-default",
+        "credentials_outcome": "resolved",
+        "credentials_base_url": "https://minimax.invalid/v1",
+        "token_provider_callable": true,
+        "sdk_import_ok": true,
+        "is_oauth": false,
+        "seen_absent": [],
+        "seen_unexpected": [],
+        "log_key": "minimax-oauth"
+      },
+      "expected": {
+        "arm": "oauth_minimax",
+        "base_url": "https://minimax.invalid/v1",
+        "credentials_complete": true,
+        "is_oauth": false,
+        "log_once": true,
+        "log_once_seen_after": [
+          "minimax-oauth"
+        ],
+        "model_candidate": "aux-default",
+        "outcome": "route",
+        "probe_ready": false,
+        "raw_codex_forwarded": false,
+        "route_kind": "minimax_anthropic",
+        "route_model": "aux-default",
+        "sdk_client_built": true,
+        "unexpected_warn": false
+      }
+    }
+  ]
+}

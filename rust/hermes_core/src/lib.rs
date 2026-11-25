@@ -30,9 +30,13 @@ pub mod autorecover_ladder;
 pub mod aux_accounting;
 pub mod aux_async_rebuild;
 pub mod aux_call_outcome;
+pub mod aux_client_registry;
+pub mod aux_error_policy;
+pub mod aux_fallback_recovery;
 pub mod aux_hooks;
 pub mod aux_managed_local;
 pub mod aux_rate_limit_backoff;
+pub mod aux_reasoning_floor;
 pub mod aux_stream_watchdog;
 pub mod aux_structured_output;
 pub mod aux_task_config;
@@ -192,6 +196,29 @@ pub use aux_call_outcome::{
     CallOutcomeFacts, CallOutcomeResult, CallOutcomeVerdict, PROVIDER_ERROR_ATTR,
     embedded_provider_error, error_class, is_cancellation, outcome_for,
 };
+pub use aux_client_registry::{
+    ArmOutcome, AuxRegistryFacts, AuxRegistryVerdict, REGISTRY_AUTHTYPE_ARMS, RegistryArm,
+    RouteDecision, aux_client_registry_verdict, build_and_route, credentials_complete, log_once,
+    model_candidate, normalized_base_url, probe_credentials_ready, registry_arm_for,
+};
+pub use aux_error_policy::{
+    AUTH_ERROR, AuxErrorLabel, AuxErrorPolicyFacts, AuxErrorPolicyVerdict, AuxFailoverReason,
+    CONNECTION_ERROR, INVALID_PROVIDER_RESPONSE, LONG_CONTEXT_TIER, MODEL_INCOMPATIBLE,
+    MODEL_NOT_FOUND, PAYMENT_ERROR, PROVIDER_OVERLOADED, RATE_LIMIT, REQUEST_TIMED_OUT,
+    SERVER_ERROR, STRUCTURED_PROVIDER_ERROR, UNKNOWN_REASON, auth_refresh, benches_provider,
+    fallback_label, ladder_accepts, policy_verdict, resend_cannot_help, same_key_retry,
+    same_provider_retry, stream_negotiation_reraises,
+};
+pub use aux_fallback_recovery::{
+    AuxFallbackFacts, AuxFallbackVerdict, FailureFacts, PARAMETER_RUNGS, RecoveryKind, Repair,
+    SendFacts, aux_fallback_verdict, benches_provider as aux_recovery_benches_provider,
+    fallback_label as aux_recovery_fallback_label, ladder_accepts as aux_recovery_ladder_accepts,
+    param_rung_accepts, reapply_repairs, resend_cannot_help as aux_recovery_resend_cannot_help,
+    select_rung, with_reasoning_floor as aux_recovery_with_reasoning_floor, without_max_tokens,
+    without_reasoning_fields,
+    without_structured_output_format as aux_recovery_without_structured_output_format,
+    without_temperature,
+};
 pub use aux_hooks::{
     AuxBase, AuxHookFacts, AuxHookVerdict, DispatchOutcome, POST_AUXILIARY_CALL,
     PRE_AUXILIARY_CALL, PostOutcome, PostShape, PreMetrics, aux_hook_verdict, build_base,
@@ -209,6 +236,12 @@ pub use aux_rate_limit_backoff::{
     RATE_LIMIT_RETRY_AFTER_CAP, RateLimitFacts, RateLimitVerdict, RungsDecision, RungsOutcome,
     backoff_base, rate_limit_retry_after, rate_limit_rungs_decision, rate_limit_verdict,
     rate_limit_wait, rate_limit_wait_for, route_label,
+};
+pub use aux_reasoning_floor::{
+    REASONING_FLOOR_EFFORT, ReasoningFloorFacts, ReasoningFloorVerdict, catalog_marks_mandatory,
+    floor_pair_key, floor_reasoning_config, is_disabled, is_disabled_effort, known_reasoning_floor,
+    reasoning_floor_verdict, remember_pair, route_key as reasoning_floor_route_key,
+    with_reasoning_floor,
 };
 pub use aux_structured_output::{
     StructuredOutputFacts, StructuredOutputVerdict, is_capability_rejection, remember_rejection,

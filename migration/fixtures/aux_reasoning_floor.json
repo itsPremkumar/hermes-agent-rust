@@ -1,0 +1,867 @@
+{
+  "schema": "hermes-auxiliary-reasoning-floor-v1",
+  "partial": "pure decisions only: no LLM, clock, env, filesystem, network, config, catalog warm or persistent process-memo write",
+  "source": "agent.auxiliary_reasoning_floor.py::_route_key + _is_disabled + floor_reasoning_config + with_reasoning_floor + remember_reasoning_floor + _catalog_marks_mandatory + known_reasoning_floor",
+  "cases": [
+    {
+      "name": "route_provider_only",
+      "facts": {
+        "provider": " Nous-Portal ",
+        "base_url": null,
+        "model": "m",
+        "task": "fixture",
+        "reasoning_config": {
+          "enabled": true
+        },
+        "kwargs": {},
+        "rejected_kwargs": {
+          "model": "m"
+        },
+        "floor_routes": [],
+        "catalog_caps": null
+      },
+      "expected": {
+        "route_key": "nous-portal",
+        "is_disabled": false,
+        "floored_config": {
+          "enabled": true
+        },
+        "with_floor": null,
+        "remember_pair": [
+          "nous-portal",
+          "m"
+        ],
+        "catalog_mandatory": false,
+        "known_floor": {
+          "enabled": true
+        }
+      }
+    },
+    {
+      "name": "route_host_port_override",
+      "facts": {
+        "provider": "nous",
+        "base_url": "https://API.Example.test:8443/v1",
+        "model": "m",
+        "task": "fixture",
+        "reasoning_config": {
+          "enabled": true
+        },
+        "kwargs": {},
+        "rejected_kwargs": {
+          "model": "m"
+        },
+        "floor_routes": [],
+        "catalog_caps": null
+      },
+      "expected": {
+        "route_key": "api.example.test:8443",
+        "is_disabled": false,
+        "floored_config": {
+          "enabled": true
+        },
+        "with_floor": null,
+        "remember_pair": [
+          "api.example.test:8443",
+          "m"
+        ],
+        "catalog_mandatory": false,
+        "known_floor": {
+          "enabled": true
+        }
+      }
+    },
+    {
+      "name": "route_schemeless_fallback",
+      "facts": {
+        "provider": "custom",
+        "base_url": "openrouter.ai/v1",
+        "model": "m",
+        "task": "fixture",
+        "reasoning_config": null,
+        "kwargs": {},
+        "rejected_kwargs": {
+          "model": "m"
+        },
+        "floor_routes": [],
+        "catalog_caps": null
+      },
+      "expected": {
+        "route_key": "custom",
+        "is_disabled": false,
+        "floored_config": null,
+        "with_floor": null,
+        "remember_pair": [
+          "custom",
+          "m"
+        ],
+        "catalog_mandatory": false,
+        "known_floor": null
+      }
+    },
+    {
+      "name": "config_disabled_false",
+      "facts": {
+        "provider": null,
+        "base_url": null,
+        "model": "gpt",
+        "task": "fixture",
+        "reasoning_config": {
+          "enabled": false
+        },
+        "kwargs": {
+          "model": "gpt",
+          "reasoning_effort": "none",
+          "max_tokens": 64
+        },
+        "rejected_kwargs": {
+          "model": "gpt"
+        },
+        "floor_routes": [],
+        "catalog_caps": null
+      },
+      "expected": {
+        "route_key": "",
+        "is_disabled": true,
+        "floored_config": {
+          "enabled": true,
+          "effort": "low"
+        },
+        "with_floor": {
+          "model": "gpt",
+          "reasoning_effort": "low",
+          "max_tokens": 64
+        },
+        "remember_pair": [
+          "",
+          "gpt"
+        ],
+        "catalog_mandatory": false,
+        "known_floor": {
+          "enabled": false
+        }
+      }
+    },
+    {
+      "name": "config_disabled_drops_extra_keys",
+      "facts": {
+        "provider": null,
+        "base_url": null,
+        "model": null,
+        "task": "fixture",
+        "reasoning_config": {
+          "enabled": false,
+          "effort": "high",
+          "note": "x"
+        },
+        "kwargs": {},
+        "rejected_kwargs": {
+          "model": "m"
+        },
+        "floor_routes": [],
+        "catalog_caps": null
+      },
+      "expected": {
+        "route_key": "",
+        "is_disabled": true,
+        "floored_config": {
+          "enabled": true,
+          "effort": "low"
+        },
+        "with_floor": null,
+        "remember_pair": [
+          "",
+          "m"
+        ],
+        "catalog_mandatory": false,
+        "known_floor": {
+          "enabled": false,
+          "effort": "high",
+          "note": "x"
+        }
+      }
+    },
+    {
+      "name": "config_enabled_true",
+      "facts": {
+        "provider": null,
+        "base_url": null,
+        "model": null,
+        "task": "fixture",
+        "reasoning_config": {
+          "enabled": true,
+          "effort": "high"
+        },
+        "kwargs": {},
+        "rejected_kwargs": {
+          "model": "m"
+        },
+        "floor_routes": [],
+        "catalog_caps": null
+      },
+      "expected": {
+        "route_key": "",
+        "is_disabled": false,
+        "floored_config": {
+          "enabled": true,
+          "effort": "high"
+        },
+        "with_floor": null,
+        "remember_pair": [
+          "",
+          "m"
+        ],
+        "catalog_mandatory": false,
+        "known_floor": {
+          "enabled": true,
+          "effort": "high"
+        }
+      }
+    },
+    {
+      "name": "config_non_object",
+      "facts": {
+        "provider": null,
+        "base_url": null,
+        "model": null,
+        "task": "fixture",
+        "reasoning_config": "not-a-dict",
+        "kwargs": {},
+        "rejected_kwargs": {
+          "model": "m"
+        },
+        "floor_routes": [],
+        "catalog_caps": null
+      },
+      "expected": {
+        "route_key": "",
+        "is_disabled": false,
+        "floored_config": "not-a-dict",
+        "with_floor": null,
+        "remember_pair": [
+          "",
+          "m"
+        ],
+        "catalog_mandatory": false,
+        "known_floor": "not-a-dict"
+      }
+    },
+    {
+      "name": "config_int_zero_not_disabled",
+      "facts": {
+        "provider": null,
+        "base_url": null,
+        "model": null,
+        "task": "fixture",
+        "reasoning_config": 0,
+        "kwargs": {},
+        "rejected_kwargs": {
+          "model": "m"
+        },
+        "floor_routes": [],
+        "catalog_caps": null
+      },
+      "expected": {
+        "route_key": "",
+        "is_disabled": false,
+        "floored_config": 0,
+        "with_floor": null,
+        "remember_pair": [
+          "",
+          "m"
+        ],
+        "catalog_mandatory": false,
+        "known_floor": 0
+      }
+    },
+    {
+      "name": "effort_none",
+      "facts": {
+        "provider": null,
+        "base_url": null,
+        "model": null,
+        "task": "fixture",
+        "reasoning_config": null,
+        "kwargs": {
+          "reasoning_effort": "none",
+          "model": "m"
+        },
+        "rejected_kwargs": {
+          "model": "m"
+        },
+        "floor_routes": [],
+        "catalog_caps": null
+      },
+      "expected": {
+        "route_key": "",
+        "is_disabled": false,
+        "floored_config": null,
+        "with_floor": {
+          "reasoning_effort": "low",
+          "model": "m"
+        },
+        "remember_pair": [
+          "",
+          "m"
+        ],
+        "catalog_mandatory": false,
+        "known_floor": null
+      }
+    },
+    {
+      "name": "effort_mixed_case_spaces",
+      "facts": {
+        "provider": null,
+        "base_url": null,
+        "model": null,
+        "task": "fixture",
+        "reasoning_config": null,
+        "kwargs": {
+          "reasoning_effort": " DiSaBlEd ",
+          "model": "m"
+        },
+        "rejected_kwargs": {
+          "model": "m"
+        },
+        "floor_routes": [],
+        "catalog_caps": null
+      },
+      "expected": {
+        "route_key": "",
+        "is_disabled": false,
+        "floored_config": null,
+        "with_floor": {
+          "reasoning_effort": "low",
+          "model": "m"
+        },
+        "remember_pair": [
+          "",
+          "m"
+        ],
+        "catalog_mandatory": false,
+        "known_floor": null
+      }
+    },
+    {
+      "name": "effort_low_not_disabled",
+      "facts": {
+        "provider": null,
+        "base_url": null,
+        "model": null,
+        "task": "fixture",
+        "reasoning_config": null,
+        "kwargs": {
+          "reasoning_effort": "low",
+          "model": "m"
+        },
+        "rejected_kwargs": {
+          "model": "m"
+        },
+        "floor_routes": [],
+        "catalog_caps": null
+      },
+      "expected": {
+        "route_key": "",
+        "is_disabled": false,
+        "floored_config": null,
+        "with_floor": null,
+        "remember_pair": [
+          "",
+          "m"
+        ],
+        "catalog_mandatory": false,
+        "known_floor": null
+      }
+    },
+    {
+      "name": "with_floor_private_config",
+      "facts": {
+        "provider": null,
+        "base_url": null,
+        "model": null,
+        "task": "fixture",
+        "reasoning_config": null,
+        "kwargs": {
+          "_reasoning_config": {
+            "enabled": false,
+            "effort": "high"
+          },
+          "model": "m"
+        },
+        "rejected_kwargs": {
+          "model": "m"
+        },
+        "floor_routes": [],
+        "catalog_caps": null
+      },
+      "expected": {
+        "route_key": "",
+        "is_disabled": false,
+        "floored_config": null,
+        "with_floor": {
+          "_reasoning_config": {
+            "enabled": true,
+            "effort": "low"
+          },
+          "model": "m"
+        },
+        "remember_pair": [
+          "",
+          "m"
+        ],
+        "catalog_mandatory": false,
+        "known_floor": null
+      }
+    },
+    {
+      "name": "with_floor_extra_body_disabled",
+      "facts": {
+        "provider": null,
+        "base_url": null,
+        "model": null,
+        "task": "fixture",
+        "reasoning_config": null,
+        "kwargs": {
+          "extra_body": {
+            "reasoning": {
+              "enabled": false
+            },
+            "temperature": 0.1
+          },
+          "model": "m"
+        },
+        "rejected_kwargs": {
+          "model": "m"
+        },
+        "floor_routes": [],
+        "catalog_caps": null
+      },
+      "expected": {
+        "route_key": "",
+        "is_disabled": false,
+        "floored_config": null,
+        "with_floor": {
+          "extra_body": {
+            "reasoning": {
+              "enabled": true,
+              "effort": "low"
+            },
+            "temperature": 0.1
+          },
+          "model": "m"
+        },
+        "remember_pair": [
+          "",
+          "m"
+        ],
+        "catalog_mandatory": false,
+        "known_floor": null
+      }
+    },
+    {
+      "name": "with_floor_extra_body_effort_zero",
+      "facts": {
+        "provider": null,
+        "base_url": null,
+        "model": null,
+        "task": "fixture",
+        "reasoning_config": null,
+        "kwargs": {
+          "extra_body": {
+            "reasoning": {
+              "enabled": true,
+              "effort": 0
+            }
+          },
+          "model": "m"
+        },
+        "rejected_kwargs": {
+          "model": "m"
+        },
+        "floor_routes": [],
+        "catalog_caps": null
+      },
+      "expected": {
+        "route_key": "",
+        "is_disabled": false,
+        "floored_config": null,
+        "with_floor": {
+          "extra_body": {
+            "reasoning": {
+              "enabled": true,
+              "effort": "low"
+            }
+          },
+          "model": "m"
+        },
+        "remember_pair": [
+          "",
+          "m"
+        ],
+        "catalog_mandatory": false,
+        "known_floor": null
+      }
+    },
+    {
+      "name": "with_floor_no_change",
+      "facts": {
+        "provider": null,
+        "base_url": null,
+        "model": null,
+        "task": "fixture",
+        "reasoning_config": null,
+        "kwargs": {
+          "model": "m",
+          "reasoning_effort": "low",
+          "_reasoning_config": {
+            "enabled": true
+          },
+          "extra_body": {
+            "reasoning": {
+              "enabled": true,
+              "effort": "high"
+            }
+          }
+        },
+        "rejected_kwargs": {
+          "model": "m"
+        },
+        "floor_routes": [],
+        "catalog_caps": null
+      },
+      "expected": {
+        "route_key": "",
+        "is_disabled": false,
+        "floored_config": null,
+        "with_floor": null,
+        "remember_pair": [
+          "",
+          "m"
+        ],
+        "catalog_mandatory": false,
+        "known_floor": null
+      }
+    },
+    {
+      "name": "catalog_openrouter_provider",
+      "facts": {
+        "provider": "openrouter",
+        "base_url": null,
+        "model": "m",
+        "task": "fixture",
+        "reasoning_config": null,
+        "kwargs": {},
+        "rejected_kwargs": {
+          "model": "m"
+        },
+        "floor_routes": [],
+        "catalog_caps": {
+          "mandatory": true
+        }
+      },
+      "expected": {
+        "route_key": "openrouter",
+        "is_disabled": false,
+        "floored_config": null,
+        "with_floor": null,
+        "remember_pair": [
+          "openrouter",
+          "m"
+        ],
+        "catalog_mandatory": true,
+        "known_floor": null
+      }
+    },
+    {
+      "name": "catalog_openrouter_subdomain",
+      "facts": {
+        "provider": "custom",
+        "base_url": "https://api.openrouter.ai/v1",
+        "model": "m",
+        "task": "fixture",
+        "reasoning_config": null,
+        "kwargs": {},
+        "rejected_kwargs": {
+          "model": "m"
+        },
+        "floor_routes": [],
+        "catalog_caps": {
+          "mandatory": true
+        }
+      },
+      "expected": {
+        "route_key": "api.openrouter.ai",
+        "is_disabled": false,
+        "floored_config": null,
+        "with_floor": null,
+        "remember_pair": [
+          "api.openrouter.ai",
+          "m"
+        ],
+        "catalog_mandatory": true,
+        "known_floor": null
+      }
+    },
+    {
+      "name": "catalog_nous_not_mandatory",
+      "facts": {
+        "provider": "Nous",
+        "base_url": null,
+        "model": "m",
+        "task": "fixture",
+        "reasoning_config": null,
+        "kwargs": {},
+        "rejected_kwargs": {
+          "model": "m"
+        },
+        "floor_routes": [],
+        "catalog_caps": {
+          "mandatory": false
+        }
+      },
+      "expected": {
+        "route_key": "nous",
+        "is_disabled": false,
+        "floored_config": null,
+        "with_floor": null,
+        "remember_pair": [
+          "nous",
+          "m"
+        ],
+        "catalog_mandatory": false,
+        "known_floor": null
+      }
+    },
+    {
+      "name": "catalog_unknown_provider",
+      "facts": {
+        "provider": "openai",
+        "base_url": null,
+        "model": "m",
+        "task": "fixture",
+        "reasoning_config": null,
+        "kwargs": {},
+        "rejected_kwargs": {
+          "model": "m"
+        },
+        "floor_routes": [],
+        "catalog_caps": {
+          "mandatory": true
+        }
+      },
+      "expected": {
+        "route_key": "openai",
+        "is_disabled": false,
+        "floored_config": null,
+        "with_floor": null,
+        "remember_pair": [
+          "openai",
+          "m"
+        ],
+        "catalog_mandatory": false,
+        "known_floor": null
+      }
+    },
+    {
+      "name": "known_not_disabled",
+      "facts": {
+        "provider": "openrouter",
+        "base_url": null,
+        "model": "m",
+        "task": "fixture",
+        "reasoning_config": {
+          "enabled": true
+        },
+        "kwargs": {},
+        "rejected_kwargs": {
+          "model": "m"
+        },
+        "floor_routes": [
+          [
+            "openrouter",
+            "m"
+          ]
+        ],
+        "catalog_caps": {
+          "mandatory": true
+        }
+      },
+      "expected": {
+        "route_key": "openrouter",
+        "is_disabled": false,
+        "floored_config": {
+          "enabled": true
+        },
+        "with_floor": null,
+        "remember_pair": [
+          "openrouter",
+          "m"
+        ],
+        "catalog_mandatory": true,
+        "known_floor": {
+          "enabled": true
+        }
+      }
+    },
+    {
+      "name": "known_learned",
+      "facts": {
+        "provider": "custom",
+        "base_url": "https://openrouter.ai/v1",
+        "model": "m",
+        "task": "fixture",
+        "reasoning_config": {
+          "enabled": false,
+          "effort": "high"
+        },
+        "kwargs": {},
+        "rejected_kwargs": {
+          "model": "m"
+        },
+        "floor_routes": [
+          [
+            "openrouter.ai",
+            "m"
+          ]
+        ],
+        "catalog_caps": null
+      },
+      "expected": {
+        "route_key": "openrouter.ai",
+        "is_disabled": true,
+        "floored_config": {
+          "enabled": true,
+          "effort": "low"
+        },
+        "with_floor": null,
+        "remember_pair": [
+          "openrouter.ai",
+          "m"
+        ],
+        "catalog_mandatory": false,
+        "known_floor": {
+          "enabled": true,
+          "effort": "low"
+        }
+      }
+    },
+    {
+      "name": "known_catalog_mandatory",
+      "facts": {
+        "provider": "nous",
+        "base_url": null,
+        "model": "m",
+        "task": "fixture",
+        "reasoning_config": {
+          "enabled": false
+        },
+        "kwargs": {},
+        "rejected_kwargs": {
+          "model": "m"
+        },
+        "floor_routes": [],
+        "catalog_caps": {
+          "mandatory": true
+        }
+      },
+      "expected": {
+        "route_key": "nous",
+        "is_disabled": true,
+        "floored_config": {
+          "enabled": true,
+          "effort": "low"
+        },
+        "with_floor": null,
+        "remember_pair": [
+          "nous",
+          "m"
+        ],
+        "catalog_mandatory": true,
+        "known_floor": {
+          "enabled": true,
+          "effort": "low"
+        }
+      }
+    },
+    {
+      "name": "known_unknown",
+      "facts": {
+        "provider": "openai",
+        "base_url": null,
+        "model": "m",
+        "task": "fixture",
+        "reasoning_config": {
+          "enabled": false
+        },
+        "kwargs": {},
+        "rejected_kwargs": {
+          "model": "m"
+        },
+        "floor_routes": [],
+        "catalog_caps": {
+          "mandatory": true
+        }
+      },
+      "expected": {
+        "route_key": "openai",
+        "is_disabled": true,
+        "floored_config": {
+          "enabled": true,
+          "effort": "low"
+        },
+        "with_floor": null,
+        "remember_pair": [
+          "openai",
+          "m"
+        ],
+        "catalog_mandatory": false,
+        "known_floor": {
+          "enabled": false
+        }
+      }
+    },
+    {
+      "name": "known_floor_drops_extra_keys",
+      "facts": {
+        "provider": "nous-portal",
+        "base_url": null,
+        "model": null,
+        "task": "fixture",
+        "reasoning_config": {
+          "enabled": false,
+          "effort": "high",
+          "note": "x"
+        },
+        "kwargs": {},
+        "rejected_kwargs": {
+          "model": ""
+        },
+        "floor_routes": [
+          [
+            "nous-portal",
+            ""
+          ]
+        ],
+        "catalog_caps": null
+      },
+      "expected": {
+        "route_key": "nous-portal",
+        "is_disabled": true,
+        "floored_config": {
+          "enabled": true,
+          "effort": "low"
+        },
+        "with_floor": null,
+        "remember_pair": [
+          "nous-portal",
+          ""
+        ],
+        "catalog_mandatory": false,
+        "known_floor": {
+          "enabled": true,
+          "effort": "low"
+        }
+      }
+    }
+  ]
+}
