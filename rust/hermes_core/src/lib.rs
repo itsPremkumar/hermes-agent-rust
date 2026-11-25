@@ -10,6 +10,7 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+pub mod account_usage;
 pub mod account_usage_cache;
 pub mod acp_client;
 pub mod acp_openai_bridge;
@@ -31,6 +32,7 @@ pub mod aux_rate_limit_backoff;
 pub mod aux_stream_watchdog;
 pub mod aux_task_config;
 pub mod backend_identity;
+pub mod background_review;
 pub mod client_lifecycle;
 pub mod codex_runtime_history_seed;
 pub mod compression;
@@ -71,6 +73,15 @@ pub mod turn_preflight;
 pub mod turn_summary;
 pub mod turn_usage;
 
+pub use account_usage::{
+    AccountUsageFacts, AccountUsageVerdict, RenderWindowFact, ResetResultFact, SnapshotFact,
+    WindowFact, account_usage_verdict, anthropic_details, anthropic_windows, codex_backend_urls,
+    codex_banked_resets, codex_details, codex_headers, codex_snapshot_identity,
+    codex_window_labels, format_percent_used, format_reset, format_utc_stamp, is_num,
+    openrouter_decision, parse_dt, plural, py_round, redeemed, render_account_lines, render_bar,
+    render_usage_window_lines, reset_guard, reset_outcome, reset_phrase, snapshot_available,
+    title_case_slug, unavailable, usage_windows,
+};
 pub use account_usage_cache::{
     CachedVerdict, REFRESH_AFTER_S, RefreshClaimVerdict, RefreshEntriesVerdict,
     RefreshProvidersVerdict, RefreshRequestFact, ReleaseVerdict, RememberVerdict,
@@ -178,6 +189,20 @@ pub use backend_identity::{
     BackendIdentity, FailureScope, IdentityFacts, IdentityVerdict, both_first_class,
     identity_verdict, norm, same_credential_surface, same_deployment, same_endpoint,
     should_skip_candidate,
+};
+pub use background_review::{
+    BACKGROUND_REVIEW_CANCEL_TIMEOUT_SECONDS, BACKGROUND_WORK_POLL_SECONDS,
+    BACKGROUND_WORK_WAIT_SECONDS, BackgroundReviewFacts, BackgroundReviewVerdict, CallDetails,
+    FROZEN_TOOL_SNAPSHOT_GENERATION, MetadataFacts, ParentFacts, PriorKeys,
+    REVIEW_INPUT_CONTEXT_FRACTION, REVIEW_MAX_INPUT_TOKENS_CAP, REVIEW_MAX_INPUT_TOKENS_FALLBACK,
+    REVIEW_MAX_ITERATIONS, RoutingVerdict, ScopeFacts as BackgroundReviewScopeFacts, SettingsGate,
+    Translations, WhitelistVerdict, action_lines, auto_deny, background_review_verdict,
+    build_memory_write_metadata, classify_review_result, collect_review_call_details,
+    context_derived_review_input_budget, digest_history, focus_suffix, fork_init_kwargs,
+    memory_op_line, msg_text, parent_can_emit_tool_calls, preview, prior_tool_keys, prompt_name,
+    publish_summary, resolve_review_runtime, review_input_token_budget, review_task_config,
+    routed_reasoning_config, skip_secret, spawn_skip, summarize, task_block, tool_messages,
+    verbose_memory_lines, verbose_skill_line,
 };
 pub use client_lifecycle::{
     CheckoutAction, ClientLifecycleVerdict, ClosedAttr, LifecycleFacts, TakeOutcome,

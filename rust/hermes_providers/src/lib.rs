@@ -12,7 +12,9 @@
 #![deny(warnings)]
 
 pub mod anthropic;
+pub mod anthropic_credentials;
 pub mod anthropic_thinking_policy;
+pub mod anthropic_thinking_replay;
 pub mod auth;
 pub mod auth_flow;
 pub mod aux_call_outcome;
@@ -189,6 +191,25 @@ pub use aux_hooks::{
     start_decision, system_prompt,
 };
 
+// Pure Anthropic thinking-signature replay decisions (agent/anthropic_thinking_replay.py).
+pub use anthropic_thinking_replay::{
+    Binding, CarryDecision, MODEL_CONFIG_KEY, PersistDecision, RejectedState, RememberResult,
+    ReplayFacts, ReplayVerdict, StripResult, apply_rejected_thinking_suppression, bind,
+    carry_rejected_thinking_to_session, evaluate as thinking_replay_evaluate, fingerprint,
+    mirrored_readable_thinking, persist as thinking_replay_persist, rejected,
+    rejected_thinking_fingerprints, remember_rejected_thinking, session_rejected_thinking,
+    strip_rejected_thinking, tracks_rejected_thinking,
+};
+// Pure Anthropic credential/auth decision cores (agent/anthropic_credentials.py).
+pub use anthropic_credentials::{
+    AnthropicCredFacts, AnthropicCredVerdict, CLAUDE_CODE_KEYCHAIN_SERVICE, OAUTH_CLIENT_ID,
+    OAUTH_GRANT_DEAD_CODES, OAuthErrorState, OAuthTokenState, SPENT_ROTATION_MAX_TRACKED,
+    available_token, decode_keychain_attr, evaluate as anthropic_credentials_evaluate,
+    keychain_mirror_command, merge_credentials_payload, merge_keychain_credential_payload,
+    mirror_parts, native_fallback_token, oauth_http_error, oauth_token_state,
+    prefer_refreshable_token, resolve_claude_code_token_decision, select_claude_code_credentials,
+    spent_fingerprints_from, spent_rotation_payload,
+};
 // Pure Anthropic thinking-retention policy (agent/anthropic_thinking_policy.py).
 pub use anthropic_thinking_policy::{
     ClaudeVersion, SIGNED_REPLAY_ROUTES, ThinkingPolicyFacts, ThinkingPolicyVerdict,

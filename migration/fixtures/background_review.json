@@ -1,0 +1,5574 @@
+[
+  {
+    "name": "default_skills_only",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": true
+          }
+        }
+      },
+      "task_cfg": null,
+      "context_window": 200000,
+      "safe_worker": false,
+      "finite_turn": false,
+      "config_read_fails": false,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": null,
+        "client_type_supports": null,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": true,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": null,
+      "scope": {
+        "review_memory": false,
+        "review_skills": true
+      },
+      "focus": "",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [],
+      "prior_snapshot": [],
+      "notification_mode": "on",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": true
+      },
+      "task_config": {
+        "enabled": true
+      },
+      "context_budget": 150000,
+      "input_budget": 150000,
+      "settings_enabled": true,
+      "settings_task": {
+        "enabled": true
+      },
+      "routing_routed": false,
+      "routing_runtime": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_key": "sk-fake",
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "command": null,
+        "args": [],
+        "routed": false
+      },
+      "can_emit": true,
+      "spawn_skip": false,
+      "whitelist_allowed": [
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "whitelist_extra": [],
+      "deny_extra": "",
+      "prompt_extra": "",
+      "reasoning_config": null,
+      "fork_kwargs": {
+        "model": "gpt-4o",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": "sk-fake",
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true
+      },
+      "prompt_name": "_SKILL_REVIEW_PROMPT",
+      "prompt_suffix": "",
+      "memory_phrase_deny": "",
+      "memory_phrase_prompt": "skill ",
+      "msg_texts": [],
+      "digest": [],
+      "call_all_ids": [],
+      "call_details": [],
+      "prior_ids": [],
+      "prior_contents": [],
+      "summary": [],
+      "classification": "none",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "",
+      "publish_cli": "  💾 Self-improvement review: ",
+      "publish_callback": "💾 Self-improvement review: "
+    }
+  },
+  {
+    "name": "combined_review_memory_tool",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": true
+          }
+        }
+      },
+      "task_cfg": null,
+      "context_window": 200000,
+      "safe_worker": false,
+      "finite_turn": false,
+      "config_read_fails": false,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": null,
+        "client_type_supports": null,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": true,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": null,
+      "scope": {
+        "review_memory": true,
+        "review_skills": true
+      },
+      "focus": "",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [],
+      "prior_snapshot": [],
+      "notification_mode": "on",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": true
+      },
+      "task_config": {
+        "enabled": true
+      },
+      "context_budget": 150000,
+      "input_budget": 150000,
+      "settings_enabled": true,
+      "settings_task": {
+        "enabled": true
+      },
+      "routing_routed": false,
+      "routing_runtime": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_key": "sk-fake",
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "command": null,
+        "args": [],
+        "routed": false
+      },
+      "can_emit": true,
+      "spawn_skip": false,
+      "whitelist_allowed": [
+        "memory",
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "whitelist_extra": [],
+      "deny_extra": "",
+      "prompt_extra": "",
+      "reasoning_config": null,
+      "fork_kwargs": {
+        "model": "gpt-4o",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": "sk-fake",
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true
+      },
+      "prompt_name": "_COMBINED_REVIEW_PROMPT",
+      "prompt_suffix": "",
+      "memory_phrase_deny": " and memory for notes (add only)",
+      "memory_phrase_prompt": "memory and skill ",
+      "msg_texts": [],
+      "digest": [],
+      "call_all_ids": [],
+      "call_details": [],
+      "prior_ids": [],
+      "prior_contents": [],
+      "summary": [],
+      "classification": "none",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "",
+      "publish_cli": "  💾 Self-improvement review: ",
+      "publish_callback": "💾 Self-improvement review: "
+    }
+  },
+  {
+    "name": "routed_different_model",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": true,
+            "reasoning_effort": "high"
+          }
+        }
+      },
+      "task_cfg": {
+        "provider": "nous",
+        "model": "review-model",
+        "reasoning_effort": "high"
+      },
+      "context_window": 200000,
+      "safe_worker": false,
+      "finite_turn": false,
+      "config_read_fails": false,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": null,
+        "client_type_supports": null,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": true,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": {
+        "enabled": true,
+        "effort": "high"
+      },
+      "scope": {
+        "review_memory": true,
+        "review_skills": true
+      },
+      "focus": "fix the cache rule",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [],
+      "prior_snapshot": [],
+      "notification_mode": "on",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": true,
+        "reasoning_effort": "high"
+      },
+      "task_config": {
+        "provider": "nous",
+        "model": "review-model",
+        "reasoning_effort": "high"
+      },
+      "context_budget": 150000,
+      "input_budget": 150000,
+      "settings_enabled": true,
+      "settings_task": {
+        "enabled": true,
+        "reasoning_effort": "high"
+      },
+      "routing_routed": true,
+      "routing_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "can_emit": true,
+      "spawn_skip": false,
+      "whitelist_allowed": [
+        "memory",
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "whitelist_extra": [],
+      "deny_extra": "",
+      "prompt_extra": "",
+      "reasoning_config": {
+        "enabled": true,
+        "effort": "high"
+      },
+      "fork_kwargs": {
+        "model": "review-model",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "nous",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": null,
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true,
+        "reasoning_config": {
+          "enabled": true,
+          "effort": "high"
+        }
+      },
+      "prompt_name": "_COMBINED_REVIEW_PROMPT",
+      "prompt_suffix": "\n\nThe user explicitly requested this review with the following focus — prioritize it over the general instructions above:\nfix the cache rule",
+      "memory_phrase_deny": " and memory for notes (add only)",
+      "memory_phrase_prompt": "memory and skill ",
+      "msg_texts": [],
+      "digest": [],
+      "call_all_ids": [],
+      "call_details": [],
+      "prior_ids": [],
+      "prior_contents": [],
+      "summary": [],
+      "classification": "none",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "",
+      "publish_cli": "  💾 Self-improvement review: ",
+      "publish_callback": "💾 Self-improvement review: "
+    }
+  },
+  {
+    "name": "auto_provider_no_route",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": true
+          }
+        }
+      },
+      "task_cfg": {
+        "provider": "auto",
+        "model": "x"
+      },
+      "context_window": 200000,
+      "safe_worker": false,
+      "finite_turn": false,
+      "config_read_fails": false,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": null,
+        "client_type_supports": null,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": true,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": null,
+      "scope": {
+        "review_memory": false,
+        "review_skills": true
+      },
+      "focus": "",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [],
+      "prior_snapshot": [],
+      "notification_mode": "on",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": true
+      },
+      "task_config": {
+        "provider": "auto",
+        "model": "x"
+      },
+      "context_budget": 150000,
+      "input_budget": 150000,
+      "settings_enabled": true,
+      "settings_task": {
+        "enabled": true
+      },
+      "routing_routed": false,
+      "routing_runtime": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_key": "sk-fake",
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "command": null,
+        "args": [],
+        "routed": false
+      },
+      "can_emit": true,
+      "spawn_skip": false,
+      "whitelist_allowed": [
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "whitelist_extra": [],
+      "deny_extra": "",
+      "prompt_extra": "",
+      "reasoning_config": null,
+      "fork_kwargs": {
+        "model": "gpt-4o",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": "sk-fake",
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true
+      },
+      "prompt_name": "_SKILL_REVIEW_PROMPT",
+      "prompt_suffix": "",
+      "memory_phrase_deny": "",
+      "memory_phrase_prompt": "skill ",
+      "msg_texts": [],
+      "digest": [],
+      "call_all_ids": [],
+      "call_details": [],
+      "prior_ids": [],
+      "prior_contents": [],
+      "summary": [],
+      "classification": "none",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "",
+      "publish_cli": "  💾 Self-improvement review: ",
+      "publish_callback": "💾 Self-improvement review: "
+    }
+  },
+  {
+    "name": "same_model_as_parent_no_route",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": true
+          }
+        }
+      },
+      "task_cfg": {
+        "provider": "openai",
+        "model": "gpt-4o"
+      },
+      "context_window": 200000,
+      "safe_worker": false,
+      "finite_turn": false,
+      "config_read_fails": false,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": null,
+        "client_type_supports": null,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": true,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": null,
+      "scope": {
+        "review_memory": false,
+        "review_skills": true
+      },
+      "focus": "",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [],
+      "prior_snapshot": [],
+      "notification_mode": "on",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": true
+      },
+      "task_config": {
+        "provider": "openai",
+        "model": "gpt-4o"
+      },
+      "context_budget": 150000,
+      "input_budget": 150000,
+      "settings_enabled": true,
+      "settings_task": {
+        "enabled": true
+      },
+      "routing_routed": false,
+      "routing_runtime": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_key": "sk-fake",
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "command": null,
+        "args": [],
+        "routed": false
+      },
+      "can_emit": true,
+      "spawn_skip": false,
+      "whitelist_allowed": [
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "whitelist_extra": [],
+      "deny_extra": "",
+      "prompt_extra": "",
+      "reasoning_config": null,
+      "fork_kwargs": {
+        "model": "gpt-4o",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": "sk-fake",
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true
+      },
+      "prompt_name": "_SKILL_REVIEW_PROMPT",
+      "prompt_suffix": "",
+      "memory_phrase_deny": "",
+      "memory_phrase_prompt": "skill ",
+      "msg_texts": [],
+      "digest": [],
+      "call_all_ids": [],
+      "call_details": [],
+      "prior_ids": [],
+      "prior_contents": [],
+      "summary": [],
+      "classification": "none",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "",
+      "publish_cli": "  💾 Self-improvement review: ",
+      "publish_callback": "💾 Self-improvement review: "
+    }
+  },
+  {
+    "name": "route_resolution_failure",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": true
+          }
+        }
+      },
+      "task_cfg": {
+        "provider": "nous",
+        "model": "review-model"
+      },
+      "context_window": 200000,
+      "safe_worker": false,
+      "finite_turn": false,
+      "config_read_fails": false,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": null,
+        "client_type_supports": null,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": false,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": null,
+      "scope": {
+        "review_memory": false,
+        "review_skills": true
+      },
+      "focus": "",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [],
+      "prior_snapshot": [],
+      "notification_mode": "on",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": true
+      },
+      "task_config": {
+        "provider": "nous",
+        "model": "review-model"
+      },
+      "context_budget": 150000,
+      "input_budget": 150000,
+      "settings_enabled": true,
+      "settings_task": {
+        "enabled": true
+      },
+      "routing_routed": false,
+      "routing_runtime": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_key": "sk-fake",
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "command": null,
+        "args": [],
+        "routed": false
+      },
+      "can_emit": true,
+      "spawn_skip": false,
+      "whitelist_allowed": [
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "whitelist_extra": [],
+      "deny_extra": "",
+      "prompt_extra": "",
+      "reasoning_config": null,
+      "fork_kwargs": {
+        "model": "gpt-4o",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": "sk-fake",
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true
+      },
+      "prompt_name": "_SKILL_REVIEW_PROMPT",
+      "prompt_suffix": "",
+      "memory_phrase_deny": "",
+      "memory_phrase_prompt": "skill ",
+      "msg_texts": [],
+      "digest": [],
+      "call_all_ids": [],
+      "call_details": [],
+      "prior_ids": [],
+      "prior_contents": [],
+      "summary": [],
+      "classification": "none",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "",
+      "publish_cli": "  💾 Self-improvement review: ",
+      "publish_callback": "💾 Self-improvement review: "
+    }
+  },
+  {
+    "name": "explicit_input_budget",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": true,
+            "max_input_tokens": 250000
+          }
+        }
+      },
+      "task_cfg": null,
+      "context_window": 200000,
+      "safe_worker": false,
+      "finite_turn": false,
+      "config_read_fails": false,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": null,
+        "client_type_supports": null,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": true,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": null,
+      "scope": {
+        "review_memory": false,
+        "review_skills": true
+      },
+      "focus": "",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [],
+      "prior_snapshot": [],
+      "notification_mode": "on",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": true,
+        "max_input_tokens": 250000
+      },
+      "task_config": {
+        "enabled": true,
+        "max_input_tokens": 250000
+      },
+      "context_budget": 150000,
+      "input_budget": 250000,
+      "settings_enabled": true,
+      "settings_task": {
+        "enabled": true,
+        "max_input_tokens": 250000
+      },
+      "routing_routed": false,
+      "routing_runtime": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_key": "sk-fake",
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "command": null,
+        "args": [],
+        "routed": false
+      },
+      "can_emit": true,
+      "spawn_skip": false,
+      "whitelist_allowed": [
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "whitelist_extra": [],
+      "deny_extra": "",
+      "prompt_extra": "",
+      "reasoning_config": null,
+      "fork_kwargs": {
+        "model": "gpt-4o",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": "sk-fake",
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true
+      },
+      "prompt_name": "_SKILL_REVIEW_PROMPT",
+      "prompt_suffix": "",
+      "memory_phrase_deny": "",
+      "memory_phrase_prompt": "skill ",
+      "msg_texts": [],
+      "digest": [],
+      "call_all_ids": [],
+      "call_details": [],
+      "prior_ids": [],
+      "prior_contents": [],
+      "summary": [],
+      "classification": "none",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "",
+      "publish_cli": "  💾 Self-improvement review: ",
+      "publish_callback": "💾 Self-improvement review: "
+    }
+  },
+  {
+    "name": "disabled_input_budget",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": true,
+            "max_input_tokens": 0
+          }
+        }
+      },
+      "task_cfg": null,
+      "context_window": 200000,
+      "safe_worker": false,
+      "finite_turn": false,
+      "config_read_fails": false,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": null,
+        "client_type_supports": null,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": true,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": null,
+      "scope": {
+        "review_memory": false,
+        "review_skills": true
+      },
+      "focus": "",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [],
+      "prior_snapshot": [],
+      "notification_mode": "on",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": true,
+        "max_input_tokens": 0
+      },
+      "task_config": {
+        "enabled": true,
+        "max_input_tokens": 0
+      },
+      "context_budget": 150000,
+      "input_budget": null,
+      "settings_enabled": true,
+      "settings_task": {
+        "enabled": true,
+        "max_input_tokens": 0
+      },
+      "routing_routed": false,
+      "routing_runtime": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_key": "sk-fake",
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "command": null,
+        "args": [],
+        "routed": false
+      },
+      "can_emit": true,
+      "spawn_skip": false,
+      "whitelist_allowed": [
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "whitelist_extra": [],
+      "deny_extra": "",
+      "prompt_extra": "",
+      "reasoning_config": null,
+      "fork_kwargs": {
+        "model": "gpt-4o",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": "sk-fake",
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true
+      },
+      "prompt_name": "_SKILL_REVIEW_PROMPT",
+      "prompt_suffix": "",
+      "memory_phrase_deny": "",
+      "memory_phrase_prompt": "skill ",
+      "msg_texts": [],
+      "digest": [],
+      "call_all_ids": [],
+      "call_details": [],
+      "prior_ids": [],
+      "prior_contents": [],
+      "summary": [],
+      "classification": "none",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "",
+      "publish_cli": "  💾 Self-improvement review: ",
+      "publish_callback": "💾 Self-improvement review: "
+    }
+  },
+  {
+    "name": "malformed_input_budget_derived",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": true,
+            "max_input_tokens": "n/a"
+          }
+        }
+      },
+      "task_cfg": null,
+      "context_window": 400000,
+      "safe_worker": false,
+      "finite_turn": false,
+      "config_read_fails": false,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": null,
+        "client_type_supports": null,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": true,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": null,
+      "scope": {
+        "review_memory": false,
+        "review_skills": true
+      },
+      "focus": "",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [],
+      "prior_snapshot": [],
+      "notification_mode": "on",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": true,
+        "max_input_tokens": "n/a"
+      },
+      "task_config": {
+        "enabled": true,
+        "max_input_tokens": "n/a"
+      },
+      "context_budget": 300000,
+      "input_budget": 300000,
+      "settings_enabled": true,
+      "settings_task": {
+        "enabled": true,
+        "max_input_tokens": "n/a"
+      },
+      "routing_routed": false,
+      "routing_runtime": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_key": "sk-fake",
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "command": null,
+        "args": [],
+        "routed": false
+      },
+      "can_emit": true,
+      "spawn_skip": false,
+      "whitelist_allowed": [
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "whitelist_extra": [],
+      "deny_extra": "",
+      "prompt_extra": "",
+      "reasoning_config": null,
+      "fork_kwargs": {
+        "model": "gpt-4o",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": "sk-fake",
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true
+      },
+      "prompt_name": "_SKILL_REVIEW_PROMPT",
+      "prompt_suffix": "",
+      "memory_phrase_deny": "",
+      "memory_phrase_prompt": "skill ",
+      "msg_texts": [],
+      "digest": [],
+      "call_all_ids": [],
+      "call_details": [],
+      "prior_ids": [],
+      "prior_contents": [],
+      "summary": [],
+      "classification": "none",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "",
+      "publish_cli": "  💾 Self-improvement review: ",
+      "publish_callback": "💾 Self-improvement review: "
+    }
+  },
+  {
+    "name": "unknown_context_window",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": true
+          }
+        }
+      },
+      "task_cfg": null,
+      "context_window": "unknown",
+      "safe_worker": false,
+      "finite_turn": false,
+      "config_read_fails": false,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": null,
+        "client_type_supports": null,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": true,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": null,
+      "scope": {
+        "review_memory": false,
+        "review_skills": true
+      },
+      "focus": "",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [],
+      "prior_snapshot": [],
+      "notification_mode": "on",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": true
+      },
+      "task_config": {
+        "enabled": true
+      },
+      "context_budget": 120000,
+      "input_budget": 120000,
+      "settings_enabled": true,
+      "settings_task": {
+        "enabled": true
+      },
+      "routing_routed": false,
+      "routing_runtime": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_key": "sk-fake",
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "command": null,
+        "args": [],
+        "routed": false
+      },
+      "can_emit": true,
+      "spawn_skip": false,
+      "whitelist_allowed": [
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "whitelist_extra": [],
+      "deny_extra": "",
+      "prompt_extra": "",
+      "reasoning_config": null,
+      "fork_kwargs": {
+        "model": "gpt-4o",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": "sk-fake",
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true
+      },
+      "prompt_name": "_SKILL_REVIEW_PROMPT",
+      "prompt_suffix": "",
+      "memory_phrase_deny": "",
+      "memory_phrase_prompt": "skill ",
+      "msg_texts": [],
+      "digest": [],
+      "call_all_ids": [],
+      "call_details": [],
+      "prior_ids": [],
+      "prior_contents": [],
+      "summary": [],
+      "classification": "none",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "",
+      "publish_cli": "  💾 Self-improvement review: ",
+      "publish_callback": "💾 Self-improvement review: "
+    }
+  },
+  {
+    "name": "bool_context_window",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": true
+          }
+        }
+      },
+      "task_cfg": null,
+      "context_window": true,
+      "safe_worker": false,
+      "finite_turn": false,
+      "config_read_fails": false,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": null,
+        "client_type_supports": null,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": true,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": null,
+      "scope": {
+        "review_memory": false,
+        "review_skills": true
+      },
+      "focus": "",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [],
+      "prior_snapshot": [],
+      "notification_mode": "on",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": true
+      },
+      "task_config": {
+        "enabled": true
+      },
+      "context_budget": 120000,
+      "input_budget": 120000,
+      "settings_enabled": true,
+      "settings_task": {
+        "enabled": true
+      },
+      "routing_routed": false,
+      "routing_runtime": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_key": "sk-fake",
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "command": null,
+        "args": [],
+        "routed": false
+      },
+      "can_emit": true,
+      "spawn_skip": false,
+      "whitelist_allowed": [
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "whitelist_extra": [],
+      "deny_extra": "",
+      "prompt_extra": "",
+      "reasoning_config": null,
+      "fork_kwargs": {
+        "model": "gpt-4o",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": "sk-fake",
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true
+      },
+      "prompt_name": "_SKILL_REVIEW_PROMPT",
+      "prompt_suffix": "",
+      "memory_phrase_deny": "",
+      "memory_phrase_prompt": "skill ",
+      "msg_texts": [],
+      "digest": [],
+      "call_all_ids": [],
+      "call_details": [],
+      "prior_ids": [],
+      "prior_contents": [],
+      "summary": [],
+      "classification": "none",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "",
+      "publish_cli": "  💾 Self-improvement review: ",
+      "publish_callback": "💾 Self-improvement review: "
+    }
+  },
+  {
+    "name": "safe_worker_disables",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": true
+          }
+        }
+      },
+      "task_cfg": null,
+      "context_window": 200000,
+      "safe_worker": true,
+      "finite_turn": false,
+      "config_read_fails": false,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": null,
+        "client_type_supports": null,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": true,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": null,
+      "scope": {
+        "review_memory": false,
+        "review_skills": true
+      },
+      "focus": "",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [],
+      "prior_snapshot": [],
+      "notification_mode": "on",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": true
+      },
+      "task_config": {
+        "enabled": true
+      },
+      "context_budget": 150000,
+      "input_budget": 150000,
+      "settings_enabled": false,
+      "settings_task": {},
+      "routing_routed": false,
+      "routing_runtime": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_key": "sk-fake",
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "command": null,
+        "args": [],
+        "routed": false
+      },
+      "can_emit": true,
+      "spawn_skip": false,
+      "whitelist_allowed": [
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "whitelist_extra": [],
+      "deny_extra": "",
+      "prompt_extra": "",
+      "reasoning_config": null,
+      "fork_kwargs": {
+        "model": "gpt-4o",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": "sk-fake",
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true
+      },
+      "prompt_name": "_SKILL_REVIEW_PROMPT",
+      "prompt_suffix": "",
+      "memory_phrase_deny": "",
+      "memory_phrase_prompt": "skill ",
+      "msg_texts": [],
+      "digest": [],
+      "call_all_ids": [],
+      "call_details": [],
+      "prior_ids": [],
+      "prior_contents": [],
+      "summary": [],
+      "classification": "none",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "",
+      "publish_cli": "  💾 Self-improvement review: ",
+      "publish_callback": "💾 Self-improvement review: "
+    }
+  },
+  {
+    "name": "finite_turn_disables",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": true
+          }
+        }
+      },
+      "task_cfg": null,
+      "context_window": 200000,
+      "safe_worker": false,
+      "finite_turn": true,
+      "config_read_fails": false,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": null,
+        "client_type_supports": null,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": true,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": null,
+      "scope": {
+        "review_memory": false,
+        "review_skills": true
+      },
+      "focus": "",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [],
+      "prior_snapshot": [],
+      "notification_mode": "on",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": true
+      },
+      "task_config": {
+        "enabled": true
+      },
+      "context_budget": 150000,
+      "input_budget": 150000,
+      "settings_enabled": false,
+      "settings_task": {},
+      "routing_routed": false,
+      "routing_runtime": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_key": "sk-fake",
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "command": null,
+        "args": [],
+        "routed": false
+      },
+      "can_emit": true,
+      "spawn_skip": false,
+      "whitelist_allowed": [
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "whitelist_extra": [],
+      "deny_extra": "",
+      "prompt_extra": "",
+      "reasoning_config": null,
+      "fork_kwargs": {
+        "model": "gpt-4o",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": "sk-fake",
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true
+      },
+      "prompt_name": "_SKILL_REVIEW_PROMPT",
+      "prompt_suffix": "",
+      "memory_phrase_deny": "",
+      "memory_phrase_prompt": "skill ",
+      "msg_texts": [],
+      "digest": [],
+      "call_all_ids": [],
+      "call_details": [],
+      "prior_ids": [],
+      "prior_contents": [],
+      "summary": [],
+      "classification": "none",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "",
+      "publish_cli": "  💾 Self-improvement review: ",
+      "publish_callback": "💾 Self-improvement review: "
+    }
+  },
+  {
+    "name": "config_read_fails_open",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": true
+          }
+        }
+      },
+      "task_cfg": null,
+      "context_window": 200000,
+      "safe_worker": false,
+      "finite_turn": false,
+      "config_read_fails": true,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": null,
+        "client_type_supports": null,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": true,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": null,
+      "scope": {
+        "review_memory": false,
+        "review_skills": true
+      },
+      "focus": "",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [],
+      "prior_snapshot": [],
+      "notification_mode": "on",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": true
+      },
+      "task_config": {
+        "enabled": true
+      },
+      "context_budget": 150000,
+      "input_budget": 150000,
+      "settings_enabled": true,
+      "settings_task": {},
+      "routing_routed": false,
+      "routing_runtime": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_key": "sk-fake",
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "command": null,
+        "args": [],
+        "routed": false
+      },
+      "can_emit": true,
+      "spawn_skip": false,
+      "whitelist_allowed": [
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "whitelist_extra": [],
+      "deny_extra": "",
+      "prompt_extra": "",
+      "reasoning_config": null,
+      "fork_kwargs": {
+        "model": "gpt-4o",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": "sk-fake",
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true
+      },
+      "prompt_name": "_SKILL_REVIEW_PROMPT",
+      "prompt_suffix": "",
+      "memory_phrase_deny": "",
+      "memory_phrase_prompt": "skill ",
+      "msg_texts": [],
+      "digest": [],
+      "call_all_ids": [],
+      "call_details": [],
+      "prior_ids": [],
+      "prior_contents": [],
+      "summary": [],
+      "classification": "none",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "",
+      "publish_cli": "  💾 Self-improvement review: ",
+      "publish_callback": "💾 Self-improvement review: "
+    }
+  },
+  {
+    "name": "explicitly_disabled",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": false
+          }
+        }
+      },
+      "task_cfg": null,
+      "context_window": 200000,
+      "safe_worker": false,
+      "finite_turn": false,
+      "config_read_fails": false,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": null,
+        "client_type_supports": null,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": true,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": null,
+      "scope": {
+        "review_memory": false,
+        "review_skills": true
+      },
+      "focus": "",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [],
+      "prior_snapshot": [],
+      "notification_mode": "on",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": false
+      },
+      "task_config": {
+        "enabled": false
+      },
+      "context_budget": 150000,
+      "input_budget": 150000,
+      "settings_enabled": false,
+      "settings_task": {
+        "enabled": false
+      },
+      "routing_routed": false,
+      "routing_runtime": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_key": "sk-fake",
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "command": null,
+        "args": [],
+        "routed": false
+      },
+      "can_emit": true,
+      "spawn_skip": false,
+      "whitelist_allowed": [
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "whitelist_extra": [],
+      "deny_extra": "",
+      "prompt_extra": "",
+      "reasoning_config": null,
+      "fork_kwargs": {
+        "model": "gpt-4o",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": "sk-fake",
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true
+      },
+      "prompt_name": "_SKILL_REVIEW_PROMPT",
+      "prompt_suffix": "",
+      "memory_phrase_deny": "",
+      "memory_phrase_prompt": "skill ",
+      "msg_texts": [],
+      "digest": [],
+      "call_all_ids": [],
+      "call_details": [],
+      "prior_ids": [],
+      "prior_contents": [],
+      "summary": [],
+      "classification": "none",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "",
+      "publish_cli": "  💾 Self-improvement review: ",
+      "publish_callback": "💾 Self-improvement review: "
+    }
+  },
+  {
+    "name": "no_tool_call_support",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": true
+          }
+        }
+      },
+      "task_cfg": null,
+      "context_window": 200000,
+      "safe_worker": false,
+      "finite_turn": false,
+      "config_read_fails": false,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": false,
+        "client_type_supports": null,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": true,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": null,
+      "scope": {
+        "review_memory": false,
+        "review_skills": true
+      },
+      "focus": "",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [],
+      "prior_snapshot": [],
+      "notification_mode": "on",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": true
+      },
+      "task_config": {
+        "enabled": true
+      },
+      "context_budget": 150000,
+      "input_budget": 150000,
+      "settings_enabled": true,
+      "settings_task": {
+        "enabled": true
+      },
+      "routing_routed": false,
+      "routing_runtime": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_key": "sk-fake",
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "command": null,
+        "args": [],
+        "routed": false
+      },
+      "can_emit": false,
+      "spawn_skip": true,
+      "whitelist_allowed": [
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "whitelist_extra": [],
+      "deny_extra": "",
+      "prompt_extra": "",
+      "reasoning_config": null,
+      "fork_kwargs": {
+        "model": "gpt-4o",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": "sk-fake",
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true
+      },
+      "prompt_name": "_SKILL_REVIEW_PROMPT",
+      "prompt_suffix": "",
+      "memory_phrase_deny": "",
+      "memory_phrase_prompt": "skill ",
+      "msg_texts": [],
+      "digest": [],
+      "call_all_ids": [],
+      "call_details": [],
+      "prior_ids": [],
+      "prior_contents": [],
+      "summary": [],
+      "classification": "none",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "",
+      "publish_cli": "  💾 Self-improvement review: ",
+      "publish_callback": "💾 Self-improvement review: "
+    }
+  },
+  {
+    "name": "class_level_tool_call_support",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": true
+          }
+        }
+      },
+      "task_cfg": null,
+      "context_window": 200000,
+      "safe_worker": false,
+      "finite_turn": false,
+      "config_read_fails": false,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": null,
+        "client_type_supports": true,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": true,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": null,
+      "scope": {
+        "review_memory": false,
+        "review_skills": true
+      },
+      "focus": "",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [],
+      "prior_snapshot": [],
+      "notification_mode": "on",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": true
+      },
+      "task_config": {
+        "enabled": true
+      },
+      "context_budget": 150000,
+      "input_budget": 150000,
+      "settings_enabled": true,
+      "settings_task": {
+        "enabled": true
+      },
+      "routing_routed": false,
+      "routing_runtime": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_key": "sk-fake",
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "command": null,
+        "args": [],
+        "routed": false
+      },
+      "can_emit": true,
+      "spawn_skip": false,
+      "whitelist_allowed": [
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "whitelist_extra": [],
+      "deny_extra": "",
+      "prompt_extra": "",
+      "reasoning_config": null,
+      "fork_kwargs": {
+        "model": "gpt-4o",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": "sk-fake",
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true
+      },
+      "prompt_name": "_SKILL_REVIEW_PROMPT",
+      "prompt_suffix": "",
+      "memory_phrase_deny": "",
+      "memory_phrase_prompt": "skill ",
+      "msg_texts": [],
+      "digest": [],
+      "call_all_ids": [],
+      "call_details": [],
+      "prior_ids": [],
+      "prior_contents": [],
+      "summary": [],
+      "classification": "none",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "",
+      "publish_cli": "  💾 Self-improvement review: ",
+      "publish_callback": "💾 Self-improvement review: "
+    }
+  },
+  {
+    "name": "extra_tools_whitelisted",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": true,
+            "extra_tools": [
+              "zeta_tool",
+              "alpha_tool",
+              " read_file "
+            ]
+          }
+        }
+      },
+      "task_cfg": {
+        "extra_tools": [
+          "zeta_tool",
+          "alpha_tool",
+          " read_file "
+        ]
+      },
+      "context_window": 200000,
+      "safe_worker": false,
+      "finite_turn": false,
+      "config_read_fails": false,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": null,
+        "client_type_supports": null,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": true,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": null,
+      "scope": {
+        "review_memory": false,
+        "review_skills": true
+      },
+      "focus": "",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [],
+      "prior_snapshot": [],
+      "notification_mode": "on",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": true,
+        "extra_tools": [
+          "zeta_tool",
+          "alpha_tool",
+          " read_file "
+        ]
+      },
+      "task_config": {
+        "extra_tools": [
+          "zeta_tool",
+          "alpha_tool",
+          " read_file "
+        ]
+      },
+      "context_budget": 150000,
+      "input_budget": 150000,
+      "settings_enabled": true,
+      "settings_task": {
+        "enabled": true,
+        "extra_tools": [
+          "zeta_tool",
+          "alpha_tool",
+          " read_file "
+        ]
+      },
+      "routing_routed": false,
+      "routing_runtime": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_key": "sk-fake",
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "command": null,
+        "args": [],
+        "routed": false
+      },
+      "can_emit": true,
+      "spawn_skip": false,
+      "whitelist_allowed": [
+        "alpha_tool",
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list",
+        "zeta_tool"
+      ],
+      "whitelist_extra": [
+        "alpha_tool",
+        "read_file",
+        "zeta_tool"
+      ],
+      "deny_extra": " Configured extra tools also allowed: alpha_tool, read_file, zeta_tool.",
+      "prompt_extra": " Exception — these configured tools are also allowed: alpha_tool, read_file, zeta_tool.",
+      "reasoning_config": null,
+      "fork_kwargs": {
+        "model": "gpt-4o",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": "sk-fake",
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true
+      },
+      "prompt_name": "_SKILL_REVIEW_PROMPT",
+      "prompt_suffix": "",
+      "memory_phrase_deny": "",
+      "memory_phrase_prompt": "skill ",
+      "msg_texts": [],
+      "digest": [],
+      "call_all_ids": [],
+      "call_details": [],
+      "prior_ids": [],
+      "prior_contents": [],
+      "summary": [],
+      "classification": "none",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "",
+      "publish_cli": "  💾 Self-improvement review: ",
+      "publish_callback": "💾 Self-improvement review: "
+    }
+  },
+  {
+    "name": "focus_appended",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": true
+          }
+        }
+      },
+      "task_cfg": null,
+      "context_window": 200000,
+      "safe_worker": false,
+      "finite_turn": false,
+      "config_read_fails": false,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": null,
+        "client_type_supports": null,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": true,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": null,
+      "scope": {
+        "review_memory": true,
+        "review_skills": false
+      },
+      "focus": "  prioritize the cache rule  ",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [],
+      "prior_snapshot": [],
+      "notification_mode": "on",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": true
+      },
+      "task_config": {
+        "enabled": true
+      },
+      "context_budget": 150000,
+      "input_budget": 150000,
+      "settings_enabled": true,
+      "settings_task": {
+        "enabled": true
+      },
+      "routing_routed": false,
+      "routing_runtime": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_key": "sk-fake",
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "command": null,
+        "args": [],
+        "routed": false
+      },
+      "can_emit": true,
+      "spawn_skip": false,
+      "whitelist_allowed": [
+        "memory",
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "whitelist_extra": [],
+      "deny_extra": "",
+      "prompt_extra": "",
+      "reasoning_config": null,
+      "fork_kwargs": {
+        "model": "gpt-4o",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": "sk-fake",
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true
+      },
+      "prompt_name": "_MEMORY_REVIEW_PROMPT",
+      "prompt_suffix": "\n\nThe user explicitly requested this review with the following focus — prioritize it over the general instructions above:\nprioritize the cache rule",
+      "memory_phrase_deny": " and memory for notes (add only)",
+      "memory_phrase_prompt": "memory and skill ",
+      "msg_texts": [],
+      "digest": [],
+      "call_all_ids": [],
+      "call_details": [],
+      "prior_ids": [],
+      "prior_contents": [],
+      "summary": [],
+      "classification": "none",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "",
+      "publish_cli": "  💾 Self-improvement review: ",
+      "publish_callback": "💾 Self-improvement review: "
+    }
+  },
+  {
+    "name": "memory_only_prompt",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": true
+          }
+        }
+      },
+      "task_cfg": null,
+      "context_window": 200000,
+      "safe_worker": false,
+      "finite_turn": false,
+      "config_read_fails": false,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": null,
+        "client_type_supports": null,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": true,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": null,
+      "scope": {
+        "review_memory": true,
+        "review_skills": false
+      },
+      "focus": "",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [],
+      "prior_snapshot": [],
+      "notification_mode": "on",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": true
+      },
+      "task_config": {
+        "enabled": true
+      },
+      "context_budget": 150000,
+      "input_budget": 150000,
+      "settings_enabled": true,
+      "settings_task": {
+        "enabled": true
+      },
+      "routing_routed": false,
+      "routing_runtime": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_key": "sk-fake",
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "command": null,
+        "args": [],
+        "routed": false
+      },
+      "can_emit": true,
+      "spawn_skip": false,
+      "whitelist_allowed": [
+        "memory",
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "whitelist_extra": [],
+      "deny_extra": "",
+      "prompt_extra": "",
+      "reasoning_config": null,
+      "fork_kwargs": {
+        "model": "gpt-4o",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": "sk-fake",
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true
+      },
+      "prompt_name": "_MEMORY_REVIEW_PROMPT",
+      "prompt_suffix": "",
+      "memory_phrase_deny": " and memory for notes (add only)",
+      "memory_phrase_prompt": "memory and skill ",
+      "msg_texts": [],
+      "digest": [],
+      "call_all_ids": [],
+      "call_details": [],
+      "prior_ids": [],
+      "prior_contents": [],
+      "summary": [],
+      "classification": "none",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "",
+      "publish_cli": "  💾 Self-improvement review: ",
+      "publish_callback": "💾 Self-improvement review: "
+    }
+  },
+  {
+    "name": "no_scope_defaults_to_skill",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": true
+          }
+        }
+      },
+      "task_cfg": null,
+      "context_window": 200000,
+      "safe_worker": false,
+      "finite_turn": false,
+      "config_read_fails": false,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": null,
+        "client_type_supports": null,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": true,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": null,
+      "scope": {
+        "review_memory": false,
+        "review_skills": false
+      },
+      "focus": "",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [],
+      "prior_snapshot": [],
+      "notification_mode": "on",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": true
+      },
+      "task_config": {
+        "enabled": true
+      },
+      "context_budget": 150000,
+      "input_budget": 150000,
+      "settings_enabled": true,
+      "settings_task": {
+        "enabled": true
+      },
+      "routing_routed": false,
+      "routing_runtime": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_key": "sk-fake",
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "command": null,
+        "args": [],
+        "routed": false
+      },
+      "can_emit": true,
+      "spawn_skip": false,
+      "whitelist_allowed": [
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "whitelist_extra": [],
+      "deny_extra": "",
+      "prompt_extra": "",
+      "reasoning_config": null,
+      "fork_kwargs": {
+        "model": "gpt-4o",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": "sk-fake",
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true
+      },
+      "prompt_name": "_SKILL_REVIEW_PROMPT",
+      "prompt_suffix": "",
+      "memory_phrase_deny": "",
+      "memory_phrase_prompt": "skill ",
+      "msg_texts": [],
+      "digest": [],
+      "call_all_ids": [],
+      "call_details": [],
+      "prior_ids": [],
+      "prior_contents": [],
+      "summary": [],
+      "classification": "none",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "",
+      "publish_cli": "  💾 Self-improvement review: ",
+      "publish_callback": "💾 Self-improvement review: "
+    }
+  },
+  {
+    "name": "action_summary_mixed",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": true
+          }
+        }
+      },
+      "task_cfg": null,
+      "context_window": 200000,
+      "safe_worker": false,
+      "finite_turn": false,
+      "config_read_fails": false,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": null,
+        "client_type_supports": null,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": true,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": null,
+      "scope": {
+        "review_memory": false,
+        "review_skills": true
+      },
+      "focus": "",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [
+        {
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "c1",
+              "function": {
+                "name": "memory",
+                "arguments": "{\"action\":\"add\",\"target\":\"memory\",\"content\":\"persisted fact\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "c2",
+              "function": {
+                "name": "skill_manage",
+                "arguments": "{\"action\":\"patch\",\"name\":\"skill-x\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c1",
+          "content": "{\"success\": true, \"target\": \"memory\", \"message\": \"Memory updated\", \"operations\": [{\"action\": \"add\", \"content\": \"Use the review model for cold caches\"}]}"
+        },
+        {
+          "role": "tool",
+          "content": "{\"success\": true, \"target\": \"skill\", \"_change\": {\"old\": \"old line\", \"new\": \"new line\"}}"
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c2",
+          "content": "{\"success\": true, \"operations_applied\": true, \"results\": [{\"success\": true, \"action\": \"patch\", \"name\": \"review-skill\", \"file_path\": null}]}"
+        }
+      ],
+      "prior_snapshot": [
+        {
+          "role": "tool",
+          "tool_call_id": "old1",
+          "content": "skipped"
+        }
+      ],
+      "notification_mode": "verbose",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": true
+      },
+      "task_config": {
+        "enabled": true
+      },
+      "context_budget": 150000,
+      "input_budget": 150000,
+      "settings_enabled": true,
+      "settings_task": {
+        "enabled": true
+      },
+      "routing_routed": false,
+      "routing_runtime": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_key": "sk-fake",
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "command": null,
+        "args": [],
+        "routed": false
+      },
+      "can_emit": true,
+      "spawn_skip": false,
+      "whitelist_allowed": [
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "whitelist_extra": [],
+      "deny_extra": "",
+      "prompt_extra": "",
+      "reasoning_config": null,
+      "fork_kwargs": {
+        "model": "gpt-4o",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": "sk-fake",
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true
+      },
+      "prompt_name": "_SKILL_REVIEW_PROMPT",
+      "prompt_suffix": "",
+      "memory_phrase_deny": "",
+      "memory_phrase_prompt": "skill ",
+      "msg_texts": [
+        "",
+        "",
+        "{\"success\": true, \"target\": \"memory\", \"message\": \"Memory updated\", \"operations\": [{\"action\": \"add\", \"content\": \"Use the review model for cold caches\"}]}",
+        "{\"success\": true, \"target\": \"skill\", \"_change\": {\"old\": \"old line\", \"new\": \"new line\"}}",
+        "{\"success\": true, \"operations_applied\": true, \"results\": [{\"success\": true, \"action\": \"patch\", \"name\": \"review-skill\", \"file_path\": null}]}"
+      ],
+      "digest": [
+        {
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "c1",
+              "function": {
+                "name": "memory",
+                "arguments": "{\"action\":\"add\",\"target\":\"memory\",\"content\":\"persisted fact\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "tool_calls": [
+            {
+              "id": "c2",
+              "function": {
+                "name": "skill_manage",
+                "arguments": "{\"action\":\"patch\",\"name\":\"skill-x\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c1",
+          "content": "{\"success\": true, \"target\": \"memory\", \"message\": \"Memory updated\", \"operations\": [{\"action\": \"add\", \"content\": \"Use the review model for cold caches\"}]}"
+        },
+        {
+          "role": "tool",
+          "content": "{\"success\": true, \"target\": \"skill\", \"_change\": {\"old\": \"old line\", \"new\": \"new line\"}}"
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c2",
+          "content": "{\"success\": true, \"operations_applied\": true, \"results\": [{\"success\": true, \"action\": \"patch\", \"name\": \"review-skill\", \"file_path\": null}]}"
+        }
+      ],
+      "call_all_ids": [
+        "c1",
+        "c2"
+      ],
+      "call_details": [
+        [
+          "c1",
+          {
+            "tool": "memory",
+            "operations": [],
+            "action": "add",
+            "target": "memory",
+            "content": "persisted fact",
+            "old_text": "",
+            "name": "",
+            "old_string": "",
+            "new_string": ""
+          }
+        ],
+        [
+          "c2",
+          {
+            "tool": "skill_manage",
+            "operations": [],
+            "action": "patch",
+            "target": "memory",
+            "content": "",
+            "old_text": "",
+            "name": "skill-x",
+            "old_string": "",
+            "new_string": ""
+          }
+        ]
+      ],
+      "prior_ids": [
+        "old1"
+      ],
+      "prior_contents": [],
+      "summary": [
+        "Memory ➕ persisted fact",
+        "skill updated",
+        "Skill 'review-skill' patched"
+      ],
+      "classification": "skill+memory",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "Memory ➕ persisted fact · skill updated · Skill 'review-skill' patched",
+      "publish_cli": "  💾 Self-improvement review: Memory ➕ persisted fact · skill updated · Skill 'review-skill' patched",
+      "publish_callback": "💾 Self-improvement review: Memory ➕ persisted fact · skill updated · Skill 'review-skill' patched"
+    }
+  },
+  {
+    "name": "summary_generic_prior_suppressed",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": true
+          }
+        }
+      },
+      "task_cfg": null,
+      "context_window": 200000,
+      "safe_worker": false,
+      "finite_turn": false,
+      "config_read_fails": false,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": null,
+        "client_type_supports": null,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": true,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": null,
+      "scope": {
+        "review_memory": false,
+        "review_skills": true
+      },
+      "focus": "",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [
+        {
+          "role": "tool",
+          "content": "{\"success\": true, \"target\": \"memory\", \"message\": \"Memory updated\", \"operations\": [{\"action\": \"add\", \"content\": \"Use the review model for cold caches\"}]}"
+        }
+      ],
+      "prior_snapshot": [
+        {
+          "role": "tool",
+          "content": "{\"success\": true, \"target\": \"memory\", \"message\": \"Memory updated\", \"operations\": [{\"action\": \"add\", \"content\": \"Use the review model for cold caches\"}]}"
+        }
+      ],
+      "notification_mode": "on",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": true
+      },
+      "task_config": {
+        "enabled": true
+      },
+      "context_budget": 150000,
+      "input_budget": 150000,
+      "settings_enabled": true,
+      "settings_task": {
+        "enabled": true
+      },
+      "routing_routed": false,
+      "routing_runtime": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_key": "sk-fake",
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "command": null,
+        "args": [],
+        "routed": false
+      },
+      "can_emit": true,
+      "spawn_skip": false,
+      "whitelist_allowed": [
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "whitelist_extra": [],
+      "deny_extra": "",
+      "prompt_extra": "",
+      "reasoning_config": null,
+      "fork_kwargs": {
+        "model": "gpt-4o",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": "sk-fake",
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true
+      },
+      "prompt_name": "_SKILL_REVIEW_PROMPT",
+      "prompt_suffix": "",
+      "memory_phrase_deny": "",
+      "memory_phrase_prompt": "skill ",
+      "msg_texts": [
+        "{\"success\": true, \"target\": \"memory\", \"message\": \"Memory updated\", \"operations\": [{\"action\": \"add\", \"content\": \"Use the review model for cold caches\"}]}"
+      ],
+      "digest": [
+        {
+          "role": "tool",
+          "content": "{\"success\": true, \"target\": \"memory\", \"message\": \"Memory updated\", \"operations\": [{\"action\": \"add\", \"content\": \"Use the review model for cold caches\"}]}"
+        }
+      ],
+      "call_all_ids": [],
+      "call_details": [],
+      "prior_ids": [],
+      "prior_contents": [
+        "{\"success\": true, \"target\": \"memory\", \"message\": \"Memory updated\", \"operations\": [{\"action\": \"add\", \"content\": \"Use the review model for cold caches\"}]}"
+      ],
+      "summary": [],
+      "classification": "none",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "",
+      "publish_cli": "  💾 Self-improvement review: ",
+      "publish_callback": "💾 Self-improvement review: "
+    }
+  },
+  {
+    "name": "notifications_off",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": true
+          }
+        }
+      },
+      "task_cfg": null,
+      "context_window": 200000,
+      "safe_worker": false,
+      "finite_turn": false,
+      "config_read_fails": false,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": null,
+        "client_type_supports": null,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": true,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": null,
+      "scope": {
+        "review_memory": false,
+        "review_skills": true
+      },
+      "focus": "",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [
+        {
+          "role": "tool",
+          "tool_call_id": "c1",
+          "content": "{\"success\": true, \"target\": \"memory\", \"message\": \"Memory updated\", \"operations\": [{\"action\": \"add\", \"content\": \"Use the review model for cold caches\"}]}"
+        }
+      ],
+      "prior_snapshot": [],
+      "notification_mode": "OFF",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": true
+      },
+      "task_config": {
+        "enabled": true
+      },
+      "context_budget": 150000,
+      "input_budget": 150000,
+      "settings_enabled": true,
+      "settings_task": {
+        "enabled": true
+      },
+      "routing_routed": false,
+      "routing_runtime": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_key": "sk-fake",
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "command": null,
+        "args": [],
+        "routed": false
+      },
+      "can_emit": true,
+      "spawn_skip": false,
+      "whitelist_allowed": [
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "whitelist_extra": [],
+      "deny_extra": "",
+      "prompt_extra": "",
+      "reasoning_config": null,
+      "fork_kwargs": {
+        "model": "gpt-4o",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": "sk-fake",
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true
+      },
+      "prompt_name": "_SKILL_REVIEW_PROMPT",
+      "prompt_suffix": "",
+      "memory_phrase_deny": "",
+      "memory_phrase_prompt": "skill ",
+      "msg_texts": [
+        "{\"success\": true, \"target\": \"memory\", \"message\": \"Memory updated\", \"operations\": [{\"action\": \"add\", \"content\": \"Use the review model for cold caches\"}]}"
+      ],
+      "digest": [
+        {
+          "role": "tool",
+          "tool_call_id": "c1",
+          "content": "{\"success\": true, \"target\": \"memory\", \"message\": \"Memory updated\", \"operations\": [{\"action\": \"add\", \"content\": \"Use the review model for cold caches\"}]}"
+        }
+      ],
+      "call_all_ids": [],
+      "call_details": [],
+      "prior_ids": [],
+      "prior_contents": [],
+      "summary": [],
+      "classification": "none",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "",
+      "publish_cli": "  💾 Self-improvement review: ",
+      "publish_callback": "💾 Self-improvement review: "
+    }
+  },
+  {
+    "name": "digest_tool_first_keep",
+    "input": {
+      "cfg": {
+        "auxiliary": {
+          "background_review": {
+            "enabled": true
+          }
+        }
+      },
+      "task_cfg": {
+        "provider": "nous",
+        "model": "review-model"
+      },
+      "context_window": 300000,
+      "safe_worker": false,
+      "finite_turn": false,
+      "config_read_fails": false,
+      "parent": {
+        "provider": "openai",
+        "model": "gpt-4o",
+        "api_mode": "chat_completions",
+        "api_key": "sk-fake",
+        "base_url": "https://api.openai.com/v1",
+        "platform": "cli",
+        "client_present": true,
+        "client_supports": null,
+        "client_type_supports": null,
+        "runtime_api_key": "sk-fake",
+        "runtime_base_url": null,
+        "runtime_credential_pool": null,
+        "request_overrides": {},
+        "max_tokens": null,
+        "acp_command": null,
+        "acp_args": [],
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "memory_enabled": true,
+        "user_profile_enabled": false,
+        "warned_routing": false,
+        "warned_effort": false,
+        "reasoning_config": null,
+        "ephemeral_system_prompt": null,
+        "prefill_messages": [],
+        "providers_allowed": null,
+        "providers_ignored": null,
+        "providers_order": null,
+        "provider_sort": null,
+        "provider_require_parameters": null,
+        "provider_data_collection": null
+      },
+      "runtime_resolve_ok": true,
+      "routed_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "parsed_effort": null,
+      "scope": {
+        "review_memory": false,
+        "review_skills": true
+      },
+      "focus": "",
+      "tool_names_skills": [
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "tool_names_memory_skills": [
+        "memory",
+        "skill_view",
+        "skills_list",
+        "skill_manage"
+      ],
+      "review_messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "old question"
+            },
+            {
+              "ignored": 1
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": "  answer with\nnewline  ",
+          "tool_calls": [
+            {
+              "function": {
+                "name": "read_file"
+              }
+            },
+            {
+              "function": {
+                "name": "x"
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": "second question"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 0"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 1"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 2"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 3"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 4"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 5"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 6"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 7"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 8"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 9"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 10"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 11"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 12"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 13"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 14"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 15"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 16"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 17"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 18"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 19"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 20"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 21"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 22"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 23"
+        }
+      ],
+      "prior_snapshot": [],
+      "notification_mode": "on",
+      "translations": {
+        "display.review.label.skill": "Skill",
+        "display.review.label.memory": "Memory",
+        "display.review.label.user": "User profile",
+        "display.review.memory_op_line": "{label} {glyph} {preview}",
+        "display.review.skill_patched_verbose": "📝 Skill '{name}' patched: \"{old}\" → \"{new}\"",
+        "display.review.skill_changed_verbose": "📝 Skill '{name}' {verb}: {description}",
+        "display.review.skill_message_verbose": "📝 {message}",
+        "display.review.skill_action": "Skill {action}",
+        "display.review.label_updated": "{label} updated",
+        "display.review.skill_result": "Skill '{name}' {verb}{path}",
+        "display.review.skill_verb.created": "created",
+        "display.review.skill_verb.rewritten": "rewritten",
+        "display.review.skill_verb.patched": "patched",
+        "display.review.skill_verb.written": "written",
+        "display.review.skill_verb.removed": "removed",
+        "display.review.skill_verb.deleted": "deleted",
+        "display.review.summary_cli": "  💾 Self-improvement review: {summary}",
+        "display.review.summary_callback": "💾 Self-improvement review: {summary}"
+      },
+      "metadata": {
+        "write_origin": null,
+        "execution_context": null,
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "env_source": "cli",
+        "task_id": null,
+        "tool_call_id": null
+      },
+      "parity_kwargs": {}
+    },
+    "expected": {
+      "task_block": {
+        "enabled": true
+      },
+      "task_config": {
+        "provider": "nous",
+        "model": "review-model"
+      },
+      "context_budget": 225000,
+      "input_budget": 225000,
+      "settings_enabled": true,
+      "settings_task": {
+        "enabled": true
+      },
+      "routing_routed": true,
+      "routing_runtime": {
+        "provider": "nous",
+        "model": "review-model",
+        "api_key": null,
+        "base_url": null,
+        "api_mode": "chat_completions",
+        "credential_pool": null,
+        "command": null,
+        "request_overrides": {},
+        "args": [],
+        "routed": true
+      },
+      "can_emit": true,
+      "spawn_skip": false,
+      "whitelist_allowed": [
+        "read_file",
+        "search_files",
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "whitelist_extra": [],
+      "deny_extra": "",
+      "prompt_extra": "",
+      "reasoning_config": null,
+      "fork_kwargs": {
+        "model": "review-model",
+        "max_iterations": 16,
+        "quiet_mode": true,
+        "platform": "cli",
+        "provider": "nous",
+        "api_mode": "chat_completions",
+        "base_url": null,
+        "api_key": null,
+        "credential_pool": null,
+        "request_overrides": {},
+        "parent_session_id": "sess-1",
+        "enabled_toolsets": null,
+        "disabled_toolsets": null,
+        "skip_memory": true
+      },
+      "prompt_name": "_SKILL_REVIEW_PROMPT",
+      "prompt_suffix": "",
+      "memory_phrase_deny": "",
+      "memory_phrase_prompt": "skill ",
+      "msg_texts": [
+        "old question",
+        "answer with\nnewline",
+        "second question",
+        "kept result 0",
+        "kept result 1",
+        "kept result 2",
+        "kept result 3",
+        "kept result 4",
+        "kept result 5",
+        "kept result 6",
+        "kept result 7",
+        "kept result 8",
+        "kept result 9",
+        "kept result 10",
+        "kept result 11",
+        "kept result 12",
+        "kept result 13",
+        "kept result 14",
+        "kept result 15",
+        "kept result 16",
+        "kept result 17",
+        "kept result 18",
+        "kept result 19",
+        "kept result 20",
+        "kept result 21",
+        "kept result 22",
+        "kept result 23"
+      ],
+      "digest": [
+        {
+          "role": "user",
+          "content": "[Earlier conversation digest — older turns summarised to bound the review's cold-write cost on the routed aux model. Recent turns follow verbatim below.]\nUSER: old question\nASSISTANT[tools: read_file, x]\nASSISTANT: answer with newline"
+        },
+        {
+          "role": "user",
+          "content": "second question"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 0"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 1"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 2"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 3"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 4"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 5"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 6"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 7"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 8"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 9"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 10"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 11"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 12"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 13"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 14"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 15"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 16"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 17"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 18"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 19"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 20"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 21"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 22"
+        },
+        {
+          "role": "tool",
+          "content": "kept result 23"
+        }
+      ],
+      "call_all_ids": [],
+      "call_details": [],
+      "prior_ids": [],
+      "prior_contents": [],
+      "summary": [],
+      "classification": "none",
+      "metadata": {
+        "session_id": "sess-1",
+        "parent_session_id": "sess-0",
+        "platform": "cli",
+        "tool_name": "memory"
+      },
+      "auto_deny": "deny",
+      "skip_secret": {
+        "success": true,
+        "reason": "background_review",
+        "stored_as": "MY_KEY",
+        "validated": false,
+        "skipped": true,
+        "message": "Secret setup was skipped."
+      },
+      "publish_summary": "",
+      "publish_cli": "  💾 Self-improvement review: ",
+      "publish_callback": "💾 Self-improvement review: "
+    }
+  }
+]
