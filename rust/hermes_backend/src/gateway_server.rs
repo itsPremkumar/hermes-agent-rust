@@ -11,6 +11,8 @@ use std::io;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
+use crate::gateway_boot::{BootFacts, boot_method_names, dispatch as boot_dispatch};
+use crate::gateway_events::{GatewayReadyFacts, ReadyTransport, gateway_ready};
 use crate::gateway_transport::{
     ClientFrame, GatewayFacts, ServePlan, UpgradeDecision, dispatch, parse_client_frame,
     parse_rpc_request, parse_upgrade_request, rejection_response, reply_to_client_frame,
@@ -18,15 +20,16 @@ use crate::gateway_transport::{
 };
 
 /// Serve forever on the plan's bind address. Each connection is independent.
-pub async fn serve(plan: ServePlan, facts: GatewayFacts) -> io::Result<()> {
+pub async fn serve(plan: ServePlan, facts: GatewayFacts, boot_facts: BootFacts) -> io::Result<()> {
     let listener = TcpListener::bind(&plan.bind_addr).await?;
     tracing::info!(bind = %plan.bind_addr, "rust gateway listening");
     loop {
         let (socket, peer) = listener.accept().await?;
         let plan = plan.clone();
         let facts = facts.clone();
+        let boot_facts = boot_facts.clone();
         tokio::spawn(async move {
-            if let Err(error) = handle(socket, plan, facts).await {
+            if let Err(error) = handle(socket, plan, facts, boot_facts).await {
                 tracing::debug!(%peer, ?error, "gateway connection ended");
             }
         });
@@ -69,7 +72,12 @@ fn head_end(bytes: &[u8]) -> Option<usize> {
         .map(|index| index + 4)
 }
 
-async fn handle(mut socket: TcpStream, plan: ServePlan, facts: GatewayFacts) -> io::Result<()> {
+async fn handle(
+    mut socket: TcpStream,
+    plan: ServePlan,
+    facts: GatewayFacts,
+    boot_facts: BootFacts,
+) -> io::Result<()> {
     let mut pending: Vec<u8> = Vec::new();
     let mut chunk = [0u8; 4096];
 
@@ -111,6 +119,19 @@ async fn handle(mut socket: TcpStream, plan: ServePlan, facts: GatewayFacts) -> 
     }
     tracing::debug!(path = %request.path, "gateway client upgraded");
 
+    // The load-bearing first server frame: canonical wire with session authority.
+    let ready = gateway_ready(&GatewayReadyFacts {
+        transport: ReadyTransport::WebSocket,
+        authority_connection: true,
+        change_events: true,
+        heartbeat_capable: true,
+        skin_name: "default".to_string(),
+        replay_epoch: "phase2".to_string(),
+    });
+    let ready_wire = serde_json::to_string(&ready.to_wire())
+        .unwrap_or_else(|_| "{\"jsonrpc\":\"2.0\",\"method\":\"event\",\"params\":{}}".to_string());
+    socket.write_all(&server_text_frame(&ready_wire)).await?;
+
     // 2. Frame loop. `rest` holds any bytes read past the HTTP head.
     pending = rest;
     loop {
@@ -132,8 +153,12 @@ async fn handle(mut socket: TcpStream, plan: ServePlan, facts: GatewayFacts) -> 
                             continue;
                         }
                     };
-                    let outcome = dispatch(&facts, &request);
-                    let wire = serde_json::to_string(&outcome.response)
+                    let response = if boot_method_names().contains(&request.method.as_str()) {
+                        boot_dispatch(&boot_facts, &request).response
+                    } else {
+                        dispatch(&facts, &request).response
+                    };
+                    let wire = serde_json::to_string(&response)
                         .unwrap_or_else(|_| "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32603,\"message\":\"serialization failed\"}}".to_string());
                     socket.write_all(&server_text_frame(&wire)).await?;
                 }

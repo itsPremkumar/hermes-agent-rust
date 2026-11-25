@@ -320,3 +320,267 @@ needed, either implement the server→client request round trip or avoid tools e
 **Invariant to keep:** never answer a stateful method with a fabricated success to make a UI test go
 green. The TUI's error paths are designed around fail-closed refusals; a lying receipt breaks the
 turn ledger and is much harder to debug than a `-32601`.
+
+---
+
+## 6. Phase 2 in exact detail — `prompt.submit` → the native turn loop
+
+This section is research only. It names the *existing* Python/TS contract and the *existing* Rust
+seams; proposed Rust types are marked **new** and are not present in the tree today.
+
+### 6.1 The `prompt.submit` contract the shipped TUI validates
+
+**Params (what arrives on the wire after the client's canonical rewrite).** The generated canonical
+shape is `CanonicalSubmitParams` (`apps/shared/src/gateway-contract.generated.ts:5412-5424`):
+`session_id`, `text`, `submission_id?`/`input_id?`, `queued?`, `attachments?`, `finite?`,
+`unattended?`, `surface?`, `voice_context?`, `interrupted?`, `voice_turn?`, `display_kind?`,
+`title_preview?`, `model_override?`, `clarify_batch?`. The Python authority accepts exactly that key
+set and refuses anything else with `invalid_params` (`gateway/session_controls.py:866-877`).
+
+- **`submission_id` → `input_id` translation is client-side, once.**
+  `canonicalRequest` copies `params.submission_id` into `params.input_id` and *deletes*
+  `submission_id` for `prompt.submit`/`session.steer`/`session.redirect`
+  (`apps/shared/src/gateway-canonical.ts:63-66`). The unit test pins the exact rewrite:
+  `{session_id:'sid', submission_id:'prepared-id', text:'hello', queued:true}` becomes
+  `{session_id:'sid', input_id:'prepared-id', text:'hello', queued:true}`
+  (`ui-tui/src/__tests__/canonicalGateway.test.ts:20`). The TUI builds `submission_id` from its own
+  durable `QueueItem.submissionId` and sets `queued: true` for a normal input
+  (`ui-tui/src/app/submissionCore.ts:136-155`, `:414-425`). The Python side accepts either spelling as
+  the admission's request identity (`gateway/session_controls.py:875-877`).
+- **The reply is translated back on the client.** `canonicalResult` takes a receipt with a `ref` and
+  returns `{...value, input_id: request.input_id, target_profile_home: value.ref.profile_id,
+  target_session_id: value.ref.session_id}` (`apps/shared/src/gateway-canonical.ts:82-89`); the test
+  pins those three fields (`ui-tui/src/__tests__/canonicalGateway.test.ts:22-23`). The server's
+  `admission_id` is **not** overwritten by the input id.
+- **`clarify_batch: true` is only sent when `runtime.describe` advertised `clarify-batch-v1`**
+  (`ui-tui/src/app/submissionCore.ts:414-425`; `apps/shared/src/json-rpc-channel.ts:225`).
+
+**AdmissionStatus — the exact receipt fields.** Canonical model
+`AdmissionStatus` (`tui_gateway/contracts/canonical.py:33-43`): `admission_id: str`,
+`ref: {profile_id, session_id}`, `sequence: int`,
+`status: 'queued'|'started'|'unknown'|'terminal'`, `outcome: str|null`,
+`authority_epoch: int`, `execution_generation: int|null`. Same shape as the Python dataclass
+`gateway/session_contract.py:52-60`, projected from the durable ledger row by
+`gateway/session_authority.py:461-466` and sent by `gateway/session_controls.py:811-813`
+(`asdict(receipt)`). Generated TS: `apps/shared/src/gateway-contract.generated.ts:4807-4815`.
+
+**What the client actually checks.** `settleAdmissionReply` accepts the receipt only when all four
+conditions hold (`ui-tui/src/app/submissionCore.ts:221-243`):
+
+1. `(r.input_id ?? r.admission_id) === item.submissionId`;
+2. `destination.storedSid` is truthy and `r.target_session_id === destination.storedSid`;
+3. `r.target_profile_home === (destination.ownerHome ?? destination.profileHome)`;
+4. `r.status` is one of `queued|started|terminal|unknown`.
+
+`ownerHome` is the *gateway's* `info.profile_id` when `HERMES_TUI_GATEWAY_URL` is set, otherwise the
+client's canonicalized `HERMES_HOME` (`ui-tui/src/app/submissionDestination.ts:16-45`; the
+`realpathSync` detail is exercised in `ui-tui/src/__tests__/busyQueueAdmission.test.tsx:28-31`,
+`:45-47`). Any mismatch produces "delivery unconfirmed" (`submissionCore.ts:239-242`). **A Rust
+gateway must echo the same `ref` and mint a stable admission id; a generic success object is
+rejected even though the RPC answered 2.0.** On a `terminal`/`unknown` receipt the client immediately
+calls `session.activate {session_id, omit_messages:true}` and requires a snapshot with
+`session_id`, `info`, and a boolean `running` (`submissionCore.ts:245-286`).
+
+**Exact frame sequence for one canonical turn** (notifications are JSON-RPC `method:"event"` with no
+`id`; see §2 of this doc):
+
+1. Server → client: RPC **response** to `prompt.submit` carrying the `AdmissionStatus` above
+   (`gateway/session_controls.py:806-813`). This is a *result*, not an event.
+2. Server → client: `session.info` event publishing the FIFO row `queued` → `started`
+   (`gateway/session_authority.py:668-675` → `_publish_pending`; the claim's execution stamp and its
+   `message.start` are committed in one tracked write at `gateway/session_authority.py:1229-1242`).
+   This drives the busy/queue panel (`ui-tui/src/app/createGatewayEventHandler.ts:1240`,
+   `ui-tui/src/hooks/useQueue.ts:373`).
+3. Server → client: `message.start` (`tui_gateway/prompt_turn.py:1177-1182`; contract
+   `tui_gateway/contracts/events.py:135-151`). Payload may be `{}` for an ordinary admission.
+4. Server → client: zero or more `message.delta` with `payload.text` string (or `null` as a segment
+   boundary), optional `rendered`, `turn_id`, `segment`, `offset`
+   (`tui_gateway/prompt_turn.py:770-787`; `tui_gateway/contracts/events.py:154-178`; generated TS
+   `apps/shared/src/gateway-contract.generated.ts:5948-5956`).
+5. Server → client: `message.complete` with `payload.{text, status:'complete'|'error'|'interrupted',
+   usage}` (`tui_gateway/prompt_turn.py:1210-1215`, `:935-964`; generated TS
+   `apps/shared/src/gateway-contract.generated.ts:5970-5990`).
+6. Client → server (only if the receipt was `terminal`/`unknown`): `prompt.receipt
+   {session_id, admission_id, include_result?}` (`ui-tui/src/app/submissionCore.ts:245-284`;
+   canonical contract `tui_gateway/contracts/canonical.py:45-60`; handler
+   `gateway/session_controls.py:911-920`).
+
+Every event frame's `params` carries `type`, `session_id`, `payload`, plus the canonical stamps
+`seq`, `replay_epoch`, `authority_epoch`, `execution_generation`, `admission_id`
+(`gateway/session_events.py:75-91`; client envelope `apps/shared/src/gateway-events.ts:56-83`).
+`session_id` must equal the UI's `sid` or the handler drops the frame outright
+(`ui-tui/src/app/createGatewayEventHandler.ts:1183-1188`). The client dispatches `message.start`,
+`message.delta`, `message.complete` at `createGatewayEventHandler.ts:1293-1297`, `:1817-1820`,
+`:1831-1837`.
+
+### 6.2 Driving the existing Rust loop from the gateway server
+
+**What exists today.** `hermes_backend::run_turn` is a re-export alias of `agent_loop::run`
+(`rust/hermes_backend/src/lib.rs:71`). `run` delegates to `run_with_recovery`
+(`rust/hermes_backend/src/agent_loop.rs:2783-2802`, `:2820-2949`): for up to `max_turns` it calls
+`client.complete(model, &assembled_request, &registry.specs())`, pushes the assistant `Message`,
+either returns on a final answer or executes each `ToolCall` synchronously via `registry.call(...)`,
+appends `Message::tool(...)` rows, and loops. `final_answer(&messages)` extracts the last assistant
+text (`agent_loop.rs:3019-3026`). The only in-tree caller is the CLI `Command::Run` path
+(`rust/hermes_backend/src/main.rs:967-1010`): it builds
+`vec![Message::text("system", &system_prompt()), user_message(&prompt)]`, constructs
+`LlmClient::with_mode(&config.base_url, &config.api_key, config.api_mode())`, awaits `run_turn`,
+prints `final_answer`, then `SessionStore::save(id, &messages)`. `Config` is env-derived
+(`rust/hermes_backend/src/config.rs:11-29`, `:29-70`), with `has_credentials()` requiring a non-empty
+API key (`:83-85`), `api_mode()` inferred from model/URL (`:87-95`), and `sessions_dir()` (`:75`).
+
+**The seams to use, not reimplement:**
+
+- `ChatClient` trait — `complete(&self, model, &[Message], &[ToolSpec]) -> Future<ChatResponse>`
+  (`agent_loop.rs:28-48`). `LlmClient` implements it (`llm.rs:104-169`): `with_mode` builds a
+  `hermes_providers::Transport` (`:121-134`), `chat` serializes `Message`/`ToolSpec` to JSON and
+  calls `transport.chat` (`:147-168`). A fake endpoint therefore only needs to speak OpenAI chat
+  completions at `HERMES_BASE_URL` with a non-empty key; `LlmClient::new` is ChatCompletions mode
+  (`llm.rs:111-117`).
+- `Message` (`llm.rs:13-50`), `ToolCall`/`FunctionCall`/`ToolSpec` (`llm.rs:52-91`), `ChatResponse`
+  /`Choice` (`llm.rs:93-102`) are plain serde types — build the initial transcript directly, no wire
+  adapter needed.
+- `EventSink` (`agent_loop.rs:63-119`) and `CompactionEngine` (`agent_loop.rs:125-194`) are the
+  side-effect seams; the shipped defaults `NullSink` (`:121-123`) and `NoCompaction` (`:194`)
+  discard/neutralize everything. `run_with_recovery` accepts both, `run` hardcodes them.
+- `Registry` (`rust/hermes_backend/src/tools.rs:8182-8339`): `specs()` (`:8318-8323`), `call()`
+  (`:8327-8339`), built by `builtin(ctx)` (`:8193-8205`) or `builtin_with_sink` (`:8211-8223`).
+
+**Re-entrant / stateful split:**
+
+| Concern | Classification | Why |
+|---|---|---|
+| `run_turn` / `run_with_recovery`, message canonicalization, phase decisions | **re-entrant** | inputs are `&impl ChatClient`, `&Registry`, `&mut Vec<Message>` and injected facts; no process-global state (`agent_loop.rs:2820-2828`, `:3028-3034`) |
+| The `Vec<Message>` transcript | **stateful per session** | the loop mutates it in place and callers persist it (`agent_loop.rs:2783-2784`); one vector per session, never shared across turns |
+| Admission ledger (`admission_id`, `sequence`, `status`, `authority_epoch`, `execution_generation`) | **stateful per session/owner** | Python keeps it in SQLite and reads it back to build receipts (`gateway/session_authority.py:461-466`, `:783-788`); the Rust port has no live ledger in the gateway |
+| `EventSink` instance | **stateful per turn** | `&mut impl EventSink` (`agent_loop.rs:2827`); a sink must route frames to the right subscribers |
+| `LlmClient` / `hermes_providers::Transport` | **build per session (or per turn)** | owns a transport, no shared `Arc` in `llm.rs:104-108`; do not read credentials from launch-time env per turn (see blockers) |
+| `Registry` | **shared with care** | `ToolContext` carries `Arc<Mutex<TodoState>>` (`tools.rs:8240`), i.e. mutable state; `builtin()` has no real executors (`tools.rs:8189-8204`) |
+| Tool execution | **blocking** | `Registry::call` is synchronous (`tools.rs:8327`); it cannot run inline on the single-threaded accept/frame loop (`gateway_server.rs:114-156`) |
+| Boot-method dispatch | **pure** | `dispatch` is a fn-table lookup over injected `GatewayFacts`, no state (`rust/hermes_backend/src/gateway_transport.rs:26-28`, `:904-945`) |
+
+**Critical honesty note:** the Rust *contract* catalog does register the string `prompt.submit`
+(`rust/hermes_contracts/src/rpc_methods.rs:175`) with a handler that returns a recorded clean-profile
+snapshot (`rust/hermes_contracts/src/rpc_dispatch.rs:1931-1934` via `batch_q_result`, `:1883-1893` —
+"no turn admitted on a clean session: all-null snapshot"). That is **not** an admission receipt and
+must never be wired to the live socket as one. The live `gateway_server.rs` does not use that catalog
+at all: its table is the seven read-only boot methods
+(`gateway_transport.rs:906-915`), and unknown methods already fail closed with `-32601`
+(`:922-945`). The Phase-1 listener clones `GatewayFacts` per accepted socket
+(`gateway_server.rs:20-33`) and writes exactly one response frame per request (`:127-139`) — there is
+no notification path, no per-session state and no event fanout yet (`:1-7`).
+
+### 6.3 Minimal implementation plan (one turn, fake or real endpoint)
+
+The names below are **proposed**; no such types exist today. Keep the change to `gateway_server.rs`,
+`gateway_transport.rs`, `main.rs` and one small new module.
+
+1. **Make the listener stateful by injection.** Change `serve`/`handle`
+   (`gateway_server.rs:21`, `:72`) to take an `Arc`-backed service handle alongside `GatewayFacts`,
+   instead of cloning value facts per connection (`:26-27`). Keep the existing HTTP upgrade, RFC 6455
+   frame parsing and fail-closed `-32601` dispatch (`:76-148`) untouched. Add a per-connection
+   writer half so the turn task can emit notifications; today the writer is only `socket.write_all`
+   inside the frame loop (`:138`).
+2. **Add the smallest state types (new).** `SessionState { messages: Vec<Message>, running: bool,
+   authority_epoch: u64, execution_generation: u64, next_seq: u64, receipts:
+   HashMap<String, AdmissionReceipt> }` and `AdmissionReceipt { admission_id, ref:{profile_id,
+   session_id}, sequence, status, outcome, authority_epoch, execution_generation }` mirroring
+   `gateway/session_contract.py:52-60` field-for-field. A `HashMap<String, SessionState>` keyed by
+   the UI `session_id` is the whole registry; `stored_session_id` and `subscription_id` can map to
+   the same key for one turn. Use `new_session_id()`/`valid_session_id()`
+   (`rust/hermes_backend/src/session.rs:67-80`) for id minting/validation.
+3. **Wire config + client + registry at startup.** In `Command::ServeGateway`
+   (`rust/hermes_backend/src/main.rs:318-326`, dispatch at `:802-840`), build `Config::from_env()`,
+   a `Registry`, and a `LlmClient::with_mode(...)` factory per session (mirror the CLI path at
+   `main.rs:975-990`). Point `HERMES_BASE_URL`/`OPENAI_API_KEY` at a local fake OpenAI-compatible
+   server for the first end-to-end test; `Config::has_credentials()` gates real calls
+   (`config.rs:83-85`).
+4. **Implement `prompt.submit` on the live dispatcher** (a new entry beside `BOOT_METHODS`,
+   `gateway_transport.rs:906-915`): validate the key set from `gateway/session_controls.py:870-877`,
+   read `input_id` (falling back to `submission_id`), append `Message::text("user", text)` to that
+   session's transcript, mint an `admission_id` (uuid) plus `sequence` and set `status:"queued"`,
+   store the receipt, then **immediately** answer the RPC with the full `AdmissionStatus` object
+   (`tui_gateway/contracts/canonical.py:33-43`). Flip `running = true` and spawn a Tokio task — do
+   not run `run_turn` on the frame loop; `Registry::call` is blocking (`tools.rs:8327`).
+5. **Run the turn in the spawned task.** For a first turn with no tool side effects, construct a
+   `Registry` with no specs (or accept that `builtin()` tools report typed errors until a sink is
+   injected, `tools.rs:8189-8204`) and call
+   `hermes_backend::run_turn(&client, &config.model, &registry, &mut state.messages, config.max_turns).await`
+   (`main.rs:983-990` is the exact call shape). Initialize `messages` with
+   `Message::text("system", &system_prompt())` plus the user row, as the CLI does
+   (`main.rs:975-978`).
+6. **Emit the frames from that task (new `GatewayEventSink`).** Implement `agent_loop::EventSink`
+   (`agent_loop.rs:63-119`) to record phase events into a bounded channel consumed by the connection
+   writer, and additionally wrap the final `final_answer` (`agent_loop.rs:3019-3026`) into the
+   `message.start` → one `message.delta` → `message.complete` sequence. The delta is a single chunk
+   until a token-streaming seam exists (§6.4). Stamp each frame exactly as
+   `gateway/session_events.py:75-91`: `params.type`, `params.session_id` (the UI sid, or the handler
+   drops it — `createGatewayEventHandler.ts:1186-1188`), `params.payload`, `seq` (monotonic per
+   session), `replay_epoch` (constant string per process), `authority_epoch`,
+   `execution_generation`, `admission_id`. Payload shapes: `events.py:135-178` and generated TS
+   `:5941-5990`.
+7. **Settle the receipt.** On success set `status:"terminal"`, `outcome:"completed"` and attach the
+   final text/usage to the stored receipt; on task error set `outcome:"error"` (or `"interrupted"`).
+   Answer `prompt.receipt {session_id, admission_id}` from that map (`canonical.py:45-60`,
+   `session_controls.py:911-920`). Clear `running` only after `message.complete` is queued, so a
+   following `session.activate` cannot report `running:false` while the final frame is still in
+   flight.
+8. **Keep the Phase-1 stubs for everything else.** `runtime.describe`, `session.create`,
+   `session.activate {omit_messages:true}` etc. remain as specified in §3–§5 of this doc;
+   `session.activate` must now read `running` from `SessionState` instead of a constant. Never let
+   the contract-catalog `prompt_submit` stub (`rpc_dispatch.rs:1931-1934`) shadow the live handler.
+9. **Verify against the shipped tests, not a hand-rolled client.** Point `HERMES_TUI_GATEWAY_URL` at
+   the Rust listener and require: receipt matching passes (`submissionCore.ts:224-229`,
+   `canonicalGateway.test.ts:20-23`, `busyQueueAdmission.test.tsx:45-47`); one
+   `message.start`/`delta`/`complete` triple with the correct `session_id`; UI returns to
+   `status: ready` after completion; no "delivery unconfirmed" or request timeouts.
+
+### 6.4 Honest blockers (why "one turn" is still bounded)
+
+1. **Profile scope binding is not ported.** The Rust `secret_scope` and `runtime_scope` modules are
+   *pure decision* ports with no context binding: they explicitly do no env/file/contextvar work and
+   leave hydration and the mutating context managers to Python
+   (`rust/hermes_backend/src/secret_scope.rs:1-37`, `runtime_scope.rs:1-45`). `Config::from_env`
+   reads launch-process env once (`config.rs:29-70`), and `ServeGateway` has no profile selector
+   (`main.rs:318-326`). A gateway serving a second profile must bind that profile's home + secret
+   scope + terminal scope *before* credential/config reads (`tui_gateway/AGENTS.md` § Profile scope);
+   a Rust listener that just uses launch env is a silent default-profile credential leak. This is a
+   real cross-profile boundary, not a cosmetic gap.
+2. **Session persistence is JSON, not `state.db`.** `SessionStore` writes `{id, created_at,
+   messages}` to `<dir>/<id>.json` (`rust/hermes_backend/src/session.rs:1-4`, `:14-49`). The TUI
+   client's completion path explicitly reconciles against `state.db` for interrupted partials
+   (`createGatewayEventHandler.ts:1839-1843`) and `canonicalResult` expects stored rows with
+   `content`/`row_id`/`stored_session_id` (`gateway-canonical.ts:91-109`). Rust `hermes_persistence`
+   does define `session_admissions` and its indexes (`rust/hermes_persistence/src/schema_sql.rs:152-178`),
+   but `gateway_server.rs` does not open that store. Until it does, reconnect/resume, replay and a
+   durable receipt ledger cannot be honest — an in-memory `HashMap` is acceptable only for a single
+   process-lifetime demo and must be labelled as such.
+3. **Cancellation / interrupt has no seam.** Canonical `prompt.cancel` and `prompt.resolve_unknown`
+   exist (`tui_gateway/contracts/canonical.py:63-80`; handler
+   `gateway/session_controls.py:926-947`), but `run_with_recovery` is a plain `for _ in 0..max_turns`
+   loop with no cancellation token (`agent_loop.rs:2820-2949`) and Rust has no `running` flag / turn
+   handle equivalent to Python's `_run_thread` + `_turn_cancel_requested`
+   (`tui_gateway/methods_prompt.py:1002-1009`, `:710-719`). A Phase-2 gateway should refuse cancel
+   rather than pretend: `-32601` is honest, `{"status":"terminal","outcome":"cancelled"}` without an
+   abort is not.
+4. **No token-level streaming.** `ChatClient::complete` returns the whole `ChatResponse`
+   (`agent_loop.rs:28-37`; `llm.rs:138-168`) and `hermes_providers::Transport::chat` is a unary call.
+   The `turn_id`/`segment`/`offset` stamping in `tui_gateway/stream_segments.py:64-68` is Python-only.
+   The minimal plan therefore emits one `message.delta` with the final text; true incremental
+   streaming needs a new streaming `ChatClient` variant plus an SSE-capable transport, i.e. a new
+   core seam, not a flag.
+5. **Tool execution is not wired to the gateway.** `Registry::builtin` installs no executors and
+   terminal/browser/vision/delegate side effects fail with typed errors until a sink is injected
+   (`tools.rs:8189-8204`); the deterministic `builtin_with_sink` exists for parity tests
+   (`:8211-8223`). `Registry::call` is synchronous (`:8327`) so it must be off the frame loop. More
+   fundamentally, the live listener has no server→client request transport: it only answers
+   client requests and writes one response frame (`gateway_server.rs:114-148`), while approval /
+   clarify / sudo / secret are `srq-<n>` requests the client must settle
+   (`tui_gateway/AGENTS.md` Transport section; `json-rpc-channel.ts:396-425`). Per §4, keep the first
+   turn tool-free (`tools: []`) or never send a question you cannot settle.
+6. **Boot surface is still incomplete.** `runtime.describe` and `session.create` are not in the seven
+   method boot table (`gateway_transport.rs:906-915`); they remain Phase-1 stubs in this document's
+   §3.1–§3.2 and must be correct before `prompt.submit` is even reachable, because a wrong
+   `session.create.sources` makes every session fail client-side (`gateway-canonical.ts:42-60`).
+   Event `seq`/`replay_epoch` replay is likewise not implemented: per §4, refuse
+   `session.resume`/`session.events.since` rather than fabricate history.

@@ -1,0 +1,612 @@
+[
+  {
+    "kind": "ready",
+    "name": "ready_ws_owner",
+    "facts": {
+      "transport": "websocket",
+      "authority_connection": true,
+      "change_events": true,
+      "skin_name": "default",
+      "heartbeat_capable": true,
+      "replay_epoch": "epoch-ws"
+    },
+    "expected": {
+      "wire": {
+        "jsonrpc": "2.0",
+        "method": "event",
+        "params": {
+          "type": "gateway.ready",
+          "payload": {
+            "skin": {
+              "name": "default",
+              "colors": {},
+              "light_colors": {},
+              "dark_colors": {},
+              "branding": {},
+              "banner_logo": "",
+              "banner_hero": "",
+              "tool_prefix": "",
+              "help_header": "",
+              "customCSS": ""
+            },
+            "change_events": true,
+            "heartbeat": true,
+            "replay_epoch": "epoch-ws",
+            "session_authority": true
+          }
+        }
+      },
+      "session_authority": true,
+      "heartbeat": true,
+      "verdict": "canonical"
+    }
+  },
+  {
+    "kind": "ready",
+    "name": "ready_ws_listener",
+    "facts": {
+      "transport": "websocket",
+      "authority_connection": false,
+      "change_events": true,
+      "skin_name": "mono",
+      "heartbeat_capable": true,
+      "replay_epoch": "epoch-ws2"
+    },
+    "expected": {
+      "wire": {
+        "jsonrpc": "2.0",
+        "method": "event",
+        "params": {
+          "type": "gateway.ready",
+          "payload": {
+            "skin": {
+              "name": "mono",
+              "colors": {},
+              "light_colors": {},
+              "dark_colors": {},
+              "branding": {},
+              "banner_logo": "",
+              "banner_hero": "",
+              "tool_prefix": "",
+              "help_header": "",
+              "customCSS": ""
+            },
+            "change_events": true,
+            "heartbeat": true,
+            "replay_epoch": "epoch-ws2"
+          }
+        }
+      },
+      "session_authority": null,
+      "heartbeat": true,
+      "verdict": "negotiated"
+    }
+  },
+  {
+    "kind": "ready",
+    "name": "ready_ws_no_heartbeat",
+    "facts": {
+      "transport": "websocket",
+      "authority_connection": true,
+      "change_events": true,
+      "skin_name": "default",
+      "heartbeat_capable": false,
+      "replay_epoch": "epoch-ws3"
+    },
+    "expected": {
+      "wire": {
+        "jsonrpc": "2.0",
+        "method": "event",
+        "params": {
+          "type": "gateway.ready",
+          "payload": {
+            "skin": {
+              "name": "default",
+              "colors": {},
+              "light_colors": {},
+              "dark_colors": {},
+              "branding": {},
+              "banner_logo": "",
+              "banner_hero": "",
+              "tool_prefix": "",
+              "help_header": "",
+              "customCSS": ""
+            },
+            "change_events": true,
+            "heartbeat": false,
+            "replay_epoch": "epoch-ws3",
+            "session_authority": true
+          }
+        }
+      },
+      "session_authority": true,
+      "heartbeat": false,
+      "verdict": "canonical"
+    }
+  },
+  {
+    "kind": "ready",
+    "name": "ready_stdio",
+    "facts": {
+      "transport": "stdio",
+      "authority_connection": true,
+      "change_events": true,
+      "skin_name": "default",
+      "heartbeat_capable": true,
+      "replay_epoch": "epoch-stdio"
+    },
+    "expected": {
+      "wire": {
+        "jsonrpc": "2.0",
+        "method": "event",
+        "params": {
+          "type": "gateway.ready",
+          "payload": {
+            "skin": {
+              "name": "default",
+              "colors": {},
+              "light_colors": {},
+              "dark_colors": {},
+              "branding": {},
+              "banner_logo": "",
+              "banner_hero": "",
+              "tool_prefix": "",
+              "help_header": "",
+              "customCSS": ""
+            },
+            "change_events": true,
+            "replay_epoch": "epoch-stdio"
+          }
+        }
+      },
+      "session_authority": null,
+      "heartbeat": null,
+      "verdict": "legacy"
+    }
+  },
+  {
+    "kind": "message",
+    "name": "start_plain",
+    "facts": {
+      "event": "message.start",
+      "session_id": "sess-1",
+      "previous_seq": null,
+      "replay_epoch": null,
+      "authority_epoch": null,
+      "execution_generation": null,
+      "admission_id": null,
+      "message": null,
+      "payload": {}
+    },
+    "expected": {
+      "wire": {
+        "jsonrpc": "2.0",
+        "method": "event",
+        "params": {
+          "type": "message.start",
+          "session_id": "sess-1",
+          "payload": {},
+          "seq": 1
+        }
+      },
+      "seq": 1
+    }
+  },
+  {
+    "kind": "message",
+    "name": "start_automation",
+    "facts": {
+      "event": "message.start",
+      "session_id": "sess-1",
+      "previous_seq": 2,
+      "replay_epoch": "epoch-turn",
+      "authority_epoch": 1,
+      "execution_generation": 3,
+      "admission_id": "adm-3",
+      "message": {
+        "id": "m-start",
+        "role": "assistant",
+        "content": ""
+      },
+      "payload": {
+        "display_kind": "background_process",
+        "display_text": "Background job finished",
+        "notification_category": "diagnostic",
+        "text": "",
+        "turn_id": "turn-3"
+      }
+    },
+    "expected": {
+      "wire": {
+        "jsonrpc": "2.0",
+        "method": "event",
+        "params": {
+          "authority_epoch": 1,
+          "execution_generation": 3,
+          "admission_id": "adm-3",
+          "type": "message.start",
+          "session_id": "sess-1",
+          "payload": {
+            "display_kind": "background_process",
+            "display_text": "Background job finished",
+            "notification_category": "diagnostic",
+            "text": "",
+            "turn_id": "turn-3",
+            "message": {
+              "id": "m-start",
+              "role": "assistant",
+              "content": ""
+            }
+          },
+          "replay_epoch": "epoch-turn",
+          "seq": 3
+        }
+      },
+      "seq": 3
+    }
+  },
+  {
+    "kind": "message",
+    "name": "delta_text",
+    "facts": {
+      "event": "message.delta",
+      "session_id": "sess-1",
+      "previous_seq": 4,
+      "replay_epoch": null,
+      "authority_epoch": null,
+      "execution_generation": null,
+      "admission_id": null,
+      "message": null,
+      "payload": {
+        "text": "Hel",
+        "rendered": "Hel",
+        "turn_id": "turn-3",
+        "segment": 2,
+        "offset": 3
+      }
+    },
+    "expected": {
+      "wire": {
+        "jsonrpc": "2.0",
+        "method": "event",
+        "params": {
+          "type": "message.delta",
+          "session_id": "sess-1",
+          "payload": {
+            "text": "Hel",
+            "rendered": "Hel",
+            "turn_id": "turn-3",
+            "segment": 2,
+            "offset": 3
+          },
+          "seq": 5
+        }
+      },
+      "seq": 5
+    }
+  },
+  {
+    "kind": "message",
+    "name": "delta_boundary",
+    "facts": {
+      "event": "message.delta",
+      "session_id": "sess-1",
+      "previous_seq": 5,
+      "replay_epoch": null,
+      "authority_epoch": null,
+      "execution_generation": null,
+      "admission_id": null,
+      "message": null,
+      "payload": {
+        "text": null
+      }
+    },
+    "expected": {
+      "wire": {
+        "jsonrpc": "2.0",
+        "method": "event",
+        "params": {
+          "type": "message.delta",
+          "session_id": "sess-1",
+          "payload": {
+            "text": null
+          },
+          "seq": 6
+        }
+      },
+      "seq": 6
+    }
+  },
+  {
+    "kind": "message",
+    "name": "complete_plain",
+    "facts": {
+      "event": "message.complete",
+      "session_id": "sess-1",
+      "previous_seq": 6,
+      "replay_epoch": null,
+      "authority_epoch": null,
+      "execution_generation": null,
+      "admission_id": null,
+      "message": null,
+      "payload": {
+        "text": "final",
+        "status": "complete"
+      }
+    },
+    "expected": {
+      "wire": {
+        "jsonrpc": "2.0",
+        "method": "event",
+        "params": {
+          "type": "message.complete",
+          "session_id": "sess-1",
+          "payload": {
+            "text": "final",
+            "status": "complete"
+          },
+          "seq": 7
+        }
+      },
+      "seq": 7
+    }
+  },
+  {
+    "kind": "message",
+    "name": "complete_canonical",
+    "facts": {
+      "event": "message.complete",
+      "session_id": "sess-1",
+      "previous_seq": 7,
+      "replay_epoch": "epoch-turn",
+      "authority_epoch": 1,
+      "execution_generation": 3,
+      "admission_id": "adm-3",
+      "message": null,
+      "payload": {
+        "text": "answer:epoch1",
+        "content": "answer:epoch1",
+        "admission_id": "adm-3",
+        "outcome": "completed",
+        "status": "complete"
+      }
+    },
+    "expected": {
+      "wire": {
+        "jsonrpc": "2.0",
+        "method": "event",
+        "params": {
+          "authority_epoch": 1,
+          "execution_generation": 3,
+          "admission_id": "adm-3",
+          "type": "message.complete",
+          "session_id": "sess-1",
+          "payload": {
+            "text": "answer:epoch1",
+            "content": "answer:epoch1",
+            "admission_id": "adm-3",
+            "outcome": "completed",
+            "status": "complete"
+          },
+          "replay_epoch": "epoch-turn",
+          "seq": 8
+        }
+      },
+      "seq": 8
+    }
+  },
+  {
+    "kind": "session",
+    "name": "session_updated_rename",
+    "facts": {
+      "event": "session.updated",
+      "session_id": "sess-1",
+      "previous_seq": 5,
+      "replay_epoch": "epoch-mut",
+      "authority_epoch": null,
+      "execution_generation": null,
+      "admission_id": null,
+      "payload": {
+        "session_id": "sess-1",
+        "revision": 3,
+        "operation": "rename",
+        "title": "Renamed while idle"
+      }
+    },
+    "expected": {
+      "wire": {
+        "jsonrpc": "2.0",
+        "method": "event",
+        "params": {
+          "type": "session.updated",
+          "session_id": "sess-1",
+          "payload": {
+            "session_id": "sess-1",
+            "revision": 3,
+            "operation": "rename",
+            "title": "Renamed while idle"
+          },
+          "replay_epoch": "epoch-mut",
+          "seq": 6
+        }
+      },
+      "seq": 6
+    }
+  },
+  {
+    "kind": "session",
+    "name": "session_created_receipt",
+    "facts": {
+      "event": "session.created",
+      "session_id": "sess-1",
+      "previous_seq": null,
+      "replay_epoch": null,
+      "authority_epoch": null,
+      "execution_generation": null,
+      "admission_id": null,
+      "payload": {
+        "session_id": "sess-2",
+        "stored_session_id": "sess-2",
+        "revision": 1,
+        "operation": "create",
+        "title": "New chat"
+      }
+    },
+    "expected": {
+      "wire": {
+        "jsonrpc": "2.0",
+        "method": "event",
+        "params": {
+          "type": "session.created",
+          "session_id": "sess-1",
+          "payload": {
+            "session_id": "sess-2",
+            "stored_session_id": "sess-2",
+            "revision": 1,
+            "operation": "create",
+            "title": "New chat"
+          },
+          "seq": 1
+        }
+      },
+      "seq": 1
+    }
+  },
+  {
+    "kind": "notification",
+    "name": "notice_global",
+    "facts": {
+      "event_type": "notice",
+      "session_id": null,
+      "previous_seq": null,
+      "replay_epoch": null,
+      "payload": {
+        "message": "capabilities refreshed"
+      }
+    },
+    "expected": {
+      "wire": {
+        "jsonrpc": "2.0",
+        "method": "event",
+        "params": {
+          "type": "notice",
+          "payload": {
+            "message": "capabilities refreshed"
+          }
+        }
+      },
+      "seq": null
+    }
+  },
+  {
+    "kind": "notification",
+    "name": "notification_show_session",
+    "facts": {
+      "event_type": "notification.show",
+      "session_id": "sess-1",
+      "previous_seq": 9,
+      "replay_epoch": null,
+      "payload": {
+        "text": "Low disk",
+        "level": "warn",
+        "kind": "sticky",
+        "ttl_ms": 5000
+      }
+    },
+    "expected": {
+      "wire": {
+        "jsonrpc": "2.0",
+        "method": "event",
+        "params": {
+          "type": "notification.show",
+          "session_id": "sess-1",
+          "payload": {
+            "text": "Low disk",
+            "level": "warn",
+            "kind": "sticky",
+            "ttl_ms": 5000
+          },
+          "seq": 10
+        }
+      },
+      "seq": 10
+    }
+  },
+  {
+    "kind": "seq",
+    "name": "seq_first",
+    "facts": {
+      "previous": null,
+      "has_session_id": true
+    },
+    "expected": {
+      "seq": 1
+    }
+  },
+  {
+    "kind": "seq",
+    "name": "seq_next",
+    "facts": {
+      "previous": 3,
+      "has_session_id": true
+    },
+    "expected": {
+      "seq": 4
+    }
+  },
+  {
+    "kind": "seq",
+    "name": "seq_global_none",
+    "facts": {
+      "previous": null,
+      "has_session_id": false
+    },
+    "expected": {
+      "seq": null
+    }
+  },
+  {
+    "kind": "seq",
+    "name": "seq_global_with_previous",
+    "facts": {
+      "previous": 3,
+      "has_session_id": false
+    },
+    "expected": {
+      "seq": null
+    }
+  },
+  {
+    "kind": "authority",
+    "name": "authority_stdio",
+    "facts": {
+      "transport": "stdio",
+      "authority_connection": true
+    },
+    "expected": {
+      "enabled": false
+    }
+  },
+  {
+    "kind": "authority",
+    "name": "authority_ws_unbound",
+    "facts": {
+      "transport": "websocket",
+      "authority_connection": false
+    },
+    "expected": {
+      "enabled": false
+    }
+  },
+  {
+    "kind": "authority",
+    "name": "authority_ws_owner",
+    "facts": {
+      "transport": "websocket",
+      "authority_connection": true
+    },
+    "expected": {
+      "enabled": true
+    }
+  }
+]

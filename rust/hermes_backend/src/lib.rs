@@ -24,7 +24,9 @@ pub mod delegation_runtime;
 pub mod dispatch;
 pub mod error;
 pub mod gateway_attach;
+pub mod gateway_boot;
 pub mod gateway_command_errors;
+pub mod gateway_events;
 pub mod gateway_multiplex;
 pub mod gateway_progress;
 pub mod gateway_runtime;
@@ -128,9 +130,24 @@ pub use gateway_attach::{
     attachable, failure_message, final_receipt, reattach_allowed, service_session_warning,
     start_action, state_verdict,
 };
+pub use gateway_boot::{
+    BootError, BootFacts, BootVerdict, CommandsCatalogFacts, CommandsCatalogVerdict,
+    ConfigFullFacts, ConfigFullVerdict, RuntimeDescribeFacts, RuntimeDescribeVerdict,
+    SessionCreateFacts, SessionCreateVerdict, SetupStatusFacts, SetupStatusVerdict, WakeStartFacts,
+    WakeStartVerdict, boot_method_names as gateway_boot_method_names, decide as boot_decide,
+    dispatch as boot_dispatch,
+};
 pub use gateway_command_errors::{
     CmdErrFacts, CmdErrKind, CmdErrVerdict, CommandArg, JOURNAL_HINT,
     SYSTEMCTL_UNAVAILABLE_MESSAGE, explain_service_failure, verb_for, verdict,
+};
+pub use gateway_events::{
+    AuthorityFacts, EventContext, EventFrame, GATEWAY_READY, GatewayEvent, GatewayReadyFacts,
+    GatewayReadyPayload, GatewayReadyVerdict, MESSAGE_COMPLETE, MESSAGE_DELTA, MESSAGE_START,
+    MessageCompletePayload, MessageDeltaPayload, MessageRef, MessageStartPayload, SESSION_CREATED,
+    SESSION_UPDATED, SessionReceipt, SkinPayload, TurnStatus, frame_seq, gateway_ready,
+    gateway_ready_verdict, message_complete, message_delta, message_start, notification,
+    session_authority_enabled, session_created, session_updated,
 };
 pub use gateway_multiplex::{
     MultiplexFacts, MultiplexVerdict, cross_profile_allowed, host_serves_named_profile,

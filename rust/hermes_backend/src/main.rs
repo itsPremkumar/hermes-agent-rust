@@ -837,7 +837,9 @@ async fn run() -> Result<()> {
                 sessions: Vec::new(),
                 ..GatewayFacts::default()
             };
-            serve(plan, facts).await?;
+            use hermes_backend::gateway_boot::BootFacts;
+            let boot_facts = BootFacts::default();
+            serve(plan, facts, boot_facts).await?;
         }
         Command::GatewayTransport {
             host,
