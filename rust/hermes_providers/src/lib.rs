@@ -30,6 +30,7 @@ pub mod auxiliary;
 pub mod auxiliary_health;
 pub mod auxiliary_wire;
 pub mod azure_identity;
+pub mod azure_identity_adapter;
 pub mod bedrock;
 pub mod billing_usage;
 pub mod billing_view;

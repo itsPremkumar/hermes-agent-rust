@@ -12,6 +12,7 @@
 
 pub mod account_usage;
 pub mod account_usage_cache;
+pub mod account_usage_nous;
 pub mod acp_client;
 pub mod acp_openai_bridge;
 pub mod activity_tracking;
@@ -28,6 +29,7 @@ pub mod async_utils;
 pub mod autorecover_ladder;
 pub mod aux_accounting;
 pub mod aux_async_rebuild;
+pub mod aux_managed_local;
 pub mod aux_rate_limit_backoff;
 pub mod aux_stream_watchdog;
 pub mod aux_task_config;
@@ -89,6 +91,15 @@ pub use account_usage_cache::{
     claim_refresh_decision, has_account_usage_decision, identity_id_for, refresh_due_entries,
     refresh_due_providers, release_refresh, remember_decision, slot_key,
     snapshot_is_stale_decision, usage_cache_verdict,
+};
+pub use account_usage_nous::{
+    AccessFact, AccountInfoFact, BpWindowFact, CreditsStateFact, CreditsUsageFieldsFact,
+    CreditsViewFact, HeaderOverlayFact, NousGaugeFact, NousSnapshotFact, NousUsageFacts,
+    NousUsageVerdict, NousWindowFact, PortalWindowFact, SubscriptionFact, TopTierFact,
+    UsageRowsFact, apply_header_gauge, bp_window, build_credits_view, build_nous_credits_snapshot,
+    credits_usage_fields, fmt_usd, header_gauge_percent, is_finite_num, nous_snapshot,
+    nous_usage_lines, nous_usage_verdict, nous_usage_view_lines, snapshot_from_credits_state,
+    usage_window_rows, window_top_tier_line,
 };
 pub use acp_client::{
     AcpClientFacts, AcpClientVerdict, acp_supported, build_subprocess_env, effective_timeout,
@@ -173,6 +184,11 @@ pub use aux_accounting::{
 pub use aux_async_rebuild::{
     CredentialSource, RebuildFacts, RebuildVerdict, async_api_key, configured_default_headers,
     rebuild_verdict,
+};
+pub use aux_managed_local::{
+    MANAGED_LOCAL_STATE_TTL_S, ManagedLocalFacts, ManagedLocalVerdict, cache_fresh,
+    is_managed_local_endpoint, managed_local_netloc, managed_local_verdict, netloc_of,
+    parse_state_netloc,
 };
 pub use aux_rate_limit_backoff::{
     LadderStep, RATE_LIMIT_BACKOFF_BASE, RATE_LIMIT_BACKOFF_CAP, RATE_LIMIT_RETRIES,

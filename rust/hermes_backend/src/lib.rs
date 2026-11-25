@@ -12,6 +12,7 @@ pub mod acp_runtime;
 pub mod agent_loop;
 pub mod approval_policy;
 pub mod aux_unavailable;
+pub mod battery;
 pub mod cli;
 pub mod config;
 pub mod credential_timestamps;
@@ -76,6 +77,13 @@ pub use aux_unavailable::{
     UnavailableVerdict, missing_provider_credentials_message, nous_credential_present,
     nous_failure_detail, nous_log_level, pool_billing_message, pool_cooldown_message, resolve,
     sentence,
+};
+pub use battery::{
+    BatteryFacts, BatteryStatus, BatteryVerdict, CACHE_TTL_SECONDS, CATEGORY_BAD,
+    CATEGORY_CRITICAL, CATEGORY_DIM, CATEGORY_GOOD, CATEGORY_WARN, CacheEntry, CacheFacts,
+    GLYPH_CHARGING, GLYPH_DISCHARGING, RawPercent, RawReading, battery_category, battery_glyph,
+    battery_status_from_value, clear_cache_decision, format_battery, from_raw_reading,
+    raw_reading_from_value, read_battery_decision, read_battery_status,
 };
 pub use cli::{CliContext, CliError, CommandOutcome, OutcomeKind};
 pub use config::Config;

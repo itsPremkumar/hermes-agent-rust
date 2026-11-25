@@ -1,0 +1,410 @@
+[
+  {
+    "name": "cache_hit_uses_cached_netloc",
+    "facts": {
+      "base_url": "http://cached.local:1111/v1",
+      "state_text": "{\"base_url\": \"http://state.local:2222/v1\"}",
+      "now": 100.0,
+      "cache_ts": 99.0,
+      "cache_netloc": "cached.local:1111"
+    },
+    "expected": {
+      "netloc": "cached.local:1111",
+      "is_managed_local": true,
+      "cache_hit": true,
+      "state_netloc": "state.local:2222",
+      "endpoint_netloc": "cached.local:1111"
+    }
+  },
+  {
+    "name": "stale_cache_reads_supervisor_state",
+    "facts": {
+      "base_url": "http://state.local:2222/v1",
+      "state_text": "{\"base_url\": \"http://state.local:2222/v1\"}",
+      "now": 100.0,
+      "cache_ts": 50.0,
+      "cache_netloc": "stale.local:9"
+    },
+    "expected": {
+      "netloc": "state.local:2222",
+      "is_managed_local": true,
+      "cache_hit": false,
+      "state_netloc": "state.local:2222",
+      "endpoint_netloc": "state.local:2222"
+    }
+  },
+  {
+    "name": "no_state_file_with_stale_cache",
+    "facts": {
+      "base_url": "http://x.local:1",
+      "state_text": null,
+      "now": 100.0,
+      "cache_ts": 0.0,
+      "cache_netloc": ""
+    },
+    "expected": {
+      "netloc": "",
+      "is_managed_local": false,
+      "cache_hit": false,
+      "state_netloc": "",
+      "endpoint_netloc": "x.local:1"
+    }
+  },
+  {
+    "name": "no_state_file_but_fresh_cache",
+    "facts": {
+      "base_url": "http://x.local:1",
+      "state_text": null,
+      "now": 100.0,
+      "cache_ts": 100.0,
+      "cache_netloc": "x.local:1"
+    },
+    "expected": {
+      "netloc": "x.local:1",
+      "is_managed_local": true,
+      "cache_hit": true,
+      "state_netloc": "",
+      "endpoint_netloc": "x.local:1"
+    }
+  },
+  {
+    "name": "malformed_state_json",
+    "facts": {
+      "base_url": "http://x:1",
+      "state_text": "not json at all",
+      "now": 100.0,
+      "cache_ts": 0.0,
+      "cache_netloc": ""
+    },
+    "expected": {
+      "netloc": "",
+      "is_managed_local": false,
+      "cache_hit": false,
+      "state_netloc": "",
+      "endpoint_netloc": "x:1"
+    }
+  },
+  {
+    "name": "null_state_json",
+    "facts": {
+      "base_url": "http://x:1",
+      "state_text": "null",
+      "now": 100.0,
+      "cache_ts": 0.0,
+      "cache_netloc": ""
+    },
+    "expected": {
+      "netloc": "",
+      "is_managed_local": false,
+      "cache_hit": false,
+      "state_netloc": "",
+      "endpoint_netloc": "x:1"
+    }
+  },
+  {
+    "name": "empty_object_state",
+    "facts": {
+      "base_url": "http://x:1",
+      "state_text": "{}",
+      "now": 100.0,
+      "cache_ts": 0.0,
+      "cache_netloc": ""
+    },
+    "expected": {
+      "netloc": "",
+      "is_managed_local": false,
+      "cache_hit": false,
+      "state_netloc": "",
+      "endpoint_netloc": "x:1"
+    }
+  },
+  {
+    "name": "state_json_string_not_object",
+    "facts": {
+      "base_url": null,
+      "state_text": "\"just a string\"",
+      "now": 100.0,
+      "cache_ts": 0.0,
+      "cache_netloc": ""
+    },
+    "expected": {
+      "netloc": "",
+      "is_managed_local": false,
+      "cache_hit": false,
+      "state_netloc": "",
+      "endpoint_netloc": ""
+    }
+  },
+  {
+    "name": "state_json_array",
+    "facts": {
+      "base_url": null,
+      "state_text": "[1, 2, 3]",
+      "now": 100.0,
+      "cache_ts": 0.0,
+      "cache_netloc": ""
+    },
+    "expected": {
+      "netloc": "",
+      "is_managed_local": false,
+      "cache_hit": false,
+      "state_netloc": "",
+      "endpoint_netloc": ""
+    }
+  },
+  {
+    "name": "base_url_number_in_state",
+    "facts": {
+      "base_url": null,
+      "state_text": "{\"base_url\": 12345}",
+      "now": 100.0,
+      "cache_ts": 0.0,
+      "cache_netloc": ""
+    },
+    "expected": {
+      "netloc": "",
+      "is_managed_local": false,
+      "cache_hit": false,
+      "state_netloc": "",
+      "endpoint_netloc": ""
+    }
+  },
+  {
+    "name": "base_url_null_in_state",
+    "facts": {
+      "base_url": null,
+      "state_text": "{\"base_url\": null}",
+      "now": 100.0,
+      "cache_ts": 0.0,
+      "cache_netloc": ""
+    },
+    "expected": {
+      "netloc": "",
+      "is_managed_local": false,
+      "cache_hit": false,
+      "state_netloc": "",
+      "endpoint_netloc": ""
+    }
+  },
+  {
+    "name": "state_ipv6_case_insensitive_match",
+    "facts": {
+      "base_url": "HTTP://[FE80::1%25ETH0]:8080/v1",
+      "state_text": "{\"base_url\": \"http://[fe80::1%25eth0]:8080/v1\"}",
+      "now": 100.0,
+      "cache_ts": 0.0,
+      "cache_netloc": ""
+    },
+    "expected": {
+      "netloc": "[fe80::1%25eth0]:8080",
+      "is_managed_local": true,
+      "cache_hit": false,
+      "state_netloc": "[fe80::1%25eth0]:8080",
+      "endpoint_netloc": "[fe80::1%25eth0]:8080"
+    }
+  },
+  {
+    "name": "state_base_url_unbalanced_bracket",
+    "facts": {
+      "base_url": "http://[::1]:80",
+      "state_text": "{\"base_url\": \"http://[::1\"}",
+      "now": 100.0,
+      "cache_ts": 0.0,
+      "cache_netloc": ""
+    },
+    "expected": {
+      "netloc": "",
+      "is_managed_local": false,
+      "cache_hit": false,
+      "state_netloc": "",
+      "endpoint_netloc": "[::1]:80"
+    }
+  },
+  {
+    "name": "endpoint_port_mismatch",
+    "facts": {
+      "base_url": "http://state.local:2223/v1",
+      "state_text": "{\"base_url\": \"http://state.local:2222/v1\"}",
+      "now": 100.0,
+      "cache_ts": 0.0,
+      "cache_netloc": ""
+    },
+    "expected": {
+      "netloc": "state.local:2222",
+      "is_managed_local": false,
+      "cache_hit": false,
+      "state_netloc": "state.local:2222",
+      "endpoint_netloc": "state.local:2223"
+    }
+  },
+  {
+    "name": "endpoint_path_query_fragment_differ",
+    "facts": {
+      "base_url": "http://state.local:2222/other?x=1#f",
+      "state_text": "{\"base_url\": \"http://state.local:2222/v1\"}",
+      "now": 100.0,
+      "cache_ts": 0.0,
+      "cache_netloc": ""
+    },
+    "expected": {
+      "netloc": "state.local:2222",
+      "is_managed_local": true,
+      "cache_hit": false,
+      "state_netloc": "state.local:2222",
+      "endpoint_netloc": "state.local:2222"
+    }
+  },
+  {
+    "name": "endpoint_uppercase_host",
+    "facts": {
+      "base_url": "http://STATE.local:2222/v1",
+      "state_text": "{\"base_url\": \"http://state.local:2222/v1\"}",
+      "now": 100.0,
+      "cache_ts": 0.0,
+      "cache_netloc": ""
+    },
+    "expected": {
+      "netloc": "state.local:2222",
+      "is_managed_local": true,
+      "cache_hit": false,
+      "state_netloc": "state.local:2222",
+      "endpoint_netloc": "state.local:2222"
+    }
+  },
+  {
+    "name": "endpoint_empty_string",
+    "facts": {
+      "base_url": "",
+      "state_text": "{\"base_url\": \"http://127.0.0.1:8080/v1\"}",
+      "now": 100.0,
+      "cache_ts": 0.0,
+      "cache_netloc": ""
+    },
+    "expected": {
+      "netloc": "127.0.0.1:8080",
+      "is_managed_local": false,
+      "cache_hit": false,
+      "state_netloc": "127.0.0.1:8080",
+      "endpoint_netloc": ""
+    }
+  },
+  {
+    "name": "endpoint_none",
+    "facts": {
+      "base_url": null,
+      "state_text": "{\"base_url\": \"http://127.0.0.1:8080/v1\"}",
+      "now": 100.0,
+      "cache_ts": 0.0,
+      "cache_netloc": ""
+    },
+    "expected": {
+      "netloc": "127.0.0.1:8080",
+      "is_managed_local": false,
+      "cache_hit": false,
+      "state_netloc": "127.0.0.1:8080",
+      "endpoint_netloc": ""
+    }
+  },
+  {
+    "name": "bare_host_port_state_has_no_netloc",
+    "facts": {
+      "base_url": "localhost:11434",
+      "state_text": "{\"base_url\": \"localhost:11434\"}",
+      "now": 100.0,
+      "cache_ts": 0.0,
+      "cache_netloc": ""
+    },
+    "expected": {
+      "netloc": "",
+      "is_managed_local": false,
+      "cache_hit": false,
+      "state_netloc": "",
+      "endpoint_netloc": ""
+    }
+  },
+  {
+    "name": "endpoint_userinfo_and_fragment",
+    "facts": {
+      "base_url": "http://user:pw@HOST:9999/b?x=1#f",
+      "state_text": "{\"base_url\": \"http://user:pw@host:9999/a\"}",
+      "now": 100.0,
+      "cache_ts": 0.0,
+      "cache_netloc": ""
+    },
+    "expected": {
+      "netloc": "user:pw@host:9999",
+      "is_managed_local": true,
+      "cache_hit": false,
+      "state_netloc": "user:pw@host:9999",
+      "endpoint_netloc": "user:pw@host:9999"
+    }
+  },
+  {
+    "name": "cache_ttl_boundary_stale",
+    "facts": {
+      "base_url": "http://x:1",
+      "state_text": "{\"base_url\": \"http://fresh:7\"}",
+      "now": 100.0,
+      "cache_ts": 85.0,
+      "cache_netloc": "old:9"
+    },
+    "expected": {
+      "netloc": "fresh:7",
+      "is_managed_local": false,
+      "cache_hit": false,
+      "state_netloc": "fresh:7",
+      "endpoint_netloc": "x:1"
+    }
+  },
+  {
+    "name": "cache_ttl_boundary_fresh",
+    "facts": {
+      "base_url": "http://fresh:7",
+      "state_text": "{\"base_url\": \"http://other:8\"}",
+      "now": 100.0,
+      "cache_ts": 85.5,
+      "cache_netloc": "fresh:7"
+    },
+    "expected": {
+      "netloc": "fresh:7",
+      "is_managed_local": true,
+      "cache_hit": true,
+      "state_netloc": "other:8",
+      "endpoint_netloc": "fresh:7"
+    }
+  },
+  {
+    "name": "cache_clock_moved_backwards",
+    "facts": {
+      "base_url": "http://future:1",
+      "state_text": null,
+      "now": 50.0,
+      "cache_ts": 100.0,
+      "cache_netloc": "future:1"
+    },
+    "expected": {
+      "netloc": "future:1",
+      "is_managed_local": true,
+      "cache_hit": true,
+      "state_netloc": "",
+      "endpoint_netloc": "future:1"
+    }
+  },
+  {
+    "name": "endpoint_relative_path",
+    "facts": {
+      "base_url": "/relative/path",
+      "state_text": "{\"base_url\": \"http://state.local:2222/v1\"}",
+      "now": 100.0,
+      "cache_ts": 0.0,
+      "cache_netloc": ""
+    },
+    "expected": {
+      "netloc": "state.local:2222",
+      "is_managed_local": false,
+      "cache_hit": false,
+      "state_netloc": "state.local:2222",
+      "endpoint_netloc": ""
+    }
+  }
+]

@@ -1,0 +1,1177 @@
+{
+  "schema": "hermes-battery-v1",
+  "partial": "pure decisions only: psutil reading, monotonic clock, cache slot and whole status objects are injected facts; no OS battery API, env, clock, fs, network or secret values",
+  "source": "agent.battery::BatteryStatus.charging + _read_battery_uncached + read_battery + clear_cache + battery_category + battery_glyph + format_battery",
+  "cases": [
+    {
+      "id": "unavailable_dim",
+      "facts": {
+        "status": {
+          "available": false,
+          "percent": 50,
+          "plugged": true
+        },
+        "raw": {
+          "battery_present": false,
+          "read_raises": false,
+          "raw_percent": null,
+          "raw_plugged": null
+        },
+        "cache": {
+          "use_cache": true,
+          "now": 10.0,
+          "ttl": 8.0,
+          "cached": null,
+          "fresh_status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        }
+      },
+      "expected": {
+        "charging": true,
+        "category": "dim",
+        "glyph": "⚡",
+        "format": "",
+        "from_raw": {
+          "available": false,
+          "percent": null,
+          "plugged": null
+        },
+        "read": {
+          "cache_hit": false,
+          "status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        },
+        "clear": "cleared"
+      }
+    },
+    {
+      "id": "critical_low_discharging",
+      "facts": {
+        "status": {
+          "available": true,
+          "percent": 7,
+          "plugged": false
+        },
+        "raw": {
+          "battery_present": true,
+          "read_raises": false,
+          "raw_percent": 7.4,
+          "raw_plugged": false
+        },
+        "cache": {
+          "use_cache": true,
+          "now": 5.0,
+          "ttl": 8.0,
+          "cached": {
+            "timestamp": 4.0,
+            "status": {
+              "available": true,
+              "percent": 7,
+              "plugged": false
+            }
+          },
+          "fresh_status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        }
+      },
+      "expected": {
+        "charging": false,
+        "category": "critical",
+        "glyph": "🔋",
+        "format": "🔋 7%",
+        "from_raw": {
+          "available": true,
+          "percent": 7,
+          "plugged": false
+        },
+        "read": {
+          "cache_hit": true,
+          "status": {
+            "available": true,
+            "percent": 7,
+            "plugged": false
+          }
+        },
+        "clear": "cleared"
+      }
+    },
+    {
+      "id": "critical_boundary_10",
+      "facts": {
+        "status": {
+          "available": true,
+          "percent": 10,
+          "plugged": false
+        },
+        "raw": {
+          "battery_present": true,
+          "read_raises": false,
+          "raw_percent": 10.0,
+          "raw_plugged": false
+        },
+        "cache": {
+          "use_cache": true,
+          "now": 9.0,
+          "ttl": 8.0,
+          "cached": {
+            "timestamp": 5.0,
+            "status": {
+              "available": true,
+              "percent": 10,
+              "plugged": false
+            }
+          },
+          "fresh_status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        }
+      },
+      "expected": {
+        "charging": false,
+        "category": "critical",
+        "glyph": "🔋",
+        "format": "🔋 10%",
+        "from_raw": {
+          "available": true,
+          "percent": 10,
+          "plugged": false
+        },
+        "read": {
+          "cache_hit": true,
+          "status": {
+            "available": true,
+            "percent": 10,
+            "plugged": false
+          }
+        },
+        "clear": "cleared"
+      }
+    },
+    {
+      "id": "bad_11",
+      "facts": {
+        "status": {
+          "available": true,
+          "percent": 11,
+          "plugged": false
+        },
+        "raw": {
+          "battery_present": true,
+          "read_raises": false,
+          "raw_percent": 11.0,
+          "raw_plugged": false
+        },
+        "cache": {
+          "use_cache": true,
+          "now": 10.0,
+          "ttl": 8.0,
+          "cached": null,
+          "fresh_status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        }
+      },
+      "expected": {
+        "charging": false,
+        "category": "bad",
+        "glyph": "🔋",
+        "format": "🔋 11%",
+        "from_raw": {
+          "available": true,
+          "percent": 11,
+          "plugged": false
+        },
+        "read": {
+          "cache_hit": false,
+          "status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        },
+        "clear": "cleared"
+      }
+    },
+    {
+      "id": "bad_boundary_20_stale_cache",
+      "facts": {
+        "status": {
+          "available": true,
+          "percent": 20,
+          "plugged": false
+        },
+        "raw": {
+          "battery_present": true,
+          "read_raises": false,
+          "raw_percent": 20.0,
+          "raw_plugged": false
+        },
+        "cache": {
+          "use_cache": true,
+          "now": 8.0,
+          "ttl": 8.0,
+          "cached": {
+            "timestamp": 0.0,
+            "status": {
+              "available": true,
+              "percent": 20,
+              "plugged": false
+            }
+          },
+          "fresh_status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        }
+      },
+      "expected": {
+        "charging": false,
+        "category": "bad",
+        "glyph": "🔋",
+        "format": "🔋 20%",
+        "from_raw": {
+          "available": true,
+          "percent": 20,
+          "plugged": false
+        },
+        "read": {
+          "cache_hit": false,
+          "status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        },
+        "clear": "cleared"
+      }
+    },
+    {
+      "id": "warn_21_stale_cache",
+      "facts": {
+        "status": {
+          "available": true,
+          "percent": 21,
+          "plugged": false
+        },
+        "raw": {
+          "battery_present": true,
+          "read_raises": false,
+          "raw_percent": 21.0,
+          "raw_plugged": false
+        },
+        "cache": {
+          "use_cache": true,
+          "now": 20.0,
+          "ttl": 8.0,
+          "cached": {
+            "timestamp": 5.0,
+            "status": {
+              "available": true,
+              "percent": 21,
+              "plugged": false
+            }
+          },
+          "fresh_status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        }
+      },
+      "expected": {
+        "charging": false,
+        "category": "warn",
+        "glyph": "🔋",
+        "format": "🔋 21%",
+        "from_raw": {
+          "available": true,
+          "percent": 21,
+          "plugged": false
+        },
+        "read": {
+          "cache_hit": false,
+          "status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        },
+        "clear": "cleared"
+      }
+    },
+    {
+      "id": "warn_boundary_50_no_cache",
+      "facts": {
+        "status": {
+          "available": true,
+          "percent": 50,
+          "plugged": false
+        },
+        "raw": {
+          "battery_present": true,
+          "read_raises": false,
+          "raw_percent": 50.0,
+          "raw_plugged": false
+        },
+        "cache": {
+          "use_cache": false,
+          "now": 10.0,
+          "ttl": 8.0,
+          "cached": {
+            "timestamp": 9.9,
+            "status": {
+              "available": true,
+              "percent": 50,
+              "plugged": false
+            }
+          },
+          "fresh_status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        }
+      },
+      "expected": {
+        "charging": false,
+        "category": "warn",
+        "glyph": "🔋",
+        "format": "🔋 50%",
+        "from_raw": {
+          "available": true,
+          "percent": 50,
+          "plugged": false
+        },
+        "read": {
+          "cache_hit": false,
+          "status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        },
+        "clear": "cleared"
+      }
+    },
+    {
+      "id": "good_51",
+      "facts": {
+        "status": {
+          "available": true,
+          "percent": 51,
+          "plugged": false
+        },
+        "raw": {
+          "battery_present": true,
+          "read_raises": false,
+          "raw_percent": 51.0,
+          "raw_plugged": false
+        },
+        "cache": {
+          "use_cache": true,
+          "now": 10.0,
+          "ttl": 8.0,
+          "cached": null,
+          "fresh_status": {
+            "available": true,
+            "percent": 51,
+            "plugged": false
+          }
+        }
+      },
+      "expected": {
+        "charging": false,
+        "category": "good",
+        "glyph": "🔋",
+        "format": "🔋 51%",
+        "from_raw": {
+          "available": true,
+          "percent": 51,
+          "plugged": false
+        },
+        "read": {
+          "cache_hit": false,
+          "status": {
+            "available": true,
+            "percent": 51,
+            "plugged": false
+          }
+        },
+        "clear": "cleared"
+      }
+    },
+    {
+      "id": "good_full_100",
+      "facts": {
+        "status": {
+          "available": true,
+          "percent": 100,
+          "plugged": false
+        },
+        "raw": {
+          "battery_present": true,
+          "read_raises": false,
+          "raw_percent": 100.0,
+          "raw_plugged": false
+        },
+        "cache": {
+          "use_cache": true,
+          "now": 10.0,
+          "ttl": 8.0,
+          "cached": null,
+          "fresh_status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        }
+      },
+      "expected": {
+        "charging": false,
+        "category": "good",
+        "glyph": "🔋",
+        "format": "🔋 100%",
+        "from_raw": {
+          "available": true,
+          "percent": 100,
+          "plugged": false
+        },
+        "read": {
+          "cache_hit": false,
+          "status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        },
+        "clear": "cleared"
+      }
+    },
+    {
+      "id": "zero_percent_negative_clamp",
+      "facts": {
+        "status": {
+          "available": true,
+          "percent": 0,
+          "plugged": false
+        },
+        "raw": {
+          "battery_present": true,
+          "read_raises": false,
+          "raw_percent": -5.2,
+          "raw_plugged": false
+        },
+        "cache": {
+          "use_cache": true,
+          "now": 10.0,
+          "ttl": 8.0,
+          "cached": null,
+          "fresh_status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        }
+      },
+      "expected": {
+        "charging": false,
+        "category": "critical",
+        "glyph": "🔋",
+        "format": "🔋 0%",
+        "from_raw": {
+          "available": true,
+          "percent": 0,
+          "plugged": false
+        },
+        "read": {
+          "cache_hit": false,
+          "status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        },
+        "clear": "cleared"
+      }
+    },
+    {
+      "id": "charging_low_good",
+      "facts": {
+        "status": {
+          "available": true,
+          "percent": 5,
+          "plugged": true
+        },
+        "raw": {
+          "battery_present": true,
+          "read_raises": false,
+          "raw_percent": 5.0,
+          "raw_plugged": true
+        },
+        "cache": {
+          "use_cache": true,
+          "now": 7.99,
+          "ttl": 8.0,
+          "cached": {
+            "timestamp": 0.0,
+            "status": {
+              "available": true,
+              "percent": 5,
+              "plugged": true
+            }
+          },
+          "fresh_status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        }
+      },
+      "expected": {
+        "charging": true,
+        "category": "good",
+        "glyph": "⚡",
+        "format": "⚡ 5%",
+        "from_raw": {
+          "available": true,
+          "percent": 5,
+          "plugged": true
+        },
+        "read": {
+          "cache_hit": true,
+          "status": {
+            "available": true,
+            "percent": 5,
+            "plugged": true
+          }
+        },
+        "clear": "cleared"
+      }
+    },
+    {
+      "id": "charging_full_over_clamp",
+      "facts": {
+        "status": {
+          "available": true,
+          "percent": 100,
+          "plugged": true
+        },
+        "raw": {
+          "battery_present": true,
+          "read_raises": false,
+          "raw_percent": 105.7,
+          "raw_plugged": true
+        },
+        "cache": {
+          "use_cache": true,
+          "now": 10.0,
+          "ttl": 8.0,
+          "cached": null,
+          "fresh_status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        }
+      },
+      "expected": {
+        "charging": true,
+        "category": "good",
+        "glyph": "⚡",
+        "format": "⚡ 100%",
+        "from_raw": {
+          "available": true,
+          "percent": 100,
+          "plugged": true
+        },
+        "read": {
+          "cache_hit": false,
+          "status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        },
+        "clear": "cleared"
+      }
+    },
+    {
+      "id": "dim_none_percent_charging",
+      "facts": {
+        "status": {
+          "available": true,
+          "percent": null,
+          "plugged": true
+        },
+        "raw": {
+          "battery_present": true,
+          "read_raises": false,
+          "raw_percent": null,
+          "raw_plugged": true
+        },
+        "cache": {
+          "use_cache": true,
+          "now": 10.0,
+          "ttl": 8.0,
+          "cached": null,
+          "fresh_status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        }
+      },
+      "expected": {
+        "charging": true,
+        "category": "dim",
+        "glyph": "⚡",
+        "format": "",
+        "from_raw": {
+          "available": true,
+          "percent": null,
+          "plugged": true
+        },
+        "read": {
+          "cache_hit": false,
+          "status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        },
+        "clear": "cleared"
+      }
+    },
+    {
+      "id": "dim_unavailable_plugged_glyph",
+      "facts": {
+        "status": {
+          "available": false,
+          "percent": null,
+          "plugged": true
+        },
+        "raw": {
+          "battery_present": false,
+          "read_raises": false,
+          "raw_percent": null,
+          "raw_plugged": true
+        },
+        "cache": {
+          "use_cache": true,
+          "now": 10.0,
+          "ttl": 8.0,
+          "cached": null,
+          "fresh_status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        }
+      },
+      "expected": {
+        "charging": true,
+        "category": "dim",
+        "glyph": "⚡",
+        "format": "",
+        "from_raw": {
+          "available": false,
+          "percent": null,
+          "plugged": null
+        },
+        "read": {
+          "cache_hit": false,
+          "status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        },
+        "clear": "cleared"
+      }
+    },
+    {
+      "id": "raw_banker_825",
+      "facts": {
+        "status": {
+          "available": true,
+          "percent": 82,
+          "plugged": false
+        },
+        "raw": {
+          "battery_present": true,
+          "read_raises": false,
+          "raw_percent": 82.5,
+          "raw_plugged": false
+        },
+        "cache": {
+          "use_cache": true,
+          "now": 10.0,
+          "ttl": 8.0,
+          "cached": null,
+          "fresh_status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        }
+      },
+      "expected": {
+        "charging": false,
+        "category": "good",
+        "glyph": "🔋",
+        "format": "🔋 82%",
+        "from_raw": {
+          "available": true,
+          "percent": 82,
+          "plugged": false
+        },
+        "read": {
+          "cache_hit": false,
+          "status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        },
+        "clear": "cleared"
+      }
+    },
+    {
+      "id": "raw_banker_835",
+      "facts": {
+        "status": {
+          "available": true,
+          "percent": 84,
+          "plugged": false
+        },
+        "raw": {
+          "battery_present": true,
+          "read_raises": false,
+          "raw_percent": 83.5,
+          "raw_plugged": false
+        },
+        "cache": {
+          "use_cache": true,
+          "now": 10.0,
+          "ttl": 8.0,
+          "cached": null,
+          "fresh_status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        }
+      },
+      "expected": {
+        "charging": false,
+        "category": "good",
+        "glyph": "🔋",
+        "format": "🔋 84%",
+        "from_raw": {
+          "available": true,
+          "percent": 84,
+          "plugged": false
+        },
+        "read": {
+          "cache_hit": false,
+          "status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        },
+        "clear": "cleared"
+      }
+    },
+    {
+      "id": "raw_banker_95",
+      "facts": {
+        "status": {
+          "available": true,
+          "percent": 10,
+          "plugged": false
+        },
+        "raw": {
+          "battery_present": true,
+          "read_raises": false,
+          "raw_percent": 9.5,
+          "raw_plugged": false
+        },
+        "cache": {
+          "use_cache": true,
+          "now": 10.0,
+          "ttl": 8.0,
+          "cached": null,
+          "fresh_status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        }
+      },
+      "expected": {
+        "charging": false,
+        "category": "critical",
+        "glyph": "🔋",
+        "format": "🔋 10%",
+        "from_raw": {
+          "available": true,
+          "percent": 10,
+          "plugged": false
+        },
+        "read": {
+          "cache_hit": false,
+          "status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        },
+        "clear": "cleared"
+      }
+    },
+    {
+      "id": "raw_banker_105",
+      "facts": {
+        "status": {
+          "available": true,
+          "percent": 10,
+          "plugged": false
+        },
+        "raw": {
+          "battery_present": true,
+          "read_raises": false,
+          "raw_percent": 10.5,
+          "raw_plugged": false
+        },
+        "cache": {
+          "use_cache": true,
+          "now": 10.0,
+          "ttl": 8.0,
+          "cached": null,
+          "fresh_status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        }
+      },
+      "expected": {
+        "charging": false,
+        "category": "critical",
+        "glyph": "🔋",
+        "format": "🔋 10%",
+        "from_raw": {
+          "available": true,
+          "percent": 10,
+          "plugged": false
+        },
+        "read": {
+          "cache_hit": false,
+          "status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        },
+        "clear": "cleared"
+      }
+    },
+    {
+      "id": "raw_percent_numeric_string",
+      "facts": {
+        "status": {
+          "available": true,
+          "percent": 82,
+          "plugged": false
+        },
+        "raw": {
+          "battery_present": true,
+          "read_raises": false,
+          "raw_percent": "82",
+          "raw_plugged": false
+        },
+        "cache": {
+          "use_cache": true,
+          "now": 10.0,
+          "ttl": 8.0,
+          "cached": null,
+          "fresh_status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        }
+      },
+      "expected": {
+        "charging": false,
+        "category": "good",
+        "glyph": "🔋",
+        "format": "🔋 82%",
+        "from_raw": {
+          "available": true,
+          "percent": 82,
+          "plugged": false
+        },
+        "read": {
+          "cache_hit": false,
+          "status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        },
+        "clear": "cleared"
+      }
+    },
+    {
+      "id": "raw_percent_invalid_string",
+      "facts": {
+        "status": {
+          "available": true,
+          "percent": null,
+          "plugged": false
+        },
+        "raw": {
+          "battery_present": true,
+          "read_raises": false,
+          "raw_percent": "abc",
+          "raw_plugged": false
+        },
+        "cache": {
+          "use_cache": true,
+          "now": 10.0,
+          "ttl": 8.0,
+          "cached": null,
+          "fresh_status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        }
+      },
+      "expected": {
+        "charging": false,
+        "category": "dim",
+        "glyph": "🔋",
+        "format": "",
+        "from_raw": {
+          "available": true,
+          "percent": null,
+          "plugged": false
+        },
+        "read": {
+          "cache_hit": false,
+          "status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        },
+        "clear": "cleared"
+      }
+    },
+    {
+      "id": "raw_percent_over_100_string",
+      "facts": {
+        "status": {
+          "available": true,
+          "percent": 100,
+          "plugged": false
+        },
+        "raw": {
+          "battery_present": true,
+          "read_raises": false,
+          "raw_percent": "105.7",
+          "raw_plugged": false
+        },
+        "cache": {
+          "use_cache": true,
+          "now": 10.0,
+          "ttl": 8.0,
+          "cached": null,
+          "fresh_status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        }
+      },
+      "expected": {
+        "charging": false,
+        "category": "good",
+        "glyph": "🔋",
+        "format": "🔋 100%",
+        "from_raw": {
+          "available": true,
+          "percent": 100,
+          "plugged": false
+        },
+        "read": {
+          "cache_hit": false,
+          "status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        },
+        "clear": "cleared"
+      }
+    },
+    {
+      "id": "raw_read_exception",
+      "facts": {
+        "status": {
+          "available": false,
+          "percent": null,
+          "plugged": null
+        },
+        "raw": {
+          "battery_present": true,
+          "read_raises": true,
+          "raw_percent": 42.0,
+          "raw_plugged": false
+        },
+        "cache": {
+          "use_cache": true,
+          "now": 10.0,
+          "ttl": 8.0,
+          "cached": null,
+          "fresh_status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        }
+      },
+      "expected": {
+        "charging": false,
+        "category": "dim",
+        "glyph": "🔋",
+        "format": "",
+        "from_raw": {
+          "available": false,
+          "percent": null,
+          "plugged": null
+        },
+        "read": {
+          "cache_hit": false,
+          "status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        },
+        "clear": "cleared"
+      }
+    },
+    {
+      "id": "raw_plugged_false_explicit",
+      "facts": {
+        "status": {
+          "available": true,
+          "percent": 50,
+          "plugged": false
+        },
+        "raw": {
+          "battery_present": true,
+          "read_raises": false,
+          "raw_percent": 50.0,
+          "raw_plugged": false
+        },
+        "cache": {
+          "use_cache": true,
+          "now": 10.0,
+          "ttl": 8.0,
+          "cached": null,
+          "fresh_status": {
+            "available": true,
+            "percent": 50,
+            "plugged": false
+          }
+        }
+      },
+      "expected": {
+        "charging": false,
+        "category": "warn",
+        "glyph": "🔋",
+        "format": "🔋 50%",
+        "from_raw": {
+          "available": true,
+          "percent": 50,
+          "plugged": false
+        },
+        "read": {
+          "cache_hit": false,
+          "status": {
+            "available": true,
+            "percent": 50,
+            "plugged": false
+          }
+        },
+        "clear": "cleared"
+      }
+    },
+    {
+      "id": "raw_plugged_true_explicit",
+      "facts": {
+        "status": {
+          "available": true,
+          "percent": 50,
+          "plugged": true
+        },
+        "raw": {
+          "battery_present": true,
+          "read_raises": false,
+          "raw_percent": 50.0,
+          "raw_plugged": true
+        },
+        "cache": {
+          "use_cache": true,
+          "now": 10.0,
+          "ttl": 8.0,
+          "cached": null,
+          "fresh_status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        }
+      },
+      "expected": {
+        "charging": true,
+        "category": "good",
+        "glyph": "⚡",
+        "format": "⚡ 50%",
+        "from_raw": {
+          "available": true,
+          "percent": 50,
+          "plugged": true
+        },
+        "read": {
+          "cache_hit": false,
+          "status": {
+            "available": false,
+            "percent": null,
+            "plugged": null
+          }
+        },
+        "clear": "cleared"
+      }
+    }
+  ]
+}

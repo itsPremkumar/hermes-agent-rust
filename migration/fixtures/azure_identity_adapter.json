@@ -1,0 +1,2429 @@
+[
+  {
+    "name": "config_from_dict_custom_scope",
+    "facts": {
+      "config": {
+        "data": {
+          "scope": "  https://custom/.default  ",
+          "exclude_interactive_browser": false
+        },
+        "default_scope": null,
+        "present": false,
+        "config_scope": null,
+        "config_exclude": true,
+        "scope_kwarg": null,
+        "exclude_override": true
+      },
+      "credential": {
+        "tenant": "",
+        "client": "",
+        "secret": "",
+        "federated": "",
+        "multiplex": false
+      },
+      "home_override": false,
+      "install": {
+        "installed": true,
+        "allow_install": true,
+        "install_succeeds": true,
+        "error": "",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": false,
+        "error": null,
+        "token": "fake-jwt-not-real",
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {},
+        "process": {},
+        "timeout_seconds": 10.0
+      },
+      "token": {
+        "value_kind": "callable",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "ok",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": false
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://custom/.default",
+        "exclude_interactive_browser": false
+      },
+      "resolved_config": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "credential": {
+        "kind": "default_chain",
+        "tenant": "",
+        "client": "",
+        "arg": "",
+        "exclude_browser_false": false
+      },
+      "credential_route": "default_chain",
+      "env_sources": [],
+      "install_failure": null,
+      "has_credentials": true,
+      "describe": {
+        "ok": true,
+        "scope": "https://ai.azure.com/.default",
+        "env_sources": [],
+        "expires_on": 1767225600
+      },
+      "is_token_provider": true,
+      "bearer": {
+        "ok": "fake-jwt-not-real"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json",
+        "Authorization": "Bearer fake-jwt-not-real"
+      }
+    }
+  },
+  {
+    "name": "config_from_dict_default_scope",
+    "facts": {
+      "config": {
+        "data": {
+          "scope": "   "
+        },
+        "default_scope": "  https://fallback/.default  ",
+        "present": false,
+        "config_scope": null,
+        "config_exclude": true,
+        "scope_kwarg": null,
+        "exclude_override": true
+      },
+      "credential": {
+        "tenant": "",
+        "client": "",
+        "secret": "",
+        "federated": "",
+        "multiplex": false
+      },
+      "home_override": false,
+      "install": {
+        "installed": true,
+        "allow_install": true,
+        "install_succeeds": true,
+        "error": "",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": false,
+        "error": null,
+        "token": "fake-jwt-not-real",
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {},
+        "process": {},
+        "timeout_seconds": 10.0
+      },
+      "token": {
+        "value_kind": "callable",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "ok",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": false
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://fallback/.default",
+        "exclude_interactive_browser": true
+      },
+      "resolved_config": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "credential": {
+        "kind": "default_chain",
+        "tenant": "",
+        "client": "",
+        "arg": "",
+        "exclude_browser_false": false
+      },
+      "credential_route": "default_chain",
+      "env_sources": [],
+      "install_failure": null,
+      "has_credentials": true,
+      "describe": {
+        "ok": true,
+        "scope": "https://ai.azure.com/.default",
+        "env_sources": [],
+        "expires_on": 1767225600
+      },
+      "is_token_provider": true,
+      "bearer": {
+        "ok": "fake-jwt-not-real"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json",
+        "Authorization": "Bearer fake-jwt-not-real"
+      }
+    }
+  },
+  {
+    "name": "config_from_dict_no_scope",
+    "facts": {
+      "config": {
+        "data": {},
+        "default_scope": null,
+        "present": false,
+        "config_scope": null,
+        "config_exclude": true,
+        "scope_kwarg": null,
+        "exclude_override": true
+      },
+      "credential": {
+        "tenant": "",
+        "client": "",
+        "secret": "",
+        "federated": "",
+        "multiplex": false
+      },
+      "home_override": false,
+      "install": {
+        "installed": true,
+        "allow_install": true,
+        "install_succeeds": true,
+        "error": "",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": false,
+        "error": null,
+        "token": "fake-jwt-not-real",
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {},
+        "process": {},
+        "timeout_seconds": 10.0
+      },
+      "token": {
+        "value_kind": "callable",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "ok",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": false
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "resolved_config": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "credential": {
+        "kind": "default_chain",
+        "tenant": "",
+        "client": "",
+        "arg": "",
+        "exclude_browser_false": false
+      },
+      "credential_route": "default_chain",
+      "env_sources": [],
+      "install_failure": null,
+      "has_credentials": true,
+      "describe": {
+        "ok": true,
+        "scope": "https://ai.azure.com/.default",
+        "env_sources": [],
+        "expires_on": 1767225600
+      },
+      "is_token_provider": true,
+      "bearer": {
+        "ok": "fake-jwt-not-real"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json",
+        "Authorization": "Bearer fake-jwt-not-real"
+      }
+    }
+  },
+  {
+    "name": "resolve_config_object_wins",
+    "facts": {
+      "config": {
+        "data": null,
+        "default_scope": null,
+        "present": true,
+        "config_scope": "  https://configured/.default  ",
+        "config_exclude": false,
+        "scope_kwarg": "https://argument/.default",
+        "exclude_override": true
+      },
+      "credential": {
+        "tenant": "",
+        "client": "",
+        "secret": "",
+        "federated": "",
+        "multiplex": false
+      },
+      "home_override": false,
+      "install": {
+        "installed": true,
+        "allow_install": true,
+        "install_succeeds": true,
+        "error": "",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": false,
+        "error": null,
+        "token": "fake-jwt-not-real",
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {},
+        "process": {},
+        "timeout_seconds": 10.0
+      },
+      "token": {
+        "value_kind": "callable",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "ok",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": false
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "resolved_config": {
+        "scope": "https://configured/.default",
+        "exclude_interactive_browser": false
+      },
+      "credential": {
+        "kind": "default_chain",
+        "tenant": "",
+        "client": "",
+        "arg": "",
+        "exclude_browser_false": true
+      },
+      "credential_route": "default_chain",
+      "env_sources": [],
+      "install_failure": null,
+      "has_credentials": true,
+      "describe": {
+        "ok": true,
+        "scope": "https://configured/.default",
+        "env_sources": [],
+        "expires_on": 1767225600
+      },
+      "is_token_provider": true,
+      "bearer": {
+        "ok": "fake-jwt-not-real"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json",
+        "Authorization": "Bearer fake-jwt-not-real"
+      }
+    }
+  },
+  {
+    "name": "resolve_config_kwarg",
+    "facts": {
+      "config": {
+        "data": null,
+        "default_scope": null,
+        "present": false,
+        "config_scope": null,
+        "config_exclude": true,
+        "scope_kwarg": "  https://argument/.default  ",
+        "exclude_override": false
+      },
+      "credential": {
+        "tenant": "",
+        "client": "",
+        "secret": "",
+        "federated": "",
+        "multiplex": false
+      },
+      "home_override": false,
+      "install": {
+        "installed": true,
+        "allow_install": true,
+        "install_succeeds": true,
+        "error": "",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": false,
+        "error": null,
+        "token": "fake-jwt-not-real",
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {},
+        "process": {},
+        "timeout_seconds": 10.0
+      },
+      "token": {
+        "value_kind": "callable",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "ok",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": false
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "resolved_config": {
+        "scope": "https://argument/.default",
+        "exclude_interactive_browser": false
+      },
+      "credential": {
+        "kind": "default_chain",
+        "tenant": "",
+        "client": "",
+        "arg": "",
+        "exclude_browser_false": true
+      },
+      "credential_route": "default_chain",
+      "env_sources": [],
+      "install_failure": null,
+      "has_credentials": true,
+      "describe": {
+        "ok": true,
+        "scope": "https://argument/.default",
+        "env_sources": [],
+        "expires_on": 1767225600
+      },
+      "is_token_provider": true,
+      "bearer": {
+        "ok": "fake-jwt-not-real"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json",
+        "Authorization": "Bearer fake-jwt-not-real"
+      }
+    }
+  },
+  {
+    "name": "credential_client_secret",
+    "facts": {
+      "config": {
+        "data": null,
+        "default_scope": null,
+        "present": false,
+        "config_scope": null,
+        "config_exclude": true,
+        "scope_kwarg": null,
+        "exclude_override": true
+      },
+      "credential": {
+        "tenant": " TENANT-PLACEHOLDER ",
+        "client": " CLIENT-PLACEHOLDER ",
+        "secret": "FAKE-SECRET-NOT-REAL",
+        "federated": "",
+        "multiplex": false
+      },
+      "home_override": false,
+      "install": {
+        "installed": true,
+        "allow_install": true,
+        "install_succeeds": true,
+        "error": "",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": false,
+        "error": null,
+        "token": "fake-jwt-not-real",
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {},
+        "process": {},
+        "timeout_seconds": 10.0
+      },
+      "token": {
+        "value_kind": "callable",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "ok",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": false
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "resolved_config": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "credential": {
+        "kind": "client_secret",
+        "tenant": "TENANT-PLACEHOLDER",
+        "client": "CLIENT-PLACEHOLDER",
+        "arg": "FAKE-SECRET-NOT-REAL",
+        "exclude_browser_false": false
+      },
+      "credential_route": "default_chain",
+      "env_sources": [],
+      "install_failure": null,
+      "has_credentials": true,
+      "describe": {
+        "ok": true,
+        "scope": "https://ai.azure.com/.default",
+        "env_sources": [],
+        "expires_on": 1767225600
+      },
+      "is_token_provider": true,
+      "bearer": {
+        "ok": "fake-jwt-not-real"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json",
+        "Authorization": "Bearer fake-jwt-not-real"
+      }
+    }
+  },
+  {
+    "name": "credential_workload_identity",
+    "facts": {
+      "config": {
+        "data": null,
+        "default_scope": null,
+        "present": false,
+        "config_scope": null,
+        "config_exclude": true,
+        "scope_kwarg": null,
+        "exclude_override": true
+      },
+      "credential": {
+        "tenant": "TENANT-PLACEHOLDER",
+        "client": "CLIENT-PLACEHOLDER",
+        "secret": "",
+        "federated": "  /fake/token-file  ",
+        "multiplex": false
+      },
+      "home_override": false,
+      "install": {
+        "installed": true,
+        "allow_install": true,
+        "install_succeeds": true,
+        "error": "",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": false,
+        "error": null,
+        "token": "fake-jwt-not-real",
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {},
+        "process": {},
+        "timeout_seconds": 10.0
+      },
+      "token": {
+        "value_kind": "callable",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "ok",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": false
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "resolved_config": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "credential": {
+        "kind": "workload_identity",
+        "tenant": "TENANT-PLACEHOLDER",
+        "client": "CLIENT-PLACEHOLDER",
+        "arg": "/fake/token-file",
+        "exclude_browser_false": false
+      },
+      "credential_route": "default_chain",
+      "env_sources": [],
+      "install_failure": null,
+      "has_credentials": true,
+      "describe": {
+        "ok": true,
+        "scope": "https://ai.azure.com/.default",
+        "env_sources": [],
+        "expires_on": 1767225600
+      },
+      "is_token_provider": true,
+      "bearer": {
+        "ok": "fake-jwt-not-real"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json",
+        "Authorization": "Bearer fake-jwt-not-real"
+      }
+    }
+  },
+  {
+    "name": "credential_managed_identity",
+    "facts": {
+      "config": {
+        "data": null,
+        "default_scope": null,
+        "present": false,
+        "config_scope": null,
+        "config_exclude": true,
+        "scope_kwarg": null,
+        "exclude_override": true
+      },
+      "credential": {
+        "tenant": "",
+        "client": "CLIENT-PLACEHOLDER",
+        "secret": "",
+        "federated": "",
+        "multiplex": false
+      },
+      "home_override": false,
+      "install": {
+        "installed": true,
+        "allow_install": true,
+        "install_succeeds": true,
+        "error": "",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": false,
+        "error": null,
+        "token": "fake-jwt-not-real",
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {},
+        "process": {},
+        "timeout_seconds": 10.0
+      },
+      "token": {
+        "value_kind": "callable",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "ok",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": false
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "resolved_config": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "credential": {
+        "kind": "managed_identity",
+        "tenant": "",
+        "client": "CLIENT-PLACEHOLDER",
+        "arg": "CLIENT-PLACEHOLDER",
+        "exclude_browser_false": false
+      },
+      "credential_route": "default_chain",
+      "env_sources": [],
+      "install_failure": null,
+      "has_credentials": true,
+      "describe": {
+        "ok": true,
+        "scope": "https://ai.azure.com/.default",
+        "env_sources": [],
+        "expires_on": 1767225600
+      },
+      "is_token_provider": true,
+      "bearer": {
+        "ok": "fake-jwt-not-real"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json",
+        "Authorization": "Bearer fake-jwt-not-real"
+      }
+    }
+  },
+  {
+    "name": "credential_refused_under_multiplex",
+    "facts": {
+      "config": {
+        "data": null,
+        "default_scope": null,
+        "present": false,
+        "config_scope": null,
+        "config_exclude": true,
+        "scope_kwarg": null,
+        "exclude_override": true
+      },
+      "credential": {
+        "tenant": "TENANT-PLACEHOLDER",
+        "client": "CLIENT-PLACEHOLDER",
+        "secret": "",
+        "federated": "",
+        "multiplex": true
+      },
+      "home_override": false,
+      "install": {
+        "installed": true,
+        "allow_install": true,
+        "install_succeeds": true,
+        "error": "",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": false,
+        "error": null,
+        "token": "fake-jwt-not-real",
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {},
+        "process": {},
+        "timeout_seconds": 10.0
+      },
+      "token": {
+        "value_kind": "callable",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "ok",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": false
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "resolved_config": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "credential": {
+        "kind": "refused",
+        "error": "Entra ID auth is refused for this profile: it sets no AZURE_* credential of its own, and under multiplexed profiles the ambient DefaultAzureCredential chain (process env, az CLI caches, host managed identity) mints the LAUNCH profile's identity, which would be sent to this profile's base_url. Set AZURE_TENANT_ID + AZURE_CLIENT_ID + AZURE_CLIENT_SECRET or AZURE_FEDERATED_TOKEN_FILE in this profile's own config; AZURE_CLIENT_ID alone selects the host's user-assigned managed identity."
+      },
+      "credential_route": "default_chain",
+      "env_sources": [],
+      "install_failure": null,
+      "has_credentials": true,
+      "describe": {
+        "ok": true,
+        "scope": "https://ai.azure.com/.default",
+        "env_sources": [],
+        "expires_on": 1767225600
+      },
+      "is_token_provider": true,
+      "bearer": {
+        "ok": "fake-jwt-not-real"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json",
+        "Authorization": "Bearer fake-jwt-not-real"
+      }
+    }
+  },
+  {
+    "name": "credential_default_chain_with_browser_kept",
+    "facts": {
+      "config": {
+        "data": null,
+        "default_scope": null,
+        "present": false,
+        "config_scope": null,
+        "config_exclude": true,
+        "scope_kwarg": null,
+        "exclude_override": false
+      },
+      "credential": {
+        "tenant": "",
+        "client": "",
+        "secret": "",
+        "federated": "",
+        "multiplex": false
+      },
+      "home_override": false,
+      "install": {
+        "installed": true,
+        "allow_install": true,
+        "install_succeeds": true,
+        "error": "",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": false,
+        "error": null,
+        "token": "fake-jwt-not-real",
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {},
+        "process": {},
+        "timeout_seconds": 10.0
+      },
+      "token": {
+        "value_kind": "callable",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "ok",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": false
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "resolved_config": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": false
+      },
+      "credential": {
+        "kind": "default_chain",
+        "tenant": "",
+        "client": "",
+        "arg": "",
+        "exclude_browser_false": true
+      },
+      "credential_route": "default_chain",
+      "env_sources": [],
+      "install_failure": null,
+      "has_credentials": true,
+      "describe": {
+        "ok": true,
+        "scope": "https://ai.azure.com/.default",
+        "env_sources": [],
+        "expires_on": 1767225600
+      },
+      "is_token_provider": true,
+      "bearer": {
+        "ok": "fake-jwt-not-real"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json",
+        "Authorization": "Bearer fake-jwt-not-real"
+      }
+    }
+  },
+  {
+    "name": "credential_tenant_without_secret_falls_through",
+    "facts": {
+      "config": {
+        "data": null,
+        "default_scope": null,
+        "present": false,
+        "config_scope": null,
+        "config_exclude": true,
+        "scope_kwarg": null,
+        "exclude_override": true
+      },
+      "credential": {
+        "tenant": "TENANT-PLACEHOLDER",
+        "client": "CLIENT-PLACEHOLDER",
+        "secret": "",
+        "federated": "",
+        "multiplex": false
+      },
+      "home_override": false,
+      "install": {
+        "installed": true,
+        "allow_install": true,
+        "install_succeeds": true,
+        "error": "",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": false,
+        "error": null,
+        "token": "fake-jwt-not-real",
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {},
+        "process": {},
+        "timeout_seconds": 10.0
+      },
+      "token": {
+        "value_kind": "callable",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "ok",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": false
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "resolved_config": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "credential": {
+        "kind": "default_chain",
+        "tenant": "",
+        "client": "",
+        "arg": "",
+        "exclude_browser_false": false
+      },
+      "credential_route": "default_chain",
+      "env_sources": [],
+      "install_failure": null,
+      "has_credentials": true,
+      "describe": {
+        "ok": true,
+        "scope": "https://ai.azure.com/.default",
+        "env_sources": [],
+        "expires_on": 1767225600
+      },
+      "is_token_provider": true,
+      "bearer": {
+        "ok": "fake-jwt-not-real"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json",
+        "Authorization": "Bearer fake-jwt-not-real"
+      }
+    }
+  },
+  {
+    "name": "route_unscoped",
+    "facts": {
+      "config": {
+        "data": null,
+        "default_scope": null,
+        "present": false,
+        "config_scope": null,
+        "config_exclude": true,
+        "scope_kwarg": null,
+        "exclude_override": true
+      },
+      "credential": {
+        "tenant": "",
+        "client": "",
+        "secret": "",
+        "federated": "",
+        "multiplex": false
+      },
+      "home_override": false,
+      "install": {
+        "installed": true,
+        "allow_install": true,
+        "install_succeeds": true,
+        "error": "",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": false,
+        "error": null,
+        "token": "fake-jwt-not-real",
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {},
+        "process": {},
+        "timeout_seconds": 10.0
+      },
+      "token": {
+        "value_kind": "callable",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "ok",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": false
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "resolved_config": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "credential": {
+        "kind": "default_chain",
+        "tenant": "",
+        "client": "",
+        "arg": "",
+        "exclude_browser_false": false
+      },
+      "credential_route": "default_chain",
+      "env_sources": [],
+      "install_failure": null,
+      "has_credentials": true,
+      "describe": {
+        "ok": true,
+        "scope": "https://ai.azure.com/.default",
+        "env_sources": [],
+        "expires_on": 1767225600
+      },
+      "is_token_provider": true,
+      "bearer": {
+        "ok": "fake-jwt-not-real"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json",
+        "Authorization": "Bearer fake-jwt-not-real"
+      }
+    }
+  },
+  {
+    "name": "route_scoped",
+    "facts": {
+      "config": {
+        "data": null,
+        "default_scope": null,
+        "present": false,
+        "config_scope": null,
+        "config_exclude": true,
+        "scope_kwarg": null,
+        "exclude_override": true
+      },
+      "credential": {
+        "tenant": "",
+        "client": "",
+        "secret": "",
+        "federated": "",
+        "multiplex": false
+      },
+      "home_override": true,
+      "install": {
+        "installed": true,
+        "allow_install": true,
+        "install_succeeds": true,
+        "error": "",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": false,
+        "error": null,
+        "token": "fake-jwt-not-real",
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {},
+        "process": {},
+        "timeout_seconds": 10.0
+      },
+      "token": {
+        "value_kind": "callable",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "ok",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": false
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "resolved_config": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "credential": {
+        "kind": "default_chain",
+        "tenant": "",
+        "client": "",
+        "arg": "",
+        "exclude_browser_false": false
+      },
+      "credential_route": "scoped",
+      "env_sources": [],
+      "install_failure": null,
+      "has_credentials": true,
+      "describe": {
+        "ok": true,
+        "scope": "https://ai.azure.com/.default",
+        "env_sources": [],
+        "expires_on": 1767225600
+      },
+      "is_token_provider": true,
+      "bearer": {
+        "ok": "fake-jwt-not-real"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json",
+        "Authorization": "Bearer fake-jwt-not-real"
+      }
+    }
+  },
+  {
+    "name": "install_missing_strict",
+    "facts": {
+      "config": {
+        "data": null,
+        "default_scope": null,
+        "present": false,
+        "config_scope": null,
+        "config_exclude": true,
+        "scope_kwarg": null,
+        "exclude_override": true
+      },
+      "credential": {
+        "tenant": "",
+        "client": "",
+        "secret": "",
+        "federated": "",
+        "multiplex": false
+      },
+      "home_override": false,
+      "install": {
+        "installed": false,
+        "allow_install": false,
+        "install_succeeds": true,
+        "error": "",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": false,
+        "error": null,
+        "token": "fake-jwt-not-real",
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {},
+        "process": {},
+        "timeout_seconds": 10.0
+      },
+      "token": {
+        "value_kind": "callable",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "ok",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": false
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "resolved_config": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "credential": {
+        "kind": "default_chain",
+        "tenant": "",
+        "client": "",
+        "arg": "",
+        "exclude_browser_false": false
+      },
+      "credential_route": "default_chain",
+      "env_sources": [],
+      "install_failure": {
+        "error": "azure-identity not installed",
+        "hint": "Run: hermes pm install azure-identity",
+        "has_exc": false
+      },
+      "has_credentials": false,
+      "describe": {
+        "ok": false,
+        "error": "azure-identity not installed",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "is_token_provider": true,
+      "bearer": {
+        "ok": "fake-jwt-not-real"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json",
+        "Authorization": "Bearer fake-jwt-not-real"
+      }
+    }
+  },
+  {
+    "name": "install_lazy_fails",
+    "facts": {
+      "config": {
+        "data": null,
+        "default_scope": null,
+        "present": false,
+        "config_scope": null,
+        "config_exclude": true,
+        "scope_kwarg": null,
+        "exclude_override": true
+      },
+      "credential": {
+        "tenant": "",
+        "client": "",
+        "secret": "",
+        "federated": "",
+        "multiplex": false
+      },
+      "home_override": false,
+      "install": {
+        "installed": false,
+        "allow_install": true,
+        "install_succeeds": false,
+        "error": "lazy install unavailable",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": false,
+        "error": null,
+        "token": "fake-jwt-not-real",
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {},
+        "process": {},
+        "timeout_seconds": 10.0
+      },
+      "token": {
+        "value_kind": "callable",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "ok",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": false
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "resolved_config": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "credential": {
+        "kind": "default_chain",
+        "tenant": "",
+        "client": "",
+        "arg": "",
+        "exclude_browser_false": false
+      },
+      "credential_route": "default_chain",
+      "env_sources": [],
+      "install_failure": {
+        "error": "lazy install unavailable",
+        "hint": "Run: hermes pm install azure-identity",
+        "has_exc": true
+      },
+      "has_credentials": false,
+      "describe": {
+        "ok": false,
+        "error": "lazy install unavailable",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "is_token_provider": true,
+      "bearer": {
+        "ok": "fake-jwt-not-real"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json",
+        "Authorization": "Bearer fake-jwt-not-real"
+      }
+    }
+  },
+  {
+    "name": "probe_timeout",
+    "facts": {
+      "config": {
+        "data": null,
+        "default_scope": null,
+        "present": false,
+        "config_scope": null,
+        "config_exclude": true,
+        "scope_kwarg": null,
+        "exclude_override": true
+      },
+      "credential": {
+        "tenant": "",
+        "client": "",
+        "secret": "",
+        "federated": "",
+        "multiplex": false
+      },
+      "home_override": false,
+      "install": {
+        "installed": true,
+        "allow_install": true,
+        "install_succeeds": true,
+        "error": "",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": true,
+        "error": null,
+        "token": null,
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {},
+        "process": {},
+        "timeout_seconds": 10.0
+      },
+      "token": {
+        "value_kind": "callable",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "ok",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": false
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "resolved_config": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "credential": {
+        "kind": "default_chain",
+        "tenant": "",
+        "client": "",
+        "arg": "",
+        "exclude_browser_false": false
+      },
+      "credential_route": "default_chain",
+      "env_sources": [],
+      "install_failure": null,
+      "has_credentials": false,
+      "describe": {
+        "ok": false,
+        "scope": "https://ai.azure.com/.default",
+        "env_sources": [],
+        "error": "Token probe timed out after 10s",
+        "hint": "DefaultAzureCredential can be slow when the token service is unreachable or when az login state is stale. Try `az login` or set AZURE_CLIENT_ID / AZURE_TENANT_ID / AZURE_CLIENT_SECRET."
+      },
+      "is_token_provider": true,
+      "bearer": {
+        "ok": "fake-jwt-not-real"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json",
+        "Authorization": "Bearer fake-jwt-not-real"
+      }
+    }
+  },
+  {
+    "name": "probe_error",
+    "facts": {
+      "config": {
+        "data": null,
+        "default_scope": null,
+        "present": false,
+        "config_scope": null,
+        "config_exclude": true,
+        "scope_kwarg": null,
+        "exclude_override": true
+      },
+      "credential": {
+        "tenant": "",
+        "client": "",
+        "secret": "",
+        "federated": "",
+        "multiplex": false
+      },
+      "home_override": false,
+      "install": {
+        "installed": true,
+        "allow_install": true,
+        "install_succeeds": true,
+        "error": "",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": false,
+        "error": "credential chain exhausted",
+        "token": null,
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {},
+        "process": {},
+        "timeout_seconds": 10.0
+      },
+      "token": {
+        "value_kind": "callable",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "ok",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": false
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "resolved_config": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "credential": {
+        "kind": "default_chain",
+        "tenant": "",
+        "client": "",
+        "arg": "",
+        "exclude_browser_false": false
+      },
+      "credential_route": "default_chain",
+      "env_sources": [],
+      "install_failure": null,
+      "has_credentials": false,
+      "describe": {
+        "ok": false,
+        "scope": "https://ai.azure.com/.default",
+        "env_sources": [],
+        "error": "credential chain exhausted"
+      },
+      "is_token_provider": true,
+      "bearer": {
+        "ok": "fake-jwt-not-real"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json",
+        "Authorization": "Bearer fake-jwt-not-real"
+      }
+    }
+  },
+  {
+    "name": "describe_env_sources",
+    "facts": {
+      "config": {
+        "data": null,
+        "default_scope": null,
+        "present": false,
+        "config_scope": null,
+        "config_exclude": true,
+        "scope_kwarg": null,
+        "exclude_override": true
+      },
+      "credential": {
+        "tenant": "TENANT-PLACEHOLDER",
+        "client": "CLIENT-PLACEHOLDER",
+        "secret": "",
+        "federated": "",
+        "multiplex": false
+      },
+      "home_override": false,
+      "install": {
+        "installed": true,
+        "allow_install": true,
+        "install_succeeds": true,
+        "error": "",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": false,
+        "error": null,
+        "token": "fake-jwt-not-real",
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {
+          "AZURE_FEDERATED_TOKEN_FILE": "/fake/token-file",
+          "AZURE_TENANT_ID": " TENANT-PLACEHOLDER ",
+          "AZURE_CLIENT_ID": "CLIENT-PLACEHOLDER",
+          "AZURE_CLIENT_SECRET": "FAKE-SECRET-NOT-REAL"
+        },
+        "process": {
+          "IDENTITY_ENDPOINT": "http://169.254.169.254/metadata/identity/oauth2/token"
+        },
+        "timeout_seconds": 3.0
+      },
+      "token": {
+        "value_kind": "callable",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "ok",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": false
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "resolved_config": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "credential": {
+        "kind": "default_chain",
+        "tenant": "",
+        "client": "",
+        "arg": "",
+        "exclude_browser_false": false
+      },
+      "credential_route": "default_chain",
+      "env_sources": [
+        "WorkloadIdentityCredential (AZURE_FEDERATED_TOKEN_FILE)",
+        "EnvironmentCredential (client secret)",
+        "ManagedIdentityCredential (IDENTITY_ENDPOINT)"
+      ],
+      "install_failure": null,
+      "has_credentials": true,
+      "describe": {
+        "ok": true,
+        "scope": "https://ai.azure.com/.default",
+        "tenant_id_env": "TENANT-PLACEHOLDER",
+        "env_sources": [
+          "WorkloadIdentityCredential (AZURE_FEDERATED_TOKEN_FILE)",
+          "EnvironmentCredential (client secret)",
+          "ManagedIdentityCredential (IDENTITY_ENDPOINT)"
+        ],
+        "expires_on": 1767225600
+      },
+      "is_token_provider": true,
+      "bearer": {
+        "ok": "fake-jwt-not-real"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json",
+        "Authorization": "Bearer fake-jwt-not-real"
+      }
+    }
+  },
+  {
+    "name": "describe_install_failure",
+    "facts": {
+      "config": {
+        "data": null,
+        "default_scope": null,
+        "present": false,
+        "config_scope": null,
+        "config_exclude": true,
+        "scope_kwarg": null,
+        "exclude_override": true
+      },
+      "credential": {
+        "tenant": "",
+        "client": "",
+        "secret": "",
+        "federated": "",
+        "multiplex": false
+      },
+      "home_override": false,
+      "install": {
+        "installed": false,
+        "allow_install": false,
+        "install_succeeds": true,
+        "error": "",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": false,
+        "error": null,
+        "token": "fake-jwt-not-real",
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {},
+        "process": {},
+        "timeout_seconds": 10.0
+      },
+      "token": {
+        "value_kind": "callable",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "ok",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": false
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "resolved_config": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "credential": {
+        "kind": "default_chain",
+        "tenant": "",
+        "client": "",
+        "arg": "",
+        "exclude_browser_false": false
+      },
+      "credential_route": "default_chain",
+      "env_sources": [],
+      "install_failure": {
+        "error": "azure-identity not installed",
+        "hint": "Run: hermes pm install azure-identity",
+        "has_exc": false
+      },
+      "has_credentials": false,
+      "describe": {
+        "ok": false,
+        "error": "azure-identity not installed",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "is_token_provider": true,
+      "bearer": {
+        "ok": "fake-jwt-not-real"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json",
+        "Authorization": "Bearer fake-jwt-not-real"
+      }
+    }
+  },
+  {
+    "name": "token_provider_callable",
+    "facts": {
+      "config": {
+        "data": null,
+        "default_scope": null,
+        "present": false,
+        "config_scope": null,
+        "config_exclude": true,
+        "scope_kwarg": null,
+        "exclude_override": true
+      },
+      "credential": {
+        "tenant": "",
+        "client": "",
+        "secret": "",
+        "federated": "",
+        "multiplex": false
+      },
+      "home_override": false,
+      "install": {
+        "installed": true,
+        "allow_install": true,
+        "install_succeeds": true,
+        "error": "",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": false,
+        "error": null,
+        "token": "fake-jwt-not-real",
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {},
+        "process": {},
+        "timeout_seconds": 10.0
+      },
+      "token": {
+        "value_kind": "callable",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "ok",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": false
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "resolved_config": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "credential": {
+        "kind": "default_chain",
+        "tenant": "",
+        "client": "",
+        "arg": "",
+        "exclude_browser_false": false
+      },
+      "credential_route": "default_chain",
+      "env_sources": [],
+      "install_failure": null,
+      "has_credentials": true,
+      "describe": {
+        "ok": true,
+        "scope": "https://ai.azure.com/.default",
+        "env_sources": [],
+        "expires_on": 1767225600
+      },
+      "is_token_provider": true,
+      "bearer": {
+        "ok": "fake-jwt-not-real"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json",
+        "Authorization": "Bearer fake-jwt-not-real"
+      }
+    }
+  },
+  {
+    "name": "token_provider_string_key",
+    "facts": {
+      "config": {
+        "data": null,
+        "default_scope": null,
+        "present": false,
+        "config_scope": null,
+        "config_exclude": true,
+        "scope_kwarg": null,
+        "exclude_override": true
+      },
+      "credential": {
+        "tenant": "",
+        "client": "",
+        "secret": "",
+        "federated": "",
+        "multiplex": false
+      },
+      "home_override": false,
+      "install": {
+        "installed": true,
+        "allow_install": true,
+        "install_succeeds": true,
+        "error": "",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": false,
+        "error": null,
+        "token": "fake-jwt-not-real",
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {},
+        "process": {},
+        "timeout_seconds": 10.0
+      },
+      "token": {
+        "value_kind": "string",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "ok",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": false
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "resolved_config": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "credential": {
+        "kind": "default_chain",
+        "tenant": "",
+        "client": "",
+        "arg": "",
+        "exclude_browser_false": false
+      },
+      "credential_route": "default_chain",
+      "env_sources": [],
+      "install_failure": null,
+      "has_credentials": true,
+      "describe": {
+        "ok": true,
+        "scope": "https://ai.azure.com/.default",
+        "env_sources": [],
+        "expires_on": 1767225600
+      },
+      "is_token_provider": false,
+      "bearer": {
+        "ok": "static-key-placeholder"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json",
+        "Authorization": "Bearer fake-jwt-not-real"
+      }
+    }
+  },
+  {
+    "name": "bearer_empty_provider",
+    "facts": {
+      "config": {
+        "data": null,
+        "default_scope": null,
+        "present": false,
+        "config_scope": null,
+        "config_exclude": true,
+        "scope_kwarg": null,
+        "exclude_override": true
+      },
+      "credential": {
+        "tenant": "",
+        "client": "",
+        "secret": "",
+        "federated": "",
+        "multiplex": false
+      },
+      "home_override": false,
+      "install": {
+        "installed": true,
+        "allow_install": true,
+        "install_succeeds": true,
+        "error": "",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": false,
+        "error": null,
+        "token": "fake-jwt-not-real",
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {},
+        "process": {},
+        "timeout_seconds": 10.0
+      },
+      "token": {
+        "value_kind": "callable",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "empty",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": false
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "resolved_config": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "credential": {
+        "kind": "default_chain",
+        "tenant": "",
+        "client": "",
+        "arg": "",
+        "exclude_browser_false": false
+      },
+      "credential_route": "default_chain",
+      "env_sources": [],
+      "install_failure": null,
+      "has_credentials": true,
+      "describe": {
+        "ok": true,
+        "scope": "https://ai.azure.com/.default",
+        "env_sources": [],
+        "expires_on": 1767225600
+      },
+      "is_token_provider": true,
+      "bearer": {
+        "error": "token provider returned empty value"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json"
+      }
+    }
+  },
+  {
+    "name": "headers_strip_all",
+    "facts": {
+      "config": {
+        "data": null,
+        "default_scope": null,
+        "present": false,
+        "config_scope": null,
+        "config_exclude": true,
+        "scope_kwarg": null,
+        "exclude_override": true
+      },
+      "credential": {
+        "tenant": "",
+        "client": "",
+        "secret": "",
+        "federated": "",
+        "multiplex": false
+      },
+      "home_override": false,
+      "install": {
+        "installed": true,
+        "allow_install": true,
+        "install_succeeds": true,
+        "error": "",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": false,
+        "error": null,
+        "token": "fake-jwt-not-real",
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {},
+        "process": {},
+        "timeout_seconds": 10.0
+      },
+      "token": {
+        "value_kind": "callable",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "ok",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": false
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "resolved_config": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "credential": {
+        "kind": "default_chain",
+        "tenant": "",
+        "client": "",
+        "arg": "",
+        "exclude_browser_false": false
+      },
+      "credential_route": "default_chain",
+      "env_sources": [],
+      "install_failure": null,
+      "has_credentials": true,
+      "describe": {
+        "ok": true,
+        "scope": "https://ai.azure.com/.default",
+        "env_sources": [],
+        "expires_on": 1767225600
+      },
+      "is_token_provider": true,
+      "bearer": {
+        "ok": "fake-jwt-not-real"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json",
+        "Authorization": "Bearer fake-jwt-not-real"
+      }
+    }
+  },
+  {
+    "name": "headers_inject_bearer",
+    "facts": {
+      "config": {
+        "data": null,
+        "default_scope": null,
+        "present": false,
+        "config_scope": null,
+        "config_exclude": true,
+        "scope_kwarg": null,
+        "exclude_override": true
+      },
+      "credential": {
+        "tenant": "",
+        "client": "",
+        "secret": "",
+        "federated": "",
+        "multiplex": false
+      },
+      "home_override": false,
+      "install": {
+        "installed": true,
+        "allow_install": true,
+        "install_succeeds": true,
+        "error": "",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": false,
+        "error": null,
+        "token": "fake-jwt-not-real",
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {},
+        "process": {},
+        "timeout_seconds": 10.0
+      },
+      "token": {
+        "value_kind": "callable",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "ok",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": false
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "resolved_config": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "credential": {
+        "kind": "default_chain",
+        "tenant": "",
+        "client": "",
+        "arg": "",
+        "exclude_browser_false": false
+      },
+      "credential_route": "default_chain",
+      "env_sources": [],
+      "install_failure": null,
+      "has_credentials": true,
+      "describe": {
+        "ok": true,
+        "scope": "https://ai.azure.com/.default",
+        "env_sources": [],
+        "expires_on": 1767225600
+      },
+      "is_token_provider": true,
+      "bearer": {
+        "ok": "fake-jwt-not-real"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json",
+        "Authorization": "Bearer fake-jwt-not-real"
+      }
+    }
+  },
+  {
+    "name": "headers_inject_api_key",
+    "facts": {
+      "config": {
+        "data": null,
+        "default_scope": null,
+        "present": false,
+        "config_scope": null,
+        "config_exclude": true,
+        "scope_kwarg": null,
+        "exclude_override": true
+      },
+      "credential": {
+        "tenant": "",
+        "client": "",
+        "secret": "",
+        "federated": "",
+        "multiplex": false
+      },
+      "home_override": false,
+      "install": {
+        "installed": true,
+        "allow_install": true,
+        "install_succeeds": true,
+        "error": "",
+        "hint": "Run: hermes pm install azure-identity"
+      },
+      "probe": {
+        "timed_out": false,
+        "error": null,
+        "token": "fake-jwt-not-real",
+        "expires_on": 1767225600
+      },
+      "env": {
+        "scoped": {},
+        "process": {},
+        "timeout_seconds": 10.0
+      },
+      "token": {
+        "value_kind": "callable",
+        "string_value": "static-key-placeholder",
+        "provider_kind": "ok",
+        "provider_token": "fake-jwt-not-real"
+      },
+      "headers": {
+        "headers": {
+          "Authorization": "Bearer stale",
+          "authorization": "Bearer stale",
+          "Api-Key": "stale",
+          "api-key": "stale",
+          "X-Api-Key": "stale",
+          "x-api-key": "stale",
+          "Accept": "application/json"
+        },
+        "sends_as_api_key": true
+      }
+    },
+    "expected": {
+      "config_from_dict": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "resolved_config": {
+        "scope": "https://ai.azure.com/.default",
+        "exclude_interactive_browser": true
+      },
+      "credential": {
+        "kind": "default_chain",
+        "tenant": "",
+        "client": "",
+        "arg": "",
+        "exclude_browser_false": false
+      },
+      "credential_route": "default_chain",
+      "env_sources": [],
+      "install_failure": null,
+      "has_credentials": true,
+      "describe": {
+        "ok": true,
+        "scope": "https://ai.azure.com/.default",
+        "env_sources": [],
+        "expires_on": 1767225600
+      },
+      "is_token_provider": true,
+      "bearer": {
+        "ok": "fake-jwt-not-real"
+      },
+      "stripped_headers": {
+        "Accept": "application/json"
+      },
+      "injected_headers": {
+        "Accept": "application/json",
+        "x-api-key": "fake-jwt-not-real"
+      }
+    }
+  }
+]

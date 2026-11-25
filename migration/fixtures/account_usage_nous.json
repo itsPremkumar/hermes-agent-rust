@@ -1,0 +1,5679 @@
+[
+  {
+    "name": "empty_defaults",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": true,
+      "markdown": false,
+      "nous_route": true,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        0,
+        12.5,
+        1234.567,
+        -3.2
+      ],
+      "finite_values": [
+        0,
+        1,
+        -2.5,
+        true,
+        false,
+        null,
+        "3",
+        [],
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        0,
+        5000,
+        10000,
+        12000,
+        -100,
+        true,
+        "x",
+        null
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          1699913600000,
+          null
+        ]
+      ],
+      "account": null,
+      "credits_state": null,
+      "probe_window_count": 0,
+      "probe_detail_count": 0,
+      "probe_tail": [],
+      "lines": [],
+      "is_window": false,
+      "view_logged_in": true,
+      "view_fetch_ok": true
+    },
+    "expected": {
+      "fmt_usd": [
+        "$0.00",
+        "$12.50",
+        "$1,234.57",
+        "$-3.20"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.0,
+        50.0,
+        100.0,
+        100.0,
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 13. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "state_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "account_snapshot": null,
+      "state_snapshot": null,
+      "header_overlay": {
+        "changed": false,
+        "snapshot": null
+      },
+      "snapshot_probe": null,
+      "credits_usage_fields": {},
+      "nous_usage_lines": [],
+      "nous_usage_view_lines": [],
+      "credits_view": {
+        "logged_in": false,
+        "balance_lines": [],
+        "identity_line": null,
+        "topup_url": null,
+        "depleted": false
+      }
+    }
+  },
+  {
+    "name": "money_and_predicates",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": true,
+      "markdown": false,
+      "nous_route": true,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        1234567.891,
+        999.999,
+        0.0,
+        -12.0
+      ],
+      "finite_values": [
+        1e+308,
+        0.0,
+        true,
+        null,
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        1,
+        9999,
+        10001,
+        -1,
+        false
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          1699913600000,
+          null
+        ]
+      ],
+      "account": null,
+      "credits_state": null,
+      "probe_window_count": 0,
+      "probe_detail_count": 0,
+      "probe_tail": [],
+      "lines": [],
+      "is_window": false,
+      "view_logged_in": true,
+      "view_fetch_ok": true
+    },
+    "expected": {
+      "fmt_usd": [
+        "$1,234,567.89",
+        "$1,000.00",
+        "$0.00",
+        "$-12.00"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.01,
+        99.99,
+        100.0,
+        0.0,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 13. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "state_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "account_snapshot": null,
+      "state_snapshot": null,
+      "header_overlay": {
+        "changed": false,
+        "snapshot": null
+      },
+      "snapshot_probe": null,
+      "credits_usage_fields": {},
+      "nous_usage_lines": [],
+      "nous_usage_view_lines": [],
+      "credits_view": {
+        "logged_in": false,
+        "balance_lines": [],
+        "identity_line": null,
+        "topup_url": null,
+        "depleted": false
+      }
+    }
+  },
+  {
+    "name": "bp_and_top_tier_variety",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": true,
+      "markdown": false,
+      "nous_route": true,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        0,
+        12.5,
+        1234.567,
+        -3.2
+      ],
+      "finite_values": [
+        0,
+        1,
+        -2.5,
+        true,
+        false,
+        null,
+        "3",
+        [],
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        0,
+        5000,
+        10000,
+        12000,
+        -100,
+        true,
+        "x",
+        null
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          true
+        ],
+        [
+          null,
+          false
+        ],
+        [
+          1700000000000,
+          null
+        ]
+      ],
+      "account": null,
+      "credits_state": null,
+      "probe_window_count": 0,
+      "probe_detail_count": 0,
+      "probe_tail": [],
+      "lines": [],
+      "is_window": false,
+      "view_logged_in": true,
+      "view_fetch_ok": true
+    },
+    "expected": {
+      "fmt_usd": [
+        "$0.00",
+        "$12.50",
+        "$1,234.57",
+        "$-3.20"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.0,
+        50.0,
+        100.0,
+        100.0,
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Resets Nov 14. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "state_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "account_snapshot": null,
+      "state_snapshot": null,
+      "header_overlay": {
+        "changed": false,
+        "snapshot": null
+      },
+      "snapshot_probe": null,
+      "credits_usage_fields": {},
+      "nous_usage_lines": [],
+      "nous_usage_view_lines": [],
+      "credits_view": {
+        "logged_in": false,
+        "balance_lines": [],
+        "identity_line": null,
+        "topup_url": null,
+        "depleted": false
+      }
+    }
+  },
+  {
+    "name": "usage_rows_full_and_top_tier",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": true,
+      "markdown": false,
+      "nous_route": true,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        0,
+        12.5,
+        1234.567,
+        -3.2
+      ],
+      "finite_values": [
+        0,
+        1,
+        -2.5,
+        true,
+        false,
+        null,
+        "3",
+        [],
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        0,
+        5000,
+        10000,
+        12000,
+        -100,
+        true,
+        "x",
+        null
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          1699913600000,
+          null
+        ]
+      ],
+      "account": {
+        "logged_in": true,
+        "paid_service_access": null,
+        "paid_service_access_info": null,
+        "subscription": null,
+        "usage_window": {
+          "gauges": [
+            {
+              "id": "day",
+              "scope": "all",
+              "label": "Daily",
+              "used_bp": 3000,
+              "resets_at_ms": 1700003600000
+            },
+            {
+              "id": "top_tier",
+              "scope": "top_tier",
+              "label": "Large models",
+              "used_bp": 10000,
+              "resets_at_ms": 1700086400000
+            }
+          ],
+          "paused_reason": null,
+          "keep_going_on_credits": null
+        },
+        "email": null,
+        "org_name": null
+      },
+      "credits_state": null,
+      "probe_window_count": 0,
+      "probe_detail_count": 0,
+      "probe_tail": [],
+      "lines": [],
+      "is_window": false,
+      "view_logged_in": true,
+      "view_fetch_ok": true
+    },
+    "expected": {
+      "fmt_usd": [
+        "$0.00",
+        "$12.50",
+        "$1,234.57",
+        "$-3.20"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.0,
+        50.0,
+        100.0,
+        100.0,
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 13. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 30.0,
+            "reset_at": 1700003600.0,
+            "detail": null,
+            "scope": "account"
+          },
+          {
+            "label": "Large models (monthly)",
+            "used_percent": 100.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "lines": [
+          "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits."
+        ]
+      },
+      "state_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "account_snapshot": {
+        "provider": "nous",
+        "source": "portal-account",
+        "title": "Nous credits",
+        "plan": null,
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 30.0,
+            "reset_at": 1700003600.0,
+            "detail": null,
+            "scope": "account"
+          },
+          {
+            "label": "Large models (monthly)",
+            "used_percent": 100.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "details": [
+          "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+          "Top up via /topup"
+        ],
+        "usage_window": true,
+        "available": true
+      },
+      "state_snapshot": null,
+      "header_overlay": {
+        "changed": false,
+        "snapshot": {
+          "provider": "nous",
+          "source": "portal-account",
+          "title": "Nous credits",
+          "plan": null,
+          "windows": [
+            {
+              "label": "Today",
+              "used_percent": 30.0,
+              "reset_at": 1700003600.0,
+              "detail": null,
+              "scope": "account"
+            },
+            {
+              "label": "Large models (monthly)",
+              "used_percent": 100.0,
+              "reset_at": 1700086400.0,
+              "detail": null,
+              "scope": "account"
+            }
+          ],
+          "details": [
+            "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+            "Top up via /topup"
+          ],
+          "usage_window": true,
+          "available": true
+        }
+      },
+      "snapshot_probe": null,
+      "credits_usage_fields": {},
+      "nous_usage_lines": [],
+      "nous_usage_view_lines": [],
+      "credits_view": {
+        "logged_in": true,
+        "balance_lines": [
+          "Nous credits",
+          "Provider: nous",
+          "Today                   [|||       ]  30% used  ·  resets in 1h",
+          "Large models (monthly)  [||||||||||]  100% used  ·  resets in 1d",
+          "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits."
+        ],
+        "identity_line": null,
+        "topup_url": "https://portal.example.com/topup?plan=pro",
+        "depleted": false
+      }
+    }
+  },
+  {
+    "name": "usage_rows_no_all_scope",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": true,
+      "markdown": false,
+      "nous_route": true,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        0,
+        12.5,
+        1234.567,
+        -3.2
+      ],
+      "finite_values": [
+        0,
+        1,
+        -2.5,
+        true,
+        false,
+        null,
+        "3",
+        [],
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        0,
+        5000,
+        10000,
+        12000,
+        -100,
+        true,
+        "x",
+        null
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          1699913600000,
+          null
+        ]
+      ],
+      "account": {
+        "logged_in": true,
+        "paid_service_access": null,
+        "paid_service_access_info": null,
+        "subscription": null,
+        "usage_window": {
+          "gauges": [
+            {
+              "id": "promo",
+              "scope": "custom",
+              "label": "Promo",
+              "used_bp": 5000,
+              "resets_at_ms": 1700003600000
+            },
+            {
+              "id": "day",
+              "scope": "top_tier",
+              "label": "Daily",
+              "used_bp": 9000,
+              "resets_at_ms": 1700003600000
+            }
+          ],
+          "paused_reason": null,
+          "keep_going_on_credits": null
+        },
+        "email": null,
+        "org_name": null
+      },
+      "credits_state": null,
+      "probe_window_count": 0,
+      "probe_detail_count": 0,
+      "probe_tail": [],
+      "lines": [],
+      "is_window": false,
+      "view_logged_in": true,
+      "view_fetch_ok": true
+    },
+    "expected": {
+      "fmt_usd": [
+        "$0.00",
+        "$12.50",
+        "$1,234.57",
+        "$-3.20"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.0,
+        50.0,
+        100.0,
+        100.0,
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 13. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "state_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "account_snapshot": null,
+      "state_snapshot": null,
+      "header_overlay": {
+        "changed": false,
+        "snapshot": null
+      },
+      "snapshot_probe": null,
+      "credits_usage_fields": {},
+      "nous_usage_lines": [],
+      "nous_usage_view_lines": [],
+      "credits_view": {
+        "logged_in": true,
+        "balance_lines": [],
+        "identity_line": null,
+        "topup_url": "https://portal.example.com/topup?plan=pro",
+        "depleted": false
+      }
+    }
+  },
+  {
+    "name": "usage_rows_paused_payment",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": true,
+      "markdown": false,
+      "nous_route": true,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        0,
+        12.5,
+        1234.567,
+        -3.2
+      ],
+      "finite_values": [
+        0,
+        1,
+        -2.5,
+        true,
+        false,
+        null,
+        "3",
+        [],
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        0,
+        5000,
+        10000,
+        12000,
+        -100,
+        true,
+        "x",
+        null
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          1699913600000,
+          null
+        ]
+      ],
+      "account": {
+        "logged_in": true,
+        "paid_service_access": null,
+        "paid_service_access_info": null,
+        "subscription": null,
+        "usage_window": {
+          "gauges": [
+            {
+              "id": "day",
+              "scope": "all",
+              "label": "Daily",
+              "used_bp": 3000,
+              "resets_at_ms": 1700003600000
+            },
+            {
+              "id": "top_tier",
+              "scope": "top_tier",
+              "label": "Large models",
+              "used_bp": 10000,
+              "resets_at_ms": 1700086400000
+            }
+          ],
+          "paused_reason": "payment_past_due",
+          "keep_going_on_credits": null
+        },
+        "email": null,
+        "org_name": null
+      },
+      "credits_state": null,
+      "probe_window_count": 0,
+      "probe_detail_count": 0,
+      "probe_tail": [],
+      "lines": [],
+      "is_window": false,
+      "view_logged_in": true,
+      "view_fetch_ok": true
+    },
+    "expected": {
+      "fmt_usd": [
+        "$0.00",
+        "$12.50",
+        "$1,234.57",
+        "$-3.20"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.0,
+        50.0,
+        100.0,
+        100.0,
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 13. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 30.0,
+            "reset_at": 1700003600.0,
+            "detail": null,
+            "scope": "account"
+          },
+          {
+            "label": "Large models (monthly)",
+            "used_percent": 100.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "lines": [
+          "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+          "Status: included usage paused. Your subscription payment failed. Update your card to restore it. Until then, Hermes uses your credits."
+        ]
+      },
+      "state_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "account_snapshot": {
+        "provider": "nous",
+        "source": "portal-account",
+        "title": "Nous credits",
+        "plan": null,
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 30.0,
+            "reset_at": 1700003600.0,
+            "detail": null,
+            "scope": "account"
+          },
+          {
+            "label": "Large models (monthly)",
+            "used_percent": 100.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "details": [
+          "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+          "Status: included usage paused. Your subscription payment failed. Update your card to restore it. Until then, Hermes uses your credits.",
+          "Top up via /topup"
+        ],
+        "usage_window": true,
+        "available": true
+      },
+      "state_snapshot": null,
+      "header_overlay": {
+        "changed": false,
+        "snapshot": {
+          "provider": "nous",
+          "source": "portal-account",
+          "title": "Nous credits",
+          "plan": null,
+          "windows": [
+            {
+              "label": "Today",
+              "used_percent": 30.0,
+              "reset_at": 1700003600.0,
+              "detail": null,
+              "scope": "account"
+            },
+            {
+              "label": "Large models (monthly)",
+              "used_percent": 100.0,
+              "reset_at": 1700086400.0,
+              "detail": null,
+              "scope": "account"
+            }
+          ],
+          "details": [
+            "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+            "Status: included usage paused. Your subscription payment failed. Update your card to restore it. Until then, Hermes uses your credits.",
+            "Top up via /topup"
+          ],
+          "usage_window": true,
+          "available": true
+        }
+      },
+      "snapshot_probe": null,
+      "credits_usage_fields": {},
+      "nous_usage_lines": [],
+      "nous_usage_view_lines": [],
+      "credits_view": {
+        "logged_in": true,
+        "balance_lines": [
+          "Nous credits",
+          "Provider: nous",
+          "Today                   [|||       ]  30% used  ·  resets in 1h",
+          "Large models (monthly)  [||||||||||]  100% used  ·  resets in 1d",
+          "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+          "Status: included usage paused. Your subscription payment failed. Update your card to restore it. Until then, Hermes uses your credits."
+        ],
+        "identity_line": null,
+        "topup_url": "https://portal.example.com/topup?plan=pro",
+        "depleted": false
+      }
+    }
+  },
+  {
+    "name": "usage_rows_paused_other_keep_off_no_cta",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": false,
+      "markdown": false,
+      "nous_route": true,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        0,
+        12.5,
+        1234.567,
+        -3.2
+      ],
+      "finite_values": [
+        0,
+        1,
+        -2.5,
+        true,
+        false,
+        null,
+        "3",
+        [],
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        0,
+        5000,
+        10000,
+        12000,
+        -100,
+        true,
+        "x",
+        null
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          1699913600000,
+          null
+        ]
+      ],
+      "account": {
+        "logged_in": true,
+        "paid_service_access": null,
+        "paid_service_access_info": null,
+        "subscription": null,
+        "usage_window": {
+          "gauges": [
+            {
+              "id": "day",
+              "scope": "all",
+              "label": "Daily",
+              "used_bp": 3000,
+              "resets_at_ms": 1700003600000
+            },
+            {
+              "id": "top_tier",
+              "scope": "top_tier",
+              "label": "Large models",
+              "used_bp": 10000,
+              "resets_at_ms": 1700086400000
+            }
+          ],
+          "paused_reason": "unknown",
+          "keep_going_on_credits": false
+        },
+        "email": null,
+        "org_name": null
+      },
+      "credits_state": null,
+      "probe_window_count": 0,
+      "probe_detail_count": 0,
+      "probe_tail": [],
+      "lines": [],
+      "is_window": false,
+      "view_logged_in": true,
+      "view_fetch_ok": true
+    },
+    "expected": {
+      "fmt_usd": [
+        "$0.00",
+        "$12.50",
+        "$1,234.57",
+        "$-3.20"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.0,
+        50.0,
+        100.0,
+        100.0,
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 13. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 30.0,
+            "reset_at": 1700003600.0,
+            "detail": null,
+            "scope": "account"
+          },
+          {
+            "label": "Large models (monthly)",
+            "used_percent": 100.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "lines": [
+          "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+          "Status: included usage paused. See Billing in the Portal. Until then, Hermes uses your credits."
+        ]
+      },
+      "state_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "account_snapshot": {
+        "provider": "nous",
+        "source": "portal-account",
+        "title": "Nous credits",
+        "plan": null,
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 30.0,
+            "reset_at": 1700003600.0,
+            "detail": null,
+            "scope": "account"
+          },
+          {
+            "label": "Large models (monthly)",
+            "used_percent": 100.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "details": [
+          "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+          "Status: included usage paused. See Billing in the Portal. Until then, Hermes uses your credits."
+        ],
+        "usage_window": true,
+        "available": true
+      },
+      "state_snapshot": null,
+      "header_overlay": {
+        "changed": false,
+        "snapshot": {
+          "provider": "nous",
+          "source": "portal-account",
+          "title": "Nous credits",
+          "plan": null,
+          "windows": [
+            {
+              "label": "Today",
+              "used_percent": 30.0,
+              "reset_at": 1700003600.0,
+              "detail": null,
+              "scope": "account"
+            },
+            {
+              "label": "Large models (monthly)",
+              "used_percent": 100.0,
+              "reset_at": 1700086400.0,
+              "detail": null,
+              "scope": "account"
+            }
+          ],
+          "details": [
+            "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+            "Status: included usage paused. See Billing in the Portal. Until then, Hermes uses your credits."
+          ],
+          "usage_window": true,
+          "available": true
+        }
+      },
+      "snapshot_probe": null,
+      "credits_usage_fields": {},
+      "nous_usage_lines": [],
+      "nous_usage_view_lines": [],
+      "credits_view": {
+        "logged_in": true,
+        "balance_lines": [
+          "Nous credits",
+          "Provider: nous",
+          "Today                   [|||       ]  30% used  ·  resets in 1h",
+          "Large models (monthly)  [||||||||||]  100% used  ·  resets in 1d",
+          "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+          "Status: included usage paused. See Billing in the Portal. Until then, Hermes uses your credits."
+        ],
+        "identity_line": null,
+        "topup_url": "https://portal.example.com/topup?plan=pro",
+        "depleted": false
+      }
+    }
+  },
+  {
+    "name": "account_subscription_gauge",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": true,
+      "markdown": false,
+      "nous_route": true,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        0,
+        12.5,
+        1234.567,
+        -3.2
+      ],
+      "finite_values": [
+        0,
+        1,
+        -2.5,
+        true,
+        false,
+        null,
+        "3",
+        [],
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        0,
+        5000,
+        10000,
+        12000,
+        -100,
+        true,
+        "x",
+        null
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          1699913600000,
+          null
+        ]
+      ],
+      "account": {
+        "logged_in": true,
+        "paid_service_access": null,
+        "paid_service_access_info": {
+          "subscription_credits_remaining": 12.5,
+          "purchased_credits_remaining": 7.25,
+          "total_usable_credits": 19.75
+        },
+        "subscription": {
+          "plan": "Nous Pro",
+          "monthly_credits": 50.0,
+          "credits_remaining": 12.5,
+          "rollover_credits": 5.0,
+          "current_period_end": "2023-11-15",
+          "renew_line": "Renews: Nov 15, 2023"
+        },
+        "usage_window": null,
+        "email": null,
+        "org_name": null
+      },
+      "credits_state": null,
+      "probe_window_count": 0,
+      "probe_detail_count": 0,
+      "probe_tail": [],
+      "lines": [],
+      "is_window": false,
+      "view_logged_in": true,
+      "view_fetch_ok": true
+    },
+    "expected": {
+      "fmt_usd": [
+        "$0.00",
+        "$12.50",
+        "$1,234.57",
+        "$-3.20"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.0,
+        50.0,
+        100.0,
+        100.0,
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 13. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "state_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "account_snapshot": {
+        "provider": "nous",
+        "source": "portal-account",
+        "title": "Nous credits",
+        "plan": "Nous Pro",
+        "windows": [
+          {
+            "label": "Subscription",
+            "used_percent": 75.0,
+            "reset_at": null,
+            "detail": "$12.50 of $50.00 left",
+            "scope": "account"
+          }
+        ],
+        "details": [
+          "Subscription credits: $12.50",
+          "Top-up credits: $7.25",
+          "Total usable: $19.75",
+          "Rollover: $5.00",
+          "Renews: 2023-11-15",
+          "Top up: https://portal.example.com/topup?plan=pro",
+          "(or run /topup)"
+        ],
+        "usage_window": false,
+        "available": true
+      },
+      "state_snapshot": null,
+      "header_overlay": {
+        "changed": false,
+        "snapshot": {
+          "provider": "nous",
+          "source": "portal-account",
+          "title": "Nous credits",
+          "plan": "Nous Pro",
+          "windows": [
+            {
+              "label": "Subscription",
+              "used_percent": 75.0,
+              "reset_at": null,
+              "detail": "$12.50 of $50.00 left",
+              "scope": "account"
+            }
+          ],
+          "details": [
+            "Subscription credits: $12.50",
+            "Top-up credits: $7.25",
+            "Total usable: $19.75",
+            "Rollover: $5.00",
+            "Renews: 2023-11-15",
+            "Top up: https://portal.example.com/topup?plan=pro",
+            "(or run /topup)"
+          ],
+          "usage_window": false,
+          "available": true
+        }
+      },
+      "snapshot_probe": null,
+      "credits_usage_fields": {},
+      "nous_usage_lines": [],
+      "nous_usage_view_lines": [],
+      "credits_view": {
+        "logged_in": true,
+        "balance_lines": [
+          "📈 Nous credits",
+          "Provider: nous (Nous Pro)",
+          "Subscription: 25% remaining (75% used) • $12.50 of $50.00 left",
+          "Subscription credits: $12.50",
+          "Top-up credits: $7.25",
+          "Total usable: $19.75",
+          "Rollover: $5.00",
+          "Renews: 2023-11-15"
+        ],
+        "identity_line": null,
+        "topup_url": "https://portal.example.com/topup?plan=pro",
+        "depleted": false
+      }
+    }
+  },
+  {
+    "name": "account_remaining_exceeds_cap",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": true,
+      "markdown": false,
+      "nous_route": true,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        0,
+        12.5,
+        1234.567,
+        -3.2
+      ],
+      "finite_values": [
+        0,
+        1,
+        -2.5,
+        true,
+        false,
+        null,
+        "3",
+        [],
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        0,
+        5000,
+        10000,
+        12000,
+        -100,
+        true,
+        "x",
+        null
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          1699913600000,
+          null
+        ]
+      ],
+      "account": {
+        "logged_in": true,
+        "paid_service_access": null,
+        "paid_service_access_info": {
+          "subscription_credits_remaining": null,
+          "purchased_credits_remaining": 3.0,
+          "total_usable_credits": null
+        },
+        "subscription": {
+          "plan": null,
+          "monthly_credits": 10.0,
+          "credits_remaining": 25.0,
+          "rollover_credits": -1.0,
+          "current_period_end": null,
+          "renew_line": null
+        },
+        "usage_window": null,
+        "email": null,
+        "org_name": null
+      },
+      "credits_state": null,
+      "probe_window_count": 0,
+      "probe_detail_count": 0,
+      "probe_tail": [],
+      "lines": [],
+      "is_window": false,
+      "view_logged_in": true,
+      "view_fetch_ok": true
+    },
+    "expected": {
+      "fmt_usd": [
+        "$0.00",
+        "$12.50",
+        "$1,234.57",
+        "$-3.20"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.0,
+        50.0,
+        100.0,
+        100.0,
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 13. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "state_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "account_snapshot": {
+        "provider": "nous",
+        "source": "portal-account",
+        "title": "Nous credits",
+        "plan": null,
+        "windows": [],
+        "details": [
+          "Top-up credits: $3.00",
+          "Top up: https://portal.example.com/topup?plan=pro",
+          "(or run /topup)"
+        ],
+        "usage_window": false,
+        "available": true
+      },
+      "state_snapshot": null,
+      "header_overlay": {
+        "changed": false,
+        "snapshot": {
+          "provider": "nous",
+          "source": "portal-account",
+          "title": "Nous credits",
+          "plan": null,
+          "windows": [],
+          "details": [
+            "Top-up credits: $3.00",
+            "Top up: https://portal.example.com/topup?plan=pro",
+            "(or run /topup)"
+          ],
+          "usage_window": false,
+          "available": true
+        }
+      },
+      "snapshot_probe": null,
+      "credits_usage_fields": {},
+      "nous_usage_lines": [],
+      "nous_usage_view_lines": [],
+      "credits_view": {
+        "logged_in": true,
+        "balance_lines": [
+          "📈 Nous credits",
+          "Provider: nous",
+          "Top-up credits: $3.00"
+        ],
+        "identity_line": null,
+        "topup_url": "https://portal.example.com/topup?plan=pro",
+        "depleted": false
+      }
+    }
+  },
+  {
+    "name": "account_depleted",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": true,
+      "markdown": false,
+      "nous_route": true,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        0,
+        12.5,
+        1234.567,
+        -3.2
+      ],
+      "finite_values": [
+        0,
+        1,
+        -2.5,
+        true,
+        false,
+        null,
+        "3",
+        [],
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        0,
+        5000,
+        10000,
+        12000,
+        -100,
+        true,
+        "x",
+        null
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          1699913600000,
+          null
+        ]
+      ],
+      "account": {
+        "logged_in": true,
+        "paid_service_access": false,
+        "paid_service_access_info": null,
+        "subscription": null,
+        "usage_window": null,
+        "email": null,
+        "org_name": null
+      },
+      "credits_state": null,
+      "probe_window_count": 0,
+      "probe_detail_count": 0,
+      "probe_tail": [],
+      "lines": [],
+      "is_window": false,
+      "view_logged_in": true,
+      "view_fetch_ok": true
+    },
+    "expected": {
+      "fmt_usd": [
+        "$0.00",
+        "$12.50",
+        "$1,234.57",
+        "$-3.20"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.0,
+        50.0,
+        100.0,
+        100.0,
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 13. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "state_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "account_snapshot": {
+        "provider": "nous",
+        "source": "portal-account",
+        "title": "Nous credits",
+        "plan": null,
+        "windows": [],
+        "details": [
+          "Status: access depleted — top up to restore",
+          "Top up: https://portal.example.com/topup?plan=pro",
+          "(or run /topup)"
+        ],
+        "usage_window": false,
+        "available": true
+      },
+      "state_snapshot": null,
+      "header_overlay": {
+        "changed": false,
+        "snapshot": {
+          "provider": "nous",
+          "source": "portal-account",
+          "title": "Nous credits",
+          "plan": null,
+          "windows": [],
+          "details": [
+            "Status: access depleted — top up to restore",
+            "Top up: https://portal.example.com/topup?plan=pro",
+            "(or run /topup)"
+          ],
+          "usage_window": false,
+          "available": true
+        }
+      },
+      "snapshot_probe": null,
+      "credits_usage_fields": {},
+      "nous_usage_lines": [],
+      "nous_usage_view_lines": [],
+      "credits_view": {
+        "logged_in": true,
+        "balance_lines": [
+          "📈 Nous credits",
+          "Provider: nous",
+          "Status: access depleted — top up to restore"
+        ],
+        "identity_line": null,
+        "topup_url": "https://portal.example.com/topup?plan=pro",
+        "depleted": true
+      }
+    }
+  },
+  {
+    "name": "account_usage_window_full",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": true,
+      "markdown": false,
+      "nous_route": true,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        0,
+        12.5,
+        1234.567,
+        -3.2
+      ],
+      "finite_values": [
+        0,
+        1,
+        -2.5,
+        true,
+        false,
+        null,
+        "3",
+        [],
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        0,
+        5000,
+        10000,
+        12000,
+        -100,
+        true,
+        "x",
+        null
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          1699913600000,
+          null
+        ]
+      ],
+      "account": {
+        "logged_in": true,
+        "paid_service_access": null,
+        "paid_service_access_info": {
+          "subscription_credits_remaining": null,
+          "purchased_credits_remaining": 9.5,
+          "total_usable_credits": null
+        },
+        "subscription": {
+          "plan": "Nous Max",
+          "monthly_credits": null,
+          "credits_remaining": null,
+          "rollover_credits": null,
+          "current_period_end": "2023-12-01",
+          "renew_line": "Renews: Dec 1, 2023"
+        },
+        "usage_window": {
+          "gauges": [
+            {
+              "id": "day",
+              "scope": "all",
+              "label": "Daily",
+              "used_bp": 3000,
+              "resets_at_ms": 1700003600000
+            },
+            {
+              "id": "top_tier",
+              "scope": "top_tier",
+              "label": "Large models",
+              "used_bp": 10000,
+              "resets_at_ms": 1700086400000
+            }
+          ],
+          "paused_reason": null,
+          "keep_going_on_credits": true
+        },
+        "email": null,
+        "org_name": null
+      },
+      "credits_state": null,
+      "probe_window_count": 0,
+      "probe_detail_count": 0,
+      "probe_tail": [],
+      "lines": [],
+      "is_window": false,
+      "view_logged_in": true,
+      "view_fetch_ok": true
+    },
+    "expected": {
+      "fmt_usd": [
+        "$0.00",
+        "$12.50",
+        "$1,234.57",
+        "$-3.20"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.0,
+        50.0,
+        100.0,
+        100.0,
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 13. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 30.0,
+            "reset_at": 1700003600.0,
+            "detail": null,
+            "scope": "account"
+          },
+          {
+            "label": "Large models (monthly)",
+            "used_percent": 100.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "lines": [
+          "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+          "Keep going on credits: on. Uses your credits when included usage runs out."
+        ]
+      },
+      "state_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "account_snapshot": {
+        "provider": "nous",
+        "source": "portal-account",
+        "title": "Nous credits",
+        "plan": "Nous Max",
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 30.0,
+            "reset_at": 1700003600.0,
+            "detail": null,
+            "scope": "account"
+          },
+          {
+            "label": "Large models (monthly)",
+            "used_percent": 100.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "details": [
+          "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+          "Keep going on credits: on. Uses your credits when included usage runs out.",
+          "Top-up credits: $9.50",
+          "Renews: Dec 1, 2023",
+          "Top up via /topup"
+        ],
+        "usage_window": true,
+        "available": true
+      },
+      "state_snapshot": null,
+      "header_overlay": {
+        "changed": false,
+        "snapshot": {
+          "provider": "nous",
+          "source": "portal-account",
+          "title": "Nous credits",
+          "plan": "Nous Max",
+          "windows": [
+            {
+              "label": "Today",
+              "used_percent": 30.0,
+              "reset_at": 1700003600.0,
+              "detail": null,
+              "scope": "account"
+            },
+            {
+              "label": "Large models (monthly)",
+              "used_percent": 100.0,
+              "reset_at": 1700086400.0,
+              "detail": null,
+              "scope": "account"
+            }
+          ],
+          "details": [
+            "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+            "Keep going on credits: on. Uses your credits when included usage runs out.",
+            "Top-up credits: $9.50",
+            "Renews: Dec 1, 2023",
+            "Top up via /topup"
+          ],
+          "usage_window": true,
+          "available": true
+        }
+      },
+      "snapshot_probe": null,
+      "credits_usage_fields": {},
+      "nous_usage_lines": [],
+      "nous_usage_view_lines": [],
+      "credits_view": {
+        "logged_in": true,
+        "balance_lines": [
+          "Nous Max",
+          "Today                   [|||       ]  30% used  ·  resets in 1h",
+          "Large models (monthly)  [||||||||||]  100% used  ·  resets in 1d",
+          "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+          "Keep going on credits: on. Uses your credits when included usage runs out.",
+          "Top-up credits: $9.50",
+          "Renews: Dec 1, 2023"
+        ],
+        "identity_line": null,
+        "topup_url": "https://portal.example.com/topup?plan=pro",
+        "depleted": false
+      }
+    }
+  },
+  {
+    "name": "account_not_logged_in",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": true,
+      "markdown": false,
+      "nous_route": true,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        0,
+        12.5,
+        1234.567,
+        -3.2
+      ],
+      "finite_values": [
+        0,
+        1,
+        -2.5,
+        true,
+        false,
+        null,
+        "3",
+        [],
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        0,
+        5000,
+        10000,
+        12000,
+        -100,
+        true,
+        "x",
+        null
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          1699913600000,
+          null
+        ]
+      ],
+      "account": {
+        "logged_in": false,
+        "paid_service_access": null,
+        "paid_service_access_info": null,
+        "subscription": null,
+        "usage_window": null,
+        "email": null,
+        "org_name": null
+      },
+      "credits_state": null,
+      "probe_window_count": 0,
+      "probe_detail_count": 0,
+      "probe_tail": [],
+      "lines": [],
+      "is_window": false,
+      "view_logged_in": true,
+      "view_fetch_ok": true
+    },
+    "expected": {
+      "fmt_usd": [
+        "$0.00",
+        "$12.50",
+        "$1,234.57",
+        "$-3.20"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.0,
+        50.0,
+        100.0,
+        100.0,
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 13. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "state_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "account_snapshot": null,
+      "state_snapshot": null,
+      "header_overlay": {
+        "changed": false,
+        "snapshot": null
+      },
+      "snapshot_probe": null,
+      "credits_usage_fields": {},
+      "nous_usage_lines": [],
+      "nous_usage_view_lines": [],
+      "credits_view": {
+        "logged_in": false,
+        "balance_lines": [],
+        "identity_line": null,
+        "topup_url": null,
+        "depleted": false
+      }
+    }
+  },
+  {
+    "name": "state_snapshot_window",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": true,
+      "markdown": false,
+      "nous_route": true,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        0,
+        12.5,
+        1234.567,
+        -3.2
+      ],
+      "finite_values": [
+        0,
+        1,
+        -2.5,
+        true,
+        false,
+        null,
+        "3",
+        [],
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        0,
+        5000,
+        10000,
+        12000,
+        -100,
+        true,
+        "x",
+        null
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          1699913600000,
+          null
+        ]
+      ],
+      "account": null,
+      "credits_state": {
+        "from_header": true,
+        "is_usage_window": true,
+        "gauges": [
+          {
+            "id": "day",
+            "scope": "all",
+            "label": "Daily",
+            "used_bp": 3000,
+            "resets_at_ms": 1700003600000
+          },
+          {
+            "id": "top_tier",
+            "scope": "top_tier",
+            "label": "Large models",
+            "used_bp": 10000,
+            "resets_at_ms": 1700086400000
+          }
+        ],
+        "top_tier_gauge": null,
+        "keep_going_on_credits": null,
+        "used_fraction": null,
+        "subscription_usd": null,
+        "subscription_limit_usd": null,
+        "purchased_usd": "9.50",
+        "remaining_usd": null,
+        "paid_access": null,
+        "paused_reason": null
+      },
+      "probe_window_count": 0,
+      "probe_detail_count": 0,
+      "probe_tail": [],
+      "lines": [],
+      "is_window": false,
+      "view_logged_in": true,
+      "view_fetch_ok": true
+    },
+    "expected": {
+      "fmt_usd": [
+        "$0.00",
+        "$12.50",
+        "$1,234.57",
+        "$-3.20"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.0,
+        50.0,
+        100.0,
+        100.0,
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 13. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "state_usage_rows": {
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 30.0,
+            "reset_at": 1700003600.0,
+            "detail": null,
+            "scope": "account"
+          },
+          {
+            "label": "Large models (monthly)",
+            "used_percent": 100.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "lines": [
+          "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits."
+        ]
+      },
+      "account_snapshot": null,
+      "state_snapshot": {
+        "provider": "nous",
+        "source": "dev-fixture",
+        "title": "Nous credits",
+        "plan": null,
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 30.0,
+            "reset_at": 1700003600.0,
+            "detail": null,
+            "scope": "account"
+          },
+          {
+            "label": "Large models (monthly)",
+            "used_percent": 100.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "details": [
+          "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+          "Top-up credits: $9.50",
+          "(dev fixture — HERMES_DEV_CREDITS_FIXTURE)"
+        ],
+        "usage_window": true,
+        "available": true
+      },
+      "header_overlay": {
+        "changed": false,
+        "snapshot": null
+      },
+      "snapshot_probe": null,
+      "credits_usage_fields": {},
+      "nous_usage_lines": [],
+      "nous_usage_view_lines": [],
+      "credits_view": {
+        "logged_in": false,
+        "balance_lines": [],
+        "identity_line": null,
+        "topup_url": null,
+        "depleted": false
+      }
+    }
+  },
+  {
+    "name": "state_snapshot_classic",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": true,
+      "markdown": false,
+      "nous_route": true,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        0,
+        12.5,
+        1234.567,
+        -3.2
+      ],
+      "finite_values": [
+        0,
+        1,
+        -2.5,
+        true,
+        false,
+        null,
+        "3",
+        [],
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        0,
+        5000,
+        10000,
+        12000,
+        -100,
+        true,
+        "x",
+        null
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          1699913600000,
+          null
+        ]
+      ],
+      "account": null,
+      "credits_state": {
+        "from_header": true,
+        "is_usage_window": false,
+        "gauges": [],
+        "top_tier_gauge": null,
+        "keep_going_on_credits": null,
+        "used_fraction": 0.4237,
+        "subscription_usd": "12.50",
+        "subscription_limit_usd": "50.00",
+        "purchased_usd": "5.00",
+        "remaining_usd": "17.50",
+        "paid_access": null,
+        "paused_reason": null
+      },
+      "probe_window_count": 0,
+      "probe_detail_count": 0,
+      "probe_tail": [],
+      "lines": [],
+      "is_window": false,
+      "view_logged_in": true,
+      "view_fetch_ok": true
+    },
+    "expected": {
+      "fmt_usd": [
+        "$0.00",
+        "$12.50",
+        "$1,234.57",
+        "$-3.20"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.0,
+        50.0,
+        100.0,
+        100.0,
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 13. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "state_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "account_snapshot": null,
+      "state_snapshot": {
+        "provider": "nous",
+        "source": "dev-fixture",
+        "title": "Nous credits",
+        "plan": null,
+        "windows": [
+          {
+            "label": "Subscription",
+            "used_percent": 42.370000000000005,
+            "reset_at": null,
+            "detail": "$12.50 of $50.00 left",
+            "scope": "account"
+          }
+        ],
+        "details": [
+          "Subscription credits: $12.50",
+          "Top-up credits: $5.00",
+          "Total usable: $17.50",
+          "(dev fixture — HERMES_DEV_CREDITS_FIXTURE)"
+        ],
+        "usage_window": false,
+        "available": true
+      },
+      "header_overlay": {
+        "changed": false,
+        "snapshot": null
+      },
+      "snapshot_probe": null,
+      "credits_usage_fields": {},
+      "nous_usage_lines": [],
+      "nous_usage_view_lines": [],
+      "credits_view": {
+        "logged_in": false,
+        "balance_lines": [],
+        "identity_line": null,
+        "topup_url": null,
+        "depleted": false
+      }
+    }
+  },
+  {
+    "name": "state_snapshot_depleted",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": true,
+      "markdown": false,
+      "nous_route": true,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        0,
+        12.5,
+        1234.567,
+        -3.2
+      ],
+      "finite_values": [
+        0,
+        1,
+        -2.5,
+        true,
+        false,
+        null,
+        "3",
+        [],
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        0,
+        5000,
+        10000,
+        12000,
+        -100,
+        true,
+        "x",
+        null
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          1699913600000,
+          null
+        ]
+      ],
+      "account": null,
+      "credits_state": {
+        "from_header": true,
+        "is_usage_window": false,
+        "gauges": [],
+        "top_tier_gauge": null,
+        "keep_going_on_credits": null,
+        "used_fraction": 1.5,
+        "subscription_usd": null,
+        "subscription_limit_usd": null,
+        "purchased_usd": null,
+        "remaining_usd": "0.00",
+        "paid_access": false,
+        "paused_reason": null
+      },
+      "probe_window_count": 0,
+      "probe_detail_count": 0,
+      "probe_tail": [],
+      "lines": [],
+      "is_window": false,
+      "view_logged_in": true,
+      "view_fetch_ok": true
+    },
+    "expected": {
+      "fmt_usd": [
+        "$0.00",
+        "$12.50",
+        "$1,234.57",
+        "$-3.20"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.0,
+        50.0,
+        100.0,
+        100.0,
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 13. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "state_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "account_snapshot": null,
+      "state_snapshot": {
+        "provider": "nous",
+        "source": "dev-fixture",
+        "title": "Nous credits",
+        "plan": null,
+        "windows": [
+          {
+            "label": "Subscription",
+            "used_percent": 100.0,
+            "reset_at": null,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "details": [
+          "Total usable: $0.00",
+          "Status: access depleted — top up to restore",
+          "(dev fixture — HERMES_DEV_CREDITS_FIXTURE)"
+        ],
+        "usage_window": false,
+        "available": true
+      },
+      "header_overlay": {
+        "changed": false,
+        "snapshot": null
+      },
+      "snapshot_probe": null,
+      "credits_usage_fields": {},
+      "nous_usage_lines": [],
+      "nous_usage_view_lines": [],
+      "credits_view": {
+        "logged_in": false,
+        "balance_lines": [],
+        "identity_line": null,
+        "topup_url": null,
+        "depleted": false
+      }
+    }
+  },
+  {
+    "name": "header_overlay_ahead",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": true,
+      "markdown": false,
+      "nous_route": true,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        0,
+        12.5,
+        1234.567,
+        -3.2
+      ],
+      "finite_values": [
+        0,
+        1,
+        -2.5,
+        true,
+        false,
+        null,
+        "3",
+        [],
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        0,
+        5000,
+        10000,
+        12000,
+        -100,
+        true,
+        "x",
+        null
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          1699913600000,
+          null
+        ]
+      ],
+      "account": {
+        "logged_in": true,
+        "paid_service_access": null,
+        "paid_service_access_info": null,
+        "subscription": {
+          "plan": "Nous Pro",
+          "monthly_credits": null,
+          "credits_remaining": null,
+          "rollover_credits": null,
+          "current_period_end": null,
+          "renew_line": null
+        },
+        "usage_window": {
+          "gauges": [
+            {
+              "id": "day",
+              "scope": "all",
+              "label": "Daily",
+              "used_bp": 3000,
+              "resets_at_ms": 1700003600000
+            },
+            {
+              "id": "top_tier",
+              "scope": "top_tier",
+              "label": "Large models",
+              "used_bp": 10000,
+              "resets_at_ms": 1700086400000
+            }
+          ],
+          "paused_reason": null,
+          "keep_going_on_credits": null
+        },
+        "email": null,
+        "org_name": null
+      },
+      "credits_state": {
+        "from_header": true,
+        "is_usage_window": true,
+        "gauges": [
+          {
+            "id": "day",
+            "scope": "all",
+            "label": "Daily",
+            "used_bp": 8000,
+            "resets_at_ms": 1700086400000
+          }
+        ],
+        "top_tier_gauge": null,
+        "keep_going_on_credits": null,
+        "used_fraction": null,
+        "subscription_usd": null,
+        "subscription_limit_usd": null,
+        "purchased_usd": null,
+        "remaining_usd": null,
+        "paid_access": null,
+        "paused_reason": null
+      },
+      "probe_window_count": 0,
+      "probe_detail_count": 0,
+      "probe_tail": [],
+      "lines": [],
+      "is_window": false,
+      "view_logged_in": true,
+      "view_fetch_ok": true
+    },
+    "expected": {
+      "fmt_usd": [
+        "$0.00",
+        "$12.50",
+        "$1,234.57",
+        "$-3.20"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.0,
+        50.0,
+        100.0,
+        100.0,
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 13. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 30.0,
+            "reset_at": 1700003600.0,
+            "detail": null,
+            "scope": "account"
+          },
+          {
+            "label": "Large models (monthly)",
+            "used_percent": 100.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "lines": [
+          "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits."
+        ]
+      },
+      "state_usage_rows": {
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 80.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "lines": []
+      },
+      "account_snapshot": {
+        "provider": "nous",
+        "source": "portal-account",
+        "title": "Nous credits",
+        "plan": "Nous Pro",
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 30.0,
+            "reset_at": 1700003600.0,
+            "detail": null,
+            "scope": "account"
+          },
+          {
+            "label": "Large models (monthly)",
+            "used_percent": 100.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "details": [
+          "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+          "Top up via /topup"
+        ],
+        "usage_window": true,
+        "available": true
+      },
+      "state_snapshot": {
+        "provider": "nous",
+        "source": "dev-fixture",
+        "title": "Nous credits",
+        "plan": null,
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 80.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "details": [
+          "(dev fixture — HERMES_DEV_CREDITS_FIXTURE)"
+        ],
+        "usage_window": true,
+        "available": true
+      },
+      "header_overlay": {
+        "changed": true,
+        "snapshot": {
+          "provider": "nous",
+          "source": "portal-account",
+          "title": "Nous credits",
+          "plan": "Nous Pro",
+          "windows": [
+            {
+              "label": "Today",
+              "used_percent": 80.0,
+              "reset_at": 1700003600.0,
+              "detail": null,
+              "scope": "account"
+            },
+            {
+              "label": "Large models (monthly)",
+              "used_percent": 100.0,
+              "reset_at": 1700086400.0,
+              "detail": null,
+              "scope": "account"
+            }
+          ],
+          "details": [
+            "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+            "Top up via /topup"
+          ],
+          "usage_window": true,
+          "available": true
+        }
+      },
+      "snapshot_probe": null,
+      "credits_usage_fields": {},
+      "nous_usage_lines": [],
+      "nous_usage_view_lines": [],
+      "credits_view": {
+        "logged_in": true,
+        "balance_lines": [
+          "Nous Pro",
+          "Today                   [|||       ]  30% used  ·  resets in 1h",
+          "Large models (monthly)  [||||||||||]  100% used  ·  resets in 1d",
+          "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits."
+        ],
+        "identity_line": null,
+        "topup_url": "https://portal.example.com/topup?plan=pro",
+        "depleted": false
+      }
+    }
+  },
+  {
+    "name": "header_overlay_stale",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": true,
+      "markdown": false,
+      "nous_route": true,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        0,
+        12.5,
+        1234.567,
+        -3.2
+      ],
+      "finite_values": [
+        0,
+        1,
+        -2.5,
+        true,
+        false,
+        null,
+        "3",
+        [],
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        0,
+        5000,
+        10000,
+        12000,
+        -100,
+        true,
+        "x",
+        null
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          1699913600000,
+          null
+        ]
+      ],
+      "account": {
+        "logged_in": true,
+        "paid_service_access": null,
+        "paid_service_access_info": null,
+        "subscription": {
+          "plan": "Nous Pro",
+          "monthly_credits": null,
+          "credits_remaining": null,
+          "rollover_credits": null,
+          "current_period_end": null,
+          "renew_line": null
+        },
+        "usage_window": {
+          "gauges": [
+            {
+              "id": "day",
+              "scope": "all",
+              "label": "Daily",
+              "used_bp": 3000,
+              "resets_at_ms": 1700003600000
+            },
+            {
+              "id": "top_tier",
+              "scope": "top_tier",
+              "label": "Large models",
+              "used_bp": 10000,
+              "resets_at_ms": 1700086400000
+            }
+          ],
+          "paused_reason": null,
+          "keep_going_on_credits": null
+        },
+        "email": null,
+        "org_name": null
+      },
+      "credits_state": {
+        "from_header": true,
+        "is_usage_window": true,
+        "gauges": [
+          {
+            "id": "day",
+            "scope": "all",
+            "label": "Daily",
+            "used_bp": 9000,
+            "resets_at_ms": 1699999999000
+          }
+        ],
+        "top_tier_gauge": null,
+        "keep_going_on_credits": null,
+        "used_fraction": null,
+        "subscription_usd": null,
+        "subscription_limit_usd": null,
+        "purchased_usd": null,
+        "remaining_usd": null,
+        "paid_access": null,
+        "paused_reason": null
+      },
+      "probe_window_count": 0,
+      "probe_detail_count": 0,
+      "probe_tail": [],
+      "lines": [],
+      "is_window": false,
+      "view_logged_in": true,
+      "view_fetch_ok": true
+    },
+    "expected": {
+      "fmt_usd": [
+        "$0.00",
+        "$12.50",
+        "$1,234.57",
+        "$-3.20"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.0,
+        50.0,
+        100.0,
+        100.0,
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 13. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 30.0,
+            "reset_at": 1700003600.0,
+            "detail": null,
+            "scope": "account"
+          },
+          {
+            "label": "Large models (monthly)",
+            "used_percent": 100.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "lines": [
+          "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits."
+        ]
+      },
+      "state_usage_rows": {
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 90.0,
+            "reset_at": 1699999999.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "lines": []
+      },
+      "account_snapshot": {
+        "provider": "nous",
+        "source": "portal-account",
+        "title": "Nous credits",
+        "plan": "Nous Pro",
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 30.0,
+            "reset_at": 1700003600.0,
+            "detail": null,
+            "scope": "account"
+          },
+          {
+            "label": "Large models (monthly)",
+            "used_percent": 100.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "details": [
+          "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+          "Top up via /topup"
+        ],
+        "usage_window": true,
+        "available": true
+      },
+      "state_snapshot": {
+        "provider": "nous",
+        "source": "dev-fixture",
+        "title": "Nous credits",
+        "plan": null,
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 90.0,
+            "reset_at": 1699999999.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "details": [
+          "(dev fixture — HERMES_DEV_CREDITS_FIXTURE)"
+        ],
+        "usage_window": true,
+        "available": true
+      },
+      "header_overlay": {
+        "changed": false,
+        "snapshot": {
+          "provider": "nous",
+          "source": "portal-account",
+          "title": "Nous credits",
+          "plan": "Nous Pro",
+          "windows": [
+            {
+              "label": "Today",
+              "used_percent": 30.0,
+              "reset_at": 1700003600.0,
+              "detail": null,
+              "scope": "account"
+            },
+            {
+              "label": "Large models (monthly)",
+              "used_percent": 100.0,
+              "reset_at": 1700086400.0,
+              "detail": null,
+              "scope": "account"
+            }
+          ],
+          "details": [
+            "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+            "Top up via /topup"
+          ],
+          "usage_window": true,
+          "available": true
+        }
+      },
+      "snapshot_probe": null,
+      "credits_usage_fields": {},
+      "nous_usage_lines": [],
+      "nous_usage_view_lines": [],
+      "credits_view": {
+        "logged_in": true,
+        "balance_lines": [
+          "Nous Pro",
+          "Today                   [|||       ]  30% used  ·  resets in 1h",
+          "Large models (monthly)  [||||||||||]  100% used  ·  resets in 1d",
+          "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits."
+        ],
+        "identity_line": null,
+        "topup_url": "https://portal.example.com/topup?plan=pro",
+        "depleted": false
+      }
+    }
+  },
+  {
+    "name": "header_overlay_not_from_header",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": true,
+      "markdown": false,
+      "nous_route": true,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        0,
+        12.5,
+        1234.567,
+        -3.2
+      ],
+      "finite_values": [
+        0,
+        1,
+        -2.5,
+        true,
+        false,
+        null,
+        "3",
+        [],
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        0,
+        5000,
+        10000,
+        12000,
+        -100,
+        true,
+        "x",
+        null
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          1699913600000,
+          null
+        ]
+      ],
+      "account": {
+        "logged_in": true,
+        "paid_service_access": null,
+        "paid_service_access_info": null,
+        "subscription": {
+          "plan": "Nous Pro",
+          "monthly_credits": null,
+          "credits_remaining": null,
+          "rollover_credits": null,
+          "current_period_end": null,
+          "renew_line": null
+        },
+        "usage_window": {
+          "gauges": [
+            {
+              "id": "day",
+              "scope": "all",
+              "label": "Daily",
+              "used_bp": 3000,
+              "resets_at_ms": 1700003600000
+            },
+            {
+              "id": "top_tier",
+              "scope": "top_tier",
+              "label": "Large models",
+              "used_bp": 10000,
+              "resets_at_ms": 1700086400000
+            }
+          ],
+          "paused_reason": null,
+          "keep_going_on_credits": null
+        },
+        "email": null,
+        "org_name": null
+      },
+      "credits_state": {
+        "from_header": false,
+        "is_usage_window": true,
+        "gauges": [
+          {
+            "id": "day",
+            "scope": "all",
+            "label": "Daily",
+            "used_bp": 3000,
+            "resets_at_ms": 1700003600000
+          },
+          {
+            "id": "top_tier",
+            "scope": "top_tier",
+            "label": "Large models",
+            "used_bp": 10000,
+            "resets_at_ms": 1700086400000
+          }
+        ],
+        "top_tier_gauge": null,
+        "keep_going_on_credits": null,
+        "used_fraction": null,
+        "subscription_usd": null,
+        "subscription_limit_usd": null,
+        "purchased_usd": null,
+        "remaining_usd": null,
+        "paid_access": null,
+        "paused_reason": null
+      },
+      "probe_window_count": 0,
+      "probe_detail_count": 0,
+      "probe_tail": [],
+      "lines": [],
+      "is_window": false,
+      "view_logged_in": true,
+      "view_fetch_ok": true
+    },
+    "expected": {
+      "fmt_usd": [
+        "$0.00",
+        "$12.50",
+        "$1,234.57",
+        "$-3.20"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.0,
+        50.0,
+        100.0,
+        100.0,
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 13. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 30.0,
+            "reset_at": 1700003600.0,
+            "detail": null,
+            "scope": "account"
+          },
+          {
+            "label": "Large models (monthly)",
+            "used_percent": 100.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "lines": [
+          "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits."
+        ]
+      },
+      "state_usage_rows": {
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 30.0,
+            "reset_at": 1700003600.0,
+            "detail": null,
+            "scope": "account"
+          },
+          {
+            "label": "Large models (monthly)",
+            "used_percent": 100.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "lines": [
+          "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits."
+        ]
+      },
+      "account_snapshot": {
+        "provider": "nous",
+        "source": "portal-account",
+        "title": "Nous credits",
+        "plan": "Nous Pro",
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 30.0,
+            "reset_at": 1700003600.0,
+            "detail": null,
+            "scope": "account"
+          },
+          {
+            "label": "Large models (monthly)",
+            "used_percent": 100.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "details": [
+          "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+          "Top up via /topup"
+        ],
+        "usage_window": true,
+        "available": true
+      },
+      "state_snapshot": {
+        "provider": "nous",
+        "source": "dev-fixture",
+        "title": "Nous credits",
+        "plan": null,
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 30.0,
+            "reset_at": 1700003600.0,
+            "detail": null,
+            "scope": "account"
+          },
+          {
+            "label": "Large models (monthly)",
+            "used_percent": 100.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "details": [
+          "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+          "(dev fixture — HERMES_DEV_CREDITS_FIXTURE)"
+        ],
+        "usage_window": true,
+        "available": true
+      },
+      "header_overlay": {
+        "changed": false,
+        "snapshot": {
+          "provider": "nous",
+          "source": "portal-account",
+          "title": "Nous credits",
+          "plan": "Nous Pro",
+          "windows": [
+            {
+              "label": "Today",
+              "used_percent": 30.0,
+              "reset_at": 1700003600.0,
+              "detail": null,
+              "scope": "account"
+            },
+            {
+              "label": "Large models (monthly)",
+              "used_percent": 100.0,
+              "reset_at": 1700086400.0,
+              "detail": null,
+              "scope": "account"
+            }
+          ],
+          "details": [
+            "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+            "Top up via /topup"
+          ],
+          "usage_window": true,
+          "available": true
+        }
+      },
+      "snapshot_probe": null,
+      "credits_usage_fields": {},
+      "nous_usage_lines": [],
+      "nous_usage_view_lines": [],
+      "credits_view": {
+        "logged_in": true,
+        "balance_lines": [
+          "Nous Pro",
+          "Today                   [|||       ]  30% used  ·  resets in 1h",
+          "Large models (monthly)  [||||||||||]  100% used  ·  resets in 1d",
+          "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits."
+        ],
+        "identity_line": null,
+        "topup_url": "https://portal.example.com/topup?plan=pro",
+        "depleted": false
+      }
+    }
+  },
+  {
+    "name": "header_overlay_top_tier_line",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": true,
+      "markdown": false,
+      "nous_route": true,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        0,
+        12.5,
+        1234.567,
+        -3.2
+      ],
+      "finite_values": [
+        0,
+        1,
+        -2.5,
+        true,
+        false,
+        null,
+        "3",
+        [],
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        0,
+        5000,
+        10000,
+        12000,
+        -100,
+        true,
+        "x",
+        null
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          1699913600000,
+          null
+        ]
+      ],
+      "account": {
+        "logged_in": true,
+        "paid_service_access": null,
+        "paid_service_access_info": null,
+        "subscription": {
+          "plan": "Nous Pro",
+          "monthly_credits": null,
+          "credits_remaining": null,
+          "rollover_credits": null,
+          "current_period_end": null,
+          "renew_line": null
+        },
+        "usage_window": {
+          "gauges": [
+            {
+              "id": "day",
+              "scope": "all",
+              "label": "Daily",
+              "used_bp": 3000,
+              "resets_at_ms": 1700003600000
+            },
+            {
+              "id": "top_tier",
+              "scope": "top_tier",
+              "label": "Large models",
+              "used_bp": 9000,
+              "resets_at_ms": 1700086400000
+            }
+          ],
+          "paused_reason": null,
+          "keep_going_on_credits": null
+        },
+        "email": null,
+        "org_name": null
+      },
+      "credits_state": {
+        "from_header": true,
+        "is_usage_window": true,
+        "gauges": [
+          {
+            "id": "day",
+            "scope": "all",
+            "label": "Daily",
+            "used_bp": 8000,
+            "resets_at_ms": 1700086400000
+          },
+          {
+            "id": "top_tier",
+            "scope": "top_tier",
+            "label": "Large models",
+            "used_bp": 10000,
+            "resets_at_ms": 1700086400000
+          }
+        ],
+        "top_tier_gauge": {
+          "id": "top_tier",
+          "scope": "top_tier",
+          "label": "Large models",
+          "used_bp": 10000,
+          "resets_at_ms": 1700086400000
+        },
+        "keep_going_on_credits": false,
+        "used_fraction": null,
+        "subscription_usd": null,
+        "subscription_limit_usd": null,
+        "purchased_usd": null,
+        "remaining_usd": null,
+        "paid_access": null,
+        "paused_reason": null
+      },
+      "probe_window_count": 0,
+      "probe_detail_count": 0,
+      "probe_tail": [],
+      "lines": [],
+      "is_window": false,
+      "view_logged_in": true,
+      "view_fetch_ok": true
+    },
+    "expected": {
+      "fmt_usd": [
+        "$0.00",
+        "$12.50",
+        "$1,234.57",
+        "$-3.20"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.0,
+        50.0,
+        100.0,
+        100.0,
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 13. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 30.0,
+            "reset_at": 1700003600.0,
+            "detail": null,
+            "scope": "account"
+          },
+          {
+            "label": "Large models (monthly)",
+            "used_percent": 90.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "lines": []
+      },
+      "state_usage_rows": {
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 80.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          },
+          {
+            "label": "Large models (monthly)",
+            "used_percent": 100.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "lines": [
+          "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+          "Keep going on credits: off. Hermes waits for the reset (turn on in /topup)."
+        ]
+      },
+      "account_snapshot": {
+        "provider": "nous",
+        "source": "portal-account",
+        "title": "Nous credits",
+        "plan": "Nous Pro",
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 30.0,
+            "reset_at": 1700003600.0,
+            "detail": null,
+            "scope": "account"
+          },
+          {
+            "label": "Large models (monthly)",
+            "used_percent": 90.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "details": [
+          "Top up via /topup"
+        ],
+        "usage_window": true,
+        "available": true
+      },
+      "state_snapshot": {
+        "provider": "nous",
+        "source": "dev-fixture",
+        "title": "Nous credits",
+        "plan": null,
+        "windows": [
+          {
+            "label": "Today",
+            "used_percent": 80.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          },
+          {
+            "label": "Large models (monthly)",
+            "used_percent": 100.0,
+            "reset_at": 1700086400.0,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "details": [
+          "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+          "Keep going on credits: off. Hermes waits for the reset (turn on in /topup).",
+          "(dev fixture — HERMES_DEV_CREDITS_FIXTURE)"
+        ],
+        "usage_window": true,
+        "available": true
+      },
+      "header_overlay": {
+        "changed": true,
+        "snapshot": {
+          "provider": "nous",
+          "source": "portal-account",
+          "title": "Nous credits",
+          "plan": "Nous Pro",
+          "windows": [
+            {
+              "label": "Today",
+              "used_percent": 80.0,
+              "reset_at": 1700003600.0,
+              "detail": null,
+              "scope": "account"
+            },
+            {
+              "label": "Large models (monthly)",
+              "used_percent": 100.0,
+              "reset_at": 1700086400.0,
+              "detail": null,
+              "scope": "account"
+            }
+          ],
+          "details": [
+            "Top up via /topup",
+            "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available."
+          ],
+          "usage_window": true,
+          "available": true
+        }
+      },
+      "snapshot_probe": null,
+      "credits_usage_fields": {},
+      "nous_usage_lines": [],
+      "nous_usage_view_lines": [],
+      "credits_view": {
+        "logged_in": true,
+        "balance_lines": [
+          "Nous Pro",
+          "Today                   [|||       ]  30% used  ·  resets in 1h",
+          "Large models (monthly)  [||||||||| ]  90% used  ·  resets in 1d"
+        ],
+        "identity_line": null,
+        "topup_url": "https://portal.example.com/topup?plan=pro",
+        "depleted": false
+      }
+    }
+  },
+  {
+    "name": "views_on_route_window",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": true,
+      "markdown": false,
+      "nous_route": true,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        0,
+        12.5,
+        1234.567,
+        -3.2
+      ],
+      "finite_values": [
+        0,
+        1,
+        -2.5,
+        true,
+        false,
+        null,
+        "3",
+        [],
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        0,
+        5000,
+        10000,
+        12000,
+        -100,
+        true,
+        "x",
+        null
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          1699913600000,
+          null
+        ]
+      ],
+      "account": null,
+      "credits_state": null,
+      "probe_window_count": 1,
+      "probe_detail_count": 2,
+      "probe_tail": [
+        "tail line"
+      ],
+      "lines": [
+        "Large models (monthly)  [|||||     ]  50% used",
+        "Extra line"
+      ],
+      "is_window": true,
+      "view_logged_in": true,
+      "view_fetch_ok": true
+    },
+    "expected": {
+      "fmt_usd": [
+        "$0.00",
+        "$12.50",
+        "$1,234.57",
+        "$-3.20"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.0,
+        50.0,
+        100.0,
+        100.0,
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 13. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "state_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "account_snapshot": null,
+      "state_snapshot": null,
+      "header_overlay": {
+        "changed": false,
+        "snapshot": null
+      },
+      "snapshot_probe": {
+        "provider": "nous",
+        "source": "portal-account",
+        "title": "Nous credits",
+        "plan": null,
+        "windows": [
+          {
+            "label": "p0",
+            "used_percent": null,
+            "reset_at": null,
+            "detail": null,
+            "scope": "account"
+          }
+        ],
+        "details": [
+          "d0",
+          "d1",
+          "tail line"
+        ],
+        "usage_window": false,
+        "available": true
+      },
+      "credits_usage_fields": {
+        "credits_lines": [
+          "Large models (monthly)  [|||||     ]  50% used",
+          "Extra line"
+        ],
+        "credits_usage_window": true
+      },
+      "nous_usage_lines": [
+        "Large models (monthly)  [|||||     ]  50% used",
+        "Extra line"
+      ],
+      "nous_usage_view_lines": [
+        "Nous Portal balance (a separate account: this session runs on another provider)",
+        "Large models (monthly)  [|||||     ]  50% used",
+        "Extra line"
+      ],
+      "credits_view": {
+        "logged_in": false,
+        "balance_lines": [],
+        "identity_line": null,
+        "topup_url": null,
+        "depleted": false
+      }
+    }
+  },
+  {
+    "name": "views_off_route_markdown",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": true,
+      "markdown": true,
+      "nous_route": false,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        0,
+        12.5,
+        1234.567,
+        -3.2
+      ],
+      "finite_values": [
+        0,
+        1,
+        -2.5,
+        true,
+        false,
+        null,
+        "3",
+        [],
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        0,
+        5000,
+        10000,
+        12000,
+        -100,
+        true,
+        "x",
+        null
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          1699913600000,
+          null
+        ]
+      ],
+      "account": null,
+      "credits_state": null,
+      "probe_window_count": 0,
+      "probe_detail_count": 0,
+      "probe_tail": [],
+      "lines": [
+        "Subscription credits: $12.50"
+      ],
+      "is_window": false,
+      "view_logged_in": true,
+      "view_fetch_ok": true
+    },
+    "expected": {
+      "fmt_usd": [
+        "$0.00",
+        "$12.50",
+        "$1,234.57",
+        "$-3.20"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.0,
+        50.0,
+        100.0,
+        100.0,
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 13. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "state_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "account_snapshot": null,
+      "state_snapshot": null,
+      "header_overlay": {
+        "changed": false,
+        "snapshot": null
+      },
+      "snapshot_probe": null,
+      "credits_usage_fields": {
+        "credits_lines": [
+          "Nous Portal balance (a separate account: this session runs on another provider)",
+          "Subscription credits: $12.50"
+        ]
+      },
+      "nous_usage_lines": [
+        "**Nous Portal balance (a separate account: this session runs on another provider)**",
+        "Subscription credits: $12.50"
+      ],
+      "nous_usage_view_lines": [
+        "Nous Portal balance (a separate account: this session runs on another provider)",
+        "Subscription credits: $12.50"
+      ],
+      "credits_view": {
+        "logged_in": false,
+        "balance_lines": [],
+        "identity_line": null,
+        "topup_url": null,
+        "depleted": false
+      }
+    }
+  },
+  {
+    "name": "views_off_route_empty",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": true,
+      "markdown": false,
+      "nous_route": false,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        0,
+        12.5,
+        1234.567,
+        -3.2
+      ],
+      "finite_values": [
+        0,
+        1,
+        -2.5,
+        true,
+        false,
+        null,
+        "3",
+        [],
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        0,
+        5000,
+        10000,
+        12000,
+        -100,
+        true,
+        "x",
+        null
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          1699913600000,
+          null
+        ]
+      ],
+      "account": null,
+      "credits_state": null,
+      "probe_window_count": 0,
+      "probe_detail_count": 0,
+      "probe_tail": [],
+      "lines": [],
+      "is_window": false,
+      "view_logged_in": true,
+      "view_fetch_ok": true
+    },
+    "expected": {
+      "fmt_usd": [
+        "$0.00",
+        "$12.50",
+        "$1,234.57",
+        "$-3.20"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.0,
+        50.0,
+        100.0,
+        100.0,
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 13. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "state_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "account_snapshot": null,
+      "state_snapshot": null,
+      "header_overlay": {
+        "changed": false,
+        "snapshot": null
+      },
+      "snapshot_probe": null,
+      "credits_usage_fields": {},
+      "nous_usage_lines": [],
+      "nous_usage_view_lines": [],
+      "credits_view": {
+        "logged_in": false,
+        "balance_lines": [],
+        "identity_line": null,
+        "topup_url": null,
+        "depleted": false
+      }
+    }
+  },
+  {
+    "name": "credits_view_basic",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": true,
+      "markdown": false,
+      "nous_route": true,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        0,
+        12.5,
+        1234.567,
+        -3.2
+      ],
+      "finite_values": [
+        0,
+        1,
+        -2.5,
+        true,
+        false,
+        null,
+        "3",
+        [],
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        0,
+        5000,
+        10000,
+        12000,
+        -100,
+        true,
+        "x",
+        null
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          1699913600000,
+          null
+        ]
+      ],
+      "account": {
+        "logged_in": true,
+        "paid_service_access": null,
+        "paid_service_access_info": {
+          "subscription_credits_remaining": 12.5,
+          "purchased_credits_remaining": null,
+          "total_usable_credits": null
+        },
+        "subscription": {
+          "plan": null,
+          "monthly_credits": 50.0,
+          "credits_remaining": 12.5,
+          "rollover_credits": null,
+          "current_period_end": null,
+          "renew_line": null
+        },
+        "usage_window": null,
+        "email": "user@example.com",
+        "org_name": "Acme"
+      },
+      "credits_state": null,
+      "probe_window_count": 0,
+      "probe_detail_count": 0,
+      "probe_tail": [],
+      "lines": [],
+      "is_window": false,
+      "view_logged_in": true,
+      "view_fetch_ok": true
+    },
+    "expected": {
+      "fmt_usd": [
+        "$0.00",
+        "$12.50",
+        "$1,234.57",
+        "$-3.20"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.0,
+        50.0,
+        100.0,
+        100.0,
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 13. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "state_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "account_snapshot": {
+        "provider": "nous",
+        "source": "portal-account",
+        "title": "Nous credits",
+        "plan": null,
+        "windows": [
+          {
+            "label": "Subscription",
+            "used_percent": 75.0,
+            "reset_at": null,
+            "detail": "$12.50 of $50.00 left",
+            "scope": "account"
+          }
+        ],
+        "details": [
+          "Subscription credits: $12.50",
+          "Top up: https://portal.example.com/topup?plan=pro",
+          "(or run /topup)"
+        ],
+        "usage_window": false,
+        "available": true
+      },
+      "state_snapshot": null,
+      "header_overlay": {
+        "changed": false,
+        "snapshot": {
+          "provider": "nous",
+          "source": "portal-account",
+          "title": "Nous credits",
+          "plan": null,
+          "windows": [
+            {
+              "label": "Subscription",
+              "used_percent": 75.0,
+              "reset_at": null,
+              "detail": "$12.50 of $50.00 left",
+              "scope": "account"
+            }
+          ],
+          "details": [
+            "Subscription credits: $12.50",
+            "Top up: https://portal.example.com/topup?plan=pro",
+            "(or run /topup)"
+          ],
+          "usage_window": false,
+          "available": true
+        }
+      },
+      "snapshot_probe": null,
+      "credits_usage_fields": {},
+      "nous_usage_lines": [],
+      "nous_usage_view_lines": [],
+      "credits_view": {
+        "logged_in": true,
+        "balance_lines": [
+          "📈 Nous credits",
+          "Provider: nous",
+          "Subscription: 25% remaining (75% used) • $12.50 of $50.00 left",
+          "Subscription credits: $12.50"
+        ],
+        "identity_line": "Topping up as user@example.com / org Acme",
+        "topup_url": "https://portal.example.com/topup?plan=pro",
+        "depleted": false
+      }
+    }
+  },
+  {
+    "name": "credits_view_not_logged_in",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": true,
+      "markdown": false,
+      "nous_route": true,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        0,
+        12.5,
+        1234.567,
+        -3.2
+      ],
+      "finite_values": [
+        0,
+        1,
+        -2.5,
+        true,
+        false,
+        null,
+        "3",
+        [],
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        0,
+        5000,
+        10000,
+        12000,
+        -100,
+        true,
+        "x",
+        null
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          1699913600000,
+          null
+        ]
+      ],
+      "account": null,
+      "credits_state": null,
+      "probe_window_count": 0,
+      "probe_detail_count": 0,
+      "probe_tail": [],
+      "lines": [],
+      "is_window": false,
+      "view_logged_in": false,
+      "view_fetch_ok": true
+    },
+    "expected": {
+      "fmt_usd": [
+        "$0.00",
+        "$12.50",
+        "$1,234.57",
+        "$-3.20"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.0,
+        50.0,
+        100.0,
+        100.0,
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 13. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "state_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "account_snapshot": null,
+      "state_snapshot": null,
+      "header_overlay": {
+        "changed": false,
+        "snapshot": null
+      },
+      "snapshot_probe": null,
+      "credits_usage_fields": {},
+      "nous_usage_lines": [],
+      "nous_usage_view_lines": [],
+      "credits_view": {
+        "logged_in": false,
+        "balance_lines": [],
+        "identity_line": null,
+        "topup_url": null,
+        "depleted": false
+      }
+    }
+  },
+  {
+    "name": "credits_view_fetch_failed",
+    "input": {
+      "now_ms": 1700000000000,
+      "cta": true,
+      "markdown": false,
+      "nous_route": true,
+      "topup_url": "https://portal.example.com/topup?plan=pro",
+      "fmt_usd_values": [
+        0,
+        12.5,
+        1234.567,
+        -3.2
+      ],
+      "finite_values": [
+        0,
+        1,
+        -2.5,
+        true,
+        false,
+        null,
+        "3",
+        [],
+        {}
+      ],
+      "bp_window_values": [
+        [
+          "Today",
+          5000,
+          1700003600000
+        ],
+        [
+          "This week",
+          true,
+          1700000000000
+        ],
+        [
+          "Monthly",
+          12000,
+          null
+        ],
+        [
+          "Unknown",
+          "50",
+          1700000000000
+        ]
+      ],
+      "header_gauge_bps": [
+        0,
+        5000,
+        10000,
+        12000,
+        -100,
+        true,
+        "x",
+        null
+      ],
+      "top_tier_values": [
+        [
+          1700086400000,
+          true
+        ],
+        [
+          1700086400000,
+          false
+        ],
+        [
+          null,
+          null
+        ],
+        [
+          1699913600000,
+          null
+        ]
+      ],
+      "account": null,
+      "credits_state": null,
+      "probe_window_count": 0,
+      "probe_detail_count": 0,
+      "probe_tail": [],
+      "lines": [],
+      "is_window": false,
+      "view_logged_in": true,
+      "view_fetch_ok": false
+    },
+    "expected": {
+      "fmt_usd": [
+        "$0.00",
+        "$12.50",
+        "$1,234.57",
+        "$-3.20"
+      ],
+      "finite_nums": [
+        true,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "bp_windows": [
+        {
+          "label": "Today",
+          "used_percent": 50.0,
+          "reset_at": 1700003600.0,
+          "detail": null,
+          "scope": "account"
+        },
+        null,
+        {
+          "label": "Monthly",
+          "used_percent": 100.0,
+          "reset_at": null,
+          "detail": null,
+          "scope": "account"
+        },
+        null
+      ],
+      "header_gauge_percents": [
+        0.0,
+        50.0,
+        100.0,
+        100.0,
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "top_tier_lines": [
+        "Monthly large-model usage is used up. Resets Nov 15. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 15. Your other included usage is still available.",
+        "Monthly large-model usage is used up. Past this, large models use your credits.",
+        "Monthly large-model usage is used up. Resets Nov 13. Past this, large models use your credits."
+      ],
+      "account_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "state_usage_rows": {
+        "windows": [],
+        "lines": []
+      },
+      "account_snapshot": null,
+      "state_snapshot": null,
+      "header_overlay": {
+        "changed": false,
+        "snapshot": null
+      },
+      "snapshot_probe": null,
+      "credits_usage_fields": {},
+      "nous_usage_lines": [],
+      "nous_usage_view_lines": [],
+      "credits_view": {
+        "logged_in": false,
+        "balance_lines": [],
+        "identity_line": null,
+        "topup_url": null,
+        "depleted": false
+      }
+    }
+  }
+]
