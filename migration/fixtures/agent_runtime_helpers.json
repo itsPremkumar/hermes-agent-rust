@@ -1,0 +1,1688 @@
+{
+  "schema": "hermes-agent-runtime-helpers-v1",
+  "source": "agent/agent_runtime_helpers.py",
+  "partial": "no env/fs/clock/network/LLM/config/secret reads; side-effect-only helpers documented not ported; dead-connection slices stay in hermes_core::dead_connections",
+  "helpers": [
+    "flatten_content_text",
+    "trajectory_gpt_prefix",
+    "with_think_block",
+    "merge_user_content",
+    "cache_ttl_means_disabled",
+    "has_litellm_token",
+    "is_litellm_route",
+    "looks_like_degenerate_final",
+    "tool_results_this_turn",
+    "trailing_continue_intent",
+    "duration_string_seconds",
+    "intent_ack_continuation_mode"
+  ],
+  "cases": [
+    {
+      "id": "baseline",
+      "facts": {
+        "content": "plain text",
+        "trajectory_reasoning": null,
+        "think_content": "visible answer",
+        "merge_prev": "first",
+        "merge_cur": "second",
+        "cache_ttl": "5m",
+        "litellm_provider_lower": "openrouter",
+        "litellm_hostname": "openrouter.ai",
+        "degenerate_text": "Done.",
+        "degenerate_user_text": "please check the repo",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "All set.",
+        "duration_text": "5m",
+        "intent_mode": "auto",
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "chat_completions"
+      },
+      "expected": {
+        "flatten_content_text": "plain text",
+        "trajectory_gpt_prefix": "",
+        "with_think_block": "<think>\n</think>\nvisible answer",
+        "merge_user_content": "first\n\nsecond",
+        "cache_ttl_disabled": false,
+        "litellm_provider_token": false,
+        "litellm_host_token": false,
+        "litellm_route": false,
+        "degenerate_final": false,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": false,
+        "duration_seconds": 300.0,
+        "intent_ack_mode": "off"
+      }
+    },
+    {
+      "id": "flatten_string",
+      "facts": {
+        "content": "only a string",
+        "trajectory_reasoning": null,
+        "think_content": "visible answer",
+        "merge_prev": "first",
+        "merge_cur": "second",
+        "cache_ttl": "5m",
+        "litellm_provider_lower": "openrouter",
+        "litellm_hostname": "openrouter.ai",
+        "degenerate_text": "Done.",
+        "degenerate_user_text": "please check the repo",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "All set.",
+        "duration_text": "5m",
+        "intent_mode": "auto",
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "chat_completions"
+      },
+      "expected": {
+        "flatten_content_text": "only a string",
+        "trajectory_gpt_prefix": "",
+        "with_think_block": "<think>\n</think>\nvisible answer",
+        "merge_user_content": "first\n\nsecond",
+        "cache_ttl_disabled": false,
+        "litellm_provider_token": false,
+        "litellm_host_token": false,
+        "litellm_route": false,
+        "degenerate_final": false,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": false,
+        "duration_seconds": 300.0,
+        "intent_ack_mode": "off"
+      }
+    },
+    {
+      "id": "flatten_list_blocks",
+      "facts": {
+        "content": [
+          {
+            "type": "text",
+            "text": "visible "
+          },
+          {
+            "type": "thinking",
+            "text": "SECRET-THINK"
+          },
+          {
+            "type": "reasoning",
+            "text": "SECRET-REASON"
+          },
+          {
+            "type": "REDACTED_THINKING",
+            "text": "SECRET-REDACTED"
+          },
+          "plain part",
+          {
+            "type": "text",
+            "text": "tail"
+          }
+        ],
+        "trajectory_reasoning": null,
+        "think_content": "visible answer",
+        "merge_prev": "first",
+        "merge_cur": "second",
+        "cache_ttl": "5m",
+        "litellm_provider_lower": "openrouter",
+        "litellm_hostname": "openrouter.ai",
+        "degenerate_text": "Done.",
+        "degenerate_user_text": "please check the repo",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "All set.",
+        "duration_text": "5m",
+        "intent_mode": "auto",
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "chat_completions"
+      },
+      "expected": {
+        "flatten_content_text": "visible plain parttail",
+        "trajectory_gpt_prefix": "",
+        "with_think_block": "<think>\n</think>\nvisible answer",
+        "merge_user_content": "first\n\nsecond",
+        "cache_ttl_disabled": false,
+        "litellm_provider_token": false,
+        "litellm_host_token": false,
+        "litellm_route": false,
+        "degenerate_final": false,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": false,
+        "duration_seconds": 300.0,
+        "intent_ack_mode": "off"
+      }
+    },
+    {
+      "id": "flatten_dict_text",
+      "facts": {
+        "content": {
+          "type": "text",
+          "text": "dict text"
+        },
+        "trajectory_reasoning": null,
+        "think_content": "visible answer",
+        "merge_prev": "first",
+        "merge_cur": "second",
+        "cache_ttl": "5m",
+        "litellm_provider_lower": "openrouter",
+        "litellm_hostname": "openrouter.ai",
+        "degenerate_text": "Done.",
+        "degenerate_user_text": "please check the repo",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "All set.",
+        "duration_text": "5m",
+        "intent_mode": "auto",
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "chat_completions"
+      },
+      "expected": {
+        "flatten_content_text": "dict text",
+        "trajectory_gpt_prefix": "",
+        "with_think_block": "<think>\n</think>\nvisible answer",
+        "merge_user_content": "first\n\nsecond",
+        "cache_ttl_disabled": false,
+        "litellm_provider_token": false,
+        "litellm_host_token": false,
+        "litellm_route": false,
+        "degenerate_final": false,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": false,
+        "duration_seconds": 300.0,
+        "intent_ack_mode": "off"
+      }
+    },
+    {
+      "id": "trajectory_reasoning_present",
+      "facts": {
+        "content": "plain text",
+        "trajectory_reasoning": "  because  ",
+        "think_content": "visible answer",
+        "merge_prev": "first",
+        "merge_cur": "second",
+        "cache_ttl": "5m",
+        "litellm_provider_lower": "openrouter",
+        "litellm_hostname": "openrouter.ai",
+        "degenerate_text": "Done.",
+        "degenerate_user_text": "please check the repo",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "All set.",
+        "duration_text": "5m",
+        "intent_mode": "auto",
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "chat_completions"
+      },
+      "expected": {
+        "flatten_content_text": "plain text",
+        "trajectory_gpt_prefix": "<think>\n  because  \n</think>\n",
+        "with_think_block": "<think>\n</think>\nvisible answer",
+        "merge_user_content": "first\n\nsecond",
+        "cache_ttl_disabled": false,
+        "litellm_provider_token": false,
+        "litellm_host_token": false,
+        "litellm_route": false,
+        "degenerate_final": false,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": false,
+        "duration_seconds": 300.0,
+        "intent_ack_mode": "off"
+      }
+    },
+    {
+      "id": "trajectory_reasoning_blank",
+      "facts": {
+        "content": "plain text",
+        "trajectory_reasoning": "   ",
+        "think_content": "visible answer",
+        "merge_prev": "first",
+        "merge_cur": "second",
+        "cache_ttl": "5m",
+        "litellm_provider_lower": "openrouter",
+        "litellm_hostname": "openrouter.ai",
+        "degenerate_text": "Done.",
+        "degenerate_user_text": "please check the repo",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "All set.",
+        "duration_text": "5m",
+        "intent_mode": "auto",
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "chat_completions"
+      },
+      "expected": {
+        "flatten_content_text": "plain text",
+        "trajectory_gpt_prefix": "",
+        "with_think_block": "<think>\n</think>\nvisible answer",
+        "merge_user_content": "first\n\nsecond",
+        "cache_ttl_disabled": false,
+        "litellm_provider_token": false,
+        "litellm_host_token": false,
+        "litellm_route": false,
+        "degenerate_final": false,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": false,
+        "duration_seconds": 300.0,
+        "intent_ack_mode": "off"
+      }
+    },
+    {
+      "id": "think_block_already_present",
+      "facts": {
+        "content": "plain text",
+        "trajectory_reasoning": null,
+        "think_content": "<think>\nold\n</think>\ntext",
+        "merge_prev": "first",
+        "merge_cur": "second",
+        "cache_ttl": "5m",
+        "litellm_provider_lower": "openrouter",
+        "litellm_hostname": "openrouter.ai",
+        "degenerate_text": "Done.",
+        "degenerate_user_text": "please check the repo",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "All set.",
+        "duration_text": "5m",
+        "intent_mode": "auto",
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "chat_completions"
+      },
+      "expected": {
+        "flatten_content_text": "plain text",
+        "trajectory_gpt_prefix": "",
+        "with_think_block": "<think>\nold\n</think>\ntext",
+        "merge_user_content": "first\n\nsecond",
+        "cache_ttl_disabled": false,
+        "litellm_provider_token": false,
+        "litellm_host_token": false,
+        "litellm_route": false,
+        "degenerate_final": false,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": false,
+        "duration_seconds": 300.0,
+        "intent_ack_mode": "off"
+      }
+    },
+    {
+      "id": "think_block_added_empty",
+      "facts": {
+        "content": "plain text",
+        "trajectory_reasoning": null,
+        "think_content": "",
+        "merge_prev": "first",
+        "merge_cur": "second",
+        "cache_ttl": "5m",
+        "litellm_provider_lower": "openrouter",
+        "litellm_hostname": "openrouter.ai",
+        "degenerate_text": "Done.",
+        "degenerate_user_text": "please check the repo",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "All set.",
+        "duration_text": "5m",
+        "intent_mode": "auto",
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "chat_completions"
+      },
+      "expected": {
+        "flatten_content_text": "plain text",
+        "trajectory_gpt_prefix": "",
+        "with_think_block": "<think>\n</think>\n",
+        "merge_user_content": "first\n\nsecond",
+        "cache_ttl_disabled": false,
+        "litellm_provider_token": false,
+        "litellm_host_token": false,
+        "litellm_route": false,
+        "degenerate_final": false,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": false,
+        "duration_seconds": 300.0,
+        "intent_ack_mode": "off"
+      }
+    },
+    {
+      "id": "merge_strings_both",
+      "facts": {
+        "content": "plain text",
+        "trajectory_reasoning": null,
+        "think_content": "visible answer",
+        "merge_prev": "first",
+        "merge_cur": "second",
+        "cache_ttl": "5m",
+        "litellm_provider_lower": "openrouter",
+        "litellm_hostname": "openrouter.ai",
+        "degenerate_text": "Done.",
+        "degenerate_user_text": "please check the repo",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "All set.",
+        "duration_text": "5m",
+        "intent_mode": "auto",
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "chat_completions"
+      },
+      "expected": {
+        "flatten_content_text": "plain text",
+        "trajectory_gpt_prefix": "",
+        "with_think_block": "<think>\n</think>\nvisible answer",
+        "merge_user_content": "first\n\nsecond",
+        "cache_ttl_disabled": false,
+        "litellm_provider_token": false,
+        "litellm_host_token": false,
+        "litellm_route": false,
+        "degenerate_final": false,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": false,
+        "duration_seconds": 300.0,
+        "intent_ack_mode": "off"
+      }
+    },
+    {
+      "id": "merge_strings_empty_side",
+      "facts": {
+        "content": "plain text",
+        "trajectory_reasoning": null,
+        "think_content": "visible answer",
+        "merge_prev": "",
+        "merge_cur": "second",
+        "cache_ttl": "5m",
+        "litellm_provider_lower": "openrouter",
+        "litellm_hostname": "openrouter.ai",
+        "degenerate_text": "Done.",
+        "degenerate_user_text": "please check the repo",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "All set.",
+        "duration_text": "5m",
+        "intent_mode": "auto",
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "chat_completions"
+      },
+      "expected": {
+        "flatten_content_text": "plain text",
+        "trajectory_gpt_prefix": "",
+        "with_think_block": "<think>\n</think>\nvisible answer",
+        "merge_user_content": "second",
+        "cache_ttl_disabled": false,
+        "litellm_provider_token": false,
+        "litellm_host_token": false,
+        "litellm_route": false,
+        "degenerate_final": false,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": false,
+        "duration_seconds": 300.0,
+        "intent_ack_mode": "off"
+      }
+    },
+    {
+      "id": "merge_list_plus_string",
+      "facts": {
+        "content": "plain text",
+        "trajectory_reasoning": null,
+        "think_content": "visible answer",
+        "merge_prev": [
+          {
+            "type": "text",
+            "text": "p"
+          }
+        ],
+        "merge_cur": "c",
+        "cache_ttl": "5m",
+        "litellm_provider_lower": "openrouter",
+        "litellm_hostname": "openrouter.ai",
+        "degenerate_text": "Done.",
+        "degenerate_user_text": "please check the repo",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "All set.",
+        "duration_text": "5m",
+        "intent_mode": "auto",
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "chat_completions"
+      },
+      "expected": {
+        "flatten_content_text": "plain text",
+        "trajectory_gpt_prefix": "",
+        "with_think_block": "<think>\n</think>\nvisible answer",
+        "merge_user_content": [
+          {
+            "type": "text",
+            "text": "p"
+          },
+          {
+            "type": "text",
+            "text": "c"
+          }
+        ],
+        "cache_ttl_disabled": false,
+        "litellm_provider_token": false,
+        "litellm_host_token": false,
+        "litellm_route": false,
+        "degenerate_final": false,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": false,
+        "duration_seconds": 300.0,
+        "intent_ack_mode": "off"
+      }
+    },
+    {
+      "id": "merge_unmergeable",
+      "facts": {
+        "content": "plain text",
+        "trajectory_reasoning": null,
+        "think_content": "visible answer",
+        "merge_prev": 7,
+        "merge_cur": "x",
+        "cache_ttl": "5m",
+        "litellm_provider_lower": "openrouter",
+        "litellm_hostname": "openrouter.ai",
+        "degenerate_text": "Done.",
+        "degenerate_user_text": "please check the repo",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "All set.",
+        "duration_text": "5m",
+        "intent_mode": "auto",
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "chat_completions"
+      },
+      "expected": {
+        "flatten_content_text": "plain text",
+        "trajectory_gpt_prefix": "",
+        "with_think_block": "<think>\n</think>\nvisible answer",
+        "merge_user_content": null,
+        "cache_ttl_disabled": false,
+        "litellm_provider_token": false,
+        "litellm_host_token": false,
+        "litellm_route": false,
+        "degenerate_final": false,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": false,
+        "duration_seconds": 300.0,
+        "intent_ack_mode": "off"
+      }
+    },
+    {
+      "id": "cache_ttl_off",
+      "facts": {
+        "content": "plain text",
+        "trajectory_reasoning": null,
+        "think_content": "visible answer",
+        "merge_prev": "first",
+        "merge_cur": "second",
+        "cache_ttl": "OFF",
+        "litellm_provider_lower": "openrouter",
+        "litellm_hostname": "openrouter.ai",
+        "degenerate_text": "Done.",
+        "degenerate_user_text": "please check the repo",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "All set.",
+        "duration_text": "5m",
+        "intent_mode": "auto",
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "chat_completions"
+      },
+      "expected": {
+        "flatten_content_text": "plain text",
+        "trajectory_gpt_prefix": "",
+        "with_think_block": "<think>\n</think>\nvisible answer",
+        "merge_user_content": "first\n\nsecond",
+        "cache_ttl_disabled": true,
+        "litellm_provider_token": false,
+        "litellm_host_token": false,
+        "litellm_route": false,
+        "degenerate_final": false,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": false,
+        "duration_seconds": 300.0,
+        "intent_ack_mode": "off"
+      }
+    },
+    {
+      "id": "cache_ttl_valid_1h",
+      "facts": {
+        "content": "plain text",
+        "trajectory_reasoning": null,
+        "think_content": "visible answer",
+        "merge_prev": "first",
+        "merge_cur": "second",
+        "cache_ttl": "1h",
+        "litellm_provider_lower": "openrouter",
+        "litellm_hostname": "openrouter.ai",
+        "degenerate_text": "Done.",
+        "degenerate_user_text": "please check the repo",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "All set.",
+        "duration_text": "5m",
+        "intent_mode": "auto",
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "chat_completions"
+      },
+      "expected": {
+        "flatten_content_text": "plain text",
+        "trajectory_gpt_prefix": "",
+        "with_think_block": "<think>\n</think>\nvisible answer",
+        "merge_user_content": "first\n\nsecond",
+        "cache_ttl_disabled": false,
+        "litellm_provider_token": false,
+        "litellm_host_token": false,
+        "litellm_route": false,
+        "degenerate_final": false,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": false,
+        "duration_seconds": 300.0,
+        "intent_ack_mode": "off"
+      }
+    },
+    {
+      "id": "cache_ttl_bool_false",
+      "facts": {
+        "content": "plain text",
+        "trajectory_reasoning": null,
+        "think_content": "visible answer",
+        "merge_prev": "first",
+        "merge_cur": "second",
+        "cache_ttl": false,
+        "litellm_provider_lower": "openrouter",
+        "litellm_hostname": "openrouter.ai",
+        "degenerate_text": "Done.",
+        "degenerate_user_text": "please check the repo",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "All set.",
+        "duration_text": "5m",
+        "intent_mode": "auto",
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "chat_completions"
+      },
+      "expected": {
+        "flatten_content_text": "plain text",
+        "trajectory_gpt_prefix": "",
+        "with_think_block": "<think>\n</think>\nvisible answer",
+        "merge_user_content": "first\n\nsecond",
+        "cache_ttl_disabled": true,
+        "litellm_provider_token": false,
+        "litellm_host_token": false,
+        "litellm_route": false,
+        "degenerate_final": false,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": false,
+        "duration_seconds": 300.0,
+        "intent_ack_mode": "off"
+      }
+    },
+    {
+      "id": "litellm_provider_token",
+      "facts": {
+        "content": "plain text",
+        "trajectory_reasoning": null,
+        "think_content": "visible answer",
+        "merge_prev": "first",
+        "merge_cur": "second",
+        "cache_ttl": "5m",
+        "litellm_provider_lower": "custom-litellm:route",
+        "litellm_hostname": "example.com",
+        "degenerate_text": "Done.",
+        "degenerate_user_text": "please check the repo",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "All set.",
+        "duration_text": "5m",
+        "intent_mode": "auto",
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "chat_completions"
+      },
+      "expected": {
+        "flatten_content_text": "plain text",
+        "trajectory_gpt_prefix": "",
+        "with_think_block": "<think>\n</think>\nvisible answer",
+        "merge_user_content": "first\n\nsecond",
+        "cache_ttl_disabled": false,
+        "litellm_provider_token": true,
+        "litellm_host_token": false,
+        "litellm_route": true,
+        "degenerate_final": false,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": false,
+        "duration_seconds": 300.0,
+        "intent_ack_mode": "off"
+      }
+    },
+    {
+      "id": "litellm_host_token",
+      "facts": {
+        "content": "plain text",
+        "trajectory_reasoning": null,
+        "think_content": "visible answer",
+        "merge_prev": "first",
+        "merge_cur": "second",
+        "cache_ttl": "5m",
+        "litellm_provider_lower": "openrouter",
+        "litellm_hostname": "litellm.proxy.net",
+        "degenerate_text": "Done.",
+        "degenerate_user_text": "please check the repo",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "All set.",
+        "duration_text": "5m",
+        "intent_mode": "auto",
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "chat_completions"
+      },
+      "expected": {
+        "flatten_content_text": "plain text",
+        "trajectory_gpt_prefix": "",
+        "with_think_block": "<think>\n</think>\nvisible answer",
+        "merge_user_content": "first\n\nsecond",
+        "cache_ttl_disabled": false,
+        "litellm_provider_token": false,
+        "litellm_host_token": true,
+        "litellm_route": true,
+        "degenerate_final": false,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": false,
+        "duration_seconds": 300.0,
+        "intent_ack_mode": "off"
+      }
+    },
+    {
+      "id": "litellm_boundary_negative",
+      "facts": {
+        "content": "plain text",
+        "trajectory_reasoning": null,
+        "think_content": "visible answer",
+        "merge_prev": "first",
+        "merge_cur": "second",
+        "cache_ttl": "5m",
+        "litellm_provider_lower": "notlitellmroute",
+        "litellm_hostname": "mylitellm.example",
+        "degenerate_text": "Done.",
+        "degenerate_user_text": "please check the repo",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "All set.",
+        "duration_text": "5m",
+        "intent_mode": "auto",
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "chat_completions"
+      },
+      "expected": {
+        "flatten_content_text": "plain text",
+        "trajectory_gpt_prefix": "",
+        "with_think_block": "<think>\n</think>\nvisible answer",
+        "merge_user_content": "first\n\nsecond",
+        "cache_ttl_disabled": false,
+        "litellm_provider_token": false,
+        "litellm_host_token": false,
+        "litellm_route": false,
+        "degenerate_final": false,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": false,
+        "duration_seconds": 300.0,
+        "intent_ack_mode": "off"
+      }
+    },
+    {
+      "id": "degenerate_leading_punct",
+      "facts": {
+        "content": "plain text",
+        "trajectory_reasoning": null,
+        "think_content": "visible answer",
+        "merge_prev": "first",
+        "merge_cur": "second",
+        "cache_ttl": "5m",
+        "litellm_provider_lower": "openrouter",
+        "litellm_hostname": "openrouter.ai",
+        "degenerate_text": "?warming up",
+        "degenerate_user_text": "hello there",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "All set.",
+        "duration_text": "5m",
+        "intent_mode": "auto",
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "chat_completions"
+      },
+      "expected": {
+        "flatten_content_text": "plain text",
+        "trajectory_gpt_prefix": "",
+        "with_think_block": "<think>\n</think>\nvisible answer",
+        "merge_user_content": "first\n\nsecond",
+        "cache_ttl_disabled": false,
+        "litellm_provider_token": false,
+        "litellm_host_token": false,
+        "litellm_route": false,
+        "degenerate_final": true,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": false,
+        "duration_seconds": 300.0,
+        "intent_ack_mode": "off"
+      }
+    },
+    {
+      "id": "degenerate_unicode_answer",
+      "facts": {
+        "content": "plain text",
+        "trajectory_reasoning": null,
+        "think_content": "visible answer",
+        "merge_prev": "first",
+        "merge_cur": "second",
+        "cache_ttl": "5m",
+        "litellm_provider_lower": "openrouter",
+        "litellm_hostname": "openrouter.ai",
+        "degenerate_text": "是",
+        "degenerate_user_text": "你好世界",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "All set.",
+        "duration_text": "5m",
+        "intent_mode": "auto",
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "chat_completions"
+      },
+      "expected": {
+        "flatten_content_text": "plain text",
+        "trajectory_gpt_prefix": "",
+        "with_think_block": "<think>\n</think>\nvisible answer",
+        "merge_user_content": "first\n\nsecond",
+        "cache_ttl_disabled": false,
+        "litellm_provider_token": false,
+        "litellm_host_token": false,
+        "litellm_route": false,
+        "degenerate_final": false,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": false,
+        "duration_seconds": 300.0,
+        "intent_ack_mode": "off"
+      }
+    },
+    {
+      "id": "tool_results_count",
+      "facts": {
+        "content": "plain text",
+        "trajectory_reasoning": null,
+        "think_content": "visible answer",
+        "merge_prev": "first",
+        "merge_cur": "second",
+        "cache_ttl": "5m",
+        "litellm_provider_lower": "openrouter",
+        "litellm_hostname": "openrouter.ai",
+        "degenerate_text": "Done.",
+        "degenerate_user_text": "please check the repo",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "All set.",
+        "duration_text": "5m",
+        "intent_mode": "auto",
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "chat_completions"
+      },
+      "expected": {
+        "flatten_content_text": "plain text",
+        "trajectory_gpt_prefix": "",
+        "with_think_block": "<think>\n</think>\nvisible answer",
+        "merge_user_content": "first\n\nsecond",
+        "cache_ttl_disabled": false,
+        "litellm_provider_token": false,
+        "litellm_host_token": false,
+        "litellm_route": false,
+        "degenerate_final": false,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": false,
+        "duration_seconds": 300.0,
+        "intent_ack_mode": "off"
+      }
+    },
+    {
+      "id": "trailing_continue_true",
+      "facts": {
+        "content": "plain text",
+        "trajectory_reasoning": null,
+        "think_content": "visible answer",
+        "merge_prev": "first",
+        "merge_cur": "second",
+        "cache_ttl": "5m",
+        "litellm_provider_lower": "openrouter",
+        "litellm_hostname": "openrouter.ai",
+        "degenerate_text": "Done.",
+        "degenerate_user_text": "please check the repo",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "Sure. Let me now run the suite.",
+        "duration_text": "5m",
+        "intent_mode": "auto",
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "chat_completions"
+      },
+      "expected": {
+        "flatten_content_text": "plain text",
+        "trajectory_gpt_prefix": "",
+        "with_think_block": "<think>\n</think>\nvisible answer",
+        "merge_user_content": "first\n\nsecond",
+        "cache_ttl_disabled": false,
+        "litellm_provider_token": false,
+        "litellm_host_token": false,
+        "litellm_route": false,
+        "degenerate_final": false,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": true,
+        "duration_seconds": 300.0,
+        "intent_ack_mode": "off"
+      }
+    },
+    {
+      "id": "duration_components",
+      "facts": {
+        "content": "plain text",
+        "trajectory_reasoning": null,
+        "think_content": "visible answer",
+        "merge_prev": "first",
+        "merge_cur": "second",
+        "cache_ttl": "5m",
+        "litellm_provider_lower": "openrouter",
+        "litellm_hostname": "openrouter.ai",
+        "degenerate_text": "Done.",
+        "degenerate_user_text": "please check the repo",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "All set.",
+        "duration_text": "1h2m3s",
+        "intent_mode": "auto",
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "chat_completions"
+      },
+      "expected": {
+        "flatten_content_text": "plain text",
+        "trajectory_gpt_prefix": "",
+        "with_think_block": "<think>\n</think>\nvisible answer",
+        "merge_user_content": "first\n\nsecond",
+        "cache_ttl_disabled": false,
+        "litellm_provider_token": false,
+        "litellm_host_token": false,
+        "litellm_route": false,
+        "degenerate_final": false,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": false,
+        "duration_seconds": 3723.0,
+        "intent_ack_mode": "off"
+      }
+    },
+    {
+      "id": "intent_mode_list_match",
+      "facts": {
+        "content": "plain text",
+        "trajectory_reasoning": null,
+        "think_content": "visible answer",
+        "merge_prev": "first",
+        "merge_cur": "second",
+        "cache_ttl": "5m",
+        "litellm_provider_lower": "openrouter",
+        "litellm_hostname": "openrouter.ai",
+        "degenerate_text": "Done.",
+        "degenerate_user_text": "please check the repo",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "All set.",
+        "duration_text": "5m",
+        "intent_mode": [
+          "gpt",
+          "claude"
+        ],
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "chat_completions"
+      },
+      "expected": {
+        "flatten_content_text": "plain text",
+        "trajectory_gpt_prefix": "",
+        "with_think_block": "<think>\n</think>\nvisible answer",
+        "merge_user_content": "first\n\nsecond",
+        "cache_ttl_disabled": false,
+        "litellm_provider_token": false,
+        "litellm_host_token": false,
+        "litellm_route": false,
+        "degenerate_final": false,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": false,
+        "duration_seconds": 300.0,
+        "intent_ack_mode": "all"
+      }
+    },
+    {
+      "id": "intent_mode_codex_auto",
+      "facts": {
+        "content": "plain text",
+        "trajectory_reasoning": null,
+        "think_content": "visible answer",
+        "merge_prev": "first",
+        "merge_cur": "second",
+        "cache_ttl": "5m",
+        "litellm_provider_lower": "openrouter",
+        "litellm_hostname": "openrouter.ai",
+        "degenerate_text": "Done.",
+        "degenerate_user_text": "please check the repo",
+        "tool_turn_messages": [
+          {
+            "role": "system",
+            "content": "sys"
+          },
+          {
+            "role": "user",
+            "content": "run it"
+          },
+          {
+            "role": "assistant",
+            "content": "ok"
+          },
+          {
+            "role": "tool",
+            "content": "one"
+          },
+          {
+            "role": "tool",
+            "content": "two"
+          },
+          {
+            "role": "user",
+            "content": "again"
+          },
+          {
+            "role": "tool",
+            "content": "three"
+          }
+        ],
+        "trailing_text": "All set.",
+        "duration_text": "5m",
+        "intent_mode": "auto",
+        "intent_model": "gpt-4o-mini",
+        "intent_api_mode": "codex_responses"
+      },
+      "expected": {
+        "flatten_content_text": "plain text",
+        "trajectory_gpt_prefix": "",
+        "with_think_block": "<think>\n</think>\nvisible answer",
+        "merge_user_content": "first\n\nsecond",
+        "cache_ttl_disabled": false,
+        "litellm_provider_token": false,
+        "litellm_host_token": false,
+        "litellm_route": false,
+        "degenerate_final": false,
+        "tool_results_this_turn": 1,
+        "trailing_continue_intent": false,
+        "duration_seconds": 300.0,
+        "intent_ack_mode": "codex_only"
+      }
+    }
+  ]
+}

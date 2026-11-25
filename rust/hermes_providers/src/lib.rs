@@ -12,6 +12,7 @@
 #![deny(warnings)]
 
 pub mod anthropic;
+pub mod anthropic_adapter;
 pub mod anthropic_credentials;
 pub mod anthropic_thinking_policy;
 pub mod anthropic_thinking_replay;
@@ -200,6 +201,19 @@ pub use anthropic_thinking_replay::{
     mirrored_readable_thinking, persist as thinking_replay_persist, rejected,
     rejected_thinking_fingerprints, remember_rejected_thinking, session_rejected_thinking,
     strip_rejected_thinking, tracks_rejected_thinking,
+};
+// Pure Anthropic adapter decisions (agent/anthropic_adapter.py). Names that
+// already exist on this crate root are aliased; the module path stays unaliased.
+pub use anthropic_adapter::{
+    AnthropicAdapterFacts, AnthropicAdapterVerdict, ClaudeVersionFact, SdkHeaderDecision,
+    TimeoutDecision, accepts_thinking_disable, apply_oauth_prose_aliases, apply_slug_alias,
+    attribution_headers as anthropic_adapter_attribution_headers, auth_style, base_client_kwargs,
+    beta_header as anthropic_adapter_beta_header, buffered_kwargs, claimed_wire_names,
+    claude_code_identity, client_timeout, common_betas, evaluate as anthropic_adapter_evaluate,
+    forbids_sampling_params, is_claude_model, is_pre_thinking_haiku, max_output, model_matches,
+    normalize_to_mcp_wire, oauth_wire_name, positive_max_tokens, resolve_messages_max_tokens,
+    sanitize_kwargs, sdk_header_decision, stream_unavailable, supports_adaptive_thinking,
+    supports_fast_mode, supports_xhigh_effort, thinking_kwargs,
 };
 // Pure Anthropic credential/auth decision cores (agent/anthropic_credentials.py).
 pub use anthropic_credentials::{

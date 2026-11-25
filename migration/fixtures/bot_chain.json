@@ -1,0 +1,1597 @@
+{
+  "schema": "hermes-bot-chain-v1",
+  "partial": "pure decisions and decision cores only: settings, clock, chain store, lock, machinery predicate, no-reply marker and body digest are injected facts; no fs, env, clock, network or secret values",
+  "source": "agent.bot_chain::_hops + _new_state + carry_chain + on_turn_start + admit_send + Admission.envelope + Admission.release",
+  "cases": [
+    {
+      "id": "hops_none",
+      "op": "hops",
+      "facts": {
+        "settings": {
+          "enabled": true,
+          "max_hops": 4,
+          "cooldown_seconds": 600.0,
+          "bot_replies_expect_reply": false
+        },
+        "now": 100.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": false,
+          "turn_author": null
+        },
+        "chains": [],
+        "display_kind": null,
+        "user_message": null,
+        "recipients": [],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [],
+        "old_session_id": "",
+        "new_session_id": "",
+        "release": {
+          "recipient": null,
+          "key": "sess-1",
+          "asks": [],
+          "prior_sent": 0,
+          "hop": 1
+        },
+        "envelope_hop": 0
+      },
+      "expected": {
+        "hops": 0
+      }
+    },
+    {
+      "id": "hops_positive",
+      "op": "hops",
+      "facts": {
+        "settings": {
+          "enabled": true,
+          "max_hops": 4,
+          "cooldown_seconds": 600.0,
+          "bot_replies_expect_reply": false
+        },
+        "now": 100.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": false,
+          "turn_author": {
+            "is_bot": true,
+            "id": "bot:a",
+            "hops": 3
+          }
+        },
+        "chains": [],
+        "display_kind": null,
+        "user_message": null,
+        "recipients": [],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [],
+        "old_session_id": "",
+        "new_session_id": "",
+        "release": {
+          "recipient": null,
+          "key": "sess-1",
+          "asks": [],
+          "prior_sent": 0,
+          "hop": 1
+        },
+        "envelope_hop": 0
+      },
+      "expected": {
+        "hops": 3
+      }
+    },
+    {
+      "id": "hops_bool_true_is_not_int",
+      "op": "hops",
+      "facts": {
+        "settings": {
+          "enabled": true,
+          "max_hops": 4,
+          "cooldown_seconds": 600.0,
+          "bot_replies_expect_reply": false
+        },
+        "now": 100.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": false,
+          "turn_author": {
+            "is_bot": true,
+            "hops": true
+          }
+        },
+        "chains": [],
+        "display_kind": null,
+        "user_message": null,
+        "recipients": [],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [],
+        "old_session_id": "",
+        "new_session_id": "",
+        "release": {
+          "recipient": null,
+          "key": "sess-1",
+          "asks": [],
+          "prior_sent": 0,
+          "hop": 1
+        },
+        "envelope_hop": 0
+      },
+      "expected": {
+        "hops": 0
+      }
+    },
+    {
+      "id": "envelope_hop_one",
+      "op": "envelope",
+      "facts": {
+        "settings": {
+          "enabled": true,
+          "max_hops": 4,
+          "cooldown_seconds": 600.0,
+          "bot_replies_expect_reply": false
+        },
+        "now": 100.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": false,
+          "turn_author": null
+        },
+        "chains": [],
+        "display_kind": null,
+        "user_message": null,
+        "recipients": [],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [],
+        "old_session_id": "",
+        "new_session_id": "",
+        "release": {
+          "recipient": null,
+          "key": "sess-1",
+          "asks": [],
+          "prior_sent": 0,
+          "hop": 1
+        },
+        "envelope_hop": 1
+      },
+      "expected": {
+        "envelope": {}
+      }
+    },
+    {
+      "id": "envelope_hop_three",
+      "op": "envelope",
+      "facts": {
+        "settings": {
+          "enabled": true,
+          "max_hops": 4,
+          "cooldown_seconds": 600.0,
+          "bot_replies_expect_reply": false
+        },
+        "now": 100.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": false,
+          "turn_author": null
+        },
+        "chains": [],
+        "display_kind": null,
+        "user_message": null,
+        "recipients": [],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [],
+        "old_session_id": "",
+        "new_session_id": "",
+        "release": {
+          "recipient": null,
+          "key": "sess-1",
+          "asks": [],
+          "prior_sent": 0,
+          "hop": 1
+        },
+        "envelope_hop": 3
+      },
+      "expected": {
+        "envelope": {
+          "hops": 3
+        }
+      }
+    },
+    {
+      "id": "carry_no_old",
+      "op": "carry_chain",
+      "facts": {
+        "settings": {
+          "enabled": true,
+          "max_hops": 4,
+          "cooldown_seconds": 600.0,
+          "bot_replies_expect_reply": false
+        },
+        "now": 100.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": false,
+          "turn_author": null
+        },
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 2,
+            "sent": 2,
+            "asks": [],
+            "no_reply_from": null,
+            "updated": 100.0
+          }
+        ],
+        "display_kind": null,
+        "user_message": null,
+        "recipients": [],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [],
+        "old_session_id": "",
+        "new_session_id": "sess-2",
+        "release": {
+          "recipient": null,
+          "key": "sess-1",
+          "asks": [],
+          "prior_sent": 0,
+          "hop": 1
+        },
+        "envelope_hop": 0
+      },
+      "expected": {
+        "moved": false,
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 2,
+            "sent": 2,
+            "asks": [],
+            "no_reply_from": null,
+            "updated": 100.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "carry_moves_chain",
+      "op": "carry_chain",
+      "facts": {
+        "settings": {
+          "enabled": true,
+          "max_hops": 4,
+          "cooldown_seconds": 600.0,
+          "bot_replies_expect_reply": false
+        },
+        "now": 100.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": false,
+          "turn_author": null
+        },
+        "chains": [
+          {
+            "key": "old",
+            "hops": 2,
+            "sent": 2,
+            "asks": [],
+            "no_reply_from": null,
+            "updated": 100.0
+          }
+        ],
+        "display_kind": null,
+        "user_message": null,
+        "recipients": [],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [],
+        "old_session_id": "old",
+        "new_session_id": "new",
+        "release": {
+          "recipient": null,
+          "key": "sess-1",
+          "asks": [],
+          "prior_sent": 0,
+          "hop": 1
+        },
+        "envelope_hop": 0
+      },
+      "expected": {
+        "moved": true,
+        "chains": [
+          {
+            "key": "new",
+            "hops": 2,
+            "sent": 2,
+            "asks": [],
+            "no_reply_from": null,
+            "updated": 100.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "carry_new_key_occupied_drops_state",
+      "op": "carry_chain",
+      "facts": {
+        "settings": {
+          "enabled": true,
+          "max_hops": 4,
+          "cooldown_seconds": 600.0,
+          "bot_replies_expect_reply": false
+        },
+        "now": 100.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": false,
+          "turn_author": null
+        },
+        "chains": [
+          {
+            "key": "new",
+            "hops": 1,
+            "sent": 1,
+            "asks": [],
+            "no_reply_from": null,
+            "updated": 100.0
+          },
+          {
+            "key": "old",
+            "hops": 2,
+            "sent": 2,
+            "asks": [],
+            "no_reply_from": null,
+            "updated": 100.0
+          }
+        ],
+        "display_kind": null,
+        "user_message": null,
+        "recipients": [],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [],
+        "old_session_id": "old",
+        "new_session_id": "new",
+        "release": {
+          "recipient": null,
+          "key": "sess-1",
+          "asks": [],
+          "prior_sent": 0,
+          "hop": 1
+        },
+        "envelope_hop": 0
+      },
+      "expected": {
+        "moved": true,
+        "chains": [
+          {
+            "key": "new",
+            "hops": 1,
+            "sent": 1,
+            "asks": [],
+            "no_reply_from": null,
+            "updated": 100.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "turn_fork_is_ignored",
+      "op": "turn_start",
+      "facts": {
+        "settings": {
+          "enabled": true,
+          "max_hops": 4,
+          "cooldown_seconds": 600.0,
+          "bot_replies_expect_reply": false
+        },
+        "now": 100.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": true,
+          "turn_author": {
+            "is_bot": true,
+            "id": "bot:a"
+          }
+        },
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 2,
+            "sent": 2,
+            "asks": [],
+            "no_reply_from": null,
+            "updated": 100.0
+          }
+        ],
+        "display_kind": null,
+        "user_message": null,
+        "recipients": [],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [],
+        "old_session_id": "",
+        "new_session_id": "",
+        "release": {
+          "recipient": null,
+          "key": "sess-1",
+          "asks": [],
+          "prior_sent": 0,
+          "hop": 1
+        },
+        "envelope_hop": 0
+      },
+      "expected": {
+        "decision": "fork",
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 2,
+            "sent": 2,
+            "asks": [],
+            "no_reply_from": null,
+            "updated": 100.0
+          }
+        ],
+        "state": {
+          "key": "sess-1",
+          "hops": 2,
+          "sent": 2,
+          "asks": [],
+          "no_reply_from": null,
+          "updated": 100.0
+        }
+      }
+    },
+    {
+      "id": "turn_disabled",
+      "op": "turn_start",
+      "facts": {
+        "settings": {
+          "enabled": false,
+          "max_hops": 4,
+          "cooldown_seconds": 600.0,
+          "bot_replies_expect_reply": false
+        },
+        "now": 100.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": false,
+          "turn_author": {
+            "is_bot": true,
+            "id": "bot:a",
+            "hops": 2
+          }
+        },
+        "chains": [],
+        "display_kind": null,
+        "user_message": null,
+        "recipients": [],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [],
+        "old_session_id": "",
+        "new_session_id": "",
+        "release": {
+          "recipient": null,
+          "key": "sess-1",
+          "asks": [],
+          "prior_sent": 0,
+          "hop": 1
+        },
+        "envelope_hop": 0
+      },
+      "expected": {
+        "decision": "disabled",
+        "chains": [],
+        "state": null
+      }
+    },
+    {
+      "id": "turn_bot_turn_with_marker",
+      "op": "turn_start",
+      "facts": {
+        "settings": {
+          "enabled": true,
+          "max_hops": 4,
+          "cooldown_seconds": 600.0,
+          "bot_replies_expect_reply": false
+        },
+        "now": 100.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": false,
+          "turn_author": {
+            "is_bot": true,
+            "id": "bot:a",
+            "hops": 2
+          }
+        },
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 1,
+            "sent": 1,
+            "asks": [],
+            "no_reply_from": null,
+            "updated": 10.0
+          }
+        ],
+        "display_kind": null,
+        "user_message": "please answer [no reply needed]",
+        "recipients": [],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [],
+        "old_session_id": "",
+        "new_session_id": "",
+        "release": {
+          "recipient": null,
+          "key": "sess-1",
+          "asks": [],
+          "prior_sent": 0,
+          "hop": 1
+        },
+        "envelope_hop": 0
+      },
+      "expected": {
+        "decision": "bot_turn",
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 2,
+            "sent": 2,
+            "asks": [],
+            "no_reply_from": "bot:a",
+            "updated": 100.0
+          }
+        ],
+        "state": {
+          "key": "sess-1",
+          "hops": 2,
+          "sent": 2,
+          "asks": [],
+          "no_reply_from": "bot:a",
+          "updated": 100.0
+        }
+      }
+    },
+    {
+      "id": "turn_machinery_wake_increments",
+      "op": "turn_start",
+      "facts": {
+        "settings": {
+          "enabled": true,
+          "max_hops": 4,
+          "cooldown_seconds": 600.0,
+          "bot_replies_expect_reply": false
+        },
+        "now": 100.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": false,
+          "turn_author": null
+        },
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 2,
+            "sent": 3,
+            "asks": [],
+            "no_reply_from": "bot:a",
+            "updated": 90.0
+          }
+        ],
+        "display_kind": "completion",
+        "user_message": null,
+        "recipients": [],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [
+          "completion"
+        ],
+        "old_session_id": "",
+        "new_session_id": "",
+        "release": {
+          "recipient": null,
+          "key": "sess-1",
+          "asks": [],
+          "prior_sent": 0,
+          "hop": 1
+        },
+        "envelope_hop": 0
+      },
+      "expected": {
+        "decision": "machinery",
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 4,
+            "sent": 4,
+            "asks": [],
+            "no_reply_from": null,
+            "updated": 100.0
+          }
+        ],
+        "state": {
+          "key": "sess-1",
+          "hops": 4,
+          "sent": 4,
+          "asks": [],
+          "no_reply_from": null,
+          "updated": 100.0
+        }
+      }
+    },
+    {
+      "id": "turn_human_resets_chain",
+      "op": "turn_start",
+      "facts": {
+        "settings": {
+          "enabled": true,
+          "max_hops": 4,
+          "cooldown_seconds": 600.0,
+          "bot_replies_expect_reply": false
+        },
+        "now": 100.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": false,
+          "turn_author": null
+        },
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 2,
+            "sent": 2,
+            "asks": [],
+            "no_reply_from": null,
+            "updated": 90.0
+          }
+        ],
+        "display_kind": "user",
+        "user_message": null,
+        "recipients": [],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [],
+        "old_session_id": "",
+        "new_session_id": "",
+        "release": {
+          "recipient": null,
+          "key": "sess-1",
+          "asks": [],
+          "prior_sent": 0,
+          "hop": 1
+        },
+        "envelope_hop": 0
+      },
+      "expected": {
+        "decision": "human",
+        "chains": [],
+        "state": null
+      }
+    },
+    {
+      "id": "turn_stale_chain_swept",
+      "op": "turn_start",
+      "facts": {
+        "settings": {
+          "enabled": true,
+          "max_hops": 4,
+          "cooldown_seconds": 50.0,
+          "bot_replies_expect_reply": false
+        },
+        "now": 200.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": false,
+          "turn_author": {
+            "is_bot": true,
+            "id": "bot:b",
+            "hops": 1
+          }
+        },
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 2,
+            "sent": 2,
+            "asks": [],
+            "no_reply_from": null,
+            "updated": 10.0
+          }
+        ],
+        "display_kind": null,
+        "user_message": "fresh",
+        "recipients": [],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [],
+        "old_session_id": "",
+        "new_session_id": "",
+        "release": {
+          "recipient": null,
+          "key": "sess-1",
+          "asks": [],
+          "prior_sent": 0,
+          "hop": 1
+        },
+        "envelope_hop": 0
+      },
+      "expected": {
+        "decision": "bot_turn",
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 1,
+            "sent": 1,
+            "asks": [],
+            "no_reply_from": null,
+            "updated": 200.0
+          }
+        ],
+        "state": {
+          "key": "sess-1",
+          "hops": 1,
+          "sent": 1,
+          "asks": [],
+          "no_reply_from": null,
+          "updated": 200.0
+        }
+      }
+    },
+    {
+      "id": "send_disabled",
+      "op": "admit_send",
+      "facts": {
+        "settings": {
+          "enabled": false,
+          "max_hops": 4,
+          "cooldown_seconds": 600.0,
+          "bot_replies_expect_reply": false
+        },
+        "now": 100.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": false,
+          "turn_author": {
+            "is_bot": true,
+            "id": "bot:a",
+            "hops": 2
+          }
+        },
+        "chains": [],
+        "display_kind": null,
+        "user_message": null,
+        "recipients": [
+          "bot:a"
+        ],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [],
+        "old_session_id": "",
+        "new_session_id": "",
+        "release": {
+          "recipient": null,
+          "key": "sess-1",
+          "asks": [],
+          "prior_sent": 0,
+          "hop": 1
+        },
+        "envelope_hop": 0
+      },
+      "expected": {
+        "verdict": "disabled",
+        "refusal": null,
+        "hop": 0,
+        "key": "",
+        "prior_sent": 0,
+        "refused": [],
+        "notify_only": [],
+        "asks": [],
+        "sent": null,
+        "chains": []
+      }
+    },
+    {
+      "id": "send_human_first_hop",
+      "op": "admit_send",
+      "facts": {
+        "settings": {
+          "enabled": true,
+          "max_hops": 4,
+          "cooldown_seconds": 600.0,
+          "bot_replies_expect_reply": false
+        },
+        "now": 100.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": false,
+          "turn_author": null
+        },
+        "chains": [],
+        "display_kind": null,
+        "user_message": null,
+        "recipients": [
+          "bot:a"
+        ],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [],
+        "old_session_id": "",
+        "new_session_id": "",
+        "release": {
+          "recipient": null,
+          "key": "sess-1",
+          "asks": [],
+          "prior_sent": 0,
+          "hop": 1
+        },
+        "envelope_hop": 0
+      },
+      "expected": {
+        "verdict": "admitted",
+        "refusal": null,
+        "hop": 1,
+        "key": "sess-1",
+        "prior_sent": 0,
+        "refused": [],
+        "notify_only": [],
+        "asks": [
+          [
+            "bot:a",
+            "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+          ]
+        ],
+        "sent": 1,
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 0,
+            "sent": 1,
+            "asks": [
+              [
+                "bot:a",
+                "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+              ]
+            ],
+            "no_reply_from": null,
+            "updated": 100.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "send_bot_turn_hop",
+      "op": "admit_send",
+      "facts": {
+        "settings": {
+          "enabled": true,
+          "max_hops": 4,
+          "cooldown_seconds": 600.0,
+          "bot_replies_expect_reply": false
+        },
+        "now": 100.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": false,
+          "turn_author": {
+            "is_bot": true,
+            "id": "bot:runner",
+            "hops": 2
+          }
+        },
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 2,
+            "sent": 2,
+            "asks": [],
+            "no_reply_from": null,
+            "updated": 90.0
+          }
+        ],
+        "display_kind": null,
+        "user_message": null,
+        "recipients": [
+          "bot:b"
+        ],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [],
+        "old_session_id": "",
+        "new_session_id": "",
+        "release": {
+          "recipient": null,
+          "key": "sess-1",
+          "asks": [],
+          "prior_sent": 0,
+          "hop": 1
+        },
+        "envelope_hop": 0
+      },
+      "expected": {
+        "verdict": "admitted",
+        "refusal": null,
+        "hop": 3,
+        "key": "sess-1",
+        "prior_sent": 2,
+        "refused": [],
+        "notify_only": [],
+        "asks": [
+          [
+            "bot:b",
+            "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+          ]
+        ],
+        "sent": 3,
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 2,
+            "sent": 3,
+            "asks": [
+              [
+                "bot:b",
+                "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+              ]
+            ],
+            "no_reply_from": null,
+            "updated": 100.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "send_max_hops_refusal",
+      "op": "admit_send",
+      "facts": {
+        "settings": {
+          "enabled": true,
+          "max_hops": 2,
+          "cooldown_seconds": 600.0,
+          "bot_replies_expect_reply": false
+        },
+        "now": 100.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": false,
+          "turn_author": {
+            "is_bot": true,
+            "id": "bot:a",
+            "hops": 1
+          }
+        },
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 2,
+            "sent": 2,
+            "asks": [],
+            "no_reply_from": null,
+            "updated": 90.0
+          }
+        ],
+        "display_kind": null,
+        "user_message": null,
+        "recipients": [
+          "bot:b"
+        ],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [],
+        "old_session_id": "",
+        "new_session_id": "",
+        "release": {
+          "recipient": null,
+          "key": "sess-1",
+          "asks": [],
+          "prior_sent": 0,
+          "hop": 1
+        },
+        "envelope_hop": 0
+      },
+      "expected": {
+        "verdict": "max_hops",
+        "refusal": "This bot-to-bot exchange already reached its limit of 2 messages (gateway.bot_loop_guard.max_hops), so nothing was sent. Do not retry; finish your turn and tell your user where it stands.",
+        "hop": 0,
+        "key": "",
+        "prior_sent": 0,
+        "refused": [],
+        "notify_only": [],
+        "asks": [],
+        "sent": null,
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 2,
+            "sent": 2,
+            "asks": [],
+            "no_reply_from": null,
+            "updated": 90.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "send_duplicate_refusal",
+      "op": "admit_send",
+      "facts": {
+        "settings": {
+          "enabled": true,
+          "max_hops": 4,
+          "cooldown_seconds": 600.0,
+          "bot_replies_expect_reply": false
+        },
+        "now": 100.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": false,
+          "turn_author": {
+            "is_bot": true,
+            "id": "bot:runner",
+            "hops": 2
+          }
+        },
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 2,
+            "sent": 2,
+            "asks": [
+              [
+                "bot:b",
+                "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+              ]
+            ],
+            "no_reply_from": null,
+            "updated": 90.0
+          }
+        ],
+        "display_kind": null,
+        "user_message": null,
+        "recipients": [
+          "bot:b"
+        ],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [],
+        "old_session_id": "",
+        "new_session_id": "",
+        "release": {
+          "recipient": null,
+          "key": "sess-1",
+          "asks": [],
+          "prior_sent": 0,
+          "hop": 1
+        },
+        "envelope_hop": 0
+      },
+      "expected": {
+        "verdict": "admitted",
+        "refusal": null,
+        "hop": 3,
+        "key": "sess-1",
+        "prior_sent": 2,
+        "refused": [
+          {
+            "recipient": "bot:b",
+            "reason": "You already sent this exact message to that bot in this exchange, so it was not sent again. Wait for their answer or say something new."
+          }
+        ],
+        "notify_only": [],
+        "asks": [],
+        "sent": 2,
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 2,
+            "sent": 2,
+            "asks": [
+              [
+                "bot:b",
+                "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+              ]
+            ],
+            "no_reply_from": null,
+            "updated": 100.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "send_reply_to_no_reply_refusal",
+      "op": "admit_send",
+      "facts": {
+        "settings": {
+          "enabled": true,
+          "max_hops": 4,
+          "cooldown_seconds": 600.0,
+          "bot_replies_expect_reply": false
+        },
+        "now": 100.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": false,
+          "turn_author": {
+            "is_bot": true,
+            "id": "bot:a",
+            "hops": 1
+          }
+        },
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 1,
+            "sent": 1,
+            "asks": [],
+            "no_reply_from": "bot:a",
+            "updated": 90.0
+          }
+        ],
+        "display_kind": null,
+        "user_message": null,
+        "recipients": [
+          "bot:a"
+        ],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [],
+        "old_session_id": "",
+        "new_session_id": "",
+        "release": {
+          "recipient": null,
+          "key": "sess-1",
+          "asks": [],
+          "prior_sent": 0,
+          "hop": 1
+        },
+        "envelope_hop": 0
+      },
+      "expected": {
+        "verdict": "admitted",
+        "refusal": null,
+        "hop": 2,
+        "key": "sess-1",
+        "prior_sent": 1,
+        "refused": [
+          {
+            "recipient": "bot:a",
+            "reason": "That bot sent you a reply that needs no answer, so this exchange is over. Do not message them again in this turn; tell your user what you learned instead."
+          }
+        ],
+        "notify_only": [],
+        "asks": [],
+        "sent": 1,
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 1,
+            "sent": 1,
+            "asks": [],
+            "no_reply_from": "bot:a",
+            "updated": 100.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "send_notify_only_reply",
+      "op": "admit_send",
+      "facts": {
+        "settings": {
+          "enabled": true,
+          "max_hops": 4,
+          "cooldown_seconds": 600.0,
+          "bot_replies_expect_reply": false
+        },
+        "now": 100.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": false,
+          "turn_author": {
+            "is_bot": true,
+            "id": "bot:a",
+            "hops": 1
+          }
+        },
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 1,
+            "sent": 1,
+            "asks": [],
+            "no_reply_from": null,
+            "updated": 90.0
+          }
+        ],
+        "display_kind": null,
+        "user_message": null,
+        "recipients": [
+          "bot:a"
+        ],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [],
+        "old_session_id": "",
+        "new_session_id": "",
+        "release": {
+          "recipient": null,
+          "key": "sess-1",
+          "asks": [],
+          "prior_sent": 0,
+          "hop": 1
+        },
+        "envelope_hop": 0
+      },
+      "expected": {
+        "verdict": "admitted",
+        "refusal": null,
+        "hop": 2,
+        "key": "sess-1",
+        "prior_sent": 1,
+        "refused": [],
+        "notify_only": [
+          "bot:a"
+        ],
+        "asks": [
+          [
+            "bot:a",
+            "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+          ]
+        ],
+        "sent": 2,
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 1,
+            "sent": 2,
+            "asks": [
+              [
+                "bot:a",
+                "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+              ]
+            ],
+            "no_reply_from": null,
+            "updated": 100.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "send_reply_expected_not_notify_only",
+      "op": "admit_send",
+      "facts": {
+        "settings": {
+          "enabled": true,
+          "max_hops": 4,
+          "cooldown_seconds": 600.0,
+          "bot_replies_expect_reply": true
+        },
+        "now": 100.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": false,
+          "turn_author": {
+            "is_bot": true,
+            "id": "bot:a",
+            "hops": 1
+          }
+        },
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 1,
+            "sent": 1,
+            "asks": [],
+            "no_reply_from": null,
+            "updated": 90.0
+          }
+        ],
+        "display_kind": null,
+        "user_message": null,
+        "recipients": [
+          "bot:a"
+        ],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [],
+        "old_session_id": "",
+        "new_session_id": "",
+        "release": {
+          "recipient": null,
+          "key": "sess-1",
+          "asks": [],
+          "prior_sent": 0,
+          "hop": 1
+        },
+        "envelope_hop": 0
+      },
+      "expected": {
+        "verdict": "admitted",
+        "refusal": null,
+        "hop": 2,
+        "key": "sess-1",
+        "prior_sent": 1,
+        "refused": [],
+        "notify_only": [],
+        "asks": [
+          [
+            "bot:a",
+            "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+          ]
+        ],
+        "sent": 2,
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 1,
+            "sent": 2,
+            "asks": [
+              [
+                "bot:a",
+                "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+              ]
+            ],
+            "no_reply_from": null,
+            "updated": 100.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "release_forgets_ask_and_restores_sent",
+      "op": "release",
+      "facts": {
+        "settings": {
+          "enabled": true,
+          "max_hops": 4,
+          "cooldown_seconds": 600.0,
+          "bot_replies_expect_reply": false
+        },
+        "now": 100.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": false,
+          "turn_author": null
+        },
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 2,
+            "sent": 2,
+            "asks": [
+              [
+                "bot:b",
+                "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+              ]
+            ],
+            "no_reply_from": null,
+            "updated": 90.0
+          }
+        ],
+        "display_kind": null,
+        "user_message": null,
+        "recipients": [],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [],
+        "old_session_id": "",
+        "new_session_id": "",
+        "release": {
+          "recipient": "bot:b",
+          "key": "sess-1",
+          "asks": [
+            [
+              "bot:b",
+              "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+            ]
+          ],
+          "prior_sent": 1,
+          "hop": 2
+        },
+        "envelope_hop": 0
+      },
+      "expected": {
+        "ask_popped": true,
+        "sent_restored": true,
+        "asks": [],
+        "sent": 1,
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 2,
+            "sent": 1,
+            "asks": [],
+            "no_reply_from": null,
+            "updated": 90.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "release_unknown_recipient",
+      "op": "release",
+      "facts": {
+        "settings": {
+          "enabled": true,
+          "max_hops": 4,
+          "cooldown_seconds": 600.0,
+          "bot_replies_expect_reply": false
+        },
+        "now": 100.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": false,
+          "turn_author": null
+        },
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 2,
+            "sent": 2,
+            "asks": [
+              [
+                "bot:b",
+                "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+              ]
+            ],
+            "no_reply_from": null,
+            "updated": 90.0
+          }
+        ],
+        "display_kind": null,
+        "user_message": null,
+        "recipients": [],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [],
+        "old_session_id": "",
+        "new_session_id": "",
+        "release": {
+          "recipient": "bot:other",
+          "key": "sess-1",
+          "asks": [
+            [
+              "bot:b",
+              "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+            ]
+          ],
+          "prior_sent": 1,
+          "hop": 2
+        },
+        "envelope_hop": 0
+      },
+      "expected": {
+        "ask_popped": false,
+        "sent_restored": false,
+        "asks": [
+          [
+            "bot:b",
+            "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+          ]
+        ],
+        "sent": 2,
+        "chains": [
+          {
+            "key": "sess-1",
+            "hops": 2,
+            "sent": 2,
+            "asks": [
+              [
+                "bot:b",
+                "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+              ]
+            ],
+            "no_reply_from": null,
+            "updated": 90.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "release_no_state",
+      "op": "release",
+      "facts": {
+        "settings": {
+          "enabled": true,
+          "max_hops": 4,
+          "cooldown_seconds": 600.0,
+          "bot_replies_expect_reply": false
+        },
+        "now": 100.0,
+        "agent": {
+          "session_id": "sess-1",
+          "bound_session": null,
+          "turn_origin": false,
+          "turn_author": null
+        },
+        "chains": [],
+        "display_kind": null,
+        "user_message": null,
+        "recipients": [],
+        "body": "hello",
+        "body_digest": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "marker": "[no reply needed]",
+        "machinery_kinds": [],
+        "old_session_id": "",
+        "new_session_id": "",
+        "release": {
+          "recipient": "bot:b",
+          "key": "sess-1",
+          "asks": [
+            [
+              "bot:b",
+              "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+            ]
+          ],
+          "prior_sent": 1,
+          "hop": 2
+        },
+        "envelope_hop": 0
+      },
+      "expected": {
+        "ask_popped": true,
+        "sent_restored": false,
+        "asks": [],
+        "sent": null,
+        "chains": []
+      }
+    }
+  ]
+}

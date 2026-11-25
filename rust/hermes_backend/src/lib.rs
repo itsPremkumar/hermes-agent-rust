@@ -10,9 +10,11 @@
 
 pub mod acp_runtime;
 pub mod agent_loop;
+pub mod agent_runtime_helpers;
 pub mod approval_policy;
 pub mod aux_unavailable;
 pub mod battery;
+pub mod bot_chain;
 pub mod cli;
 pub mod config;
 pub mod credential_timestamps;
@@ -65,6 +67,12 @@ pub use acp_runtime::{
     AcpSessionInfo, acp_method_names, dispatch_acp,
 };
 pub use agent_loop::{ChatClient, TurnOutcome, final_answer, run as run_turn};
+pub use agent_runtime_helpers::{
+    HELPER_NAMES, RuntimeHelperFacts, RuntimeHelperVerdict, cache_ttl_means_disabled,
+    duration_string_seconds, flatten_content_text, has_litellm_token, intent_ack_continuation_mode,
+    is_litellm_route, looks_like_degenerate_final, merge_user_content, resolve_runtime_helpers,
+    tool_results_this_turn, trailing_continue_intent, trajectory_gpt_prefix, with_think_block,
+};
 pub use approval_policy::{
     ApprovalCall, ApprovalMode, BinaryApproval, CallFacts, Decision, DecisionAction, PolicyFacts,
     PolicyProposal, ProposalKind, SuggestRecord, Verdict, batch_is_eligible, classify_call,
@@ -84,6 +92,13 @@ pub use battery::{
     GLYPH_CHARGING, GLYPH_DISCHARGING, RawPercent, RawReading, battery_category, battery_glyph,
     battery_status_from_value, clear_cache_decision, format_battery, from_raw_reading,
     raw_reading_from_value, read_battery_decision, read_battery_status,
+};
+pub use bot_chain::{
+    AgentFact, AskFact, AuthorFact, BotChainFacts, BotChainSettings, BotChainVerdict, ChainFact,
+    ChainMap, DUPLICATE_REFUSAL, Envelope, NO_REPLY_MARKER, NO_REPLY_REFUSAL, RecipientRefusal,
+    ReleaseFact, ReleaseOutcome, SendOutcome, TurnStartOutcome, admit_send, carry_chain,
+    chain_map_from_value, chains_value, envelope, hops, max_hops_refusal, new_state, release,
+    turn_start,
 };
 pub use cli::{CliContext, CliError, CommandOutcome, OutcomeKind};
 pub use config::Config;

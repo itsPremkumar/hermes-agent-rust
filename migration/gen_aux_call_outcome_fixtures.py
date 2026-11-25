@@ -42,8 +42,37 @@ from agent.error_classifier import ClassifiedError, FailoverReason
 
 OUT = _REPO / "migration" / "fixtures" / "aux_call_outcome.json"
 
+# Freshness fact-shape allowlist. Every recorded case must carry exactly these
+# keys — no missing fact and no extra fact. Comparisons use sorted() so any
+# set-derived iteration order cannot change the verdict; the emitted JSON keeps
+# the pinned Python insertion order (byte-stability with the existing fixture).
+FACT_KEYS = (
+    "classified_reason",
+    "error_is_dict",
+    "has_error",
+    "is_exception",
+    "is_interrupted",
+    "logical_model_name_present",
+    "outcome",
+    "response",
+)
+EXPECTED_KEYS = (
+    "embedded",
+    "error_class",
+    "final_error_class",
+    "final_outcome",
+    "is_cancellation",
+)
+
 _PROVIDER = "probe-provider"  # injected, never a real credential
 _MODEL = "probe-model"
+
+
+def _check_shape(name: str, record: dict) -> None:
+    """Guard the recorded fact/expected shapes against the allowlists."""
+    for label, allowlist in (("facts", FACT_KEYS), ("expected", EXPECTED_KEYS)):
+        actual = sorted(record[label])
+        assert actual == sorted(allowlist), f"{name}: {label} keys {actual} != {sorted(allowlist)}"
 
 
 def _jsonable(value: object) -> object:
@@ -114,7 +143,9 @@ def _case(
         "final_outcome": final_outcome,
         "final_error_class": final_eclass,
     }
-    return {"name": name, "facts": facts, "expected": expected}
+    record = {"name": name, "facts": facts, "expected": expected}
+    _check_shape(name, record)
+    return record
 
 
 def _attr_error(**fields: object) -> SimpleNamespace:
@@ -293,6 +324,11 @@ def collect() -> list[dict]:
 
 def main() -> None:
     cases = collect()
+    assert 15 <= len(cases) <= 25, f"expected 15-25 cases, got {len(cases)}"
+    names = [case["name"] for case in cases]
+    assert len(set(names)) == len(cases), "duplicate case names"
+    for case in cases:
+        _check_shape(case["name"], case)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(
         json.dumps(cases, indent=2, ensure_ascii=False) + "\n",

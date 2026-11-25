@@ -29,6 +29,7 @@ pub mod async_utils;
 pub mod autorecover_ladder;
 pub mod aux_accounting;
 pub mod aux_async_rebuild;
+pub mod aux_call_outcome;
 pub mod aux_managed_local;
 pub mod aux_rate_limit_backoff;
 pub mod aux_stream_watchdog;
@@ -184,6 +185,10 @@ pub use aux_accounting::{
 pub use aux_async_rebuild::{
     CredentialSource, RebuildFacts, RebuildVerdict, async_api_key, configured_default_headers,
     rebuild_verdict,
+};
+pub use aux_call_outcome::{
+    CallOutcomeFacts, CallOutcomeResult, CallOutcomeVerdict, PROVIDER_ERROR_ATTR,
+    embedded_provider_error, error_class, is_cancellation, outcome_for,
 };
 pub use aux_managed_local::{
     MANAGED_LOCAL_STATE_TTL_S, ManagedLocalFacts, ManagedLocalVerdict, cache_fresh,
