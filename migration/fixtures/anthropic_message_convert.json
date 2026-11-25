@@ -1,0 +1,1505 @@
+[
+  {
+    "name": "safe_plain_text",
+    "facts": {
+      "text": "hello",
+      "citations": null,
+      "block": null,
+      "url": "",
+      "unsupported_media_type": null,
+      "rasterized_png_url": null,
+      "messages": [],
+      "retire_count": 0
+    },
+    "expected": {
+      "safe_text": "hello",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": "hello"
+      },
+      "image_source_data": null,
+      "image_block": {
+        "type": "image",
+        "source": {
+          "type": "url",
+          "url": ""
+        }
+      },
+      "evicted_messages": []
+    }
+  },
+  {
+    "name": "safe_blank_text",
+    "facts": {
+      "text": "   \n\t ",
+      "citations": null,
+      "block": null,
+      "url": "",
+      "unsupported_media_type": null,
+      "rasterized_png_url": null,
+      "messages": [],
+      "retire_count": 0
+    },
+    "expected": {
+      "safe_text": "(empty)",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": "   \n\t "
+      },
+      "image_source_data": null,
+      "image_block": {
+        "type": "image",
+        "source": {
+          "type": "url",
+          "url": ""
+        }
+      },
+      "evicted_messages": []
+    }
+  },
+  {
+    "name": "safe_none",
+    "facts": {
+      "text": null,
+      "citations": null,
+      "block": null,
+      "url": "",
+      "unsupported_media_type": null,
+      "rasterized_png_url": null,
+      "messages": [],
+      "retire_count": 0
+    },
+    "expected": {
+      "safe_text": "(empty)",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": null
+      },
+      "image_source_data": null,
+      "image_block": {
+        "type": "image",
+        "source": {
+          "type": "url",
+          "url": ""
+        }
+      },
+      "evicted_messages": []
+    }
+  },
+  {
+    "name": "safe_integer",
+    "facts": {
+      "text": 42,
+      "citations": null,
+      "block": null,
+      "url": "",
+      "unsupported_media_type": null,
+      "rasterized_png_url": null,
+      "messages": [],
+      "retire_count": 0
+    },
+    "expected": {
+      "safe_text": "42",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": 42
+      },
+      "image_source_data": null,
+      "image_block": {
+        "type": "image",
+        "source": {
+          "type": "url",
+          "url": ""
+        }
+      },
+      "evicted_messages": []
+    }
+  },
+  {
+    "name": "safe_bool_false",
+    "facts": {
+      "text": false,
+      "citations": null,
+      "block": null,
+      "url": "",
+      "unsupported_media_type": null,
+      "rasterized_png_url": null,
+      "messages": [],
+      "retire_count": 0
+    },
+    "expected": {
+      "safe_text": "False",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": false
+      },
+      "image_source_data": null,
+      "image_block": {
+        "type": "image",
+        "source": {
+          "type": "url",
+          "url": ""
+        }
+      },
+      "evicted_messages": []
+    }
+  },
+  {
+    "name": "citations_nonempty",
+    "facts": {
+      "text": "answer",
+      "citations": [
+        {
+          "type": "citation",
+          "title": "src"
+        }
+      ],
+      "block": null,
+      "url": "",
+      "unsupported_media_type": null,
+      "rasterized_png_url": null,
+      "messages": [],
+      "retire_count": 0
+    },
+    "expected": {
+      "safe_text": "answer",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": "answer",
+        "citations": [
+          {
+            "type": "citation",
+            "title": "src"
+          }
+        ]
+      },
+      "image_source_data": null,
+      "image_block": {
+        "type": "image",
+        "source": {
+          "type": "url",
+          "url": ""
+        }
+      },
+      "evicted_messages": []
+    }
+  },
+  {
+    "name": "citations_empty",
+    "facts": {
+      "text": "answer",
+      "citations": [],
+      "block": null,
+      "url": "",
+      "unsupported_media_type": null,
+      "rasterized_png_url": null,
+      "messages": [],
+      "retire_count": 0
+    },
+    "expected": {
+      "safe_text": "answer",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": "answer"
+      },
+      "image_source_data": null,
+      "image_block": {
+        "type": "image",
+        "source": {
+          "type": "url",
+          "url": ""
+        }
+      },
+      "evicted_messages": []
+    }
+  },
+  {
+    "name": "citations_none",
+    "facts": {
+      "text": "answer",
+      "citations": null,
+      "block": null,
+      "url": "",
+      "unsupported_media_type": null,
+      "rasterized_png_url": null,
+      "messages": [],
+      "retire_count": 0
+    },
+    "expected": {
+      "safe_text": "answer",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": "answer"
+      },
+      "image_source_data": null,
+      "image_block": {
+        "type": "image",
+        "source": {
+          "type": "url",
+          "url": ""
+        }
+      },
+      "evicted_messages": []
+    }
+  },
+  {
+    "name": "src_base64",
+    "facts": {
+      "text": null,
+      "citations": null,
+      "block": {
+        "type": "image",
+        "source": {
+          "type": "base64",
+          "data": "AAA"
+        }
+      },
+      "url": "",
+      "unsupported_media_type": null,
+      "rasterized_png_url": null,
+      "messages": [],
+      "retire_count": 0
+    },
+    "expected": {
+      "safe_text": "(empty)",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": null
+      },
+      "image_source_data": "AAA",
+      "image_block": {
+        "type": "image",
+        "source": {
+          "type": "url",
+          "url": ""
+        }
+      },
+      "evicted_messages": []
+    }
+  },
+  {
+    "name": "src_url",
+    "facts": {
+      "text": null,
+      "citations": null,
+      "block": {
+        "type": "image",
+        "source": {
+          "type": "url",
+          "url": "https://x/y.png"
+        }
+      },
+      "url": "",
+      "unsupported_media_type": null,
+      "rasterized_png_url": null,
+      "messages": [],
+      "retire_count": 0
+    },
+    "expected": {
+      "safe_text": "(empty)",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": null
+      },
+      "image_source_data": null,
+      "image_block": {
+        "type": "image",
+        "source": {
+          "type": "url",
+          "url": ""
+        }
+      },
+      "evicted_messages": []
+    }
+  },
+  {
+    "name": "src_nondict",
+    "facts": {
+      "text": null,
+      "citations": null,
+      "block": "not a dict",
+      "url": "",
+      "unsupported_media_type": null,
+      "rasterized_png_url": null,
+      "messages": [],
+      "retire_count": 0
+    },
+    "expected": {
+      "safe_text": "(empty)",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": null
+      },
+      "image_source_data": null,
+      "image_block": {
+        "type": "image",
+        "source": {
+          "type": "url",
+          "url": ""
+        }
+      },
+      "evicted_messages": []
+    }
+  },
+  {
+    "name": "remote_url",
+    "facts": {
+      "text": null,
+      "citations": null,
+      "block": null,
+      "url": "https://example.com/a.png",
+      "unsupported_media_type": null,
+      "rasterized_png_url": null,
+      "messages": [],
+      "retire_count": 0
+    },
+    "expected": {
+      "safe_text": "(empty)",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": null
+      },
+      "image_source_data": null,
+      "image_block": {
+        "type": "image",
+        "source": {
+          "type": "url",
+          "url": "https://example.com/a.png"
+        }
+      },
+      "evicted_messages": []
+    }
+  },
+  {
+    "name": "remote_url_whitespace",
+    "facts": {
+      "text": null,
+      "citations": null,
+      "block": null,
+      "url": "  https://example.com/a.png  ",
+      "unsupported_media_type": null,
+      "rasterized_png_url": null,
+      "messages": [],
+      "retire_count": 0
+    },
+    "expected": {
+      "safe_text": "(empty)",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": null
+      },
+      "image_source_data": null,
+      "image_block": {
+        "type": "image",
+        "source": {
+          "type": "url",
+          "url": "https://example.com/a.png"
+        }
+      },
+      "evicted_messages": []
+    }
+  },
+  {
+    "name": "data_png",
+    "facts": {
+      "text": null,
+      "citations": null,
+      "block": null,
+      "url": "data:image/png;base64,AAAA",
+      "unsupported_media_type": null,
+      "rasterized_png_url": null,
+      "messages": [],
+      "retire_count": 0
+    },
+    "expected": {
+      "safe_text": "(empty)",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": null
+      },
+      "image_source_data": null,
+      "image_block": {
+        "type": "image",
+        "source": {
+          "type": "base64",
+          "media_type": "image/png",
+          "data": "AAAA"
+        }
+      },
+      "evicted_messages": []
+    }
+  },
+  {
+    "name": "data_jpg_alias",
+    "facts": {
+      "text": null,
+      "citations": null,
+      "block": null,
+      "url": "data:image/jpg;base64,BBBB",
+      "unsupported_media_type": null,
+      "rasterized_png_url": null,
+      "messages": [],
+      "retire_count": 0
+    },
+    "expected": {
+      "safe_text": "(empty)",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": null
+      },
+      "image_source_data": null,
+      "image_block": {
+        "type": "image",
+        "source": {
+          "type": "base64",
+          "media_type": "image/jpeg",
+          "data": "BBBB"
+        }
+      },
+      "evicted_messages": []
+    }
+  },
+  {
+    "name": "data_text_mime",
+    "facts": {
+      "text": null,
+      "citations": null,
+      "block": null,
+      "url": "data:text/plain;base64,CCCC",
+      "unsupported_media_type": null,
+      "rasterized_png_url": null,
+      "messages": [],
+      "retire_count": 0
+    },
+    "expected": {
+      "safe_text": "(empty)",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": null
+      },
+      "image_source_data": null,
+      "image_block": {
+        "type": "image",
+        "source": {
+          "type": "base64",
+          "media_type": "image/jpeg",
+          "data": "CCCC"
+        }
+      },
+      "evicted_messages": []
+    }
+  },
+  {
+    "name": "svg_rasterized",
+    "facts": {
+      "text": null,
+      "citations": null,
+      "block": null,
+      "url": "data:image/svg+xml;base64,PHN2Zz4=",
+      "unsupported_media_type": "image/svg+xml",
+      "rasterized_png_url": "data:image/png;base64,R0lGOD",
+      "messages": [],
+      "retire_count": 0
+    },
+    "expected": {
+      "safe_text": "(empty)",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": null
+      },
+      "image_source_data": null,
+      "image_block": {
+        "type": "image",
+        "source": {
+          "type": "base64",
+          "media_type": "image/png",
+          "data": "R0lGOD"
+        }
+      },
+      "evicted_messages": []
+    }
+  },
+  {
+    "name": "svg_unsupported_no_rasterizer",
+    "facts": {
+      "text": null,
+      "citations": null,
+      "block": null,
+      "url": "data:image/svg+xml;base64,PHN2Zz4=",
+      "unsupported_media_type": "image/svg+xml",
+      "rasterized_png_url": null,
+      "messages": [],
+      "retire_count": 0
+    },
+    "expected": {
+      "safe_text": "(empty)",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": null
+      },
+      "image_source_data": null,
+      "image_block": {
+        "type": "text",
+        "text": "[image omitted: image/svg+xml is not a supported image format]"
+      },
+      "evicted_messages": []
+    }
+  },
+  {
+    "name": "bmp_unsupported",
+    "facts": {
+      "text": null,
+      "citations": null,
+      "block": null,
+      "url": "data:image/bmp;base64,Qk02",
+      "unsupported_media_type": "image/bmp",
+      "rasterized_png_url": null,
+      "messages": [],
+      "retire_count": 0
+    },
+    "expected": {
+      "safe_text": "(empty)",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": null
+      },
+      "image_source_data": null,
+      "image_block": {
+        "type": "text",
+        "text": "[image omitted: image/bmp is not a supported image format]"
+      },
+      "evicted_messages": []
+    }
+  },
+  {
+    "name": "data_no_comma",
+    "facts": {
+      "text": null,
+      "citations": null,
+      "block": null,
+      "url": "data:image/png",
+      "unsupported_media_type": null,
+      "rasterized_png_url": null,
+      "messages": [],
+      "retire_count": 0
+    },
+    "expected": {
+      "safe_text": "(empty)",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": null
+      },
+      "image_source_data": null,
+      "image_block": {
+        "type": "image",
+        "source": {
+          "type": "base64",
+          "media_type": "image/png",
+          "data": ""
+        }
+      },
+      "evicted_messages": []
+    }
+  },
+  {
+    "name": "evict_zero",
+    "facts": {
+      "text": null,
+      "citations": null,
+      "block": null,
+      "url": "",
+      "unsupported_media_type": null,
+      "rasterized_png_url": null,
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "image",
+              "source": {
+                "type": "base64",
+                "data": "RESERVED"
+              }
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "step one"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "old",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "old"
+                },
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "data": "IMG_OLD"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "step two"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "new",
+              "content": [
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "data": "IMG_NEW_1"
+                  }
+                },
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "data": "IMG_NEW_2"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "retire_count": 0
+    },
+    "expected": {
+      "safe_text": "(empty)",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": null
+      },
+      "image_source_data": null,
+      "image_block": {
+        "type": "image",
+        "source": {
+          "type": "url",
+          "url": ""
+        }
+      },
+      "evicted_messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "image",
+              "source": {
+                "type": "base64",
+                "data": "RESERVED"
+              }
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "step one"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "old",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "old"
+                },
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "data": "IMG_OLD"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "step two"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "new",
+              "content": [
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "data": "IMG_NEW_1"
+                  }
+                },
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "data": "IMG_NEW_2"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "evict_one_oldest",
+    "facts": {
+      "text": null,
+      "citations": null,
+      "block": null,
+      "url": "",
+      "unsupported_media_type": null,
+      "rasterized_png_url": null,
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "image",
+              "source": {
+                "type": "base64",
+                "data": "RESERVED"
+              }
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "step one"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "old",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "old"
+                },
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "data": "IMG_OLD"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "step two"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "new",
+              "content": [
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "data": "IMG_NEW_1"
+                  }
+                },
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "data": "IMG_NEW_2"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "retire_count": 1
+    },
+    "expected": {
+      "safe_text": "(empty)",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": null
+      },
+      "image_source_data": null,
+      "image_block": {
+        "type": "image",
+        "source": {
+          "type": "url",
+          "url": ""
+        }
+      },
+      "evicted_messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "image",
+              "source": {
+                "type": "base64",
+                "data": "RESERVED"
+              }
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "step one"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "old",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "old"
+                },
+                {
+                  "type": "text",
+                  "text": "[screenshot removed to save context]"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "step two"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "new",
+              "content": [
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "data": "IMG_NEW_1"
+                  }
+                },
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "data": "IMG_NEW_2"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "evict_all",
+    "facts": {
+      "text": null,
+      "citations": null,
+      "block": null,
+      "url": "",
+      "unsupported_media_type": null,
+      "rasterized_png_url": null,
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "image",
+              "source": {
+                "type": "base64",
+                "data": "RESERVED"
+              }
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "step one"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "old",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "old"
+                },
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "data": "IMG_OLD"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "step two"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "new",
+              "content": [
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "data": "IMG_NEW_1"
+                  }
+                },
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "data": "IMG_NEW_2"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "retire_count": 2
+    },
+    "expected": {
+      "safe_text": "(empty)",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": null
+      },
+      "image_source_data": null,
+      "image_block": {
+        "type": "image",
+        "source": {
+          "type": "url",
+          "url": ""
+        }
+      },
+      "evicted_messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "image",
+              "source": {
+                "type": "base64",
+                "data": "RESERVED"
+              }
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "step one"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "old",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "old"
+                },
+                {
+                  "type": "text",
+                  "text": "[screenshot removed to save context]"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "step two"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "new",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "[screenshot removed to save context]"
+                },
+                {
+                  "type": "text",
+                  "text": "[screenshot removed to save context]"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "evict_over_count",
+    "facts": {
+      "text": null,
+      "citations": null,
+      "block": null,
+      "url": "",
+      "unsupported_media_type": null,
+      "rasterized_png_url": null,
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "image",
+              "source": {
+                "type": "base64",
+                "data": "RESERVED"
+              }
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "step one"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "old",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "old"
+                },
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "data": "IMG_OLD"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "step two"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "new",
+              "content": [
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "data": "IMG_NEW_1"
+                  }
+                },
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "data": "IMG_NEW_2"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "retire_count": 9
+    },
+    "expected": {
+      "safe_text": "(empty)",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": null
+      },
+      "image_source_data": null,
+      "image_block": {
+        "type": "image",
+        "source": {
+          "type": "url",
+          "url": ""
+        }
+      },
+      "evicted_messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "image",
+              "source": {
+                "type": "base64",
+                "data": "RESERVED"
+              }
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "step one"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "old",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "old"
+                },
+                {
+                  "type": "text",
+                  "text": "[screenshot removed to save context]"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "step two"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "new",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "[screenshot removed to save context]"
+                },
+                {
+                  "type": "text",
+                  "text": "[screenshot removed to save context]"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "evict_reserved_untouched",
+    "facts": {
+      "text": null,
+      "citations": null,
+      "block": null,
+      "url": "",
+      "unsupported_media_type": null,
+      "rasterized_png_url": null,
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "image",
+              "source": {
+                "type": "base64",
+                "data": "RESERVED"
+              }
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "step one"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "old",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "old"
+                },
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "data": "IMG_OLD"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "step two"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "new",
+              "content": [
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "data": "IMG_NEW_1"
+                  }
+                },
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "data": "IMG_NEW_2"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "retire_count": 1
+    },
+    "expected": {
+      "safe_text": "(empty)",
+      "text_block_with_citations": {
+        "type": "text",
+        "text": null
+      },
+      "image_source_data": null,
+      "image_block": {
+        "type": "image",
+        "source": {
+          "type": "url",
+          "url": ""
+        }
+      },
+      "evicted_messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "image",
+              "source": {
+                "type": "base64",
+                "data": "RESERVED"
+              }
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "step one"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "old",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "old"
+                },
+                {
+                  "type": "text",
+                  "text": "[screenshot removed to save context]"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "step two"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "new",
+              "content": [
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "data": "IMG_NEW_1"
+                  }
+                },
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "data": "IMG_NEW_2"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

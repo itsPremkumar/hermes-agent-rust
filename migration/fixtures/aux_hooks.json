@@ -454,5 +454,3177 @@
         "response_is_none": false
       }
     }
+  ],
+  "core_aux_hooks": [
+    {
+      "name": "gating_no_subscribers_defaults",
+      "facts": {
+        "pre_subscriber": false,
+        "post_subscriber": false,
+        "lookup_ok": true,
+        "observer_raises": false,
+        "loop_aux_task_present": false,
+        "loop_probe": false,
+        "open_loop_pair": false,
+        "aux_task": "titling",
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "abcd"
+            }
+          ],
+          "tools": [
+            {
+              "name": "a"
+            }
+          ],
+          "max_tokens": 128,
+          "timeout": 5,
+          "http_client": "CLIENT"
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": false,
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "normalized_present": false
+      },
+      "expected": {
+        "verdict": "suppress",
+        "main_loop_api_request_allowed": false,
+        "events": [],
+        "dispatch": {
+          "attempted": false,
+          "observer_error_logged": false,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "titling",
+          "api_request_id": "",
+          "retry_count": 0,
+          "api_call_count": 1,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 2,
+          "plugin_id": null
+        },
+        "pre": {
+          "total_chars": 7,
+          "approx_input_tokens": 1,
+          "tool_count": 1,
+          "max_tokens": 128,
+          "system_prompt": "sys",
+          "request_body_keys": [
+            "max_tokens",
+            "messages",
+            "tools"
+          ]
+        },
+        "post": {
+          "shape": "from_response",
+          "error_text": null,
+          "finish_reason": "stop",
+          "response_model": "aux-model",
+          "assistant_content_chars": 5,
+          "assistant_tool_call_count": 1,
+          "usage_is_none": true,
+          "response_is_none": false,
+          "api_duration": 2.5
+        },
+        "message_count": 2,
+        "system_prompt": "sys",
+        "closed": false
+      }
+    },
+    {
+      "name": "gating_pre_only",
+      "facts": {
+        "pre_subscriber": true,
+        "post_subscriber": false,
+        "lookup_ok": true,
+        "observer_raises": false,
+        "loop_aux_task_present": false,
+        "loop_probe": false,
+        "open_loop_pair": false,
+        "aux_task": "titling",
+        "metadata": {
+          "api_request_id": "req-1",
+          "retry_count": 1
+        },
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "abcd"
+            }
+          ],
+          "tools": [
+            {
+              "name": "a"
+            }
+          ],
+          "max_tokens": 128,
+          "timeout": 5,
+          "http_client": "CLIENT"
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": false,
+        "error_type": "",
+        "error_message": "",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": {
+          "prompt_tokens": 7,
+          "total_tokens": 11
+        },
+        "normalized_present": false,
+        "normalized_message": null,
+        "normalized_finish_reason": null,
+        "normalized_usage": null
+      },
+      "expected": {
+        "verdict": "emit_pre",
+        "main_loop_api_request_allowed": false,
+        "events": [
+          "pre_auxiliary_call"
+        ],
+        "dispatch": {
+          "attempted": true,
+          "observer_error_logged": false,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "titling",
+          "api_request_id": "req-1",
+          "retry_count": 1,
+          "api_call_count": 2,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 2,
+          "plugin_id": null
+        },
+        "pre": {
+          "total_chars": 7,
+          "approx_input_tokens": 1,
+          "tool_count": 1,
+          "max_tokens": 128,
+          "system_prompt": "sys",
+          "request_body_keys": [
+            "max_tokens",
+            "messages",
+            "tools"
+          ]
+        },
+        "post": {
+          "shape": "from_response",
+          "error_text": null,
+          "finish_reason": "stop",
+          "response_model": "aux-model",
+          "assistant_content_chars": 5,
+          "assistant_tool_call_count": 1,
+          "usage_is_none": false,
+          "response_is_none": false,
+          "api_duration": 2.5
+        },
+        "message_count": 2,
+        "system_prompt": "sys",
+        "closed": false
+      }
+    },
+    {
+      "name": "gating_post_only",
+      "facts": {
+        "pre_subscriber": false,
+        "post_subscriber": true,
+        "lookup_ok": true,
+        "observer_raises": false,
+        "loop_aux_task_present": false,
+        "loop_probe": false,
+        "open_loop_pair": false,
+        "aux_task": "titling",
+        "metadata": {
+          "api_request_id": "req-1",
+          "retry_count": 1
+        },
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "abcd"
+            }
+          ],
+          "tools": [
+            {
+              "name": "a"
+            }
+          ],
+          "max_tokens": 128,
+          "timeout": 5,
+          "http_client": "CLIENT"
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": false,
+        "error_type": "",
+        "error_message": "",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": {
+          "prompt_tokens": 7,
+          "total_tokens": 11
+        },
+        "normalized_present": false,
+        "normalized_message": null,
+        "normalized_finish_reason": null,
+        "normalized_usage": null
+      },
+      "expected": {
+        "verdict": "emit_post",
+        "main_loop_api_request_allowed": false,
+        "events": [
+          "post_auxiliary_call"
+        ],
+        "dispatch": {
+          "attempted": true,
+          "observer_error_logged": false,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "titling",
+          "api_request_id": "req-1",
+          "retry_count": 1,
+          "api_call_count": 2,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 2,
+          "plugin_id": null
+        },
+        "pre": {
+          "total_chars": 7,
+          "approx_input_tokens": 1,
+          "tool_count": 1,
+          "max_tokens": 128,
+          "system_prompt": "sys",
+          "request_body_keys": [
+            "max_tokens",
+            "messages",
+            "tools"
+          ]
+        },
+        "post": {
+          "shape": "from_response",
+          "error_text": null,
+          "finish_reason": "stop",
+          "response_model": "aux-model",
+          "assistant_content_chars": 5,
+          "assistant_tool_call_count": 1,
+          "usage_is_none": false,
+          "response_is_none": false,
+          "api_duration": 2.5
+        },
+        "message_count": 2,
+        "system_prompt": "sys",
+        "closed": false
+      }
+    },
+    {
+      "name": "gating_both",
+      "facts": {
+        "pre_subscriber": true,
+        "post_subscriber": true,
+        "lookup_ok": true,
+        "observer_raises": false,
+        "loop_aux_task_present": false,
+        "loop_probe": false,
+        "open_loop_pair": false,
+        "aux_task": "titling",
+        "metadata": {
+          "api_request_id": "req-1",
+          "retry_count": 1
+        },
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "abcd"
+            }
+          ],
+          "tools": [
+            {
+              "name": "a"
+            }
+          ],
+          "max_tokens": 128,
+          "timeout": 5,
+          "http_client": "CLIENT"
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": false,
+        "error_type": "",
+        "error_message": "",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": {
+          "prompt_tokens": 7,
+          "total_tokens": 11
+        },
+        "normalized_present": false,
+        "normalized_message": null,
+        "normalized_finish_reason": null,
+        "normalized_usage": null
+      },
+      "expected": {
+        "verdict": "emit_pre_and_post",
+        "main_loop_api_request_allowed": false,
+        "events": [
+          "pre_auxiliary_call",
+          "post_auxiliary_call"
+        ],
+        "dispatch": {
+          "attempted": true,
+          "observer_error_logged": false,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "titling",
+          "api_request_id": "req-1",
+          "retry_count": 1,
+          "api_call_count": 2,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 2,
+          "plugin_id": null
+        },
+        "pre": {
+          "total_chars": 7,
+          "approx_input_tokens": 1,
+          "tool_count": 1,
+          "max_tokens": 128,
+          "system_prompt": "sys",
+          "request_body_keys": [
+            "max_tokens",
+            "messages",
+            "tools"
+          ]
+        },
+        "post": {
+          "shape": "from_response",
+          "error_text": null,
+          "finish_reason": "stop",
+          "response_model": "aux-model",
+          "assistant_content_chars": 5,
+          "assistant_tool_call_count": 1,
+          "usage_is_none": false,
+          "response_is_none": false,
+          "api_duration": 2.5
+        },
+        "message_count": 2,
+        "system_prompt": "sys",
+        "closed": false
+      }
+    },
+    {
+      "name": "gating_lookup_failed",
+      "facts": {
+        "pre_subscriber": true,
+        "post_subscriber": true,
+        "lookup_ok": false,
+        "observer_raises": false,
+        "loop_aux_task_present": false,
+        "loop_probe": false,
+        "open_loop_pair": false,
+        "aux_task": "titling",
+        "metadata": {
+          "api_request_id": "req-1",
+          "retry_count": 1
+        },
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "abcd"
+            }
+          ],
+          "tools": [
+            {
+              "name": "a"
+            }
+          ],
+          "max_tokens": 128,
+          "timeout": 5,
+          "http_client": "CLIENT"
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": false,
+        "error_type": "",
+        "error_message": "",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": {
+          "prompt_tokens": 7,
+          "total_tokens": 11
+        },
+        "normalized_present": false,
+        "normalized_message": null,
+        "normalized_finish_reason": null,
+        "normalized_usage": null
+      },
+      "expected": {
+        "verdict": "suppress",
+        "main_loop_api_request_allowed": false,
+        "events": [],
+        "dispatch": {
+          "attempted": false,
+          "observer_error_logged": false,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "titling",
+          "api_request_id": "req-1",
+          "retry_count": 1,
+          "api_call_count": 2,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 2,
+          "plugin_id": null
+        },
+        "pre": {
+          "total_chars": 7,
+          "approx_input_tokens": 1,
+          "tool_count": 1,
+          "max_tokens": 128,
+          "system_prompt": "sys",
+          "request_body_keys": [
+            "max_tokens",
+            "messages",
+            "tools"
+          ]
+        },
+        "post": {
+          "shape": "from_response",
+          "error_text": null,
+          "finish_reason": "stop",
+          "response_model": "aux-model",
+          "assistant_content_chars": 5,
+          "assistant_tool_call_count": 1,
+          "usage_is_none": false,
+          "response_is_none": false,
+          "api_duration": 2.5
+        },
+        "message_count": 2,
+        "system_prompt": "sys",
+        "closed": false
+      }
+    },
+    {
+      "name": "dispatch_observer_ok",
+      "facts": {
+        "pre_subscriber": true,
+        "post_subscriber": false,
+        "lookup_ok": true,
+        "observer_raises": false,
+        "loop_aux_task_present": false,
+        "loop_probe": false,
+        "open_loop_pair": false,
+        "aux_task": "titling",
+        "metadata": {
+          "api_request_id": "req-1",
+          "retry_count": 1
+        },
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "abcd"
+            }
+          ],
+          "tools": [
+            {
+              "name": "a"
+            }
+          ],
+          "max_tokens": 128,
+          "timeout": 5,
+          "http_client": "CLIENT"
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": false,
+        "error_type": "",
+        "error_message": "",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": {
+          "prompt_tokens": 7,
+          "total_tokens": 11
+        },
+        "normalized_present": false,
+        "normalized_message": null,
+        "normalized_finish_reason": null,
+        "normalized_usage": null
+      },
+      "expected": {
+        "verdict": "emit_pre",
+        "main_loop_api_request_allowed": false,
+        "events": [
+          "pre_auxiliary_call"
+        ],
+        "dispatch": {
+          "attempted": true,
+          "observer_error_logged": false,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "titling",
+          "api_request_id": "req-1",
+          "retry_count": 1,
+          "api_call_count": 2,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 2,
+          "plugin_id": null
+        },
+        "pre": {
+          "total_chars": 7,
+          "approx_input_tokens": 1,
+          "tool_count": 1,
+          "max_tokens": 128,
+          "system_prompt": "sys",
+          "request_body_keys": [
+            "max_tokens",
+            "messages",
+            "tools"
+          ]
+        },
+        "post": {
+          "shape": "from_response",
+          "error_text": null,
+          "finish_reason": "stop",
+          "response_model": "aux-model",
+          "assistant_content_chars": 5,
+          "assistant_tool_call_count": 1,
+          "usage_is_none": false,
+          "response_is_none": false,
+          "api_duration": 2.5
+        },
+        "message_count": 2,
+        "system_prompt": "sys",
+        "closed": false
+      }
+    },
+    {
+      "name": "dispatch_observer_fail_open",
+      "facts": {
+        "pre_subscriber": true,
+        "post_subscriber": false,
+        "lookup_ok": true,
+        "observer_raises": true,
+        "loop_aux_task_present": false,
+        "loop_probe": false,
+        "open_loop_pair": false,
+        "aux_task": "titling",
+        "metadata": {
+          "api_request_id": "req-1",
+          "retry_count": 1
+        },
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "abcd"
+            }
+          ],
+          "tools": [
+            {
+              "name": "a"
+            }
+          ],
+          "max_tokens": 128,
+          "timeout": 5,
+          "http_client": "CLIENT"
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": false,
+        "error_type": "",
+        "error_message": "",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": {
+          "prompt_tokens": 7,
+          "total_tokens": 11
+        },
+        "normalized_present": false,
+        "normalized_message": null,
+        "normalized_finish_reason": null,
+        "normalized_usage": null
+      },
+      "expected": {
+        "verdict": "emit_pre",
+        "main_loop_api_request_allowed": false,
+        "events": [
+          "pre_auxiliary_call"
+        ],
+        "dispatch": {
+          "attempted": true,
+          "observer_error_logged": true,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "titling",
+          "api_request_id": "req-1",
+          "retry_count": 1,
+          "api_call_count": 2,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 2,
+          "plugin_id": null
+        },
+        "pre": {
+          "total_chars": 7,
+          "approx_input_tokens": 1,
+          "tool_count": 1,
+          "max_tokens": 128,
+          "system_prompt": "sys",
+          "request_body_keys": [
+            "max_tokens",
+            "messages",
+            "tools"
+          ]
+        },
+        "post": {
+          "shape": "from_response",
+          "error_text": null,
+          "finish_reason": "stop",
+          "response_model": "aux-model",
+          "assistant_content_chars": 5,
+          "assistant_tool_call_count": 1,
+          "usage_is_none": false,
+          "response_is_none": false,
+          "api_duration": 2.5
+        },
+        "message_count": 2,
+        "system_prompt": "sys",
+        "closed": false
+      }
+    },
+    {
+      "name": "dispatch_no_events_observer_raises",
+      "facts": {
+        "pre_subscriber": false,
+        "post_subscriber": false,
+        "lookup_ok": true,
+        "observer_raises": true,
+        "loop_aux_task_present": false,
+        "loop_probe": false,
+        "open_loop_pair": false,
+        "aux_task": "titling",
+        "metadata": {
+          "api_request_id": "req-1",
+          "retry_count": 1
+        },
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "abcd"
+            }
+          ],
+          "tools": [
+            {
+              "name": "a"
+            }
+          ],
+          "max_tokens": 128,
+          "timeout": 5,
+          "http_client": "CLIENT"
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": false,
+        "error_type": "",
+        "error_message": "",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": {
+          "prompt_tokens": 7,
+          "total_tokens": 11
+        },
+        "normalized_present": false,
+        "normalized_message": null,
+        "normalized_finish_reason": null,
+        "normalized_usage": null
+      },
+      "expected": {
+        "verdict": "suppress",
+        "main_loop_api_request_allowed": false,
+        "events": [],
+        "dispatch": {
+          "attempted": false,
+          "observer_error_logged": false,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "titling",
+          "api_request_id": "req-1",
+          "retry_count": 1,
+          "api_call_count": 2,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 2,
+          "plugin_id": null
+        },
+        "pre": {
+          "total_chars": 7,
+          "approx_input_tokens": 1,
+          "tool_count": 1,
+          "max_tokens": 128,
+          "system_prompt": "sys",
+          "request_body_keys": [
+            "max_tokens",
+            "messages",
+            "tools"
+          ]
+        },
+        "post": {
+          "shape": "from_response",
+          "error_text": null,
+          "finish_reason": "stop",
+          "response_model": "aux-model",
+          "assistant_content_chars": 5,
+          "assistant_tool_call_count": 1,
+          "usage_is_none": false,
+          "response_is_none": false,
+          "api_duration": 2.5
+        },
+        "message_count": 2,
+        "system_prompt": "sys",
+        "closed": false
+      }
+    },
+    {
+      "name": "loop_aux_task_present",
+      "facts": {
+        "pre_subscriber": true,
+        "post_subscriber": true,
+        "lookup_ok": true,
+        "observer_raises": false,
+        "loop_aux_task_present": true,
+        "loop_probe": false,
+        "open_loop_pair": false,
+        "aux_task": "titling",
+        "metadata": {
+          "api_request_id": "req-1",
+          "retry_count": 1
+        },
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "abcd"
+            }
+          ],
+          "tools": [
+            {
+              "name": "a"
+            }
+          ],
+          "max_tokens": 128,
+          "timeout": 5,
+          "http_client": "CLIENT"
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": false,
+        "error_type": "",
+        "error_message": "",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": {
+          "prompt_tokens": 7,
+          "total_tokens": 11
+        },
+        "normalized_present": false,
+        "normalized_message": null,
+        "normalized_finish_reason": null,
+        "normalized_usage": null
+      },
+      "expected": {
+        "verdict": "loop_aux_suppress_main",
+        "main_loop_api_request_allowed": false,
+        "events": [
+          "pre_auxiliary_call",
+          "post_auxiliary_call"
+        ],
+        "dispatch": {
+          "attempted": true,
+          "observer_error_logged": false,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "titling",
+          "api_request_id": "req-1",
+          "retry_count": 1,
+          "api_call_count": 2,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 2,
+          "plugin_id": null
+        },
+        "pre": {
+          "total_chars": 7,
+          "approx_input_tokens": 1,
+          "tool_count": 1,
+          "max_tokens": 128,
+          "system_prompt": "sys",
+          "request_body_keys": [
+            "max_tokens",
+            "messages",
+            "tools"
+          ]
+        },
+        "post": {
+          "shape": "from_response",
+          "error_text": null,
+          "finish_reason": "stop",
+          "response_model": "aux-model",
+          "assistant_content_chars": 5,
+          "assistant_tool_call_count": 1,
+          "usage_is_none": false,
+          "response_is_none": false,
+          "api_duration": 2.5
+        },
+        "message_count": 2,
+        "system_prompt": "sys",
+        "closed": false
+      }
+    },
+    {
+      "name": "loop_aux_task_no_subscribers",
+      "facts": {
+        "pre_subscriber": false,
+        "post_subscriber": false,
+        "lookup_ok": true,
+        "observer_raises": false,
+        "loop_aux_task_present": true,
+        "loop_probe": false,
+        "open_loop_pair": false,
+        "aux_task": "titling",
+        "metadata": {
+          "api_request_id": "req-1",
+          "retry_count": 1
+        },
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "abcd"
+            }
+          ],
+          "tools": [
+            {
+              "name": "a"
+            }
+          ],
+          "max_tokens": 128,
+          "timeout": 5,
+          "http_client": "CLIENT"
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": false,
+        "error_type": "",
+        "error_message": "",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": {
+          "prompt_tokens": 7,
+          "total_tokens": 11
+        },
+        "normalized_present": false,
+        "normalized_message": null,
+        "normalized_finish_reason": null,
+        "normalized_usage": null
+      },
+      "expected": {
+        "verdict": "loop_aux_suppress_main",
+        "main_loop_api_request_allowed": false,
+        "events": [],
+        "dispatch": {
+          "attempted": false,
+          "observer_error_logged": false,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "titling",
+          "api_request_id": "req-1",
+          "retry_count": 1,
+          "api_call_count": 2,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 2,
+          "plugin_id": null
+        },
+        "pre": {
+          "total_chars": 7,
+          "approx_input_tokens": 1,
+          "tool_count": 1,
+          "max_tokens": 128,
+          "system_prompt": "sys",
+          "request_body_keys": [
+            "max_tokens",
+            "messages",
+            "tools"
+          ]
+        },
+        "post": {
+          "shape": "from_response",
+          "error_text": null,
+          "finish_reason": "stop",
+          "response_model": "aux-model",
+          "assistant_content_chars": 5,
+          "assistant_tool_call_count": 1,
+          "usage_is_none": false,
+          "response_is_none": false,
+          "api_duration": 2.5
+        },
+        "message_count": 2,
+        "system_prompt": "sys",
+        "closed": false
+      }
+    },
+    {
+      "name": "loop_aux_normal_agent",
+      "facts": {
+        "pre_subscriber": true,
+        "post_subscriber": true,
+        "lookup_ok": true,
+        "observer_raises": false,
+        "loop_aux_task_present": false,
+        "loop_probe": true,
+        "open_loop_pair": false,
+        "aux_task": "titling",
+        "metadata": {
+          "api_request_id": "req-1",
+          "retry_count": 1
+        },
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "abcd"
+            }
+          ],
+          "tools": [
+            {
+              "name": "a"
+            }
+          ],
+          "max_tokens": 128,
+          "timeout": 5,
+          "http_client": "CLIENT"
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": false,
+        "error_type": "",
+        "error_message": "",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": {
+          "prompt_tokens": 7,
+          "total_tokens": 11
+        },
+        "normalized_present": false,
+        "normalized_message": null,
+        "normalized_finish_reason": null,
+        "normalized_usage": null
+      },
+      "expected": {
+        "verdict": "main_loop",
+        "main_loop_api_request_allowed": true,
+        "events": [],
+        "dispatch": {
+          "attempted": false,
+          "observer_error_logged": false,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "titling",
+          "api_request_id": "req-1",
+          "retry_count": 1,
+          "api_call_count": 2,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 2,
+          "plugin_id": null
+        },
+        "pre": {
+          "total_chars": 7,
+          "approx_input_tokens": 1,
+          "tool_count": 1,
+          "max_tokens": 128,
+          "system_prompt": "sys",
+          "request_body_keys": [
+            "max_tokens",
+            "messages",
+            "tools"
+          ]
+        },
+        "post": {
+          "shape": "from_response",
+          "error_text": null,
+          "finish_reason": "stop",
+          "response_model": "aux-model",
+          "assistant_content_chars": 5,
+          "assistant_tool_call_count": 1,
+          "usage_is_none": false,
+          "response_is_none": false,
+          "api_duration": 2.5
+        },
+        "message_count": 2,
+        "system_prompt": "sys",
+        "closed": false
+      }
+    },
+    {
+      "name": "close_open_pair",
+      "facts": {
+        "pre_subscriber": false,
+        "post_subscriber": false,
+        "lookup_ok": true,
+        "observer_raises": false,
+        "loop_aux_task_present": false,
+        "loop_probe": false,
+        "open_loop_pair": true,
+        "aux_task": "titling",
+        "metadata": {
+          "api_request_id": "req-1",
+          "retry_count": 1
+        },
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "abcd"
+            }
+          ],
+          "tools": [
+            {
+              "name": "a"
+            }
+          ],
+          "max_tokens": 128,
+          "timeout": 5,
+          "http_client": "CLIENT"
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": false,
+        "error_type": "",
+        "error_message": "",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": {
+          "prompt_tokens": 7,
+          "total_tokens": 11
+        },
+        "normalized_present": false,
+        "normalized_message": null,
+        "normalized_finish_reason": null,
+        "normalized_usage": null
+      },
+      "expected": {
+        "verdict": "suppress",
+        "main_loop_api_request_allowed": false,
+        "events": [],
+        "dispatch": {
+          "attempted": false,
+          "observer_error_logged": false,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "titling",
+          "api_request_id": "req-1",
+          "retry_count": 1,
+          "api_call_count": 2,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 2,
+          "plugin_id": null
+        },
+        "pre": {
+          "total_chars": 7,
+          "approx_input_tokens": 1,
+          "tool_count": 1,
+          "max_tokens": 128,
+          "system_prompt": "sys",
+          "request_body_keys": [
+            "max_tokens",
+            "messages",
+            "tools"
+          ]
+        },
+        "post": {
+          "shape": "from_response",
+          "error_text": null,
+          "finish_reason": "stop",
+          "response_model": "aux-model",
+          "assistant_content_chars": 5,
+          "assistant_tool_call_count": 1,
+          "usage_is_none": false,
+          "response_is_none": false,
+          "api_duration": 2.5
+        },
+        "message_count": 2,
+        "system_prompt": "sys",
+        "closed": true
+      }
+    },
+    {
+      "name": "close_no_pair",
+      "facts": {
+        "pre_subscriber": false,
+        "post_subscriber": false,
+        "lookup_ok": true,
+        "observer_raises": false,
+        "loop_aux_task_present": false,
+        "loop_probe": false,
+        "open_loop_pair": false,
+        "aux_task": "titling",
+        "metadata": {
+          "api_request_id": "req-1",
+          "retry_count": 1
+        },
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "abcd"
+            }
+          ],
+          "tools": [
+            {
+              "name": "a"
+            }
+          ],
+          "max_tokens": 128,
+          "timeout": 5,
+          "http_client": "CLIENT"
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": false,
+        "error_type": "",
+        "error_message": "",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": {
+          "prompt_tokens": 7,
+          "total_tokens": 11
+        },
+        "normalized_present": false,
+        "normalized_message": null,
+        "normalized_finish_reason": null,
+        "normalized_usage": null
+      },
+      "expected": {
+        "verdict": "suppress",
+        "main_loop_api_request_allowed": false,
+        "events": [],
+        "dispatch": {
+          "attempted": false,
+          "observer_error_logged": false,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "titling",
+          "api_request_id": "req-1",
+          "retry_count": 1,
+          "api_call_count": 2,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 2,
+          "plugin_id": null
+        },
+        "pre": {
+          "total_chars": 7,
+          "approx_input_tokens": 1,
+          "tool_count": 1,
+          "max_tokens": 128,
+          "system_prompt": "sys",
+          "request_body_keys": [
+            "max_tokens",
+            "messages",
+            "tools"
+          ]
+        },
+        "post": {
+          "shape": "from_response",
+          "error_text": null,
+          "finish_reason": "stop",
+          "response_model": "aux-model",
+          "assistant_content_chars": 5,
+          "assistant_tool_call_count": 1,
+          "usage_is_none": false,
+          "response_is_none": false,
+          "api_duration": 2.5
+        },
+        "message_count": 2,
+        "system_prompt": "sys",
+        "closed": false
+      }
+    },
+    {
+      "name": "system_prompt_kwarg",
+      "facts": {
+        "pre_subscriber": false,
+        "post_subscriber": false,
+        "lookup_ok": true,
+        "observer_raises": false,
+        "loop_aux_task_present": false,
+        "loop_probe": false,
+        "open_loop_pair": false,
+        "aux_task": "titling",
+        "metadata": {
+          "api_request_id": "req-1",
+          "retry_count": 1
+        },
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "system": "SYS"
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": false,
+        "error_type": "",
+        "error_message": "",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": {
+          "prompt_tokens": 7,
+          "total_tokens": 11
+        },
+        "normalized_present": false,
+        "normalized_message": null,
+        "normalized_finish_reason": null,
+        "normalized_usage": null
+      },
+      "expected": {
+        "verdict": "suppress",
+        "main_loop_api_request_allowed": false,
+        "events": [],
+        "dispatch": {
+          "attempted": false,
+          "observer_error_logged": false,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "titling",
+          "api_request_id": "req-1",
+          "retry_count": 1,
+          "api_call_count": 2,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 0,
+          "plugin_id": null
+        },
+        "pre": {
+          "total_chars": 0,
+          "approx_input_tokens": 0,
+          "tool_count": 0,
+          "max_tokens": null,
+          "system_prompt": "SYS",
+          "request_body_keys": [
+            "system"
+          ]
+        },
+        "post": {
+          "shape": "from_response",
+          "error_text": null,
+          "finish_reason": "stop",
+          "response_model": "aux-model",
+          "assistant_content_chars": 5,
+          "assistant_tool_call_count": 1,
+          "usage_is_none": false,
+          "response_is_none": false,
+          "api_duration": 2.5
+        },
+        "message_count": 0,
+        "system_prompt": "SYS",
+        "closed": false
+      }
+    },
+    {
+      "name": "system_prompt_instructions",
+      "facts": {
+        "pre_subscriber": false,
+        "post_subscriber": false,
+        "lookup_ok": true,
+        "observer_raises": false,
+        "loop_aux_task_present": false,
+        "loop_probe": false,
+        "open_loop_pair": false,
+        "aux_task": "titling",
+        "metadata": {
+          "api_request_id": "req-1",
+          "retry_count": 1
+        },
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "instructions": "INST"
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": false,
+        "error_type": "",
+        "error_message": "",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": {
+          "prompt_tokens": 7,
+          "total_tokens": 11
+        },
+        "normalized_present": false,
+        "normalized_message": null,
+        "normalized_finish_reason": null,
+        "normalized_usage": null
+      },
+      "expected": {
+        "verdict": "suppress",
+        "main_loop_api_request_allowed": false,
+        "events": [],
+        "dispatch": {
+          "attempted": false,
+          "observer_error_logged": false,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "titling",
+          "api_request_id": "req-1",
+          "retry_count": 1,
+          "api_call_count": 2,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 0,
+          "plugin_id": null
+        },
+        "pre": {
+          "total_chars": 0,
+          "approx_input_tokens": 0,
+          "tool_count": 0,
+          "max_tokens": null,
+          "system_prompt": "INST",
+          "request_body_keys": [
+            "instructions"
+          ]
+        },
+        "post": {
+          "shape": "from_response",
+          "error_text": null,
+          "finish_reason": "stop",
+          "response_model": "aux-model",
+          "assistant_content_chars": 5,
+          "assistant_tool_call_count": 1,
+          "usage_is_none": false,
+          "response_is_none": false,
+          "api_duration": 2.5
+        },
+        "message_count": 0,
+        "system_prompt": "INST",
+        "closed": false
+      }
+    },
+    {
+      "name": "system_prompt_first_message",
+      "facts": {
+        "pre_subscriber": false,
+        "post_subscriber": false,
+        "lookup_ok": true,
+        "observer_raises": false,
+        "loop_aux_task_present": false,
+        "loop_probe": false,
+        "open_loop_pair": false,
+        "aux_task": "titling",
+        "metadata": {
+          "api_request_id": "req-1",
+          "retry_count": 1
+        },
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "FIRST"
+            },
+            {
+              "role": "user",
+              "content": "u"
+            }
+          ]
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": false,
+        "error_type": "",
+        "error_message": "",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": {
+          "prompt_tokens": 7,
+          "total_tokens": 11
+        },
+        "normalized_present": false,
+        "normalized_message": null,
+        "normalized_finish_reason": null,
+        "normalized_usage": null
+      },
+      "expected": {
+        "verdict": "suppress",
+        "main_loop_api_request_allowed": false,
+        "events": [],
+        "dispatch": {
+          "attempted": false,
+          "observer_error_logged": false,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "titling",
+          "api_request_id": "req-1",
+          "retry_count": 1,
+          "api_call_count": 2,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 2,
+          "plugin_id": null
+        },
+        "pre": {
+          "total_chars": 6,
+          "approx_input_tokens": 1,
+          "tool_count": 0,
+          "max_tokens": null,
+          "system_prompt": "FIRST",
+          "request_body_keys": [
+            "messages"
+          ]
+        },
+        "post": {
+          "shape": "from_response",
+          "error_text": null,
+          "finish_reason": "stop",
+          "response_model": "aux-model",
+          "assistant_content_chars": 5,
+          "assistant_tool_call_count": 1,
+          "usage_is_none": false,
+          "response_is_none": false,
+          "api_duration": 2.5
+        },
+        "message_count": 2,
+        "system_prompt": "FIRST",
+        "closed": false
+      }
+    },
+    {
+      "name": "system_prompt_absent",
+      "facts": {
+        "pre_subscriber": false,
+        "post_subscriber": false,
+        "lookup_ok": true,
+        "observer_raises": false,
+        "loop_aux_task_present": false,
+        "loop_probe": false,
+        "open_loop_pair": false,
+        "aux_task": "titling",
+        "metadata": {
+          "api_request_id": "req-1",
+          "retry_count": 1
+        },
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "u"
+            }
+          ]
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": false,
+        "error_type": "",
+        "error_message": "",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": {
+          "prompt_tokens": 7,
+          "total_tokens": 11
+        },
+        "normalized_present": false,
+        "normalized_message": null,
+        "normalized_finish_reason": null,
+        "normalized_usage": null
+      },
+      "expected": {
+        "verdict": "suppress",
+        "main_loop_api_request_allowed": false,
+        "events": [],
+        "dispatch": {
+          "attempted": false,
+          "observer_error_logged": false,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "titling",
+          "api_request_id": "req-1",
+          "retry_count": 1,
+          "api_call_count": 2,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 1,
+          "plugin_id": null
+        },
+        "pre": {
+          "total_chars": 1,
+          "approx_input_tokens": 0,
+          "tool_count": 0,
+          "max_tokens": null,
+          "system_prompt": "",
+          "request_body_keys": [
+            "messages"
+          ]
+        },
+        "post": {
+          "shape": "from_response",
+          "error_text": null,
+          "finish_reason": "stop",
+          "response_model": "aux-model",
+          "assistant_content_chars": 5,
+          "assistant_tool_call_count": 1,
+          "usage_is_none": false,
+          "response_is_none": false,
+          "api_duration": 2.5
+        },
+        "message_count": 1,
+        "system_prompt": "",
+        "closed": false
+      }
+    },
+    {
+      "name": "base_plugin_initiated",
+      "facts": {
+        "pre_subscriber": false,
+        "post_subscriber": false,
+        "lookup_ok": true,
+        "observer_raises": false,
+        "loop_aux_task_present": false,
+        "loop_probe": false,
+        "open_loop_pair": false,
+        "aux_task": "vision",
+        "metadata": {
+          "api_request_id": "req-9",
+          "retry_count": 2,
+          "plugin_id": "plug-7"
+        },
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "abcd"
+            }
+          ],
+          "tools": [
+            {
+              "name": "a"
+            }
+          ],
+          "max_tokens": 128,
+          "timeout": 5,
+          "http_client": "CLIENT"
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": false,
+        "error_type": "",
+        "error_message": "",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": {
+          "prompt_tokens": 7,
+          "total_tokens": 11
+        },
+        "normalized_present": false,
+        "normalized_message": null,
+        "normalized_finish_reason": null,
+        "normalized_usage": null
+      },
+      "expected": {
+        "verdict": "suppress",
+        "main_loop_api_request_allowed": false,
+        "events": [],
+        "dispatch": {
+          "attempted": false,
+          "observer_error_logged": false,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "vision",
+          "api_request_id": "req-9",
+          "retry_count": 2,
+          "api_call_count": 3,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 2,
+          "plugin_id": "plug-7"
+        },
+        "pre": {
+          "total_chars": 7,
+          "approx_input_tokens": 1,
+          "tool_count": 1,
+          "max_tokens": 128,
+          "system_prompt": "sys",
+          "request_body_keys": [
+            "max_tokens",
+            "messages",
+            "tools"
+          ]
+        },
+        "post": {
+          "shape": "from_response",
+          "error_text": null,
+          "finish_reason": "stop",
+          "response_model": "aux-model",
+          "assistant_content_chars": 5,
+          "assistant_tool_call_count": 1,
+          "usage_is_none": false,
+          "response_is_none": false,
+          "api_duration": 2.5
+        },
+        "message_count": 2,
+        "system_prompt": "sys",
+        "closed": false
+      }
+    },
+    {
+      "name": "base_metadata_defaults",
+      "facts": {
+        "pre_subscriber": false,
+        "post_subscriber": false,
+        "lookup_ok": true,
+        "observer_raises": false,
+        "loop_aux_task_present": false,
+        "loop_probe": false,
+        "open_loop_pair": false,
+        "aux_task": "",
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "abcd"
+            }
+          ],
+          "tools": [
+            {
+              "name": "a"
+            }
+          ],
+          "max_tokens": 128,
+          "timeout": 5,
+          "http_client": "CLIENT"
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": false,
+        "error_type": "",
+        "error_message": "",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": {
+          "prompt_tokens": 7,
+          "total_tokens": 11
+        },
+        "normalized_present": false,
+        "normalized_message": null,
+        "normalized_finish_reason": null,
+        "normalized_usage": null
+      },
+      "expected": {
+        "verdict": "suppress",
+        "main_loop_api_request_allowed": false,
+        "events": [],
+        "dispatch": {
+          "attempted": false,
+          "observer_error_logged": false,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "",
+          "api_request_id": "",
+          "retry_count": 0,
+          "api_call_count": 1,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 2,
+          "plugin_id": null
+        },
+        "pre": {
+          "total_chars": 7,
+          "approx_input_tokens": 1,
+          "tool_count": 1,
+          "max_tokens": 128,
+          "system_prompt": "sys",
+          "request_body_keys": [
+            "max_tokens",
+            "messages",
+            "tools"
+          ]
+        },
+        "post": {
+          "shape": "from_response",
+          "error_text": null,
+          "finish_reason": "stop",
+          "response_model": "aux-model",
+          "assistant_content_chars": 5,
+          "assistant_tool_call_count": 1,
+          "usage_is_none": false,
+          "response_is_none": false,
+          "api_duration": 2.5
+        },
+        "message_count": 2,
+        "system_prompt": "sys",
+        "closed": false
+      }
+    },
+    {
+      "name": "pre_metrics_messages",
+      "facts": {
+        "pre_subscriber": false,
+        "post_subscriber": false,
+        "lookup_ok": true,
+        "observer_raises": false,
+        "loop_aux_task_present": false,
+        "loop_probe": false,
+        "open_loop_pair": false,
+        "aux_task": "titling",
+        "metadata": {
+          "api_request_id": "req-1",
+          "retry_count": 1
+        },
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "abcd"
+            }
+          ],
+          "tools": [
+            {
+              "name": "a"
+            }
+          ],
+          "max_tokens": 128,
+          "timeout": 5,
+          "http_client": "CLIENT"
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": false,
+        "error_type": "",
+        "error_message": "",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": {
+          "prompt_tokens": 7,
+          "total_tokens": 11
+        },
+        "normalized_present": false,
+        "normalized_message": null,
+        "normalized_finish_reason": null,
+        "normalized_usage": null
+      },
+      "expected": {
+        "verdict": "suppress",
+        "main_loop_api_request_allowed": false,
+        "events": [],
+        "dispatch": {
+          "attempted": false,
+          "observer_error_logged": false,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "titling",
+          "api_request_id": "req-1",
+          "retry_count": 1,
+          "api_call_count": 2,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 2,
+          "plugin_id": null
+        },
+        "pre": {
+          "total_chars": 7,
+          "approx_input_tokens": 1,
+          "tool_count": 1,
+          "max_tokens": 128,
+          "system_prompt": "sys",
+          "request_body_keys": [
+            "max_tokens",
+            "messages",
+            "tools"
+          ]
+        },
+        "post": {
+          "shape": "from_response",
+          "error_text": null,
+          "finish_reason": "stop",
+          "response_model": "aux-model",
+          "assistant_content_chars": 5,
+          "assistant_tool_call_count": 1,
+          "usage_is_none": false,
+          "response_is_none": false,
+          "api_duration": 2.5
+        },
+        "message_count": 2,
+        "system_prompt": "sys",
+        "closed": false
+      }
+    },
+    {
+      "name": "pre_metrics_input_fallback",
+      "facts": {
+        "pre_subscriber": false,
+        "post_subscriber": false,
+        "lookup_ok": true,
+        "observer_raises": false,
+        "loop_aux_task_present": false,
+        "loop_probe": false,
+        "open_loop_pair": false,
+        "aux_task": "titling",
+        "metadata": {
+          "api_request_id": "req-1",
+          "retry_count": 1
+        },
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "input": [
+            {
+              "role": "user",
+              "content": "12345678"
+            }
+          ],
+          "max_completion_tokens": 64,
+          "timeout": 1
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": false,
+        "error_type": "",
+        "error_message": "",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": {
+          "prompt_tokens": 7,
+          "total_tokens": 11
+        },
+        "normalized_present": false,
+        "normalized_message": null,
+        "normalized_finish_reason": null,
+        "normalized_usage": null
+      },
+      "expected": {
+        "verdict": "suppress",
+        "main_loop_api_request_allowed": false,
+        "events": [],
+        "dispatch": {
+          "attempted": false,
+          "observer_error_logged": false,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "titling",
+          "api_request_id": "req-1",
+          "retry_count": 1,
+          "api_call_count": 2,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 1,
+          "plugin_id": null
+        },
+        "pre": {
+          "total_chars": 8,
+          "approx_input_tokens": 2,
+          "tool_count": 0,
+          "max_tokens": 64,
+          "system_prompt": "",
+          "request_body_keys": [
+            "input",
+            "max_completion_tokens"
+          ]
+        },
+        "post": {
+          "shape": "from_response",
+          "error_text": null,
+          "finish_reason": "stop",
+          "response_model": "aux-model",
+          "assistant_content_chars": 5,
+          "assistant_tool_call_count": 1,
+          "usage_is_none": false,
+          "response_is_none": false,
+          "api_duration": 2.5
+        },
+        "message_count": 1,
+        "system_prompt": "",
+        "closed": false
+      }
+    },
+    {
+      "name": "post_streaming_zeroed",
+      "facts": {
+        "pre_subscriber": false,
+        "post_subscriber": false,
+        "lookup_ok": true,
+        "observer_raises": false,
+        "loop_aux_task_present": false,
+        "loop_probe": false,
+        "open_loop_pair": false,
+        "aux_task": "titling",
+        "metadata": {
+          "api_request_id": "req-1",
+          "retry_count": 1
+        },
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": true,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "abcd"
+            }
+          ],
+          "tools": [
+            {
+              "name": "a"
+            }
+          ],
+          "max_tokens": 128,
+          "timeout": 5,
+          "http_client": "CLIENT"
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": false,
+        "error_type": "",
+        "error_message": "",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": {
+          "prompt_tokens": 7,
+          "total_tokens": 11
+        },
+        "normalized_present": false,
+        "normalized_message": null,
+        "normalized_finish_reason": null,
+        "normalized_usage": null
+      },
+      "expected": {
+        "verdict": "suppress",
+        "main_loop_api_request_allowed": false,
+        "events": [],
+        "dispatch": {
+          "attempted": false,
+          "observer_error_logged": false,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "titling",
+          "api_request_id": "req-1",
+          "retry_count": 1,
+          "api_call_count": 2,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": true,
+          "message_count": 2,
+          "plugin_id": null
+        },
+        "pre": {
+          "total_chars": 7,
+          "approx_input_tokens": 1,
+          "tool_count": 1,
+          "max_tokens": 128,
+          "system_prompt": "sys",
+          "request_body_keys": [
+            "max_tokens",
+            "messages",
+            "tools"
+          ]
+        },
+        "post": {
+          "shape": "zeroed",
+          "error_text": null,
+          "finish_reason": null,
+          "response_model": null,
+          "assistant_content_chars": 0,
+          "assistant_tool_call_count": 0,
+          "usage_is_none": true,
+          "response_is_none": true,
+          "api_duration": 2.5
+        },
+        "message_count": 2,
+        "system_prompt": "sys",
+        "closed": false
+      }
+    },
+    {
+      "name": "post_error_zeroed",
+      "facts": {
+        "pre_subscriber": false,
+        "post_subscriber": false,
+        "lookup_ok": true,
+        "observer_raises": false,
+        "loop_aux_task_present": false,
+        "loop_probe": false,
+        "open_loop_pair": false,
+        "aux_task": "titling",
+        "metadata": {
+          "api_request_id": "req-1",
+          "retry_count": 1
+        },
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "abcd"
+            }
+          ],
+          "tools": [
+            {
+              "name": "a"
+            }
+          ],
+          "max_tokens": 128,
+          "timeout": 5,
+          "http_client": "CLIENT"
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": true,
+        "error_type": "ValueError",
+        "error_message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": {
+          "prompt_tokens": 7,
+          "total_tokens": 11
+        },
+        "normalized_present": false,
+        "normalized_message": null,
+        "normalized_finish_reason": null,
+        "normalized_usage": null
+      },
+      "expected": {
+        "verdict": "suppress",
+        "main_loop_api_request_allowed": false,
+        "events": [],
+        "dispatch": {
+          "attempted": false,
+          "observer_error_logged": false,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "titling",
+          "api_request_id": "req-1",
+          "retry_count": 1,
+          "api_call_count": 2,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 2,
+          "plugin_id": null
+        },
+        "pre": {
+          "total_chars": 7,
+          "approx_input_tokens": 1,
+          "tool_count": 1,
+          "max_tokens": 128,
+          "system_prompt": "sys",
+          "request_body_keys": [
+            "max_tokens",
+            "messages",
+            "tools"
+          ]
+        },
+        "post": {
+          "shape": "zeroed",
+          "error_text": "ValueError: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "finish_reason": null,
+          "response_model": null,
+          "assistant_content_chars": 0,
+          "assistant_tool_call_count": 0,
+          "usage_is_none": true,
+          "response_is_none": true,
+          "api_duration": 2.5
+        },
+        "message_count": 2,
+        "system_prompt": "sys",
+        "closed": false
+      }
+    },
+    {
+      "name": "post_from_response",
+      "facts": {
+        "pre_subscriber": true,
+        "post_subscriber": true,
+        "lookup_ok": true,
+        "observer_raises": false,
+        "loop_aux_task_present": false,
+        "loop_probe": false,
+        "open_loop_pair": false,
+        "aux_task": "titling",
+        "metadata": {
+          "api_request_id": "req-1",
+          "retry_count": 1
+        },
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "abcd"
+            }
+          ],
+          "tools": [
+            {
+              "name": "a"
+            }
+          ],
+          "max_tokens": 128,
+          "timeout": 5,
+          "http_client": "CLIENT"
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": false,
+        "error_type": "",
+        "error_message": "",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": {
+          "prompt_tokens": 7,
+          "total_tokens": 11
+        },
+        "normalized_present": false,
+        "normalized_message": null,
+        "normalized_finish_reason": null,
+        "normalized_usage": null
+      },
+      "expected": {
+        "verdict": "emit_pre_and_post",
+        "main_loop_api_request_allowed": false,
+        "events": [
+          "pre_auxiliary_call",
+          "post_auxiliary_call"
+        ],
+        "dispatch": {
+          "attempted": true,
+          "observer_error_logged": false,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "titling",
+          "api_request_id": "req-1",
+          "retry_count": 1,
+          "api_call_count": 2,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 2,
+          "plugin_id": null
+        },
+        "pre": {
+          "total_chars": 7,
+          "approx_input_tokens": 1,
+          "tool_count": 1,
+          "max_tokens": 128,
+          "system_prompt": "sys",
+          "request_body_keys": [
+            "max_tokens",
+            "messages",
+            "tools"
+          ]
+        },
+        "post": {
+          "shape": "from_response",
+          "error_text": null,
+          "finish_reason": "stop",
+          "response_model": "aux-model",
+          "assistant_content_chars": 5,
+          "assistant_tool_call_count": 1,
+          "usage_is_none": false,
+          "response_is_none": false,
+          "api_duration": 2.5
+        },
+        "message_count": 2,
+        "system_prompt": "sys",
+        "closed": false
+      }
+    },
+    {
+      "name": "post_normalized",
+      "facts": {
+        "pre_subscriber": true,
+        "post_subscriber": true,
+        "lookup_ok": true,
+        "observer_raises": false,
+        "loop_aux_task_present": false,
+        "loop_probe": false,
+        "open_loop_pair": false,
+        "aux_task": "titling",
+        "metadata": {
+          "api_request_id": "req-1",
+          "retry_count": 1
+        },
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": false,
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "turn_id": "turn-1",
+        "platform": "cli",
+        "kwargs": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "sys"
+            },
+            {
+              "role": "user",
+              "content": "abcd"
+            }
+          ],
+          "tools": [
+            {
+              "name": "a"
+            }
+          ],
+          "max_tokens": 128,
+          "timeout": 5,
+          "http_client": "CLIENT"
+        },
+        "response": {
+          "model": "aux-model",
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [
+                  {
+                    "id": "c1"
+                  }
+                ]
+              },
+              "finish_reason": "stop"
+            }
+          ]
+        },
+        "error_present": false,
+        "error_type": "",
+        "error_message": "",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": {
+          "prompt_tokens": 7,
+          "total_tokens": 11
+        },
+        "normalized_present": true,
+        "normalized_message": {
+          "role": "assistant",
+          "content": "norm-content",
+          "tool_calls": [
+            {
+              "id": "n1"
+            },
+            {
+              "id": "n2"
+            }
+          ]
+        },
+        "normalized_finish_reason": "length",
+        "normalized_usage": {
+          "prompt_tokens": 3,
+          "total_tokens": 5
+        }
+      },
+      "expected": {
+        "verdict": "emit_pre_and_post",
+        "main_loop_api_request_allowed": false,
+        "events": [
+          "pre_auxiliary_call",
+          "post_auxiliary_call"
+        ],
+        "dispatch": {
+          "attempted": true,
+          "observer_error_logged": false,
+          "call_proceeds": true
+        },
+        "base": {
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "turn_id": "turn-1",
+          "platform": "cli",
+          "aux_task": "titling",
+          "api_request_id": "req-1",
+          "retry_count": 1,
+          "api_call_count": 2,
+          "model": "model-x",
+          "provider": "prov",
+          "base_url": "https://api.example.test",
+          "api_mode": "chat_completions",
+          "streaming": false,
+          "message_count": 2,
+          "plugin_id": null
+        },
+        "pre": {
+          "total_chars": 7,
+          "approx_input_tokens": 1,
+          "tool_count": 1,
+          "max_tokens": 128,
+          "system_prompt": "sys",
+          "request_body_keys": [
+            "max_tokens",
+            "messages",
+            "tools"
+          ]
+        },
+        "post": {
+          "shape": "from_response",
+          "error_text": null,
+          "finish_reason": "length",
+          "response_model": "aux-model",
+          "assistant_content_chars": 12,
+          "assistant_tool_call_count": 2,
+          "usage_is_none": false,
+          "response_is_none": false,
+          "api_duration": 2.5
+        },
+        "message_count": 2,
+        "system_prompt": "sys",
+        "closed": false
+      }
+    }
   ]
 }

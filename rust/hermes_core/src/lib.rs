@@ -30,9 +30,11 @@ pub mod autorecover_ladder;
 pub mod aux_accounting;
 pub mod aux_async_rebuild;
 pub mod aux_call_outcome;
+pub mod aux_hooks;
 pub mod aux_managed_local;
 pub mod aux_rate_limit_backoff;
 pub mod aux_stream_watchdog;
+pub mod aux_structured_output;
 pub mod aux_task_config;
 pub mod backend_identity;
 pub mod background_review;
@@ -190,6 +192,13 @@ pub use aux_call_outcome::{
     CallOutcomeFacts, CallOutcomeResult, CallOutcomeVerdict, PROVIDER_ERROR_ATTR,
     embedded_provider_error, error_class, is_cancellation, outcome_for,
 };
+pub use aux_hooks::{
+    AuxBase, AuxHookFacts, AuxHookVerdict, DispatchOutcome, POST_AUXILIARY_CALL,
+    PRE_AUXILIARY_CALL, PostOutcome, PostShape, PreMetrics, aux_hook_verdict, build_base,
+    close_loop_aux, dispatch, events_for, field, first_choice_message,
+    main_loop_api_request_allowed, message_count, post_payload, post_shape, pre_messages,
+    pre_metrics, system_prompt,
+};
 pub use aux_managed_local::{
     MANAGED_LOCAL_STATE_TTL_S, ManagedLocalFacts, ManagedLocalVerdict, cache_fresh,
     is_managed_local_endpoint, managed_local_netloc, managed_local_verdict, netloc_of,
@@ -200,6 +209,11 @@ pub use aux_rate_limit_backoff::{
     RATE_LIMIT_RETRY_AFTER_CAP, RateLimitFacts, RateLimitVerdict, RungsDecision, RungsOutcome,
     backoff_base, rate_limit_retry_after, rate_limit_rungs_decision, rate_limit_verdict,
     rate_limit_wait, rate_limit_wait_for, route_label,
+};
+pub use aux_structured_output::{
+    StructuredOutputFacts, StructuredOutputVerdict, is_capability_rejection, remember_rejection,
+    response_format_type, route_key, structured_output_verdict, without_structured_output_format,
+    without_unsupported_response_format,
 };
 pub use aux_task_config::{
     AUX_ROUTE_KEYS, INHERITED_ROUTE_KEYS, PluginEntryFacts, TaskConfigFacts, TaskConfigVerdict,

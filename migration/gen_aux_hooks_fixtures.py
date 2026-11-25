@@ -179,6 +179,410 @@ def _post_payload(facts: dict) -> dict:
     return captured
 
 
+# ── F4 core slice: full fact/verdict replay over injected facts ─────────────────
+# This section is additive. The F3 keys above keep their exact byte content so
+# `rust/hermes_providers/tests/aux_hooks_parity.rs` is unaffected; the new key is
+# consumed by `rust/hermes_core/tests/aux_hooks_parity.rs`.
+
+# Every fact key any recorded case may carry. `test_aux_hooks_parity.py` asserts both
+# that each case's facts stay inside this set and that every key is recorded at
+# least once, so the allowlist cannot drift from the fixture.
+CORE_FACT_ALLOWLIST = frozenset(
+    {
+        "pre_subscriber",
+        "post_subscriber",
+        "lookup_ok",
+        "observer_raises",
+        "loop_aux_task_present",
+        "loop_probe",
+        "open_loop_pair",
+        "aux_task",
+        "metadata",
+        "base_url",
+        "model",
+        "provider",
+        "api_mode",
+        "streaming",
+        "session_id",
+        "task_id",
+        "turn_id",
+        "platform",
+        "kwargs",
+        "response",
+        "error_present",
+        "error_type",
+        "error_message",
+        "started_at",
+        "ended_at",
+        "usage",
+        "normalized_present",
+        "normalized_message",
+        "normalized_finish_reason",
+        "normalized_usage",
+    }
+)
+
+_OMIT = object()
+
+CORE_KWARGS = {
+    "messages": [
+        {"role": "system", "content": "sys"},
+        {"role": "user", "content": "abcd"},
+    ],
+    "tools": [{"name": "a"}],
+    "max_tokens": 128,
+    "timeout": 5,
+    "http_client": "CLIENT",
+}
+CORE_RESPONSE = {
+    "model": "aux-model",
+    "choices": [
+        {
+            "message": {
+                "role": "assistant",
+                "content": "hello",
+                "tool_calls": [{"id": "c1"}],
+            },
+            "finish_reason": "stop",
+        }
+    ],
+}
+CORE_USAGE = {"prompt_tokens": 7, "total_tokens": 11}
+CORE_IDENTITY = {
+    "session_id": "session-1",
+    "task_id": "task-1",
+    "turn_id": "turn-1",
+    "platform": "cli",
+}
+CORE_BASE_KEYS = (
+    "session_id",
+    "task_id",
+    "turn_id",
+    "platform",
+    "aux_task",
+    "api_request_id",
+    "retry_count",
+    "api_call_count",
+    "model",
+    "provider",
+    "base_url",
+    "api_mode",
+    "streaming",
+    "message_count",
+    "plugin_id",
+)
+
+
+def _core_facts(**overrides):
+    """Defaults match the Python helpers' `.get(...) or ...` fallbacks exactly."""
+    facts = {
+        "pre_subscriber": False,
+        "post_subscriber": False,
+        "lookup_ok": True,
+        "observer_raises": False,
+        "loop_aux_task_present": False,
+        # begin_loop_aux_attempt was invoked for this request (normal agents return False).
+        "loop_probe": False,
+        "open_loop_pair": False,
+        "aux_task": "titling",
+        "metadata": {"api_request_id": "req-1", "retry_count": 1},
+        "base_url": "https://api.example.test",
+        "model": "model-x",
+        "provider": "prov",
+        "api_mode": "chat_completions",
+        "streaming": False,
+        **CORE_IDENTITY,
+        "kwargs": dict(CORE_KWARGS),
+        "response": CORE_RESPONSE,
+        "error_present": False,
+        "error_type": "",
+        "error_message": "",
+        "started_at": 1000.0,
+        "ended_at": 1002.5,
+        "usage": CORE_USAGE,
+        "normalized_present": False,
+        "normalized_message": None,
+        "normalized_finish_reason": None,
+        "normalized_usage": None,
+    }
+    for key, value in overrides.items():
+        if value is _OMIT:
+            facts.pop(key, None)
+        else:
+            facts[key] = value
+    return facts
+
+
+def _core_hooks_kwargs(facts: dict, kwargs: dict, metadata: dict) -> dict:
+    return dict(
+        aux_task=str(facts.get("aux_task", "") or ""),
+        metadata=metadata,
+        client=SimpleNamespace(base_url=str(facts.get("base_url", "") or "")),
+        kwargs=kwargs,
+        provider=str(facts.get("provider", "") or ""),
+        model=str(facts.get("model", "") or ""),
+        api_mode=str(facts.get("api_mode", "") or ""),
+        streaming=bool(facts.get("streaming", False)),
+    )
+
+
+def _core_error(facts: dict):
+    if not facts.get("error_present", False):
+        return None
+    type_name = str(facts.get("error_type", "") or "") or "RuntimeError"
+    exc_type = type(type_name, (Exception,), {})
+    return exc_type(str(facts.get("error_message", "") or ""))
+
+
+def _core_normalized(facts: dict):
+    if not facts.get("normalized_present", False):
+        return None
+    return (
+        facts.get("normalized_message"),
+        facts.get("normalized_finish_reason"),
+        facts.get("normalized_usage"),
+    )
+
+
+def _core_post_payload(facts: dict, kwargs: dict, metadata: dict, identity: dict) -> dict:
+    """Drive the real `_AuxCallHooks.post` with a forced subscriber to capture its payload."""
+    captured: dict = {}
+
+    def fire(_name, **payload) -> None:
+        captured.clear()
+        captured.update(payload)
+
+    started = float(facts.get("started_at", 0.0))
+    ended = float(facts.get("ended_at", 0.0))
+    times = iter((started, ended))
+    with (
+        patch.object(ah, "_has_hook", lambda _name: True),
+        patch.object(ah, "_fire", fire),
+        patch.object(ah.time, "time", lambda: next(times)),
+        patch.object(ah, "_parent_turn_identity", lambda: dict(identity)),
+        patch.object(ah, "_usage_summary", lambda _response: facts.get("usage")),
+    ):
+        hooks = ah._AuxCallHooks(**_core_hooks_kwargs(facts, kwargs, metadata))
+        hooks.post(facts.get("response"), _core_error(facts), normalized=_core_normalized(facts))
+    return captured
+
+
+def _core_case(name: str, **overrides) -> dict:
+    """Record one case by executing the real pinned Python helpers with injected facts."""
+    facts = _core_facts(**overrides)
+    pre = bool(facts.get("pre_subscriber", False))
+    post = bool(facts.get("post_subscriber", False))
+    lookup_ok = bool(facts.get("lookup_ok", True))
+    observer_raises = bool(facts.get("observer_raises", False))
+    kwargs = dict(facts.get("kwargs") or {})
+    metadata = dict(facts.get("metadata") or {})
+    started = float(facts.get("started_at", 0.0))
+    ended = float(facts.get("ended_at", 0.0))
+    times = iter((started, ended))
+    identity = {
+        key: str(facts.get(key, "") or "")
+        for key in ("session_id", "task_id", "turn_id", "platform")
+    }
+
+    def has_hook(event: str) -> bool:
+        # `_has_hook`'s `except Exception: return False` is modelled by lookup_ok.
+        if not lookup_ok:
+            return False
+        return pre if event == PRE else post
+
+    fired: list[str] = []
+
+    def fire(event, **_payload) -> None:
+        fired.append(event)
+
+    with (
+        patch.object(ah, "_has_hook", has_hook),
+        patch.object(ah, "_fire", fire),
+        patch.object(ah.time, "time", lambda: next(times)),
+        patch.object(ah, "_parent_turn_identity", lambda: dict(identity)),
+    ):
+        hooks = ah.start_aux_call_hooks(**_core_hooks_kwargs(facts, kwargs, metadata))
+        if hooks is not None:
+            hooks.post(facts.get("response"), _core_error(facts), normalized=_core_normalized(facts))
+
+    # The real constructor, independent of subscriber gating, supplies the base payload.
+    with (
+        patch.object(ah.time, "time", lambda: started),
+        patch.object(ah, "_parent_turn_identity", lambda: dict(identity)),
+    ):
+        base_hooks = ah._AuxCallHooks(**_core_hooks_kwargs(facts, kwargs, metadata))
+    base = {key: base_hooks.base.get(key) for key in CORE_BASE_KEYS}
+
+    messages = kwargs.get("messages")
+    if not isinstance(messages, list):
+        messages = kwargs.get("input")
+    if not isinstance(messages, list):
+        messages = []
+    total_chars = sum(len(str(ah._field(msg, "content") or "")) for msg in messages)
+    pre_expected = {
+        "total_chars": total_chars,
+        "approx_input_tokens": total_chars // 4,
+        "tool_count": len(kwargs.get("tools") or []),
+        "max_tokens": kwargs.get("max_tokens") or kwargs.get("max_completion_tokens"),
+        "system_prompt": ah._system_prompt(messages, kwargs),
+        "request_body_keys": sorted(key for key in kwargs if key not in {"timeout", "http_client"}),
+    }
+
+    captured_post = _core_post_payload(facts, kwargs, metadata, identity)
+    post_expected = {
+        "shape": "zeroed"
+        if facts.get("error_present", False) or facts.get("streaming", False)
+        else "from_response",
+        "error_text": captured_post.get("error"),
+        "finish_reason": captured_post.get("finish_reason"),
+        "response_model": captured_post.get("response_model"),
+        "assistant_content_chars": captured_post.get("assistant_content_chars"),
+        "assistant_tool_call_count": captured_post.get("assistant_tool_call_count"),
+        "usage_is_none": captured_post.get("usage") is None,
+        "response_is_none": captured_post.get("response") is None,
+        "api_duration": captured_post.get("api_duration"),
+    }
+
+    # The real `_fire` swallows observer failures: call_proceeds is derived, never asserted by fiat.
+    propagated = False
+    warnings: list[str] = []
+    if fired:
+        def invoke(_name, **_payload) -> None:
+            if observer_raises:
+                raise RuntimeError("injected observer failure")
+
+        with (
+            patch.object(lifecycle, "invoke_hook", invoke),
+            patch.object(ah.logger, "warning", lambda *_a, **_kw: warnings.append("warn")),
+        ):
+            try:
+                ah._fire(PRE, aux_task=str(facts.get("aux_task", "") or ""))
+            except Exception:
+                propagated = True
+
+    if facts.get("loop_aux_task_present", False) or facts.get("loop_probe", False):
+        agent = SimpleNamespace(
+            client=CLIENT,
+            provider=str(facts.get("provider", "") or ""),
+            model=str(facts.get("model", "") or ""),
+            api_mode=str(facts.get("api_mode", "") or ""),
+        )
+        if facts.get("loop_aux_task_present", False):
+            agent._loop_aux_task = (str(facts.get("aux_task", "") or ""), metadata)
+        with (
+            patch.object(ah, "start_aux_call_hooks", lambda **_kw: "HANDLE"),
+            patch.object(ah, "end_loop_aux_attempt", lambda *_a, **_kw: None),
+        ):
+            started_attempt = ah.begin_loop_aux_attempt(agent, kwargs, "req-core")
+        verdict = "loop_aux_suppress_main" if started_attempt else "main_loop"
+    else:
+        verdict = _verdict_for(fired)
+
+    close_agent = SimpleNamespace()
+    if facts.get("open_loop_pair", False):
+        close_agent._loop_aux_hooks = "HANDLE"
+    with patch.object(ah, "finish_aux_call_hooks") as finish:
+        ah.end_loop_aux_attempt(close_agent)
+    closed = getattr(close_agent, "_loop_aux_hooks", None) is None and finish.called
+
+    # A normal main-loop agent does not start aux hooks at all: `fired` above only
+    # records the counterfactual subscriber flow, so it must be cleared here.
+    effective_events = [] if verdict == "main_loop" else fired
+    expected = {
+        "verdict": verdict,
+        "main_loop_api_request_allowed": verdict == "main_loop",
+        "events": effective_events,
+        "dispatch": {
+            "attempted": bool(effective_events),
+            "observer_error_logged": bool(effective_events) and bool(warnings),
+            "call_proceeds": not propagated,
+        },
+        "base": base,
+        "pre": pre_expected,
+        "post": post_expected,
+        "message_count": len(kwargs.get("messages") or kwargs.get("input") or []),
+        "system_prompt": ah._system_prompt(messages, kwargs),
+        "closed": closed,
+    }
+    return {"name": name, "facts": facts, "expected": expected}
+
+
+def _core_cases() -> list[dict]:
+    cases = [
+        _core_case(
+            "gating_no_subscribers_defaults",
+            pre_subscriber=False,
+            post_subscriber=False,
+            metadata=_OMIT,
+            usage=_OMIT,
+            normalized_message=_OMIT,
+            normalized_finish_reason=_OMIT,
+            normalized_usage=_OMIT,
+            error_type=_OMIT,
+            error_message=_OMIT,
+        ),
+        _core_case("gating_pre_only", pre_subscriber=True, post_subscriber=False),
+        _core_case("gating_post_only", pre_subscriber=False, post_subscriber=True),
+        _core_case("gating_both", pre_subscriber=True, post_subscriber=True),
+        _core_case("gating_lookup_failed", lookup_ok=False, pre_subscriber=True, post_subscriber=True),
+        _core_case("dispatch_observer_ok", pre_subscriber=True, observer_raises=False),
+        _core_case("dispatch_observer_fail_open", pre_subscriber=True, observer_raises=True),
+        _core_case("dispatch_no_events_observer_raises", observer_raises=True),
+        _core_case(
+            "loop_aux_task_present",
+            loop_aux_task_present=True,
+            pre_subscriber=True,
+            post_subscriber=True,
+        ),
+        _core_case("loop_aux_task_no_subscribers", loop_aux_task_present=True),
+        _core_case(
+            "loop_aux_normal_agent",
+            loop_probe=True,
+            loop_aux_task_present=False,
+            pre_subscriber=True,
+            post_subscriber=True,
+        ),
+        _core_case("close_open_pair", open_loop_pair=True),
+        _core_case("close_no_pair", open_loop_pair=False),
+        _core_case("system_prompt_kwarg", kwargs={"system": "SYS"}),
+        _core_case("system_prompt_instructions", kwargs={"instructions": "INST"}),
+        _core_case(
+            "system_prompt_first_message",
+            kwargs={"messages": [{"role": "system", "content": "FIRST"}, {"role": "user", "content": "u"}]},
+        ),
+        _core_case("system_prompt_absent", kwargs={"messages": [{"role": "user", "content": "u"}]}),
+        _core_case(
+            "base_plugin_initiated",
+            aux_task="vision",
+            metadata={"api_request_id": "req-9", "retry_count": 2, "plugin_id": "plug-7"},
+        ),
+        _core_case("base_metadata_defaults", metadata=_OMIT, aux_task=""),
+        _core_case("pre_metrics_messages"),
+        _core_case(
+            "pre_metrics_input_fallback",
+            kwargs={"input": [{"role": "user", "content": "12345678"}], "max_completion_tokens": 64, "timeout": 1},
+        ),
+        _core_case("post_streaming_zeroed", streaming=True),
+        _core_case("post_error_zeroed", error_present=True, error_type="ValueError", error_message="x" * 2100),
+        _core_case("post_from_response", pre_subscriber=True, post_subscriber=True),
+        _core_case(
+            "post_normalized",
+            pre_subscriber=True,
+            post_subscriber=True,
+            normalized_present=True,
+            normalized_message={
+                "role": "assistant",
+                "content": "norm-content",
+                "tool_calls": [{"id": "n1"}, {"id": "n2"}],
+            },
+            normalized_finish_reason="length",
+            normalized_usage={"prompt_tokens": 3, "total_tokens": 5},
+        ),
+    ]
+    assert 15 <= len(cases) <= 25
+    return cases
+
+
 def main() -> None:
     f: dict[str, list[dict]] = {}
 
@@ -424,6 +828,9 @@ def main() -> None:
                 },
             }
         )
+
+    # Additive F4 core cases (the F3 categories above are unchanged).
+    f["core_aux_hooks"] = _core_cases()
 
     total = sum(len(v) for v in f.values())
     OUT.parent.mkdir(parents=True, exist_ok=True)

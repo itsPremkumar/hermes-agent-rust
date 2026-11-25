@@ -1,0 +1,846 @@
+{
+  "schema": "hermes-auxiliary-structured-output-v1",
+  "partial": "pure decisions only: no LLM, clock, env, filesystem, network, provider registry lookup or persistent process-memo write",
+  "source": "agent.auxiliary_structured_output.py::_route_key + _response_format_type + is_capability_rejection + remember_structured_output_rejection + without_unsupported_response_format + _without_structured_output_format",
+  "cases": [
+    {
+      "name": "clean_no_route",
+      "facts": {
+        "provider": "openai",
+        "base_url": null,
+        "model": "gpt-4o",
+        "task": "fixture",
+        "error": "",
+        "profile_unsupported_formats": [],
+        "rejected_routes": [],
+        "extra_body": {},
+        "rejected_kwargs": {
+          "model": "gpt-4o"
+        },
+        "kwargs": {
+          "model": "gpt-4o"
+        }
+      },
+      "expected": {
+        "route_key": "openai",
+        "response_format_type": null,
+        "capability_rejection": false,
+        "remember_triple": null,
+        "drop_response_format": false,
+        "output": {},
+        "stripped_kwargs": null
+      }
+    },
+    {
+      "name": "capability_unavailable",
+      "facts": {
+        "provider": "openai",
+        "base_url": null,
+        "model": "gpt",
+        "task": "fixture",
+        "error": "This response_format type is unavailable now",
+        "profile_unsupported_formats": [],
+        "rejected_routes": [],
+        "extra_body": {},
+        "rejected_kwargs": {
+          "model": "gpt"
+        },
+        "kwargs": {
+          "model": "gpt"
+        }
+      },
+      "expected": {
+        "route_key": "openai",
+        "response_format_type": null,
+        "capability_rejection": true,
+        "remember_triple": null,
+        "drop_response_format": false,
+        "output": {},
+        "stripped_kwargs": null
+      }
+    },
+    {
+      "name": "capability_unsupported_parameter",
+      "facts": {
+        "provider": "openai",
+        "base_url": null,
+        "model": "gpt",
+        "task": "fixture",
+        "error": "unsupported_parameter: response_format",
+        "profile_unsupported_formats": [],
+        "rejected_routes": [],
+        "extra_body": {},
+        "rejected_kwargs": {
+          "model": "gpt"
+        },
+        "kwargs": {
+          "model": "gpt"
+        }
+      },
+      "expected": {
+        "route_key": "openai",
+        "response_format_type": null,
+        "capability_rejection": true,
+        "remember_triple": null,
+        "drop_response_format": false,
+        "output": {},
+        "stripped_kwargs": null
+      }
+    },
+    {
+      "name": "capability_doesnt_support",
+      "facts": {
+        "provider": "openai",
+        "base_url": null,
+        "model": "gpt",
+        "task": "fixture",
+        "error": "json_schema doesn't support this route",
+        "profile_unsupported_formats": [],
+        "rejected_routes": [],
+        "extra_body": {},
+        "rejected_kwargs": {
+          "model": "gpt"
+        },
+        "kwargs": {
+          "model": "gpt"
+        }
+      },
+      "expected": {
+        "route_key": "openai",
+        "response_format_type": null,
+        "capability_rejection": true,
+        "remember_triple": null,
+        "drop_response_format": false,
+        "output": {},
+        "stripped_kwargs": null
+      }
+    },
+    {
+      "name": "capability_extra_inputs",
+      "facts": {
+        "provider": "openai",
+        "base_url": null,
+        "model": "gpt",
+        "task": "fixture",
+        "error": "extra inputs are not permitted: response_format",
+        "profile_unsupported_formats": [],
+        "rejected_routes": [],
+        "extra_body": {},
+        "rejected_kwargs": {
+          "model": "gpt"
+        },
+        "kwargs": {
+          "model": "gpt"
+        }
+      },
+      "expected": {
+        "route_key": "openai",
+        "response_format_type": null,
+        "capability_rejection": true,
+        "remember_triple": null,
+        "drop_response_format": false,
+        "output": {},
+        "stripped_kwargs": null
+      }
+    },
+    {
+      "name": "schema_validation_400",
+      "facts": {
+        "provider": "openai",
+        "base_url": null,
+        "model": "gpt",
+        "task": "fixture",
+        "error": "Invalid schema for response_format 'json_schema': additionalProperties must be false",
+        "profile_unsupported_formats": [],
+        "rejected_routes": [],
+        "extra_body": {},
+        "rejected_kwargs": {
+          "model": "gpt"
+        },
+        "kwargs": {
+          "model": "gpt"
+        }
+      },
+      "expected": {
+        "route_key": "openai",
+        "response_format_type": null,
+        "capability_rejection": false,
+        "remember_triple": null,
+        "drop_response_format": false,
+        "output": {},
+        "stripped_kwargs": null
+      }
+    },
+    {
+      "name": "invalid_schema_beats_capability",
+      "facts": {
+        "provider": "openai",
+        "base_url": null,
+        "model": "gpt",
+        "task": "fixture",
+        "error": "invalid schema: unsupported parameter",
+        "profile_unsupported_formats": [],
+        "rejected_routes": [],
+        "extra_body": {},
+        "rejected_kwargs": {
+          "model": "gpt"
+        },
+        "kwargs": {
+          "model": "gpt"
+        }
+      },
+      "expected": {
+        "route_key": "openai",
+        "response_format_type": null,
+        "capability_rejection": false,
+        "remember_triple": null,
+        "drop_response_format": false,
+        "output": {},
+        "stripped_kwargs": null
+      }
+    },
+    {
+      "name": "route_netloc_with_port_and_case",
+      "facts": {
+        "provider": "custom",
+        "base_url": "HTTP://API.DeepSeek.COM:443/v1",
+        "model": "m",
+        "task": "fixture",
+        "error": "",
+        "profile_unsupported_formats": [],
+        "rejected_routes": [],
+        "extra_body": {},
+        "rejected_kwargs": {
+          "model": "m"
+        },
+        "kwargs": {
+          "model": "m"
+        }
+      },
+      "expected": {
+        "route_key": "api.deepseek.com:443",
+        "response_format_type": null,
+        "capability_rejection": false,
+        "remember_triple": null,
+        "drop_response_format": false,
+        "output": {},
+        "stripped_kwargs": null
+      }
+    },
+    {
+      "name": "route_provider_whitespace_case",
+      "facts": {
+        "provider": "  OPENAI  ",
+        "base_url": null,
+        "model": "gpt",
+        "task": "fixture",
+        "error": "",
+        "profile_unsupported_formats": [],
+        "rejected_routes": [],
+        "extra_body": {},
+        "rejected_kwargs": {
+          "model": "gpt"
+        },
+        "kwargs": {
+          "model": "gpt"
+        }
+      },
+      "expected": {
+        "route_key": "openai",
+        "response_format_type": null,
+        "capability_rejection": false,
+        "remember_triple": null,
+        "drop_response_format": false,
+        "output": {},
+        "stripped_kwargs": null
+      }
+    },
+    {
+      "name": "route_userinfo_lowercased",
+      "facts": {
+        "provider": "custom",
+        "base_url": "https://USER:PASS@Host:99/v1",
+        "model": "m",
+        "task": "fixture",
+        "error": "",
+        "profile_unsupported_formats": [],
+        "rejected_routes": [],
+        "extra_body": {},
+        "rejected_kwargs": {
+          "model": "m"
+        },
+        "kwargs": {
+          "model": "m"
+        }
+      },
+      "expected": {
+        "route_key": "user:pass@host:99",
+        "response_format_type": null,
+        "capability_rejection": false,
+        "remember_triple": null,
+        "drop_response_format": false,
+        "output": {},
+        "stripped_kwargs": null
+      }
+    },
+    {
+      "name": "profile_unsupported_drop",
+      "facts": {
+        "provider": "custom",
+        "base_url": "http://api.deepseek.com/v1",
+        "model": "deepseek-chat",
+        "task": "fixture",
+        "error": "",
+        "profile_unsupported_formats": [
+          "json_schema"
+        ],
+        "rejected_routes": [],
+        "extra_body": {
+          "response_format": {
+            "type": "json_schema"
+          },
+          "temperature": 0.2
+        },
+        "rejected_kwargs": {
+          "model": "deepseek-chat"
+        },
+        "kwargs": {
+          "model": "deepseek-chat"
+        }
+      },
+      "expected": {
+        "route_key": "api.deepseek.com",
+        "response_format_type": null,
+        "capability_rejection": false,
+        "remember_triple": null,
+        "drop_response_format": true,
+        "output": {
+          "temperature": 0.2
+        },
+        "stripped_kwargs": null
+      }
+    },
+    {
+      "name": "profile_allows_json_object",
+      "facts": {
+        "provider": "deepseek",
+        "base_url": null,
+        "model": "deepseek-chat",
+        "task": "fixture",
+        "error": "",
+        "profile_unsupported_formats": [
+          "json_schema"
+        ],
+        "rejected_routes": [],
+        "extra_body": {
+          "response_format": {
+            "type": "json_object"
+          },
+          "temperature": 0.2
+        },
+        "rejected_kwargs": {
+          "model": "deepseek-chat"
+        },
+        "kwargs": {
+          "model": "deepseek-chat"
+        }
+      },
+      "expected": {
+        "route_key": "deepseek",
+        "response_format_type": null,
+        "capability_rejection": false,
+        "remember_triple": null,
+        "drop_response_format": false,
+        "output": {
+          "response_format": {
+            "type": "json_object"
+          },
+          "temperature": 0.2
+        },
+        "stripped_kwargs": null
+      }
+    },
+    {
+      "name": "memo_hit_drop",
+      "facts": {
+        "provider": "custom",
+        "base_url": "http://api.deepseek.com/v1",
+        "model": "deepseek-chat",
+        "task": "fixture",
+        "error": "",
+        "profile_unsupported_formats": [],
+        "rejected_routes": [
+          [
+            "api.deepseek.com",
+            "deepseek-chat",
+            "json_schema"
+          ]
+        ],
+        "extra_body": {
+          "response_format": {
+            "type": "json_schema"
+          }
+        },
+        "rejected_kwargs": {
+          "model": "deepseek-chat"
+        },
+        "kwargs": {
+          "model": "deepseek-chat"
+        }
+      },
+      "expected": {
+        "route_key": "api.deepseek.com",
+        "response_format_type": null,
+        "capability_rejection": false,
+        "remember_triple": null,
+        "drop_response_format": true,
+        "output": {},
+        "stripped_kwargs": null
+      }
+    },
+    {
+      "name": "memo_model_mismatch_keeps",
+      "facts": {
+        "provider": "custom",
+        "base_url": "http://api.deepseek.com/v1",
+        "model": "other-model",
+        "task": "fixture",
+        "error": "",
+        "profile_unsupported_formats": [],
+        "rejected_routes": [
+          [
+            "api.deepseek.com",
+            "deepseek-chat",
+            "json_schema"
+          ]
+        ],
+        "extra_body": {
+          "response_format": {
+            "type": "json_schema"
+          }
+        },
+        "rejected_kwargs": {
+          "model": "other-model"
+        },
+        "kwargs": {
+          "model": "other-model"
+        }
+      },
+      "expected": {
+        "route_key": "api.deepseek.com",
+        "response_format_type": null,
+        "capability_rejection": false,
+        "remember_triple": null,
+        "drop_response_format": false,
+        "output": {
+          "response_format": {
+            "type": "json_schema"
+          }
+        },
+        "stripped_kwargs": null
+      }
+    },
+    {
+      "name": "memo_route_mismatch_keeps",
+      "facts": {
+        "provider": "custom",
+        "base_url": "http://api.deepseek.com/v1",
+        "model": "deepseek-chat",
+        "task": "fixture",
+        "error": "",
+        "profile_unsupported_formats": [],
+        "rejected_routes": [
+          [
+            "other.host",
+            "deepseek-chat",
+            "json_schema"
+          ]
+        ],
+        "extra_body": {
+          "response_format": {
+            "type": "json_schema"
+          }
+        },
+        "rejected_kwargs": {
+          "model": "deepseek-chat"
+        },
+        "kwargs": {
+          "model": "deepseek-chat"
+        }
+      },
+      "expected": {
+        "route_key": "api.deepseek.com",
+        "response_format_type": null,
+        "capability_rejection": false,
+        "remember_triple": null,
+        "drop_response_format": false,
+        "output": {
+          "response_format": {
+            "type": "json_schema"
+          }
+        },
+        "stripped_kwargs": null
+      }
+    },
+    {
+      "name": "rf_type_extra_body_precedence",
+      "facts": {
+        "provider": "custom",
+        "base_url": null,
+        "model": "m",
+        "task": "fixture",
+        "error": "",
+        "profile_unsupported_formats": [],
+        "rejected_routes": [],
+        "extra_body": {},
+        "rejected_kwargs": {
+          "model": "m",
+          "extra_body": {
+            "response_format": {
+              "type": "json_object"
+            }
+          },
+          "response_format": {
+            "type": "json_schema"
+          }
+        },
+        "kwargs": {
+          "model": "m"
+        }
+      },
+      "expected": {
+        "route_key": "custom",
+        "response_format_type": "json_object",
+        "capability_rejection": false,
+        "remember_triple": null,
+        "drop_response_format": false,
+        "output": {},
+        "stripped_kwargs": null
+      }
+    },
+    {
+      "name": "rf_type_top_level_fallback",
+      "facts": {
+        "provider": "custom",
+        "base_url": null,
+        "model": "m",
+        "task": "fixture",
+        "error": "",
+        "profile_unsupported_formats": [],
+        "rejected_routes": [],
+        "extra_body": {},
+        "rejected_kwargs": {
+          "model": "m",
+          "response_format": {
+            "type": "json_schema"
+          }
+        },
+        "kwargs": {
+          "model": "m"
+        }
+      },
+      "expected": {
+        "route_key": "custom",
+        "response_format_type": "json_schema",
+        "capability_rejection": false,
+        "remember_triple": null,
+        "drop_response_format": false,
+        "output": {},
+        "stripped_kwargs": null
+      }
+    },
+    {
+      "name": "rf_type_null_extra_falls_through",
+      "facts": {
+        "provider": "custom",
+        "base_url": null,
+        "model": "m",
+        "task": "fixture",
+        "error": "",
+        "profile_unsupported_formats": [],
+        "rejected_routes": [],
+        "extra_body": {},
+        "rejected_kwargs": {
+          "model": "m",
+          "extra_body": {
+            "response_format": null
+          },
+          "response_format": {
+            "type": "json_object"
+          }
+        },
+        "kwargs": {
+          "model": "m"
+        }
+      },
+      "expected": {
+        "route_key": "custom",
+        "response_format_type": "json_object",
+        "capability_rejection": false,
+        "remember_triple": null,
+        "drop_response_format": false,
+        "output": {},
+        "stripped_kwargs": null
+      }
+    },
+    {
+      "name": "rf_type_non_dict_is_none",
+      "facts": {
+        "provider": "custom",
+        "base_url": null,
+        "model": "m",
+        "task": "fixture",
+        "error": "",
+        "profile_unsupported_formats": [],
+        "rejected_routes": [],
+        "extra_body": {},
+        "rejected_kwargs": {
+          "model": "m",
+          "extra_body": {
+            "response_format": "json_schema"
+          }
+        },
+        "kwargs": {
+          "model": "m"
+        }
+      },
+      "expected": {
+        "route_key": "custom",
+        "response_format_type": null,
+        "capability_rejection": false,
+        "remember_triple": null,
+        "drop_response_format": false,
+        "output": {},
+        "stripped_kwargs": null
+      }
+    },
+    {
+      "name": "remember_capability_adds_triple",
+      "facts": {
+        "provider": "custom",
+        "base_url": "http://api.deepseek.com/v1",
+        "model": "deepseek-chat",
+        "task": "fixture",
+        "error": "response_format is an unsupported parameter",
+        "profile_unsupported_formats": [],
+        "rejected_routes": [],
+        "extra_body": {
+          "response_format": {
+            "type": "json_schema"
+          }
+        },
+        "rejected_kwargs": {
+          "model": "deepseek-chat",
+          "extra_body": {
+            "response_format": {
+              "type": "json_schema"
+            }
+          }
+        },
+        "kwargs": {
+          "model": "deepseek-chat"
+        }
+      },
+      "expected": {
+        "route_key": "api.deepseek.com",
+        "response_format_type": "json_schema",
+        "capability_rejection": true,
+        "remember_triple": [
+          "api.deepseek.com",
+          "deepseek-chat",
+          "json_schema"
+        ],
+        "drop_response_format": false,
+        "output": {
+          "response_format": {
+            "type": "json_schema"
+          }
+        },
+        "stripped_kwargs": null
+      }
+    },
+    {
+      "name": "remember_schema_adds_nothing",
+      "facts": {
+        "provider": "custom",
+        "base_url": "http://api.deepseek.com/v1",
+        "model": "deepseek-chat",
+        "task": "fixture",
+        "error": "Invalid schema for response_format 'json_schema'",
+        "profile_unsupported_formats": [],
+        "rejected_routes": [],
+        "extra_body": {
+          "response_format": {
+            "type": "json_schema"
+          }
+        },
+        "rejected_kwargs": {
+          "model": "deepseek-chat",
+          "extra_body": {
+            "response_format": {
+              "type": "json_schema"
+            }
+          }
+        },
+        "kwargs": {
+          "model": "deepseek-chat"
+        }
+      },
+      "expected": {
+        "route_key": "api.deepseek.com",
+        "response_format_type": "json_schema",
+        "capability_rejection": false,
+        "remember_triple": null,
+        "drop_response_format": false,
+        "output": {
+          "response_format": {
+            "type": "json_schema"
+          }
+        },
+        "stripped_kwargs": null
+      }
+    },
+    {
+      "name": "remember_no_format_type_adds_nothing",
+      "facts": {
+        "provider": "custom",
+        "base_url": null,
+        "model": "m",
+        "task": "fixture",
+        "error": "unavailable",
+        "profile_unsupported_formats": [],
+        "rejected_routes": [],
+        "extra_body": {},
+        "rejected_kwargs": {
+          "model": "m",
+          "extra_body": {
+            "response_format": {
+              "type": ""
+            }
+          }
+        },
+        "kwargs": {
+          "model": "m"
+        }
+      },
+      "expected": {
+        "route_key": "custom",
+        "response_format_type": "",
+        "capability_rejection": true,
+        "remember_triple": null,
+        "drop_response_format": false,
+        "output": {},
+        "stripped_kwargs": null
+      }
+    },
+    {
+      "name": "strip_top_and_extra_body",
+      "facts": {
+        "provider": "openai",
+        "base_url": null,
+        "model": "gpt",
+        "task": "fixture",
+        "error": "",
+        "profile_unsupported_formats": [],
+        "rejected_routes": [],
+        "extra_body": {},
+        "rejected_kwargs": {
+          "model": "gpt"
+        },
+        "kwargs": {
+          "model": "gpt",
+          "max_tokens": 64,
+          "response_format": {
+            "type": "json_schema"
+          },
+          "extra_body": {
+            "response_format": {
+              "type": "json_schema"
+            },
+            "temperature": 0.1
+          }
+        }
+      },
+      "expected": {
+        "route_key": "openai",
+        "response_format_type": null,
+        "capability_rejection": false,
+        "remember_triple": null,
+        "drop_response_format": false,
+        "output": {},
+        "stripped_kwargs": {
+          "model": "gpt",
+          "max_tokens": 64,
+          "extra_body": {
+            "temperature": 0.1
+          }
+        }
+      }
+    },
+    {
+      "name": "strip_drops_empty_extra_body",
+      "facts": {
+        "provider": "openai",
+        "base_url": null,
+        "model": "gpt",
+        "task": "fixture",
+        "error": "",
+        "profile_unsupported_formats": [],
+        "rejected_routes": [],
+        "extra_body": {},
+        "rejected_kwargs": {
+          "model": "gpt"
+        },
+        "kwargs": {
+          "model": "gpt",
+          "extra_body": {
+            "response_format": {
+              "type": "json_schema"
+            }
+          }
+        }
+      },
+      "expected": {
+        "route_key": "openai",
+        "response_format_type": null,
+        "capability_rejection": false,
+        "remember_triple": null,
+        "drop_response_format": false,
+        "output": {},
+        "stripped_kwargs": {
+          "model": "gpt"
+        }
+      }
+    },
+    {
+      "name": "strip_noop_null_top",
+      "facts": {
+        "provider": "openai",
+        "base_url": null,
+        "model": "gpt",
+        "task": "fixture",
+        "error": "",
+        "profile_unsupported_formats": [],
+        "rejected_routes": [],
+        "extra_body": {},
+        "rejected_kwargs": {
+          "model": "gpt"
+        },
+        "kwargs": {
+          "model": "gpt",
+          "stream": true,
+          "response_format": null
+        }
+      },
+      "expected": {
+        "route_key": "openai",
+        "response_format_type": null,
+        "capability_rejection": false,
+        "remember_triple": null,
+        "drop_response_format": false,
+        "output": {},
+        "stripped_kwargs": null
+      }
+    }
+  ]
+}

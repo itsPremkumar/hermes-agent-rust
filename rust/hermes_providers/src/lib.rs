@@ -14,6 +14,7 @@
 pub mod anthropic;
 pub mod anthropic_adapter;
 pub mod anthropic_credentials;
+pub mod anthropic_message_convert;
 pub mod anthropic_thinking_policy;
 pub mod anthropic_thinking_replay;
 pub mod auth;
@@ -33,6 +34,7 @@ pub mod auxiliary_wire;
 pub mod azure_identity;
 pub mod azure_identity_adapter;
 pub mod bedrock;
+pub mod bedrock_adapter;
 pub mod billing_usage;
 pub mod billing_view;
 pub mod bounded_response;
@@ -201,6 +203,25 @@ pub use anthropic_thinking_replay::{
     mirrored_readable_thinking, persist as thinking_replay_persist, rejected,
     rejected_thinking_fingerprints, remember_rejected_thinking, session_rejected_thinking,
     strip_rejected_thinking, tracks_rejected_thinking,
+};
+// Pure Bedrock adapter decisions (agent/bedrock_adapter.py), distinct from the
+// Converse wire codec in `bedrock`.
+pub use bedrock_adapter::{
+    BedrockAdapterFacts, BedrockAdapterVerdict, aws_auth_source, bearer_token, cache_point_allowed,
+    cache_point_placement, cache_point_retry, evaluate as bedrock_adapter_evaluate,
+    guardrail_config, guardrail_headers, is_anthropic_bedrock_model, is_bedrock_openai_base_url,
+    mantle_url_parts, merge_openai_model_ids, model_entry, model_supports_prompt_cache,
+    model_supports_tool_use, nova_reasoning, openai_base_url, openai_region_from_base_url,
+    parse_bedrock_openai_model_id, provider_from_arn, redacted_retry, resolved_region,
+    runtime_url_region, stale_connection_error, streaming_access_denied, strip_cache_points,
+    strip_redacted_reasoning,
+};
+// Pure Anthropic message-conversion decisions over injected facts
+// (agent/anthropic_message_convert.py); the wire codec is `crate::anthropic`.
+pub use anthropic_message_convert::{
+    MsgConvertFacts, MsgConvertVerdict, evaluate as anthropic_message_convert_evaluate,
+    evict_old_screenshots, image_block_from_openai_url, image_source_data,
+    safe_text as anthropic_safe_text, screenshot_carrier_indices, text_block_with_citations,
 };
 // Pure Anthropic adapter decisions (agent/anthropic_adapter.py). Names that
 // already exist on this crate root are aliased; the module path stays unaliased.
