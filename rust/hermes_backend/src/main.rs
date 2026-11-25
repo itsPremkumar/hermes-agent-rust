@@ -838,8 +838,21 @@ async fn run() -> Result<()> {
                 ..GatewayFacts::default()
             };
             use hermes_backend::gateway_boot::BootFacts;
+            use hermes_backend::gateway_server::TurnRuntime;
             let boot_facts = BootFacts::default();
-            serve(plan, facts, boot_facts).await?;
+            let turn = TurnRuntime {
+                base_url: config.base_url.clone(),
+                api_key: config.api_key.clone(),
+                model: config.model.clone(),
+                api_mode: config.api_mode(),
+                max_turns: config.max_turns,
+                registry: std::sync::Arc::new(Registry::builtin(ToolContext {
+                    allowed_root: std::env::current_dir()?,
+                    home: config.home.clone(),
+                    read_max_chars: 100_000,
+                })),
+            };
+            serve(plan, facts, boot_facts, Some(turn)).await?;
         }
         Command::GatewayTransport {
             host,

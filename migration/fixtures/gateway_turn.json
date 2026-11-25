@@ -1,0 +1,2813 @@
+{
+  "meta": {
+    "sources": {
+      "canonical": "tui_gateway/contracts/canonical.py",
+      "session_contract": "gateway/session_contract.py",
+      "events": "tui_gateway/contracts/events.py",
+      "gateway_canonical_ts": "apps/shared/src/gateway-canonical.ts",
+      "submission_core_ts": "ui-tui/src/app/submissionCore.ts",
+      "submission_destination_ts": "ui-tui/src/app/submissionDestination.ts",
+      "wiring_doc": "website/docs/developer-guide/rust-gateway-wiring.md"
+    },
+    "jsonrpc": "2.0",
+    "rewrite_methods": [
+      "prompt.submit",
+      "session.steer",
+      "session.redirect"
+    ],
+    "statuses": [
+      "queued",
+      "started",
+      "unknown",
+      "terminal"
+    ],
+    "completion_statuses": [
+      "complete",
+      "error",
+      "interrupted"
+    ],
+    "frame_sequence": [
+      "admission_receipt",
+      "session.info",
+      "message.start",
+      "message.delta",
+      "message.complete",
+      "prompt.receipt"
+    ],
+    "turn_events": [
+      "session.info",
+      "message.start",
+      "message.delta",
+      "message.complete"
+    ],
+    "admission_fact_keys": [
+      "admission_id",
+      "ref_profile_id",
+      "ref_session_id",
+      "sequence",
+      "status",
+      "outcome",
+      "authority_epoch",
+      "execution_generation",
+      "request_id",
+      "session_known",
+      "session_busy",
+      "session_matches",
+      "profile_matches",
+      "has_receipt"
+    ],
+    "destination_fact_keys": [
+      "stored_sid",
+      "owner_home",
+      "profile_home"
+    ],
+    "turn_fact_keys": [
+      "rpc_request_id",
+      "next_request_id",
+      "session_id",
+      "input_id",
+      "replay_epoch",
+      "next_seq",
+      "delta_texts",
+      "final_text",
+      "completion_status",
+      "usage",
+      "session_info",
+      "turn_id",
+      "segment",
+      "offset",
+      "session_info_capable",
+      "prompt_receipt_capable",
+      "clarify_batch_capable"
+    ],
+    "counts": {
+      "rewrite": 6,
+      "reply": 5,
+      "admission": 14,
+      "settle": 10,
+      "plan": 11,
+      "total": 46
+    }
+  },
+  "shapes": {
+    "admission_status_fields": [
+      "admission_id",
+      "ref",
+      "sequence",
+      "status",
+      "outcome",
+      "authority_epoch",
+      "execution_generation"
+    ],
+    "admission_receipt_fields": [
+      "admission_id",
+      "ref",
+      "sequence",
+      "status",
+      "outcome",
+      "authority_epoch",
+      "execution_generation"
+    ],
+    "session_ref_fields": [
+      "profile_id",
+      "session_id"
+    ],
+    "status_literal": [
+      "queued",
+      "started",
+      "unknown",
+      "terminal"
+    ],
+    "pending_admission_extra": [
+      "input_id",
+      "text",
+      "controls",
+      "steering"
+    ],
+    "prompt_receipt_extra": [
+      "result",
+      "usage"
+    ],
+    "event_payload_fields": {
+      "session.info": [
+        "model",
+        "provider",
+        "reasoning_effort",
+        "reasoning_effort_wire",
+        "service_tier",
+        "fast",
+        "yolo",
+        "approval_mode",
+        "tools",
+        "skills",
+        "cwd",
+        "branch",
+        "project",
+        "terminal_backend",
+        "personality",
+        "running",
+        "turn_started_at",
+        "title",
+        "stored_session_id",
+        "desktop_contract",
+        "version",
+        "release_date",
+        "update_behind",
+        "update_command",
+        "usage",
+        "profile_name",
+        "mcp_servers",
+        "system_prompt",
+        "credential_warning",
+        "lazy"
+      ],
+      "message.start": [
+        "display_kind",
+        "display_text",
+        "notification_category",
+        "text",
+        "turn_id"
+      ],
+      "message.delta": [
+        "text",
+        "turn_id",
+        "segment",
+        "offset"
+      ],
+      "message.complete": [
+        "text",
+        "usage",
+        "status",
+        "reasoning",
+        "warning",
+        "response_previewed",
+        "response_reused",
+        "response_transformed",
+        "billing",
+        "failure_reason",
+        "rendered",
+        "error",
+        "recoverable",
+        "error_surface",
+        "partial",
+        "persisted_turn"
+      ]
+    },
+    "doc_steps": [
+      "Server \u2192 client: RPC **response** to `prompt.submit` carrying the `AdmissionStatus` above",
+      "Server \u2192 client: `session.info` event publishing the FIFO row `queued` \u2192 `started`",
+      "Server \u2192 client: `message.start` (`tui_gateway/prompt_turn.py:1177-1182`; contract",
+      "Server \u2192 client: zero or more `message.delta` with `payload.text` string (or `null` as a segment",
+      "Server \u2192 client: `message.complete` with `payload.{text, status:'complete'|'error'|'interrupted',",
+      "Client \u2192 server (only if the receipt was `terminal`/`unknown`): `prompt.receipt"
+    ]
+  },
+  "rewrite": [
+    {
+      "name": "prompt.submit/submission-id",
+      "method": "prompt.submit",
+      "params": {
+        "session_id": "sid",
+        "submission_id": "prepared-id",
+        "text": "hello",
+        "queued": true
+      },
+      "expected_method": "prompt.submit",
+      "expected_params": {
+        "session_id": "sid",
+        "text": "hello",
+        "queued": true,
+        "input_id": "prepared-id"
+      }
+    },
+    {
+      "name": "prompt.submit/empty-submission-id",
+      "method": "prompt.submit",
+      "params": {
+        "session_id": "sid",
+        "submission_id": "",
+        "text": "hello",
+        "queued": true
+      },
+      "expected_method": "prompt.submit",
+      "expected_params": {
+        "session_id": "sid",
+        "submission_id": "",
+        "text": "hello",
+        "queued": true
+      }
+    },
+    {
+      "name": "prompt.submit/null-submission-id",
+      "method": "prompt.submit",
+      "params": {
+        "session_id": "sid",
+        "submission_id": null,
+        "text": "hello"
+      },
+      "expected_method": "prompt.submit",
+      "expected_params": {
+        "session_id": "sid",
+        "submission_id": null,
+        "text": "hello"
+      }
+    },
+    {
+      "name": "prompt.submit/absent-submission-id",
+      "method": "prompt.submit",
+      "params": {
+        "session_id": "sid",
+        "input_id": "prepared-id",
+        "text": "hello"
+      },
+      "expected_method": "prompt.submit",
+      "expected_params": {
+        "session_id": "sid",
+        "input_id": "prepared-id",
+        "text": "hello"
+      }
+    },
+    {
+      "name": "session.steer/submission-id",
+      "method": "session.steer",
+      "params": {
+        "session_id": "sid",
+        "submission_id": "steer-id",
+        "text": "fix"
+      },
+      "expected_method": "session.steer",
+      "expected_params": {
+        "session_id": "sid",
+        "text": "fix",
+        "input_id": "steer-id"
+      }
+    },
+    {
+      "name": "config.get/submission-id",
+      "method": "config.get",
+      "params": {
+        "submission_id": "not-rewritten",
+        "key": "model"
+      },
+      "expected_method": "config.get",
+      "expected_params": {
+        "submission_id": "not-rewritten",
+        "key": "model"
+      }
+    }
+  ],
+  "reply": [
+    {
+      "name": "prompt.submit/with-ref",
+      "method": "prompt.submit",
+      "value": {
+        "admission_id": "adm-1",
+        "ref": {
+          "profile_id": "/home/u",
+          "session_id": "stored-sid"
+        },
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null
+      },
+      "request": {
+        "input_id": "prepared-id"
+      },
+      "expected": {
+        "admission_id": "adm-1",
+        "ref": {
+          "profile_id": "/home/u",
+          "session_id": "stored-sid"
+        },
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "input_id": "prepared-id",
+        "target_profile_home": "/home/u",
+        "target_session_id": "stored-sid"
+      }
+    },
+    {
+      "name": "session.steer/with-ref",
+      "method": "session.steer",
+      "value": {
+        "admission_id": "adm-1",
+        "ref": {
+          "profile_id": "/home/u",
+          "session_id": "stored-sid"
+        },
+        "sequence": 1,
+        "status": "started",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null
+      },
+      "request": {
+        "input_id": "steer-id"
+      },
+      "expected": {
+        "admission_id": "adm-1",
+        "ref": {
+          "profile_id": "/home/u",
+          "session_id": "stored-sid"
+        },
+        "sequence": 1,
+        "status": "started",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "input_id": "steer-id",
+        "target_profile_home": "/home/u",
+        "target_session_id": "stored-sid"
+      }
+    },
+    {
+      "name": "prompt.submit/no-ref",
+      "method": "prompt.submit",
+      "value": {
+        "status": "queued",
+        "admission_id": "adm-1"
+      },
+      "request": {
+        "input_id": "prepared-id"
+      },
+      "expected": {
+        "status": "queued",
+        "admission_id": "adm-1"
+      }
+    },
+    {
+      "name": "prompt.submit/null-value",
+      "method": "prompt.submit",
+      "value": null,
+      "request": {
+        "input_id": "prepared-id"
+      },
+      "expected": null
+    },
+    {
+      "name": "prompt.submit/absent-input-id",
+      "method": "prompt.submit",
+      "value": {
+        "admission_id": "adm-1",
+        "ref": {
+          "profile_id": "/home/u",
+          "session_id": "stored-sid"
+        },
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null
+      },
+      "request": {},
+      "expected": {
+        "admission_id": "adm-1",
+        "ref": {
+          "profile_id": "/home/u",
+          "session_id": "stored-sid"
+        },
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "input_id": null,
+        "target_profile_home": "/home/u",
+        "target_session_id": "stored-sid"
+      }
+    }
+  ],
+  "admission": [
+    {
+      "name": "queued",
+      "facts": {
+        "admission_id": "adm-1",
+        "ref_profile_id": "/home/u",
+        "ref_session_id": "stored-sid",
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "request_id": "prepared-id",
+        "session_known": true,
+        "session_busy": false,
+        "session_matches": true,
+        "profile_matches": true,
+        "has_receipt": true
+      },
+      "expected": {
+        "Admitted": {
+          "receipt": {
+            "admission_id": "adm-1",
+            "ref": {
+              "profile_id": "/home/u",
+              "session_id": "stored-sid"
+            },
+            "sequence": 1,
+            "status": "queued",
+            "outcome": null,
+            "authority_epoch": 1,
+            "execution_generation": null
+          }
+        }
+      }
+    },
+    {
+      "name": "started-with-generation",
+      "facts": {
+        "admission_id": "adm-1",
+        "ref_profile_id": "/home/u",
+        "ref_session_id": "stored-sid",
+        "sequence": 1,
+        "status": "started",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": 7,
+        "request_id": "prepared-id",
+        "session_known": true,
+        "session_busy": false,
+        "session_matches": true,
+        "profile_matches": true,
+        "has_receipt": true
+      },
+      "expected": {
+        "Admitted": {
+          "receipt": {
+            "admission_id": "adm-1",
+            "ref": {
+              "profile_id": "/home/u",
+              "session_id": "stored-sid"
+            },
+            "sequence": 1,
+            "status": "started",
+            "outcome": null,
+            "authority_epoch": 1,
+            "execution_generation": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "terminal-with-outcome",
+      "facts": {
+        "admission_id": "adm-1",
+        "ref_profile_id": "/home/u",
+        "ref_session_id": "stored-sid",
+        "sequence": 1,
+        "status": "terminal",
+        "outcome": "completed",
+        "authority_epoch": 1,
+        "execution_generation": 7,
+        "request_id": "prepared-id",
+        "session_known": true,
+        "session_busy": false,
+        "session_matches": true,
+        "profile_matches": true,
+        "has_receipt": true
+      },
+      "expected": {
+        "Admitted": {
+          "receipt": {
+            "admission_id": "adm-1",
+            "ref": {
+              "profile_id": "/home/u",
+              "session_id": "stored-sid"
+            },
+            "sequence": 1,
+            "status": "terminal",
+            "outcome": "completed",
+            "authority_epoch": 1,
+            "execution_generation": 7
+          }
+        }
+      }
+    },
+    {
+      "name": "unknown-status-value",
+      "facts": {
+        "admission_id": "adm-1",
+        "ref_profile_id": "/home/u",
+        "ref_session_id": "stored-sid",
+        "sequence": 1,
+        "status": "unknown",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "request_id": "prepared-id",
+        "session_known": true,
+        "session_busy": false,
+        "session_matches": true,
+        "profile_matches": true,
+        "has_receipt": true
+      },
+      "expected": {
+        "Admitted": {
+          "receipt": {
+            "admission_id": "adm-1",
+            "ref": {
+              "profile_id": "/home/u",
+              "session_id": "stored-sid"
+            },
+            "sequence": 1,
+            "status": "unknown",
+            "outcome": null,
+            "authority_epoch": 1,
+            "execution_generation": null
+          }
+        }
+      }
+    },
+    {
+      "name": "unknown-session",
+      "facts": {
+        "admission_id": "adm-1",
+        "ref_profile_id": "/home/u",
+        "ref_session_id": "stored-sid",
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "request_id": "prepared-id",
+        "session_known": false,
+        "session_busy": false,
+        "session_matches": true,
+        "profile_matches": true,
+        "has_receipt": true
+      },
+      "expected": {
+        "Refused": {
+          "reason": "unknown_session"
+        }
+      }
+    },
+    {
+      "name": "busy",
+      "facts": {
+        "admission_id": "adm-1",
+        "ref_profile_id": "/home/u",
+        "ref_session_id": "stored-sid",
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "request_id": "prepared-id",
+        "session_known": true,
+        "session_busy": true,
+        "session_matches": true,
+        "profile_matches": true,
+        "has_receipt": true
+      },
+      "expected": {
+        "Refused": {
+          "reason": "session_busy"
+        }
+      }
+    },
+    {
+      "name": "wrong-session",
+      "facts": {
+        "admission_id": "adm-1",
+        "ref_profile_id": "/home/u",
+        "ref_session_id": "stored-sid",
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "request_id": "prepared-id",
+        "session_known": true,
+        "session_busy": false,
+        "session_matches": false,
+        "profile_matches": true,
+        "has_receipt": true
+      },
+      "expected": {
+        "Refused": {
+          "reason": "wrong_session"
+        }
+      }
+    },
+    {
+      "name": "wrong-profile-home",
+      "facts": {
+        "admission_id": "adm-1",
+        "ref_profile_id": "/home/u",
+        "ref_session_id": "stored-sid",
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "request_id": "prepared-id",
+        "session_known": true,
+        "session_busy": false,
+        "session_matches": true,
+        "profile_matches": false,
+        "has_receipt": true
+      },
+      "expected": {
+        "Refused": {
+          "reason": "wrong_profile_home"
+        }
+      }
+    },
+    {
+      "name": "missing-ledger-row",
+      "facts": {
+        "admission_id": "adm-1",
+        "ref_profile_id": "/home/u",
+        "ref_session_id": "stored-sid",
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "request_id": "prepared-id",
+        "session_known": true,
+        "session_busy": false,
+        "session_matches": true,
+        "profile_matches": true,
+        "has_receipt": false
+      },
+      "expected": {
+        "Refused": {
+          "reason": "missing_receipt"
+        }
+      }
+    },
+    {
+      "name": "missing-admission-id",
+      "facts": {
+        "admission_id": "",
+        "ref_profile_id": "/home/u",
+        "ref_session_id": "stored-sid",
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "request_id": "prepared-id",
+        "session_known": true,
+        "session_busy": false,
+        "session_matches": true,
+        "profile_matches": true,
+        "has_receipt": true
+      },
+      "expected": {
+        "Refused": {
+          "reason": "missing_receipt"
+        }
+      }
+    },
+    {
+      "name": "missing-request-id",
+      "facts": {
+        "admission_id": "adm-1",
+        "ref_profile_id": "/home/u",
+        "ref_session_id": "stored-sid",
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "request_id": "",
+        "session_known": true,
+        "session_busy": false,
+        "session_matches": true,
+        "profile_matches": true,
+        "has_receipt": true
+      },
+      "expected": {
+        "Refused": {
+          "reason": "missing_request_id"
+        }
+      }
+    },
+    {
+      "name": "invalid-status",
+      "facts": {
+        "admission_id": "adm-1",
+        "ref_profile_id": "/home/u",
+        "ref_session_id": "stored-sid",
+        "sequence": 1,
+        "status": "mystery",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "request_id": "prepared-id",
+        "session_known": true,
+        "session_busy": false,
+        "session_matches": true,
+        "profile_matches": true,
+        "has_receipt": true
+      },
+      "expected": {
+        "Refused": {
+          "reason": "unknown_status"
+        }
+      }
+    },
+    {
+      "name": "missing-stamp",
+      "facts": {
+        "admission_id": "adm-1",
+        "ref_profile_id": "/home/u",
+        "ref_session_id": "stored-sid",
+        "sequence": 0,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "request_id": "prepared-id",
+        "session_known": true,
+        "session_busy": false,
+        "session_matches": true,
+        "profile_matches": true,
+        "has_receipt": true
+      },
+      "expected": {
+        "Refused": {
+          "reason": "invalid_stamp"
+        }
+      }
+    },
+    {
+      "name": "defaults-fail-closed",
+      "facts": {},
+      "expected": {
+        "Refused": {
+          "reason": "unknown_session"
+        }
+      }
+    }
+  ],
+  "settle": [
+    {
+      "name": "queued-accepted",
+      "reply": {
+        "admission_id": "adm-1",
+        "ref": {
+          "profile_id": "/home/u",
+          "session_id": "stored-sid"
+        },
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "input_id": "prepared-id",
+        "target_profile_home": "/home/u",
+        "target_session_id": "stored-sid"
+      },
+      "destination": {
+        "stored_sid": "stored-sid",
+        "owner_home": "/home/u",
+        "profile_home": "/home/u"
+      },
+      "submission_id": "prepared-id",
+      "expected": {
+        "accepted": true,
+        "checks": {
+          "input_id_matches": true,
+          "stored_session_matches": true,
+          "target_home_matches": true,
+          "status_valid": true
+        },
+        "refusal": null,
+        "needs_refresh": false
+      }
+    },
+    {
+      "name": "terminal-refresh",
+      "reply": {
+        "admission_id": "adm-1",
+        "ref": {
+          "profile_id": "/home/u",
+          "session_id": "stored-sid"
+        },
+        "sequence": 1,
+        "status": "terminal",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "input_id": "prepared-id",
+        "target_profile_home": "/home/u",
+        "target_session_id": "stored-sid"
+      },
+      "destination": {
+        "stored_sid": "stored-sid",
+        "owner_home": "/home/u",
+        "profile_home": "/home/u"
+      },
+      "submission_id": "prepared-id",
+      "expected": {
+        "accepted": true,
+        "checks": {
+          "input_id_matches": true,
+          "stored_session_matches": true,
+          "target_home_matches": true,
+          "status_valid": true
+        },
+        "refusal": null,
+        "needs_refresh": true
+      }
+    },
+    {
+      "name": "unknown-refresh",
+      "reply": {
+        "admission_id": "adm-1",
+        "ref": {
+          "profile_id": "/home/u",
+          "session_id": "stored-sid"
+        },
+        "sequence": 1,
+        "status": "unknown",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "input_id": "prepared-id",
+        "target_profile_home": "/home/u",
+        "target_session_id": "stored-sid"
+      },
+      "destination": {
+        "stored_sid": "stored-sid",
+        "owner_home": "/home/u",
+        "profile_home": "/home/u"
+      },
+      "submission_id": "prepared-id",
+      "expected": {
+        "accepted": true,
+        "checks": {
+          "input_id_matches": true,
+          "stored_session_matches": true,
+          "target_home_matches": true,
+          "status_valid": true
+        },
+        "refusal": null,
+        "needs_refresh": true
+      }
+    },
+    {
+      "name": "admission-id-fallback",
+      "reply": {
+        "admission_id": "prepared-id",
+        "ref": {
+          "profile_id": "/home/u",
+          "session_id": "stored-sid"
+        },
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "target_profile_home": "/home/u",
+        "target_session_id": "stored-sid"
+      },
+      "destination": {
+        "stored_sid": "stored-sid",
+        "owner_home": "/home/u",
+        "profile_home": "/home/u"
+      },
+      "submission_id": "prepared-id",
+      "expected": {
+        "accepted": true,
+        "checks": {
+          "input_id_matches": true,
+          "stored_session_matches": true,
+          "target_home_matches": true,
+          "status_valid": true
+        },
+        "refusal": null,
+        "needs_refresh": false
+      }
+    },
+    {
+      "name": "owner-home-wins",
+      "reply": {
+        "admission_id": "adm-1",
+        "ref": {
+          "profile_id": "/home/u",
+          "session_id": "stored-sid"
+        },
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "input_id": "prepared-id",
+        "target_profile_home": "/home/u",
+        "target_session_id": "stored-sid"
+      },
+      "destination": {
+        "stored_sid": "stored-sid",
+        "owner_home": "/home/u",
+        "profile_home": "/client/home"
+      },
+      "submission_id": "prepared-id",
+      "expected": {
+        "accepted": true,
+        "checks": {
+          "input_id_matches": true,
+          "stored_session_matches": true,
+          "target_home_matches": true,
+          "status_valid": true
+        },
+        "refusal": null,
+        "needs_refresh": false
+      }
+    },
+    {
+      "name": "wrong-input-id",
+      "reply": {
+        "admission_id": "adm-1",
+        "ref": {
+          "profile_id": "/home/u",
+          "session_id": "stored-sid"
+        },
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "input_id": "other-id",
+        "target_profile_home": "/home/u",
+        "target_session_id": "stored-sid"
+      },
+      "destination": {
+        "stored_sid": "stored-sid",
+        "owner_home": "/home/u",
+        "profile_home": "/home/u"
+      },
+      "submission_id": "prepared-id",
+      "expected": {
+        "accepted": false,
+        "checks": {
+          "input_id_matches": false,
+          "stored_session_matches": true,
+          "target_home_matches": true,
+          "status_valid": true
+        },
+        "refusal": "input_id_mismatch",
+        "needs_refresh": false
+      }
+    },
+    {
+      "name": "wrong-target-session",
+      "reply": {
+        "admission_id": "adm-1",
+        "ref": {
+          "profile_id": "/home/u",
+          "session_id": "stored-sid"
+        },
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "input_id": "prepared-id",
+        "target_profile_home": "/home/u",
+        "target_session_id": "other-sid"
+      },
+      "destination": {
+        "stored_sid": "stored-sid",
+        "owner_home": "/home/u",
+        "profile_home": "/home/u"
+      },
+      "submission_id": "prepared-id",
+      "expected": {
+        "accepted": false,
+        "checks": {
+          "input_id_matches": true,
+          "stored_session_matches": false,
+          "target_home_matches": true,
+          "status_valid": true
+        },
+        "refusal": "stored_session_mismatch",
+        "needs_refresh": false
+      }
+    },
+    {
+      "name": "missing-stored-sid",
+      "reply": {
+        "admission_id": "adm-1",
+        "ref": {
+          "profile_id": "/home/u",
+          "session_id": "stored-sid"
+        },
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "input_id": "prepared-id",
+        "target_profile_home": "/home/u",
+        "target_session_id": "stored-sid"
+      },
+      "destination": {
+        "stored_sid": null,
+        "owner_home": "/home/u",
+        "profile_home": "/home/u"
+      },
+      "submission_id": "prepared-id",
+      "expected": {
+        "accepted": false,
+        "checks": {
+          "input_id_matches": true,
+          "stored_session_matches": false,
+          "target_home_matches": true,
+          "status_valid": true
+        },
+        "refusal": "stored_session_mismatch",
+        "needs_refresh": false
+      }
+    },
+    {
+      "name": "wrong-target-home",
+      "reply": {
+        "admission_id": "adm-1",
+        "ref": {
+          "profile_id": "/home/u",
+          "session_id": "stored-sid"
+        },
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "input_id": "prepared-id",
+        "target_profile_home": "/other/home",
+        "target_session_id": "stored-sid"
+      },
+      "destination": {
+        "stored_sid": "stored-sid",
+        "owner_home": "/home/u",
+        "profile_home": "/home/u"
+      },
+      "submission_id": "prepared-id",
+      "expected": {
+        "accepted": false,
+        "checks": {
+          "input_id_matches": true,
+          "stored_session_matches": true,
+          "target_home_matches": false,
+          "status_valid": true
+        },
+        "refusal": "target_home_mismatch",
+        "needs_refresh": false
+      }
+    },
+    {
+      "name": "invalid-status",
+      "reply": {
+        "admission_id": "adm-1",
+        "ref": {
+          "profile_id": "/home/u",
+          "session_id": "stored-sid"
+        },
+        "sequence": 1,
+        "status": "mystery",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "input_id": "prepared-id",
+        "target_profile_home": "/home/u",
+        "target_session_id": "stored-sid"
+      },
+      "destination": {
+        "stored_sid": "stored-sid",
+        "owner_home": "/home/u",
+        "profile_home": "/home/u"
+      },
+      "submission_id": "prepared-id",
+      "expected": {
+        "accepted": false,
+        "checks": {
+          "input_id_matches": true,
+          "stored_session_matches": true,
+          "target_home_matches": true,
+          "status_valid": false
+        },
+        "refusal": "status_invalid",
+        "needs_refresh": false
+      }
+    }
+  ],
+  "plan": [
+    {
+      "name": "queued-two-deltas",
+      "facts": {
+        "rpc_request_id": "r1",
+        "next_request_id": "r2",
+        "session_id": "stored-sid",
+        "input_id": "prepared-id",
+        "replay_epoch": "epoch-1",
+        "next_seq": 1,
+        "delta_texts": [
+          "Hello, ",
+          "world"
+        ],
+        "final_text": "Hello, world",
+        "completion_status": "complete",
+        "usage": {
+          "input_tokens": 10,
+          "output_tokens": 4
+        },
+        "session_info": {
+          "status": "started",
+          "model": "test-model"
+        },
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_info_capable": true,
+        "prompt_receipt_capable": true,
+        "clarify_batch_capable": false
+      },
+      "admission_facts": {
+        "admission_id": "adm-1",
+        "ref_profile_id": "/home/u",
+        "ref_session_id": "stored-sid",
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "request_id": "prepared-id",
+        "session_known": true,
+        "session_busy": false,
+        "session_matches": true,
+        "profile_matches": true,
+        "has_receipt": true
+      },
+      "expected": {
+        "Planned": {
+          "plan": {
+            "session_id": "stored-sid",
+            "admission_id": "adm-1",
+            "frame_count": 6,
+            "frames": [
+              {
+                "index": 1,
+                "kind": "admission_receipt",
+                "channel": "server_result",
+                "id": "r1",
+                "session_id": "stored-sid",
+                "seq": null,
+                "replay_epoch": null,
+                "authority_epoch": null,
+                "execution_generation": null,
+                "admission_id": "adm-1",
+                "payload": {
+                  "admission_id": "adm-1",
+                  "ref": {
+                    "profile_id": "/home/u",
+                    "session_id": "stored-sid"
+                  },
+                  "sequence": 1,
+                  "status": "queued",
+                  "outcome": null,
+                  "authority_epoch": 1,
+                  "execution_generation": null,
+                  "input_id": "prepared-id",
+                  "target_profile_home": "/home/u",
+                  "target_session_id": "stored-sid"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "id": "r1",
+                  "result": {
+                    "admission_id": "adm-1",
+                    "ref": {
+                      "profile_id": "/home/u",
+                      "session_id": "stored-sid"
+                    },
+                    "sequence": 1,
+                    "status": "queued",
+                    "outcome": null,
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "input_id": "prepared-id",
+                    "target_profile_home": "/home/u",
+                    "target_session_id": "stored-sid"
+                  }
+                }
+              },
+              {
+                "index": 2,
+                "kind": "session.info",
+                "channel": "server_event",
+                "id": null,
+                "session_id": "stored-sid",
+                "seq": 1,
+                "replay_epoch": "epoch-1",
+                "authority_epoch": 1,
+                "execution_generation": null,
+                "admission_id": "adm-1",
+                "payload": {
+                  "status": "started",
+                  "model": "test-model"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "session.info",
+                    "session_id": "stored-sid",
+                    "payload": {
+                      "status": "started",
+                      "model": "test-model"
+                    },
+                    "seq": 1,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "index": 3,
+                "kind": "message.start",
+                "channel": "server_event",
+                "id": null,
+                "session_id": "stored-sid",
+                "seq": 2,
+                "replay_epoch": "epoch-1",
+                "authority_epoch": 1,
+                "execution_generation": null,
+                "admission_id": "adm-1",
+                "payload": {},
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.start",
+                    "session_id": "stored-sid",
+                    "payload": {},
+                    "seq": 2,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "index": 4,
+                "kind": "message.delta",
+                "channel": "server_event",
+                "id": null,
+                "session_id": "stored-sid",
+                "seq": 3,
+                "replay_epoch": "epoch-1",
+                "authority_epoch": 1,
+                "execution_generation": null,
+                "admission_id": "adm-1",
+                "payload": {
+                  "text": "Hello, "
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.delta",
+                    "session_id": "stored-sid",
+                    "payload": {
+                      "text": "Hello, "
+                    },
+                    "seq": 3,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "index": 5,
+                "kind": "message.delta",
+                "channel": "server_event",
+                "id": null,
+                "session_id": "stored-sid",
+                "seq": 4,
+                "replay_epoch": "epoch-1",
+                "authority_epoch": 1,
+                "execution_generation": null,
+                "admission_id": "adm-1",
+                "payload": {
+                  "text": "world"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.delta",
+                    "session_id": "stored-sid",
+                    "payload": {
+                      "text": "world"
+                    },
+                    "seq": 4,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "index": 6,
+                "kind": "message.complete",
+                "channel": "server_event",
+                "id": null,
+                "session_id": "stored-sid",
+                "seq": 5,
+                "replay_epoch": "epoch-1",
+                "authority_epoch": 1,
+                "execution_generation": null,
+                "admission_id": "adm-1",
+                "payload": {
+                  "text": "Hello, world",
+                  "status": "complete",
+                  "usage": {
+                    "input_tokens": 10,
+                    "output_tokens": 4
+                  }
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.complete",
+                    "session_id": "stored-sid",
+                    "payload": {
+                      "text": "Hello, world",
+                      "status": "complete",
+                      "usage": {
+                        "input_tokens": 10,
+                        "output_tokens": 4
+                      }
+                    },
+                    "seq": 5,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "terminal-with-prompt-receipt",
+      "facts": {
+        "rpc_request_id": "r1",
+        "next_request_id": "r2",
+        "session_id": "stored-sid",
+        "input_id": "prepared-id",
+        "replay_epoch": "epoch-1",
+        "next_seq": 1,
+        "delta_texts": [
+          "Hello, ",
+          "world"
+        ],
+        "final_text": "Hello, world",
+        "completion_status": "complete",
+        "usage": {
+          "input_tokens": 10,
+          "output_tokens": 4
+        },
+        "session_info": {
+          "status": "started",
+          "model": "test-model"
+        },
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_info_capable": true,
+        "prompt_receipt_capable": true,
+        "clarify_batch_capable": false
+      },
+      "admission_facts": {
+        "admission_id": "adm-1",
+        "ref_profile_id": "/home/u",
+        "ref_session_id": "stored-sid",
+        "sequence": 1,
+        "status": "terminal",
+        "outcome": "completed",
+        "authority_epoch": 1,
+        "execution_generation": 7,
+        "request_id": "prepared-id",
+        "session_known": true,
+        "session_busy": false,
+        "session_matches": true,
+        "profile_matches": true,
+        "has_receipt": true
+      },
+      "expected": {
+        "Planned": {
+          "plan": {
+            "session_id": "stored-sid",
+            "admission_id": "adm-1",
+            "frame_count": 7,
+            "frames": [
+              {
+                "index": 1,
+                "kind": "admission_receipt",
+                "channel": "server_result",
+                "id": "r1",
+                "session_id": "stored-sid",
+                "seq": null,
+                "replay_epoch": null,
+                "authority_epoch": null,
+                "execution_generation": null,
+                "admission_id": "adm-1",
+                "payload": {
+                  "admission_id": "adm-1",
+                  "ref": {
+                    "profile_id": "/home/u",
+                    "session_id": "stored-sid"
+                  },
+                  "sequence": 1,
+                  "status": "terminal",
+                  "outcome": "completed",
+                  "authority_epoch": 1,
+                  "execution_generation": 7,
+                  "input_id": "prepared-id",
+                  "target_profile_home": "/home/u",
+                  "target_session_id": "stored-sid"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "id": "r1",
+                  "result": {
+                    "admission_id": "adm-1",
+                    "ref": {
+                      "profile_id": "/home/u",
+                      "session_id": "stored-sid"
+                    },
+                    "sequence": 1,
+                    "status": "terminal",
+                    "outcome": "completed",
+                    "authority_epoch": 1,
+                    "execution_generation": 7,
+                    "input_id": "prepared-id",
+                    "target_profile_home": "/home/u",
+                    "target_session_id": "stored-sid"
+                  }
+                }
+              },
+              {
+                "index": 2,
+                "kind": "session.info",
+                "channel": "server_event",
+                "id": null,
+                "session_id": "stored-sid",
+                "seq": 1,
+                "replay_epoch": "epoch-1",
+                "authority_epoch": 1,
+                "execution_generation": 7,
+                "admission_id": "adm-1",
+                "payload": {
+                  "status": "started",
+                  "model": "test-model"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "session.info",
+                    "session_id": "stored-sid",
+                    "payload": {
+                      "status": "started",
+                      "model": "test-model"
+                    },
+                    "seq": 1,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": 7,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "index": 3,
+                "kind": "message.start",
+                "channel": "server_event",
+                "id": null,
+                "session_id": "stored-sid",
+                "seq": 2,
+                "replay_epoch": "epoch-1",
+                "authority_epoch": 1,
+                "execution_generation": 7,
+                "admission_id": "adm-1",
+                "payload": {},
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.start",
+                    "session_id": "stored-sid",
+                    "payload": {},
+                    "seq": 2,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": 7,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "index": 4,
+                "kind": "message.delta",
+                "channel": "server_event",
+                "id": null,
+                "session_id": "stored-sid",
+                "seq": 3,
+                "replay_epoch": "epoch-1",
+                "authority_epoch": 1,
+                "execution_generation": 7,
+                "admission_id": "adm-1",
+                "payload": {
+                  "text": "Hello, "
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.delta",
+                    "session_id": "stored-sid",
+                    "payload": {
+                      "text": "Hello, "
+                    },
+                    "seq": 3,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": 7,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "index": 5,
+                "kind": "message.delta",
+                "channel": "server_event",
+                "id": null,
+                "session_id": "stored-sid",
+                "seq": 4,
+                "replay_epoch": "epoch-1",
+                "authority_epoch": 1,
+                "execution_generation": 7,
+                "admission_id": "adm-1",
+                "payload": {
+                  "text": "world"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.delta",
+                    "session_id": "stored-sid",
+                    "payload": {
+                      "text": "world"
+                    },
+                    "seq": 4,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": 7,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "index": 6,
+                "kind": "message.complete",
+                "channel": "server_event",
+                "id": null,
+                "session_id": "stored-sid",
+                "seq": 5,
+                "replay_epoch": "epoch-1",
+                "authority_epoch": 1,
+                "execution_generation": 7,
+                "admission_id": "adm-1",
+                "payload": {
+                  "text": "Hello, world",
+                  "status": "complete",
+                  "usage": {
+                    "input_tokens": 10,
+                    "output_tokens": 4
+                  }
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.complete",
+                    "session_id": "stored-sid",
+                    "payload": {
+                      "text": "Hello, world",
+                      "status": "complete",
+                      "usage": {
+                        "input_tokens": 10,
+                        "output_tokens": 4
+                      }
+                    },
+                    "seq": 5,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": 7,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "index": 7,
+                "kind": "prompt.receipt",
+                "channel": "client_request",
+                "id": "r2",
+                "session_id": "stored-sid",
+                "seq": null,
+                "replay_epoch": null,
+                "authority_epoch": null,
+                "execution_generation": null,
+                "admission_id": "adm-1",
+                "payload": {
+                  "session_id": "stored-sid",
+                  "admission_id": "adm-1"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "id": "r2",
+                  "method": "prompt.receipt",
+                  "params": {
+                    "session_id": "stored-sid",
+                    "admission_id": "adm-1"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "no-deltas-no-session-info",
+      "facts": {
+        "rpc_request_id": "r1",
+        "next_request_id": "r2",
+        "session_id": "stored-sid",
+        "input_id": "prepared-id",
+        "replay_epoch": "epoch-1",
+        "next_seq": 1,
+        "delta_texts": [],
+        "final_text": "",
+        "completion_status": "complete",
+        "usage": null,
+        "session_info": {
+          "status": "started",
+          "model": "test-model"
+        },
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_info_capable": false,
+        "prompt_receipt_capable": true,
+        "clarify_batch_capable": false
+      },
+      "admission_facts": {
+        "admission_id": "adm-1",
+        "ref_profile_id": "/home/u",
+        "ref_session_id": "stored-sid",
+        "sequence": 1,
+        "status": "unknown",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "request_id": "prepared-id",
+        "session_known": true,
+        "session_busy": false,
+        "session_matches": true,
+        "profile_matches": true,
+        "has_receipt": true
+      },
+      "expected": {
+        "Planned": {
+          "plan": {
+            "session_id": "stored-sid",
+            "admission_id": "adm-1",
+            "frame_count": 4,
+            "frames": [
+              {
+                "index": 1,
+                "kind": "admission_receipt",
+                "channel": "server_result",
+                "id": "r1",
+                "session_id": "stored-sid",
+                "seq": null,
+                "replay_epoch": null,
+                "authority_epoch": null,
+                "execution_generation": null,
+                "admission_id": "adm-1",
+                "payload": {
+                  "admission_id": "adm-1",
+                  "ref": {
+                    "profile_id": "/home/u",
+                    "session_id": "stored-sid"
+                  },
+                  "sequence": 1,
+                  "status": "unknown",
+                  "outcome": null,
+                  "authority_epoch": 1,
+                  "execution_generation": null,
+                  "input_id": "prepared-id",
+                  "target_profile_home": "/home/u",
+                  "target_session_id": "stored-sid"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "id": "r1",
+                  "result": {
+                    "admission_id": "adm-1",
+                    "ref": {
+                      "profile_id": "/home/u",
+                      "session_id": "stored-sid"
+                    },
+                    "sequence": 1,
+                    "status": "unknown",
+                    "outcome": null,
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "input_id": "prepared-id",
+                    "target_profile_home": "/home/u",
+                    "target_session_id": "stored-sid"
+                  }
+                }
+              },
+              {
+                "index": 2,
+                "kind": "message.start",
+                "channel": "server_event",
+                "id": null,
+                "session_id": "stored-sid",
+                "seq": 1,
+                "replay_epoch": "epoch-1",
+                "authority_epoch": 1,
+                "execution_generation": null,
+                "admission_id": "adm-1",
+                "payload": {},
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.start",
+                    "session_id": "stored-sid",
+                    "payload": {},
+                    "seq": 1,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "index": 3,
+                "kind": "message.complete",
+                "channel": "server_event",
+                "id": null,
+                "session_id": "stored-sid",
+                "seq": 2,
+                "replay_epoch": "epoch-1",
+                "authority_epoch": 1,
+                "execution_generation": null,
+                "admission_id": "adm-1",
+                "payload": {
+                  "text": "",
+                  "status": "complete",
+                  "usage": null
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.complete",
+                    "session_id": "stored-sid",
+                    "payload": {
+                      "text": "",
+                      "status": "complete",
+                      "usage": null
+                    },
+                    "seq": 2,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "index": 4,
+                "kind": "prompt.receipt",
+                "channel": "client_request",
+                "id": "r2",
+                "session_id": "stored-sid",
+                "seq": null,
+                "replay_epoch": null,
+                "authority_epoch": null,
+                "execution_generation": null,
+                "admission_id": "adm-1",
+                "payload": {
+                  "session_id": "stored-sid",
+                  "admission_id": "adm-1"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "id": "r2",
+                  "method": "prompt.receipt",
+                  "params": {
+                    "session_id": "stored-sid",
+                    "admission_id": "adm-1"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "segment-null-delta-and-stamps",
+      "facts": {
+        "rpc_request_id": "r1",
+        "next_request_id": "r2",
+        "session_id": "stored-sid",
+        "input_id": "prepared-id",
+        "replay_epoch": "epoch-9",
+        "next_seq": 9,
+        "delta_texts": [
+          "first",
+          null,
+          "second"
+        ],
+        "final_text": "partial",
+        "completion_status": "error",
+        "usage": {
+          "output_tokens": 2
+        },
+        "session_info": {
+          "status": "started",
+          "model": "test-model"
+        },
+        "turn_id": "turn-1",
+        "segment": 3,
+        "offset": 12,
+        "session_info_capable": true,
+        "prompt_receipt_capable": true,
+        "clarify_batch_capable": false
+      },
+      "admission_facts": {
+        "admission_id": "adm-1",
+        "ref_profile_id": "/home/u",
+        "ref_session_id": "stored-sid",
+        "sequence": 1,
+        "status": "terminal",
+        "outcome": "error",
+        "authority_epoch": 1,
+        "execution_generation": 3,
+        "request_id": "prepared-id",
+        "session_known": true,
+        "session_busy": false,
+        "session_matches": true,
+        "profile_matches": true,
+        "has_receipt": true
+      },
+      "expected": {
+        "Planned": {
+          "plan": {
+            "session_id": "stored-sid",
+            "admission_id": "adm-1",
+            "frame_count": 8,
+            "frames": [
+              {
+                "index": 1,
+                "kind": "admission_receipt",
+                "channel": "server_result",
+                "id": "r1",
+                "session_id": "stored-sid",
+                "seq": null,
+                "replay_epoch": null,
+                "authority_epoch": null,
+                "execution_generation": null,
+                "admission_id": "adm-1",
+                "payload": {
+                  "admission_id": "adm-1",
+                  "ref": {
+                    "profile_id": "/home/u",
+                    "session_id": "stored-sid"
+                  },
+                  "sequence": 1,
+                  "status": "terminal",
+                  "outcome": "error",
+                  "authority_epoch": 1,
+                  "execution_generation": 3,
+                  "input_id": "prepared-id",
+                  "target_profile_home": "/home/u",
+                  "target_session_id": "stored-sid"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "id": "r1",
+                  "result": {
+                    "admission_id": "adm-1",
+                    "ref": {
+                      "profile_id": "/home/u",
+                      "session_id": "stored-sid"
+                    },
+                    "sequence": 1,
+                    "status": "terminal",
+                    "outcome": "error",
+                    "authority_epoch": 1,
+                    "execution_generation": 3,
+                    "input_id": "prepared-id",
+                    "target_profile_home": "/home/u",
+                    "target_session_id": "stored-sid"
+                  }
+                }
+              },
+              {
+                "index": 2,
+                "kind": "session.info",
+                "channel": "server_event",
+                "id": null,
+                "session_id": "stored-sid",
+                "seq": 9,
+                "replay_epoch": "epoch-9",
+                "authority_epoch": 1,
+                "execution_generation": 3,
+                "admission_id": "adm-1",
+                "payload": {
+                  "status": "started",
+                  "model": "test-model"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "session.info",
+                    "session_id": "stored-sid",
+                    "payload": {
+                      "status": "started",
+                      "model": "test-model"
+                    },
+                    "seq": 9,
+                    "replay_epoch": "epoch-9",
+                    "authority_epoch": 1,
+                    "execution_generation": 3,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "index": 3,
+                "kind": "message.start",
+                "channel": "server_event",
+                "id": null,
+                "session_id": "stored-sid",
+                "seq": 10,
+                "replay_epoch": "epoch-9",
+                "authority_epoch": 1,
+                "execution_generation": 3,
+                "admission_id": "adm-1",
+                "payload": {
+                  "turn_id": "turn-1"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.start",
+                    "session_id": "stored-sid",
+                    "payload": {
+                      "turn_id": "turn-1"
+                    },
+                    "seq": 10,
+                    "replay_epoch": "epoch-9",
+                    "authority_epoch": 1,
+                    "execution_generation": 3,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "index": 4,
+                "kind": "message.delta",
+                "channel": "server_event",
+                "id": null,
+                "session_id": "stored-sid",
+                "seq": 11,
+                "replay_epoch": "epoch-9",
+                "authority_epoch": 1,
+                "execution_generation": 3,
+                "admission_id": "adm-1",
+                "payload": {
+                  "text": "first",
+                  "turn_id": "turn-1",
+                  "segment": 3,
+                  "offset": 12
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.delta",
+                    "session_id": "stored-sid",
+                    "payload": {
+                      "text": "first",
+                      "turn_id": "turn-1",
+                      "segment": 3,
+                      "offset": 12
+                    },
+                    "seq": 11,
+                    "replay_epoch": "epoch-9",
+                    "authority_epoch": 1,
+                    "execution_generation": 3,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "index": 5,
+                "kind": "message.delta",
+                "channel": "server_event",
+                "id": null,
+                "session_id": "stored-sid",
+                "seq": 12,
+                "replay_epoch": "epoch-9",
+                "authority_epoch": 1,
+                "execution_generation": 3,
+                "admission_id": "adm-1",
+                "payload": {
+                  "text": null,
+                  "turn_id": "turn-1",
+                  "segment": 3,
+                  "offset": 12
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.delta",
+                    "session_id": "stored-sid",
+                    "payload": {
+                      "text": null,
+                      "turn_id": "turn-1",
+                      "segment": 3,
+                      "offset": 12
+                    },
+                    "seq": 12,
+                    "replay_epoch": "epoch-9",
+                    "authority_epoch": 1,
+                    "execution_generation": 3,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "index": 6,
+                "kind": "message.delta",
+                "channel": "server_event",
+                "id": null,
+                "session_id": "stored-sid",
+                "seq": 13,
+                "replay_epoch": "epoch-9",
+                "authority_epoch": 1,
+                "execution_generation": 3,
+                "admission_id": "adm-1",
+                "payload": {
+                  "text": "second",
+                  "turn_id": "turn-1",
+                  "segment": 3,
+                  "offset": 12
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.delta",
+                    "session_id": "stored-sid",
+                    "payload": {
+                      "text": "second",
+                      "turn_id": "turn-1",
+                      "segment": 3,
+                      "offset": 12
+                    },
+                    "seq": 13,
+                    "replay_epoch": "epoch-9",
+                    "authority_epoch": 1,
+                    "execution_generation": 3,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "index": 7,
+                "kind": "message.complete",
+                "channel": "server_event",
+                "id": null,
+                "session_id": "stored-sid",
+                "seq": 14,
+                "replay_epoch": "epoch-9",
+                "authority_epoch": 1,
+                "execution_generation": 3,
+                "admission_id": "adm-1",
+                "payload": {
+                  "text": "partial",
+                  "status": "error",
+                  "usage": {
+                    "output_tokens": 2
+                  },
+                  "turn_id": "turn-1"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.complete",
+                    "session_id": "stored-sid",
+                    "payload": {
+                      "text": "partial",
+                      "status": "error",
+                      "usage": {
+                        "output_tokens": 2
+                      },
+                      "turn_id": "turn-1"
+                    },
+                    "seq": 14,
+                    "replay_epoch": "epoch-9",
+                    "authority_epoch": 1,
+                    "execution_generation": 3,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "index": 8,
+                "kind": "prompt.receipt",
+                "channel": "client_request",
+                "id": "r2",
+                "session_id": "stored-sid",
+                "seq": null,
+                "replay_epoch": null,
+                "authority_epoch": null,
+                "execution_generation": null,
+                "admission_id": "adm-1",
+                "payload": {
+                  "session_id": "stored-sid",
+                  "admission_id": "adm-1"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "id": "r2",
+                  "method": "prompt.receipt",
+                  "params": {
+                    "session_id": "stored-sid",
+                    "admission_id": "adm-1"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "terminal-no-prompt-receipt",
+      "facts": {
+        "rpc_request_id": "r1",
+        "next_request_id": "r2",
+        "session_id": "stored-sid",
+        "input_id": "prepared-id",
+        "replay_epoch": "epoch-1",
+        "next_seq": 1,
+        "delta_texts": [
+          "Hello, ",
+          "world"
+        ],
+        "final_text": "Hello, world",
+        "completion_status": "complete",
+        "usage": {
+          "input_tokens": 10,
+          "output_tokens": 4
+        },
+        "session_info": {
+          "status": "started",
+          "model": "test-model"
+        },
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_info_capable": true,
+        "prompt_receipt_capable": false,
+        "clarify_batch_capable": false
+      },
+      "admission_facts": {
+        "admission_id": "adm-1",
+        "ref_profile_id": "/home/u",
+        "ref_session_id": "stored-sid",
+        "sequence": 1,
+        "status": "terminal",
+        "outcome": "completed",
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "request_id": "prepared-id",
+        "session_known": true,
+        "session_busy": false,
+        "session_matches": true,
+        "profile_matches": true,
+        "has_receipt": true
+      },
+      "expected": {
+        "Planned": {
+          "plan": {
+            "session_id": "stored-sid",
+            "admission_id": "adm-1",
+            "frame_count": 6,
+            "frames": [
+              {
+                "index": 1,
+                "kind": "admission_receipt",
+                "channel": "server_result",
+                "id": "r1",
+                "session_id": "stored-sid",
+                "seq": null,
+                "replay_epoch": null,
+                "authority_epoch": null,
+                "execution_generation": null,
+                "admission_id": "adm-1",
+                "payload": {
+                  "admission_id": "adm-1",
+                  "ref": {
+                    "profile_id": "/home/u",
+                    "session_id": "stored-sid"
+                  },
+                  "sequence": 1,
+                  "status": "terminal",
+                  "outcome": "completed",
+                  "authority_epoch": 1,
+                  "execution_generation": null,
+                  "input_id": "prepared-id",
+                  "target_profile_home": "/home/u",
+                  "target_session_id": "stored-sid"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "id": "r1",
+                  "result": {
+                    "admission_id": "adm-1",
+                    "ref": {
+                      "profile_id": "/home/u",
+                      "session_id": "stored-sid"
+                    },
+                    "sequence": 1,
+                    "status": "terminal",
+                    "outcome": "completed",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "input_id": "prepared-id",
+                    "target_profile_home": "/home/u",
+                    "target_session_id": "stored-sid"
+                  }
+                }
+              },
+              {
+                "index": 2,
+                "kind": "session.info",
+                "channel": "server_event",
+                "id": null,
+                "session_id": "stored-sid",
+                "seq": 1,
+                "replay_epoch": "epoch-1",
+                "authority_epoch": 1,
+                "execution_generation": null,
+                "admission_id": "adm-1",
+                "payload": {
+                  "status": "started",
+                  "model": "test-model"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "session.info",
+                    "session_id": "stored-sid",
+                    "payload": {
+                      "status": "started",
+                      "model": "test-model"
+                    },
+                    "seq": 1,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "index": 3,
+                "kind": "message.start",
+                "channel": "server_event",
+                "id": null,
+                "session_id": "stored-sid",
+                "seq": 2,
+                "replay_epoch": "epoch-1",
+                "authority_epoch": 1,
+                "execution_generation": null,
+                "admission_id": "adm-1",
+                "payload": {},
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.start",
+                    "session_id": "stored-sid",
+                    "payload": {},
+                    "seq": 2,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "index": 4,
+                "kind": "message.delta",
+                "channel": "server_event",
+                "id": null,
+                "session_id": "stored-sid",
+                "seq": 3,
+                "replay_epoch": "epoch-1",
+                "authority_epoch": 1,
+                "execution_generation": null,
+                "admission_id": "adm-1",
+                "payload": {
+                  "text": "Hello, "
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.delta",
+                    "session_id": "stored-sid",
+                    "payload": {
+                      "text": "Hello, "
+                    },
+                    "seq": 3,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "index": 5,
+                "kind": "message.delta",
+                "channel": "server_event",
+                "id": null,
+                "session_id": "stored-sid",
+                "seq": 4,
+                "replay_epoch": "epoch-1",
+                "authority_epoch": 1,
+                "execution_generation": null,
+                "admission_id": "adm-1",
+                "payload": {
+                  "text": "world"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.delta",
+                    "session_id": "stored-sid",
+                    "payload": {
+                      "text": "world"
+                    },
+                    "seq": 4,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "index": 6,
+                "kind": "message.complete",
+                "channel": "server_event",
+                "id": null,
+                "session_id": "stored-sid",
+                "seq": 5,
+                "replay_epoch": "epoch-1",
+                "authority_epoch": 1,
+                "execution_generation": null,
+                "admission_id": "adm-1",
+                "payload": {
+                  "text": "Hello, world",
+                  "status": "complete",
+                  "usage": {
+                    "input_tokens": 10,
+                    "output_tokens": 4
+                  }
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.complete",
+                    "session_id": "stored-sid",
+                    "payload": {
+                      "text": "Hello, world",
+                      "status": "complete",
+                      "usage": {
+                        "input_tokens": 10,
+                        "output_tokens": 4
+                      }
+                    },
+                    "seq": 5,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "admission-refused",
+      "facts": {
+        "rpc_request_id": "r1",
+        "next_request_id": "r2",
+        "session_id": "stored-sid",
+        "input_id": "prepared-id",
+        "replay_epoch": "epoch-1",
+        "next_seq": 1,
+        "delta_texts": [
+          "Hello, ",
+          "world"
+        ],
+        "final_text": "Hello, world",
+        "completion_status": "complete",
+        "usage": {
+          "input_tokens": 10,
+          "output_tokens": 4
+        },
+        "session_info": {
+          "status": "started",
+          "model": "test-model"
+        },
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_info_capable": true,
+        "prompt_receipt_capable": true,
+        "clarify_batch_capable": false
+      },
+      "admission_facts": {
+        "admission_id": "adm-1",
+        "ref_profile_id": "/home/u",
+        "ref_session_id": "stored-sid",
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "request_id": "prepared-id",
+        "session_known": true,
+        "session_busy": true,
+        "session_matches": true,
+        "profile_matches": true,
+        "has_receipt": true
+      },
+      "expected": {
+        "Refused": {
+          "reason": "admission_not_admitted"
+        }
+      }
+    },
+    {
+      "name": "session-mismatch",
+      "facts": {
+        "rpc_request_id": "r1",
+        "next_request_id": "r2",
+        "session_id": "other-sid",
+        "input_id": "prepared-id",
+        "replay_epoch": "epoch-1",
+        "next_seq": 1,
+        "delta_texts": [
+          "Hello, ",
+          "world"
+        ],
+        "final_text": "Hello, world",
+        "completion_status": "complete",
+        "usage": {
+          "input_tokens": 10,
+          "output_tokens": 4
+        },
+        "session_info": {
+          "status": "started",
+          "model": "test-model"
+        },
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_info_capable": true,
+        "prompt_receipt_capable": true,
+        "clarify_batch_capable": false
+      },
+      "admission_facts": {
+        "admission_id": "adm-1",
+        "ref_profile_id": "/home/u",
+        "ref_session_id": "stored-sid",
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "request_id": "prepared-id",
+        "session_known": true,
+        "session_busy": false,
+        "session_matches": true,
+        "profile_matches": true,
+        "has_receipt": true
+      },
+      "expected": {
+        "Refused": {
+          "reason": "session_mismatch"
+        }
+      }
+    },
+    {
+      "name": "missing-request-id",
+      "facts": {
+        "rpc_request_id": "",
+        "next_request_id": "r2",
+        "session_id": "stored-sid",
+        "input_id": "prepared-id",
+        "replay_epoch": "epoch-1",
+        "next_seq": 1,
+        "delta_texts": [
+          "Hello, ",
+          "world"
+        ],
+        "final_text": "Hello, world",
+        "completion_status": "complete",
+        "usage": {
+          "input_tokens": 10,
+          "output_tokens": 4
+        },
+        "session_info": {
+          "status": "started",
+          "model": "test-model"
+        },
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_info_capable": true,
+        "prompt_receipt_capable": true,
+        "clarify_batch_capable": false
+      },
+      "admission_facts": {
+        "admission_id": "adm-1",
+        "ref_profile_id": "/home/u",
+        "ref_session_id": "stored-sid",
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "request_id": "prepared-id",
+        "session_known": true,
+        "session_busy": false,
+        "session_matches": true,
+        "profile_matches": true,
+        "has_receipt": true
+      },
+      "expected": {
+        "Refused": {
+          "reason": "missing_request_id"
+        }
+      }
+    },
+    {
+      "name": "missing-response-id",
+      "facts": {
+        "rpc_request_id": "r1",
+        "next_request_id": "",
+        "session_id": "stored-sid",
+        "input_id": "prepared-id",
+        "replay_epoch": "epoch-1",
+        "next_seq": 1,
+        "delta_texts": [
+          "Hello, ",
+          "world"
+        ],
+        "final_text": "Hello, world",
+        "completion_status": "complete",
+        "usage": {
+          "input_tokens": 10,
+          "output_tokens": 4
+        },
+        "session_info": {
+          "status": "started",
+          "model": "test-model"
+        },
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_info_capable": true,
+        "prompt_receipt_capable": true,
+        "clarify_batch_capable": false
+      },
+      "admission_facts": {
+        "admission_id": "adm-1",
+        "ref_profile_id": "/home/u",
+        "ref_session_id": "stored-sid",
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "request_id": "prepared-id",
+        "session_known": true,
+        "session_busy": false,
+        "session_matches": true,
+        "profile_matches": true,
+        "has_receipt": true
+      },
+      "expected": {
+        "Refused": {
+          "reason": "missing_response_id"
+        }
+      }
+    },
+    {
+      "name": "invalid-seq",
+      "facts": {
+        "rpc_request_id": "r1",
+        "next_request_id": "r2",
+        "session_id": "stored-sid",
+        "input_id": "prepared-id",
+        "replay_epoch": "epoch-1",
+        "next_seq": 0,
+        "delta_texts": [
+          "Hello, ",
+          "world"
+        ],
+        "final_text": "Hello, world",
+        "completion_status": "complete",
+        "usage": {
+          "input_tokens": 10,
+          "output_tokens": 4
+        },
+        "session_info": {
+          "status": "started",
+          "model": "test-model"
+        },
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_info_capable": true,
+        "prompt_receipt_capable": true,
+        "clarify_batch_capable": false
+      },
+      "admission_facts": {
+        "admission_id": "adm-1",
+        "ref_profile_id": "/home/u",
+        "ref_session_id": "stored-sid",
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "request_id": "prepared-id",
+        "session_known": true,
+        "session_busy": false,
+        "session_matches": true,
+        "profile_matches": true,
+        "has_receipt": true
+      },
+      "expected": {
+        "Refused": {
+          "reason": "invalid_seq"
+        }
+      }
+    },
+    {
+      "name": "invalid-completion-status",
+      "facts": {
+        "rpc_request_id": "r1",
+        "next_request_id": "r2",
+        "session_id": "stored-sid",
+        "input_id": "prepared-id",
+        "replay_epoch": "epoch-1",
+        "next_seq": 1,
+        "delta_texts": [
+          "Hello, ",
+          "world"
+        ],
+        "final_text": "Hello, world",
+        "completion_status": "weird",
+        "usage": {
+          "input_tokens": 10,
+          "output_tokens": 4
+        },
+        "session_info": {
+          "status": "started",
+          "model": "test-model"
+        },
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_info_capable": true,
+        "prompt_receipt_capable": true,
+        "clarify_batch_capable": false
+      },
+      "admission_facts": {
+        "admission_id": "adm-1",
+        "ref_profile_id": "/home/u",
+        "ref_session_id": "stored-sid",
+        "sequence": 1,
+        "status": "queued",
+        "outcome": null,
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "request_id": "prepared-id",
+        "session_known": true,
+        "session_busy": false,
+        "session_matches": true,
+        "profile_matches": true,
+        "has_receipt": true
+      },
+      "expected": {
+        "Refused": {
+          "reason": "invalid_completion_status"
+        }
+      }
+    }
+  ]
+}

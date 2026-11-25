@@ -31,8 +31,10 @@ pub mod gateway_multiplex;
 pub mod gateway_progress;
 pub mod gateway_runtime;
 pub mod gateway_server;
+pub mod gateway_state;
 pub mod gateway_tickets;
 pub mod gateway_transport;
+pub mod gateway_turn;
 pub mod handoff_policy;
 pub mod kanban_policy;
 pub mod lineage_adoption;
@@ -180,6 +182,14 @@ pub use gateway_transport::{
     parse_upgrade_request, pong_frame, rejection_response, reply_to_client_frame,
     sec_websocket_accept, server_text_frame, sha1, success_envelope, switching_protocols_response,
     ticket_subprotocol, upgrade_decision, upgrade_for_plan,
+};
+pub use gateway_turn::{
+    ADMITTED_STATUSES, AdmissionChecks, AdmissionFacts, AdmissionReceipt, AdmissionRefusalReason,
+    AdmissionStatusKind, AdmissionVerdict, COMPLETION_STATUSES, DestinationFacts, FRAME_SEQUENCE,
+    FrameChannel, METHOD_PROMPT_RECEIPT, METHOD_PROMPT_SUBMIT, REWRITE_METHODS, SessionRefView,
+    SettlementRefusalReason, SettlementVerdict, TurnFacts, TurnFrame, TurnFrameKind, TurnPlan,
+    TurnRefusalReason, TurnVerdict, canonical_request, canonical_result, plan_turn,
+    project_admission, settle_admission_reply, submit_params_with_capability,
 };
 pub use handoff_policy::{
     ClaimOutcome, ClaimVerdict, HandoffEligibility, HandoffFacts, HandoffTarget,

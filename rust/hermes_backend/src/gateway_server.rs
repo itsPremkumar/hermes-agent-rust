@@ -7,20 +7,55 @@
 //! fragmentation or streaming — see `website/docs/developer-guide/rust-gateway-wiring.md`.
 
 use std::io;
+use std::sync::Arc;
 
+use serde_json::Value;
+
+use hermes_providers::ApiMode;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
 use crate::gateway_boot::{BootFacts, boot_method_names, dispatch as boot_dispatch};
-use crate::gateway_events::{GatewayReadyFacts, ReadyTransport, gateway_ready};
-use crate::gateway_transport::{
-    ClientFrame, GatewayFacts, ServePlan, UpgradeDecision, dispatch, parse_client_frame,
-    parse_rpc_request, parse_upgrade_request, rejection_response, reply_to_client_frame,
-    server_text_frame, switching_protocols_response, upgrade_decision,
+use crate::gateway_events::{
+    EventContext, GatewayReadyFacts, MessageCompletePayload, MessageDeltaPayload,
+    MessageStartPayload, ReadyTransport, gateway_ready, message_complete, message_delta,
+    message_start, notification,
 };
+use crate::gateway_transport::{
+    ClientFrame, GatewayFacts, GatewayRpcRequest, ServePlan, UpgradeDecision, dispatch,
+    error_envelope, parse_client_frame, parse_rpc_request, parse_upgrade_request,
+    rejection_response, reply_to_client_frame, server_text_frame, success_envelope,
+    switching_protocols_response, upgrade_decision,
+};
+use crate::gateway_turn::{METHOD_PROMPT_SUBMIT, canonical_result};
+use crate::llm::{system_prompt, user_message};
+use crate::{LlmClient, Message, Registry, final_answer, run_turn};
+
+/// Everything a live turn needs. No credentials means `prompt.submit` fails
+/// closed with a typed error — never a fabricated assistant answer.
+#[derive(Clone)]
+pub struct TurnRuntime {
+    pub base_url: String,
+    pub api_key: String,
+    pub model: String,
+    pub api_mode: ApiMode,
+    pub max_turns: usize,
+    pub registry: Arc<Registry>,
+}
+
+impl TurnRuntime {
+    pub fn has_credentials(&self) -> bool {
+        !self.api_key.trim().is_empty()
+    }
+}
 
 /// Serve forever on the plan's bind address. Each connection is independent.
-pub async fn serve(plan: ServePlan, facts: GatewayFacts, boot_facts: BootFacts) -> io::Result<()> {
+pub async fn serve(
+    plan: ServePlan,
+    facts: GatewayFacts,
+    boot_facts: BootFacts,
+    turn: Option<TurnRuntime>,
+) -> io::Result<()> {
     let listener = TcpListener::bind(&plan.bind_addr).await?;
     tracing::info!(bind = %plan.bind_addr, "rust gateway listening");
     loop {
@@ -28,12 +63,166 @@ pub async fn serve(plan: ServePlan, facts: GatewayFacts, boot_facts: BootFacts) 
         let plan = plan.clone();
         let facts = facts.clone();
         let boot_facts = boot_facts.clone();
+        let turn = turn.clone();
         tokio::spawn(async move {
-            if let Err(error) = handle(socket, plan, facts, boot_facts).await {
+            if let Err(error) = handle(socket, plan, facts, boot_facts, turn).await {
                 tracing::debug!(%peer, ?error, "gateway connection ended");
             }
         });
     }
+}
+
+async fn write_event(
+    socket: &mut TcpStream,
+    event: crate::gateway_events::GatewayEvent,
+) -> io::Result<()> {
+    let wire = serde_json::to_string(&event.to_wire())
+        .unwrap_or_else(|_| "{\"jsonrpc\":\"2.0\",\"method\":\"event\",\"params\":{}}".to_string());
+    socket.write_all(&server_text_frame(&wire)).await
+}
+
+/// One `prompt.submit`: typed receipt, real turn through `run_turn`, then events.
+/// Returns `true` when the method was handled (including typed refusals).
+async fn handle_prompt_submit(
+    socket: &mut TcpStream,
+    request: &GatewayRpcRequest,
+    turn: Option<&TurnRuntime>,
+) -> io::Result<bool> {
+    if request.method != METHOD_PROMPT_SUBMIT {
+        return Ok(false);
+    }
+    let text = request
+        .params
+        .get("text")
+        .and_then(Value::as_str)
+        .or_else(|| request.params.get("prompt").and_then(Value::as_str))
+        .unwrap_or("")
+        .to_string();
+    let session_id = request
+        .params
+        .get("session_id")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+
+    let refusal = match turn {
+        None => Some("Rust gateway has no LLM runtime configured"),
+        Some(runtime) if !runtime.has_credentials() => {
+            Some("no LLM credentials: OPENAI_API_KEY is unset")
+        }
+        Some(_) if text.trim().is_empty() => Some("empty prompt"),
+        _ => None,
+    };
+    if let Some(reason) = refusal {
+        let error = error_envelope(&request.id, -32000, reason);
+        let wire = serde_json::to_string(&error)
+            .unwrap_or_else(|_| "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32603,\"message\":\"serialization failed\"}}".to_string());
+        socket.write_all(&server_text_frame(&wire)).await?;
+        return Ok(true);
+    }
+    let runtime = turn.expect("refusal checked");
+
+    // Admission receipt with canonical reply translation (never a fabricated acceptance).
+    let admission_id = request
+        .params
+        .get("admission_id")
+        .and_then(Value::as_str)
+        .unwrap_or("adm-rust-gateway")
+        .to_string();
+    let receipt = serde_json::json!({
+        "admission_id": admission_id,
+        "ref": { "profile_id": "", "session_id": session_id },
+        "sequence": 1,
+        "status": "queued",
+        "outcome": Value::Null,
+        "authority_epoch": 0,
+        "execution_generation": Value::Null,
+        "input_id": request.params.get("input_id").cloned().unwrap_or(Value::Null),
+        "target_profile_home": "",
+        "target_session_id": session_id,
+    });
+    let translated = canonical_result(
+        &request.method,
+        &receipt,
+        &serde_json::to_value(request).unwrap_or(Value::Null),
+    );
+    let reply = success_envelope(&request.id, translated);
+    let wire = serde_json::to_string(&reply)
+        .unwrap_or_else(|_| "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32603,\"message\":\"serialization failed\"}}".to_string());
+    socket.write_all(&server_text_frame(&wire)).await?;
+
+    // Run the real native turn.
+    let client = LlmClient::with_mode(&runtime.base_url, &runtime.api_key, runtime.api_mode)
+        .map_err(|error| io::Error::other(format!("llm client: {error}")))?;
+    let mut messages: Vec<Message> = vec![
+        Message::text("system", &system_prompt()),
+        user_message(&text),
+    ];
+    let outcome = run_turn(
+        &client,
+        &runtime.model,
+        &runtime.registry,
+        &mut messages,
+        runtime.max_turns,
+    )
+    .await
+    .map_err(|error| io::Error::other(format!("turn failed: {error}")))?;
+    let answer = final_answer(&messages).unwrap_or("").to_string();
+
+    // Event sequence: session.info -> message.start -> message.delta -> message.complete.
+    let mut ctx = EventContext {
+        session_id: Some(session_id.clone()),
+        seq: None,
+        replay_epoch: Some("rust-gateway".to_string()),
+        authority_epoch: Some(0),
+        execution_generation: None,
+        admission_id: Some(admission_id.clone()),
+    };
+    ctx.seq = ctx.next_seq();
+    write_event(
+        socket,
+        notification(
+            "session.info",
+            &ctx,
+            serde_json::json!({ "status": "started", "model": runtime.model }),
+        ),
+    )
+    .await?;
+    ctx.seq = ctx.next_seq();
+    write_event(
+        socket,
+        message_start(&ctx, &MessageStartPayload::default(), None),
+    )
+    .await?;
+    ctx.seq = ctx.next_seq();
+    write_event(
+        socket,
+        message_delta(
+            &ctx,
+            &MessageDeltaPayload {
+                text: Some(answer.clone()),
+                ..MessageDeltaPayload::default()
+            },
+            None,
+        ),
+    )
+    .await?;
+    ctx.seq = ctx.next_seq();
+    write_event(
+        socket,
+        message_complete(
+            &ctx,
+            &MessageCompletePayload {
+                text: Value::String(answer),
+                status: Some(crate::gateway_events::TurnStatus::Complete),
+                ..MessageCompletePayload::default()
+            },
+            None,
+        ),
+    )
+    .await?;
+    tracing::debug!(finish = ?outcome.finish_reason, "rust gateway turn completed");
+    Ok(true)
 }
 
 /// Total byte length of the first complete client frame, if one is present.
@@ -77,6 +266,7 @@ async fn handle(
     plan: ServePlan,
     facts: GatewayFacts,
     boot_facts: BootFacts,
+    turn: Option<TurnRuntime>,
 ) -> io::Result<()> {
     let mut pending: Vec<u8> = Vec::new();
     let mut chunk = [0u8; 4096];
@@ -153,6 +343,9 @@ async fn handle(
                             continue;
                         }
                     };
+                    if handle_prompt_submit(&mut socket, &request, turn.as_ref()).await? {
+                        continue;
+                    }
                     let response = if boot_method_names().contains(&request.method.as_str()) {
                         boot_dispatch(&boot_facts, &request).response
                     } else {
