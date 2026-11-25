@@ -315,6 +315,15 @@ enum Command {
         #[command(subcommand)]
         action: StatusAction,
     },
+    /// Run the Phase-1 Rust gateway listener on /api/ws (read-only boot methods).
+    ServeGateway {
+        #[arg(long, default_value = "127.0.0.1")]
+        host: String,
+        #[arg(long, default_value_t = 8792)]
+        port: u16,
+        #[arg(long)]
+        ticket_required: bool,
+    },
     /// Render a gateway-transport serve plan from injected facts (read-only).
     GatewayTransport {
         #[arg(long, default_value = "127.0.0.1")]
@@ -618,7 +627,7 @@ async fn run() -> Result<()> {
         max_turns: config.max_turns,
         tool_count: tool_specs.len(),
         config_path: parsed_cli.config_path.clone(),
-        tool_specs,
+        tool_specs: tool_specs.clone(),
         usage_facts: None,
         insights_facts: None,
         injected_facts: None,
@@ -785,6 +794,51 @@ async fn run() -> Result<()> {
         Command::Gateway { action } => match action {
             StatusAction::Status => emit(cli::dispatch("gateway", &["status".into()], &cli_ctx)?),
         },
+        Command::ServeGateway {
+            host,
+            port,
+            ticket_required,
+        } => {
+            use hermes_backend::gateway_server::serve;
+            use hermes_backend::gateway_transport::{
+                GatewayFacts, ServePlanFacts, build_serve_plan,
+            };
+            let plan = build_serve_plan(&ServePlanFacts {
+                host,
+                port,
+                ticket_required,
+                allow_wildcard_bind: false,
+            })
+            .map_err(|reason| hermes_backend::BackendError::Config(format!("{reason:?}")))?;
+            let facts = GatewayFacts {
+                pong: true,
+                per_session_exclusive_submit: true,
+                config_get: vec![
+                    hermes_backend::gateway_transport::ConfigGetFact {
+                        key: "model".to_string(),
+                        result: serde_json::Value::String(config.model.clone()),
+                    },
+                    hermes_backend::gateway_transport::ConfigGetFact {
+                        key: "profile".to_string(),
+                        result: config
+                            .profile
+                            .as_ref()
+                            .map(|profile| serde_json::Value::String(profile.clone()))
+                            .unwrap_or(serde_json::Value::Null),
+                    },
+                ],
+                toolsets: vec![hermes_backend::gateway_transport::ToolsetFact {
+                    name: "core".to_string(),
+                    description: "Native Hermes tool registry".to_string(),
+                    tool_count: tool_specs.len(),
+                    enabled: true,
+                    tools: Some(tool_specs.iter().map(|(name, _)| name.clone()).collect()),
+                }],
+                sessions: Vec::new(),
+                ..GatewayFacts::default()
+            };
+            serve(plan, facts).await?;
+        }
         Command::GatewayTransport {
             host,
             port,

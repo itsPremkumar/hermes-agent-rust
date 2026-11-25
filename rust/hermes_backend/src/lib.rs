@@ -28,6 +28,7 @@ pub mod gateway_command_errors;
 pub mod gateway_multiplex;
 pub mod gateway_progress;
 pub mod gateway_runtime;
+pub mod gateway_server;
 pub mod gateway_tickets;
 pub mod gateway_transport;
 pub mod handoff_policy;
