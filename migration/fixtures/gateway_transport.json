@@ -1,0 +1,691 @@
+{
+  "meta": {
+    "source_openrpc": "apps/shared/src/gateway-contract.openrpc.json",
+    "source_contracts": "tui_gateway/contracts/",
+    "jsonrpc": "2.0",
+    "protocol": "hermes-gateway-v1",
+    "methods": [
+      "ping",
+      "config.get",
+      "tools.list",
+      "sessions.list",
+      "session.list",
+      "client.capabilities",
+      "gateway.capabilities"
+    ],
+    "counts": {
+      "cases": 9,
+      "supported": 8
+    },
+    "alias_note": "sessions.list is a skeleton alias; the pinned wire spells it session.list"
+  },
+  "shapes": {
+    "ping": {
+      "schema": "PingResult",
+      "properties": [
+        "pong"
+      ]
+    },
+    "config.get": {
+      "schema": "ConfigGetResult",
+      "properties": [
+        "value",
+        "display",
+        "tool_progress",
+        "model",
+        "provider",
+        "providers",
+        "home",
+        "cwd",
+        "branch",
+        "config",
+        "prompt",
+        "mtime",
+        "mcp_rev"
+      ]
+    },
+    "tools.list": {
+      "schema": "ToolsetsListResult",
+      "properties": [
+        "toolsets"
+      ]
+    },
+    "session.list": {
+      "schema": "SessionListResult",
+      "properties": [
+        "sessions"
+      ]
+    },
+    "client.capabilities": {
+      "schema": "ClientCapabilitiesResult",
+      "properties": [
+        "server_requests",
+        "declines_not_shown",
+        "canonical_clarify_batch"
+      ]
+    },
+    "gateway.capabilities": {
+      "schema": "GatewayCapabilitiesResult",
+      "properties": [
+        "per_session_exclusive_submit"
+      ]
+    },
+    "ToolsetRow": {
+      "schema": "ToolsetRow",
+      "properties": [
+        "name",
+        "description",
+        "tool_count",
+        "enabled",
+        "tools"
+      ]
+    },
+    "SessionListRow": {
+      "schema": "SessionListRow",
+      "properties": [
+        "id",
+        "resolved_id",
+        "title",
+        "preview",
+        "started_at",
+        "message_count",
+        "live_message_count",
+        "source",
+        "_lineage_root_id"
+      ]
+    }
+  },
+  "sha1": [
+    {
+      "input": "",
+      "hex": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+    },
+    {
+      "input": "abc",
+      "hex": "a9993e364706816aba3e25717850c26c9cd0d89d"
+    },
+    {
+      "input": "gateway",
+      "hex": "8a6b3c5e6ba4da6ebfdf08b068ca74f7d99ed161"
+    }
+  ],
+  "upgrade": {
+    "accept": {
+      "key": "dGhlIHNhbXBsZSBub25jZQ==",
+      "accept_key": "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=",
+      "raw": "GET /api/ws?ticket=abc123 HTTP/1.1\r\nHost: 127.0.0.1:8642\r\nUpgrade: websocket\r\nConnection: keep-alive, Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Protocol: hermes-gateway-v1, hermes-gateway-ticket.abc123\r\n\r\n",
+      "response": "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=\r\nSec-WebSocket-Protocol: hermes-gateway-v1\r\n\r\n",
+      "query_ticket": "abc123"
+    },
+    "rejects": [
+      {
+        "name": "missing-key",
+        "raw": "GET /api/ws?ticket=abc123 HTTP/1.1\r\nHost: 127.0.0.1:8642\r\nUpgrade: websocket\r\nConnection: keep-alive, Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Protocol: hermes-gateway-v1, hermes-gateway-ticket.abc123\r\n\r\n",
+        "status": 400,
+        "response": "HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"
+      },
+      {
+        "name": "missing-upgrade",
+        "raw": "GET /api/ws?ticket=abc123 HTTP/1.1\r\nHost: 127.0.0.1:8642\r\nConnection: keep-alive, Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Protocol: hermes-gateway-v1, hermes-gateway-ticket.abc123\r\n\r\n",
+        "status": 400,
+        "response": "HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"
+      },
+      {
+        "name": "wrong-version",
+        "raw": "GET /api/ws?ticket=abc123 HTTP/1.1\r\nHost: 127.0.0.1:8642\r\nUpgrade: websocket\r\nConnection: keep-alive, Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 12\r\nSec-WebSocket-Protocol: hermes-gateway-v1, hermes-gateway-ticket.abc123\r\n\r\n",
+        "status": 400,
+        "response": "HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"
+      },
+      {
+        "name": "bad-key",
+        "raw": "GET /api/ws?ticket=abc123 HTTP/1.1\r\nHost: 127.0.0.1:8642\r\nUpgrade: websocket\r\nConnection: keep-alive, Upgrade\r\nSec-WebSocket-Key: abc\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Protocol: hermes-gateway-v1, hermes-gateway-ticket.abc123\r\n\r\n",
+        "status": 400,
+        "response": "HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"
+      },
+      {
+        "name": "wrong-path",
+        "raw": "GET /api/other HTTP/1.1\r\nHost: 127.0.0.1:8642\r\nUpgrade: websocket\r\nConnection: keep-alive, Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Protocol: hermes-gateway-v1, hermes-gateway-ticket.abc123\r\n\r\n",
+        "status": 404,
+        "response": "HTTP/1.1 404 Not Found\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"
+      },
+      {
+        "name": "wrong-method",
+        "raw": "POST /api/ws?ticket=abc123 HTTP/1.1\r\nHost: 127.0.0.1:8642\r\nUpgrade: websocket\r\nConnection: keep-alive, Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Protocol: hermes-gateway-v1, hermes-gateway-ticket.abc123\r\n\r\n",
+        "status": 405,
+        "response": "HTTP/1.1 405 Method Not Allowed\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"
+      }
+    ]
+  },
+  "frames": {
+    "text": {
+      "hex": "81b4010203047a2069776e6c717462203926332c33262d206a6023383228236f6670696d67263b20736d6f65212823726276606f70263b797e79",
+      "text": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\",\"params\":{}}",
+      "server_hex": "81347b226a736f6e727063223a22322e30222c226964223a312c226d6574686f64223a2270696e67222c22706172616d73223a7b7d7d"
+    },
+    "extended": {
+      "hex": "81fe00c801020304797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c797a7b7c",
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "ping": {
+      "hex": "898201020304696b",
+      "pong_hex": "8a026869"
+    },
+    "close": {
+      "hex": "88850102030402ea617d64",
+      "code": 1000,
+      "reason": "bye",
+      "echo_hex": "880503e8627965"
+    },
+    "errors": [
+      {
+        "name": "truncated",
+        "hex": "81",
+        "error": "Truncated"
+      },
+      {
+        "name": "fragmented",
+        "hex": "01800102030479",
+        "error": "Fragmented"
+      },
+      {
+        "name": "unmasked",
+        "hex": "81027b7d",
+        "error": "UnmaskedClientFrame"
+      },
+      {
+        "name": "binary",
+        "hex": "828301020304736374",
+        "error": "UnsupportedOpcode"
+      },
+      {
+        "name": "invalid-utf8",
+        "hex": "818101020304fe",
+        "error": "InvalidUtf8"
+      },
+      {
+        "name": "invalid-close",
+        "hex": "88810102030402",
+        "error": "InvalidCloseCode"
+      },
+      {
+        "name": "too-large",
+        "hex": "82ffffffffffffffffff01020304",
+        "error": "TooLarge"
+      }
+    ]
+  },
+  "rpc": {
+    "facts": {
+      "pong": true,
+      "per_session_exclusive_submit": true,
+      "server_requests": [
+        "approval",
+        "clarify",
+        "sudo"
+      ],
+      "declines_not_shown": true,
+      "canonical_clarify_batch": false,
+      "config_get": [
+        {
+          "key": "model",
+          "result": {
+            "value": "gpt-test",
+            "display": null,
+            "tool_progress": null,
+            "model": null,
+            "provider": null,
+            "providers": null,
+            "home": null,
+            "cwd": null,
+            "branch": null,
+            "config": null,
+            "prompt": null,
+            "mtime": null,
+            "mcp_rev": null
+          }
+        }
+      ],
+      "toolsets": [
+        {
+          "name": "filesystem",
+          "description": "File reads",
+          "tool_count": 2,
+          "enabled": true,
+          "tools": [
+            "read_file",
+            "write_file"
+          ]
+        },
+        {
+          "name": "browser",
+          "description": "Web access",
+          "tool_count": 1,
+          "enabled": false,
+          "tools": null
+        }
+      ],
+      "sessions": [
+        {
+          "id": "s1",
+          "resolved_id": null,
+          "title": "morning",
+          "preview": "first",
+          "started_at": 1700000000.0,
+          "message_count": 4,
+          "live_message_count": null,
+          "source": "cli",
+          "lineage_root_id": null,
+          "hidden": false
+        },
+        {
+          "id": "s2",
+          "resolved_id": "s1",
+          "title": "compressed",
+          "preview": "second",
+          "started_at": 1700000001.0,
+          "message_count": 9,
+          "live_message_count": 2,
+          "source": "desktop",
+          "lineage_root_id": "s0",
+          "hidden": true
+        }
+      ]
+    },
+    "cases": [
+      {
+        "name": "ping",
+        "request": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "ping",
+          "params": {}
+        },
+        "request_frame": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\",\"params\":{}}\n",
+        "response": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "pong": true
+          }
+        },
+        "response_frame": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"pong\":true}}\n",
+        "supported": true
+      },
+      {
+        "name": "config.get",
+        "request": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "config.get",
+          "params": {
+            "key": "model"
+          }
+        },
+        "request_frame": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"config.get\",\"params\":{\"key\":\"model\"}}\n",
+        "response": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "value": "gpt-test",
+            "display": null,
+            "tool_progress": null,
+            "model": null,
+            "provider": null,
+            "providers": null,
+            "home": null,
+            "cwd": null,
+            "branch": null,
+            "config": null,
+            "prompt": null,
+            "mtime": null,
+            "mcp_rev": null
+          }
+        },
+        "response_frame": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"value\":\"gpt-test\",\"display\":null,\"tool_progress\":null,\"model\":null,\"provider\":null,\"providers\":null,\"home\":null,\"cwd\":null,\"branch\":null,\"config\":null,\"prompt\":null,\"mtime\":null,\"mcp_rev\":null}}\n",
+        "supported": true
+      },
+      {
+        "name": "config.get/unknown-key",
+        "request": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "config.get",
+          "params": {
+            "key": "nope"
+          }
+        },
+        "request_frame": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"config.get\",\"params\":{\"key\":\"nope\"}}\n",
+        "response": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "error": {
+            "code": -32602,
+            "message": "Invalid params: unknown config key: nope"
+          }
+        },
+        "response_frame": "{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32602,\"message\":\"Invalid params: unknown config key: nope\"}}\n",
+        "supported": true
+      },
+      {
+        "name": "tools.list",
+        "request": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "tools.list",
+          "params": {
+            "session_id": null
+          }
+        },
+        "request_frame": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools.list\",\"params\":{\"session_id\":null}}\n",
+        "response": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "toolsets": [
+              {
+                "name": "filesystem",
+                "description": "File reads",
+                "tool_count": 2,
+                "enabled": true,
+                "tools": [
+                  "read_file",
+                  "write_file"
+                ]
+              },
+              {
+                "name": "browser",
+                "description": "Web access",
+                "tool_count": 1,
+                "enabled": false,
+                "tools": null
+              }
+            ]
+          }
+        },
+        "response_frame": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"toolsets\":[{\"name\":\"filesystem\",\"description\":\"File reads\",\"tool_count\":2,\"enabled\":true,\"tools\":[\"read_file\",\"write_file\"]},{\"name\":\"browser\",\"description\":\"Web access\",\"tool_count\":1,\"enabled\":false,\"tools\":null}]}}\n",
+        "supported": true
+      },
+      {
+        "name": "sessions.list/alias",
+        "request": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "sessions.list",
+          "params": {
+            "limit": 1
+          }
+        },
+        "request_frame": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"sessions.list\",\"params\":{\"limit\":1}}\n",
+        "response": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "sessions": [
+              {
+                "id": "s1",
+                "resolved_id": null,
+                "title": "morning",
+                "preview": "first",
+                "started_at": 1700000000.0,
+                "message_count": 4,
+                "live_message_count": null,
+                "source": "cli",
+                "_lineage_root_id": null
+              }
+            ]
+          }
+        },
+        "response_frame": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"sessions\":[{\"id\":\"s1\",\"resolved_id\":null,\"title\":\"morning\",\"preview\":\"first\",\"started_at\":1700000000.0,\"message_count\":4,\"live_message_count\":null,\"source\":\"cli\",\"_lineage_root_id\":null}]}}\n",
+        "supported": true
+      },
+      {
+        "name": "session.list/include-hidden",
+        "request": {
+          "jsonrpc": "2.0",
+          "id": "req-2",
+          "method": "session.list",
+          "params": {
+            "include_hidden": true
+          }
+        },
+        "request_frame": "{\"jsonrpc\":\"2.0\",\"id\":\"req-2\",\"method\":\"session.list\",\"params\":{\"include_hidden\":true}}\n",
+        "response": {
+          "jsonrpc": "2.0",
+          "id": "req-2",
+          "result": {
+            "sessions": [
+              {
+                "id": "s1",
+                "resolved_id": null,
+                "title": "morning",
+                "preview": "first",
+                "started_at": 1700000000.0,
+                "message_count": 4,
+                "live_message_count": null,
+                "source": "cli",
+                "_lineage_root_id": null
+              },
+              {
+                "id": "s2",
+                "resolved_id": "s1",
+                "title": "compressed",
+                "preview": "second",
+                "started_at": 1700000001.0,
+                "message_count": 9,
+                "live_message_count": 2,
+                "source": "desktop",
+                "_lineage_root_id": "s0"
+              }
+            ]
+          }
+        },
+        "response_frame": "{\"jsonrpc\":\"2.0\",\"id\":\"req-2\",\"result\":{\"sessions\":[{\"id\":\"s1\",\"resolved_id\":null,\"title\":\"morning\",\"preview\":\"first\",\"started_at\":1700000000.0,\"message_count\":4,\"live_message_count\":null,\"source\":\"cli\",\"_lineage_root_id\":null},{\"id\":\"s2\",\"resolved_id\":\"s1\",\"title\":\"compressed\",\"preview\":\"second\",\"started_at\":1700000001.0,\"message_count\":9,\"live_message_count\":2,\"source\":\"desktop\",\"_lineage_root_id\":\"s0\"}]}}\n",
+        "supported": true
+      },
+      {
+        "name": "client.capabilities",
+        "request": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "client.capabilities",
+          "params": {
+            "server_requests": true
+          }
+        },
+        "request_frame": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"client.capabilities\",\"params\":{\"server_requests\":true}}\n",
+        "response": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "server_requests": [
+              "approval",
+              "clarify",
+              "sudo"
+            ],
+            "declines_not_shown": true,
+            "canonical_clarify_batch": false
+          }
+        },
+        "response_frame": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"server_requests\":[\"approval\",\"clarify\",\"sudo\"],\"declines_not_shown\":true,\"canonical_clarify_batch\":false}}\n",
+        "supported": true
+      },
+      {
+        "name": "gateway.capabilities",
+        "request": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "gateway.capabilities",
+          "params": {}
+        },
+        "request_frame": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"gateway.capabilities\",\"params\":{}}\n",
+        "response": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "result": {
+            "per_session_exclusive_submit": true
+          }
+        },
+        "response_frame": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"per_session_exclusive_submit\":true}}\n",
+        "supported": true
+      },
+      {
+        "name": "unknown-method",
+        "request": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "does.not.exist",
+          "params": {}
+        },
+        "request_frame": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"does.not.exist\",\"params\":{}}\n",
+        "response": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "error": {
+            "code": -32601,
+            "message": "Method not found: does.not.exist"
+          }
+        },
+        "response_frame": "{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32601,\"message\":\"Method not found: does.not.exist\"}}\n",
+        "supported": false
+      }
+    ],
+    "parse_errors": [
+      {
+        "name": "bad-json",
+        "text": "not json",
+        "error": "InvalidJson"
+      },
+      {
+        "name": "array",
+        "text": "[]",
+        "error": "NotObject"
+      },
+      {
+        "name": "bad-version",
+        "text": "{\"jsonrpc\": \"1.0\", \"id\": 1, \"method\": \"ping\"}",
+        "error": "InvalidVersion"
+      },
+      {
+        "name": "missing-id",
+        "text": "{\"jsonrpc\": \"2.0\", \"method\": \"ping\"}",
+        "error": "MissingId"
+      }
+    ],
+    "envelopes": {
+      "success": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "pong": true
+        }
+      },
+      "error": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "error": {
+          "code": -32601,
+          "message": "Method not found: does.not.exist"
+        }
+      }
+    }
+  },
+  "serve": {
+    "cases": [
+      {
+        "name": "loopback",
+        "facts": {
+          "host": "127.0.0.1",
+          "port": 0,
+          "ticket_required": false,
+          "allow_wildcard_bind": false
+        },
+        "plan": {
+          "bind_addr": "127.0.0.1:0",
+          "advertised_host": "127.0.0.1",
+          "require_ticket": false,
+          "subprotocol": "hermes-gateway-v1"
+        }
+      },
+      {
+        "name": "loopback-ticketed",
+        "facts": {
+          "host": "127.0.0.1",
+          "port": 8642,
+          "ticket_required": true,
+          "allow_wildcard_bind": false
+        },
+        "plan": {
+          "bind_addr": "127.0.0.1:8642",
+          "advertised_host": "127.0.0.1",
+          "require_ticket": true,
+          "subprotocol": "hermes-gateway-v1"
+        }
+      },
+      {
+        "name": "ipv6-loopback",
+        "facts": {
+          "host": "::1",
+          "port": 8642,
+          "ticket_required": false,
+          "allow_wildcard_bind": false
+        },
+        "plan": {
+          "bind_addr": "::1:8642",
+          "advertised_host": "::1",
+          "require_ticket": false,
+          "subprotocol": "hermes-gateway-v1"
+        }
+      },
+      {
+        "name": "wildcard",
+        "facts": {
+          "host": "0.0.0.0",
+          "port": 8642,
+          "ticket_required": false,
+          "allow_wildcard_bind": true
+        },
+        "plan": {
+          "bind_addr": "0.0.0.0:8642",
+          "advertised_host": "127.0.0.1",
+          "require_ticket": true,
+          "subprotocol": "hermes-gateway-v1"
+        }
+      },
+      {
+        "name": "explicit-non-loopback",
+        "facts": {
+          "host": "192.168.1.2",
+          "port": 8642,
+          "ticket_required": false,
+          "allow_wildcard_bind": false
+        },
+        "plan": {
+          "bind_addr": "192.168.1.2:8642",
+          "advertised_host": "127.0.0.1",
+          "require_ticket": true,
+          "subprotocol": "hermes-gateway-v1"
+        }
+      },
+      {
+        "name": "empty-host",
+        "facts": {
+          "host": "",
+          "port": 8642,
+          "ticket_required": false,
+          "allow_wildcard_bind": false
+        },
+        "refusal": "EmptyHost"
+      },
+      {
+        "name": "wildcard-not-allowed",
+        "facts": {
+          "host": "0.0.0.0",
+          "port": 8642,
+          "ticket_required": false,
+          "allow_wildcard_bind": false
+        },
+        "refusal": "WildcardBindNotAllowed"
+      }
+    ]
+  }
+}

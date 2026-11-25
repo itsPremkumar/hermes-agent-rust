@@ -29,6 +29,7 @@ pub mod gateway_multiplex;
 pub mod gateway_progress;
 pub mod gateway_runtime;
 pub mod gateway_tickets;
+pub mod gateway_transport;
 pub mod handoff_policy;
 pub mod kanban_policy;
 pub mod lineage_adoption;
@@ -148,6 +149,19 @@ pub use gateway_tickets::{
     ProfileHomeResolution, TICKET_PURPOSES, TICKET_TTL_SECONDS, TICKETS_PROTOCOL, TicketFacts,
     TicketMatchKind, TicketRequestId, TicketRequestShape, TicketScope, TicketVerdict,
     discovery_verdict, ticket_matches, ticket_verdict,
+};
+pub use gateway_transport::{
+    AcceptedUpgrade, ClientFrame, ConfigGetFact, DispatchError, DispatchOutcome, FrameError,
+    GatewayFacts, GatewayQuery, GatewayRpcError, GatewayRpcRequest, GatewayRpcResponse,
+    JSONRPC_INVALID_PARAMS, JSONRPC_METHOD_NOT_FOUND, JSONRPC_METHOD_NOT_FOUND_MESSAGE,
+    JSONRPC_VERSION, RpcRequestError, ServePlan, ServePlanFacts, ServeRefusal, SessionFact,
+    ToolsetFact, UPGRADE_PATH, UpgradeDecision, UpgradeReject, UpgradeRequest,
+    WEBSOCKET_MAGIC_GUID, WEBSOCKET_VERSION, base64_decode, base64_encode, boot_method_names,
+    build_serve_plan, close_frame, dispatch, encode_server_frame, error_envelope, is_loopback_host,
+    method_not_found_envelope, parse_client_frame, parse_query, parse_rpc_request,
+    parse_upgrade_request, pong_frame, rejection_response, reply_to_client_frame,
+    sec_websocket_accept, server_text_frame, sha1, success_envelope, switching_protocols_response,
+    ticket_subprotocol, upgrade_decision, upgrade_for_plan,
 };
 pub use handoff_policy::{
     ClaimOutcome, ClaimVerdict, HandoffEligibility, HandoffFacts, HandoffTarget,

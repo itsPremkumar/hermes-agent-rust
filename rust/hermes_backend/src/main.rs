@@ -315,6 +315,15 @@ enum Command {
         #[command(subcommand)]
         action: StatusAction,
     },
+    /// Render a gateway-transport serve plan from injected facts (read-only).
+    GatewayTransport {
+        #[arg(long, default_value = "127.0.0.1")]
+        host: String,
+        #[arg(long, default_value_t = 0)]
+        port: u16,
+        #[arg(long)]
+        ticket_required: bool,
+    },
     /// Render caller-supplied proxy status facts (read-only).
     Proxy {
         #[command(subcommand)]
@@ -776,6 +785,25 @@ async fn run() -> Result<()> {
         Command::Gateway { action } => match action {
             StatusAction::Status => emit(cli::dispatch("gateway", &["status".into()], &cli_ctx)?),
         },
+        Command::GatewayTransport {
+            host,
+            port,
+            ticket_required,
+        } => {
+            use hermes_backend::gateway_transport::{ServePlanFacts, build_serve_plan};
+            match build_serve_plan(&ServePlanFacts {
+                host,
+                port,
+                ticket_required,
+                allow_wildcard_bind: false,
+            }) {
+                Ok(plan) => println!(
+                    "{} -> {} require_ticket={}",
+                    plan.bind_addr, plan.advertised_host, plan.require_ticket
+                ),
+                Err(reason) => eprintln!("refused: {reason:?}"),
+            }
+        }
         Command::Proxy { action } => match action {
             StatusAction::Status => emit(cli::dispatch("proxy", &["status".into()], &cli_ctx)?),
         },
