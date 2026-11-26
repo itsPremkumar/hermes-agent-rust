@@ -891,7 +891,9 @@ async fn run() -> Result<()> {
                     read_max_chars: 100_000,
                 })),
             };
-            serve(plan, facts, boot_facts, Some(turn)).await?;
+            let store =
+                std::sync::Arc::new(hermes_backend::SessionStore::new(config.sessions_dir())?);
+            serve(plan, facts, boot_facts, Some(turn), store).await?;
         }
         Command::GatewayTransport {
             host,

@@ -15,6 +15,7 @@ use hermes_providers::ApiMode;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
+use crate::gateway_boot::SessionCreateVerdict;
 use crate::gateway_boot::{BootFacts, boot_method_names, dispatch as boot_dispatch};
 use crate::gateway_events::{
     EventContext, GatewayReadyFacts, MessageCompletePayload, MessageDeltaPayload,
@@ -29,7 +30,10 @@ use crate::gateway_transport::{
 };
 use crate::gateway_turn::{METHOD_PROMPT_SUBMIT, canonical_result};
 use crate::llm::{system_prompt, user_message};
-use crate::{LlmClient, Message, Registry, final_answer, run_turn};
+use crate::{
+    LlmClient, Message, Registry, SessionStore, final_answer, new_session_id, run_turn,
+    valid_session_id,
+};
 
 /// Everything a live turn needs. No credentials means `prompt.submit` fails
 /// closed with a typed error — never a fabricated assistant answer.
@@ -55,6 +59,7 @@ pub async fn serve(
     facts: GatewayFacts,
     boot_facts: BootFacts,
     turn: Option<TurnRuntime>,
+    store: Arc<SessionStore>,
 ) -> io::Result<()> {
     let listener = TcpListener::bind(&plan.bind_addr).await?;
     tracing::info!(bind = %plan.bind_addr, "rust gateway listening");
@@ -64,8 +69,9 @@ pub async fn serve(
         let facts = facts.clone();
         let boot_facts = boot_facts.clone();
         let turn = turn.clone();
+        let store = store.clone();
         tokio::spawn(async move {
-            if let Err(error) = handle(socket, plan, facts, boot_facts, turn).await {
+            if let Err(error) = handle(socket, plan, facts, boot_facts, turn, store).await {
                 tracing::debug!(%peer, ?error, "gateway connection ended");
             }
         });
@@ -81,12 +87,79 @@ async fn write_event(
     socket.write_all(&server_text_frame(&wire)).await
 }
 
+async fn write_rpc(socket: &mut TcpStream, id: &Value, result: Value) -> io::Result<()> {
+    let wire = serde_json::to_string(&success_envelope(id, result))
+        .unwrap_or_else(|_| "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32603,\"message\":\"serialization failed\"}}".to_string());
+    socket.write_all(&server_text_frame(&wire)).await
+}
+
+/// `session.create` / `session.list` backed by the real JSON session store.
+async fn handle_session_method(
+    socket: &mut TcpStream,
+    request: &GatewayRpcRequest,
+    store: &SessionStore,
+) -> io::Result<bool> {
+    match request.method.as_str() {
+        "session.create" => {
+            let requested = request
+                .params
+                .get("session_id")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string();
+            let id = if valid_session_id(&requested) {
+                requested
+            } else {
+                new_session_id()
+            };
+            store
+                .save(&id, &[])
+                .map_err(|error| io::Error::other(format!("session save: {error}")))?;
+            let verdict = SessionCreateVerdict {
+                session_id: id.clone(),
+                stored_session_id: id,
+                message_count: 0,
+                messages: Vec::new(),
+                info: serde_json::json!({ "status": "active" }),
+            };
+            let result = serde_json::to_value(verdict).unwrap_or_else(|_| serde_json::json!({}));
+            write_rpc(socket, &request.id, result).await?;
+            Ok(true)
+        }
+        "session.list" => {
+            let ids = store
+                .list()
+                .map_err(|error| io::Error::other(format!("session list: {error}")))?;
+            let rows: Vec<Value> = ids
+                .into_iter()
+                .map(|id| {
+                    serde_json::json!({
+                        "id": id,
+                        "resolved_id": Value::Null,
+                        "title": "",
+                        "preview": "",
+                        "started_at": 0.0,
+                        "message_count": 0,
+                        "live_message_count": Value::Null,
+                        "source": "cli",
+                        "_lineage_root_id": Value::Null,
+                    })
+                })
+                .collect();
+            write_rpc(socket, &request.id, serde_json::json!({ "sessions": rows })).await?;
+            Ok(true)
+        }
+        _ => Ok(false),
+    }
+}
+
 /// One `prompt.submit`: typed receipt, real turn through `run_turn`, then events.
 /// Returns `true` when the method was handled (including typed refusals).
 async fn handle_prompt_submit(
     socket: &mut TcpStream,
     request: &GatewayRpcRequest,
     turn: Option<&TurnRuntime>,
+    store: &SessionStore,
 ) -> io::Result<bool> {
     if request.method != METHOD_PROMPT_SUBMIT {
         return Ok(false);
@@ -168,6 +241,11 @@ async fn handle_prompt_submit(
     .await
     .map_err(|error| io::Error::other(format!("turn failed: {error}")))?;
     let answer = final_answer(&messages).unwrap_or("").to_string();
+    if valid_session_id(&session_id) {
+        if let Err(error) = store.save(&session_id, &messages) {
+            tracing::debug!(%error, "session transcript not persisted");
+        }
+    }
 
     // Event sequence: session.info -> message.start -> message.delta -> message.complete.
     let mut ctx = EventContext {
@@ -267,6 +345,7 @@ async fn handle(
     facts: GatewayFacts,
     boot_facts: BootFacts,
     turn: Option<TurnRuntime>,
+    store: Arc<SessionStore>,
 ) -> io::Result<()> {
     let mut pending: Vec<u8> = Vec::new();
     let mut chunk = [0u8; 4096];
@@ -343,7 +422,12 @@ async fn handle(
                             continue;
                         }
                     };
-                    if handle_prompt_submit(&mut socket, &request, turn.as_ref()).await? {
+                    if handle_session_method(&mut socket, &request, store.as_ref()).await? {
+                        continue;
+                    }
+                    if handle_prompt_submit(&mut socket, &request, turn.as_ref(), store.as_ref())
+                        .await?
+                    {
                         continue;
                     }
                     let response = if boot_method_names().contains(&request.method.as_str()) {
