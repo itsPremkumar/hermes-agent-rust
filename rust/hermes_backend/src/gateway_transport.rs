@@ -308,6 +308,10 @@ pub struct UpgradeRequest {
 pub struct AcceptedUpgrade {
     pub accept_key: String,
     pub protocol: String,
+    /// Echo the subprotocol header only when the client requested one.
+    /// Explicit-URL clients send no subprotocol; emitting one anyway is an
+    /// RFC violation and makes undici-based clients reject the handshake.
+    pub echo_protocol: bool,
 }
 
 /// The single outcome of an upgrade decision: accept with headers, or reject.
@@ -452,10 +456,12 @@ pub fn switching_protocols_response(accepted: &AcceptedUpgrade) -> String {
          Sec-WebSocket-Accept: {}\r\n",
         accepted.accept_key
     );
-    out.push_str(&format!(
-        "Sec-WebSocket-Protocol: {}\r\n",
-        accepted.protocol
-    ));
+    if accepted.echo_protocol {
+        out.push_str(&format!(
+            "Sec-WebSocket-Protocol: {}\r\n",
+            accepted.protocol
+        ));
+    }
     out.push_str("\r\n");
     out
 }
@@ -1030,6 +1036,7 @@ pub fn upgrade_for_plan(
     Ok(AcceptedUpgrade {
         accept_key: sec_websocket_accept(&request.key),
         protocol: plan.subprotocol.clone(),
+        echo_protocol: request.subprotocol.is_some(),
     })
 }
 

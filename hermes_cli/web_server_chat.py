@@ -575,7 +575,14 @@ def _resolve_chat_argv(
     # Without the attach URL, gatewayClient bootstraps through the profile's own
     # gateway (ui-tui/scripts/gateway_bootstrap.py) under the HERMES_HOME set above;
     # it never spawns a standalone `tui_gateway.entry` writer.
-    if profile_dir is None and (gateway_ws_url := _build_gateway_ws_url()):
+    # An operator-supplied URL wins: it lets the original TUI attach to an
+    # explicit gateway (e.g. the native Rust gateway) instead of this server's
+    # in-memory Python one. Only fill the default when nothing was supplied.
+    if (
+        profile_dir is None
+        and not env.get("HERMES_TUI_GATEWAY_URL")
+        and (gateway_ws_url := _build_gateway_ws_url())
+    ):
         env["HERMES_TUI_GATEWAY_URL"] = gateway_ws_url
 
     return list(argv), str(cwd) if cwd else None, env
