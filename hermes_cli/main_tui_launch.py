@@ -127,6 +127,13 @@ def _tui_node_bin(bin: str) -> str:
             return env_node
     from pm import ensure
     path = shutil.which(bin, path=ensure(bin).env["PATH"])
+    # pywinpty's CreateProcess wrapper on Windows refuses PM's bundled node
+    # ("%1 is not a valid Win32 application") although it runs from a shell.
+    # A system node resolves and spawns correctly; prefer it for PTY launches.
+    if path and os.name == "nt":
+        direct = shutil.which(bin)
+        if direct and os.path.isfile(direct) and os.path.normcase(direct) != os.path.normcase(path):
+            return direct
     if not path:
         print(
             f"Node.js is required for the TUI but `{bin}` was not found. Install it from "
