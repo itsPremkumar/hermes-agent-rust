@@ -30,9 +30,11 @@ pub mod gateway_desktop;
 pub mod gateway_events;
 pub mod gateway_multiplex;
 pub mod gateway_progress;
+pub mod gateway_rest;
 pub mod gateway_runtime;
 pub mod gateway_server;
 pub mod gateway_state;
+pub mod gateway_stream;
 pub mod gateway_tickets;
 pub mod gateway_transport;
 pub mod gateway_turn;
@@ -172,6 +174,17 @@ pub use gateway_progress::{
 pub use gateway_runtime::{
     Adapter, ContractAdapter, DeliverySink, FailClosedSink, GatewayError, NormalizedInbound,
     NormalizedOutbound, RecordingSink, Router, TransportKind, is_delivery_allowed,
+};
+pub use gateway_stream::{
+    ADMISSION_STATUSES as STREAM_ADMISSION_STATUSES, COMPLETE_PAYLOAD_FIELDS,
+    COMPLETION_STATUSES as STREAM_COMPLETION_STATUSES, DELTA_PAYLOAD_FIELDS, Delta,
+    EVENT_MESSAGE_COMPLETE as STREAM_EVENT_MESSAGE_COMPLETE,
+    EVENT_MESSAGE_DELTA as STREAM_EVENT_MESSAGE_DELTA, EVENT_METHOD as STREAM_EVENT_METHOD,
+    JSONRPC_VERSION as STREAM_JSONRPC_VERSION,
+    METHOD_PROMPT_RECEIPT as STREAM_METHOD_PROMPT_RECEIPT, RECEIPT_PARAM_FIELDS, ReceiptSkipReason,
+    ReceiptVerdict, STREAM_FACT_KEYS, StreamFacts, StreamFrame, StreamFrameKind, StreamPlan,
+    StreamRefusalReason, StreamVerdict, TERMINAL_RECEIPT_STATUSES, chunk_stream,
+    message_complete_payload, prompt_receipt_verdict, stream_plan,
 };
 pub use gateway_tickets::{
     DiscoveryCheck, MAX_REQUEST_LINE_BYTES, MAX_TICKET_CHARS, MintOutcome, PROFILE_NOT_SERVED,

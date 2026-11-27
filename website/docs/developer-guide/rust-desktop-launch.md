@@ -143,3 +143,80 @@ stops all children and restores every variable it changed.
 - Not verified: a chat turn, renderer boot success against the Rust listener, canonical wire
   negotiation, tool calls, approvals, or signed/MSIX install. The live Desktop process was
   started by the harness on alternate ports and then stopped; no UI assertion was made.
+
+## Phase 2 — opt-in external-gateway seam and the live REST/stream surface
+
+The harness above still uses the generic `HERMES_DESKTOP_REMOTE_URL` route. A narrower, explicit
+seam now exists for pointing **both** descriptors at an already-running external gateway:
+
+| Variable | Effect |
+|---|---|
+| `HERMES_DESKTOP_GATEWAY_URL` | Opt-in switch. A non-empty `http(s)://host[:port][/prefix]` base URL makes Electron main return an explicit descriptor for both the WS URL and the REST `baseUrl`, skipping `ensureBackend()` and ticket minting. Unset ⇒ every path is byte-identical to before. |
+| `HERMES_DESKTOP_REMOTE_TOKEN` | Optional credential reused from the remote route. Sent as both `?token=` (what the Rust listener reads) and `?ticket=` (which the renderer moves into its canonical subprotocol). With no token, the documented placeholder `dev-external` is used — **not** a minted grant. |
+
+Implementation: `apps/desktop/electron/dev-gateway-override.ts` (pure helper, 5 vitest cases in
+`dev-gateway-override.test.ts`) plus hooks in `electron/main.ts` (`freshGatewayWsUrl`,
+`connectDesktopProfileRoute`, `hermes:gateway:ws-url-for`, registry/API dispatch and remote
+interception). `pnpm exec vitest run electron/dev-gateway-override.test.ts` → 5 passed;
+`pnpm exec tsc --build tsconfig.electron.json` → exit 0.
+
+### Verified over the live Rust listener (real HTTP + WebSocket clients)
+
+```
+GET /api/health           -> 200 {"ok":true,"version":"","displayVersion":"",...}
+GET /api/config           -> 200 {"model":"gpt-4o-mini","profile":"default",...}
+GET /api/config/defaults  -> 200 {}
+GET /api/sessions         -> 200 {"sessions":[]}
+GET /api/profiles         -> 200 {"profiles":[]}
+GET /api/nope             -> 404 {"detail":"No such API endpoint: /api/nope"}
+session.resume            -> {"session_id":...,"stored_session_id":...,"messages":[],...}
+prompt.submit             -> receipt -> session.info -> message.start
+                             -> message.delta (seq=2, 24-byte chunks)
+                             -> message.delta (seq=3)
+                             -> message.complete (text = full accumulated answer)
+```
+
+The GET decisions live in `rust/hermes_backend/src/gateway_rest.rs` (27 replay cases) and the
+delta/complete/receipt decisions in `rust/hermes_backend/src/gateway_stream.rs` (35 replay cases),
+both with recorded fixtures and Python freshness guards in `migration/`. Live evidence: a real
+turn against the fake endpoint produced the accumulated text `Hello from the Rust backend`,
+split into two canonical `message.delta` frames with monotonic envelope `seq`, then a
+`message.complete` carrying the full string.
+
+### Still honest (Phase 2 gaps)
+
+- The REST core is **GET-only** and serves injected facts; no REST writes, control socket,
+  discovery descriptor, or ticket minter. `?ticket=` is accepted but not validated unless the
+  listener is started with `--ticket-required` (and the dev seam's ticket is a placeholder).
+- `/api/sessions` and `/api/profiles` are empty in the harness because the runtime injects no
+  roster rows; the sidebar is therefore empty even though turns work.
+- `/api/status`, `/api/webapp/socket-ticket`, out-of-band roster/agent resolvers and plugin WS
+  URLs still follow the legacy path.
+- No tool calls, approvals, or server→client requests have been exercised on this surface.
+
+### UI-level turn: VERIFIED
+
+The packaged `Hermes.exe` was launched with `--remote-debugging-port=9222` and driven through
+CDP (real renderer, not a stubbed client). Sequence:
+
+1. First-run setup → "Connect to existing Hermes" → `http://127.0.0.1:8792` + token `dev-token`.
+   `Test connection` reported `Connected to http://127.0.0.1:8792 (0.1.0).` — this required the
+   new `GET /api/status` REST handler, because Electron's `testDesktopConnectionConfig` probes
+   `/api/status` over HTTP and then `/api/ws` over WebSocket.
+2. `Apply and reconnect` dismissed the setup overlay; the status bar showed `Backend ready` and
+   `backend v0.1.0`.
+3. Typed `hello from the desktop UI` into the composer and sent it via the renderer's real Send
+   action (CDP native input + Enter).
+4. The chat rendered `Hello from the Rust backend` as the assistant reply, and the session
+   appeared in the sidebar. Screenshot evidence: `%TEMP%\opencode\desktop-rust-turn.png`.
+
+A duplicate-`seq` bug was found and fixed during this verification: `message.start` and the first
+`message.delta` both carried `seq=2`, so the canonical client dropped the first text chunk and
+only the last chunk (`end`) rendered. The event context is now the sole seq authority and each
+frame takes `ctx.next_seq()`; the wire is `session.info=1 → message.start=2 → delta=3 → delta=4
+→ message.complete=5`, monotonic and unique.
+
+Honest caveat: the status bar shows `Backend out of date` because the Rust listener reports its
+own crate version (`0.1.0`), which is older than the Desktop build's expected runtime version.
+That is a version-advertisement mismatch, not a failed turn — the turn above completed. It is
+left visible rather than masked with a fake version.

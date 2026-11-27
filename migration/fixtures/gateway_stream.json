@@ -1,0 +1,1701 @@
+{
+  "meta": {
+    "sources": {
+      "events": "tui_gateway/contracts/events.py",
+      "canonical": "tui_gateway/contracts/canonical.py",
+      "prompt_turn": "tui_gateway/prompt_turn.py",
+      "methods_prompt": "tui_gateway/methods_prompt.py",
+      "session_controls": "gateway/session_controls.py",
+      "wiring_doc": "website/docs/developer-guide/rust-gateway-wiring.md"
+    },
+    "jsonrpc": "2.0",
+    "completion_statuses": [
+      "complete",
+      "error",
+      "interrupted"
+    ],
+    "admission_statuses": [
+      "queued",
+      "started",
+      "unknown",
+      "terminal"
+    ],
+    "terminal_receipt_statuses": [
+      "terminal",
+      "unknown"
+    ],
+    "delta_payload_fields": [
+      "text",
+      "rendered",
+      "verbose",
+      "turn_id",
+      "segment",
+      "offset"
+    ],
+    "complete_payload_fields": [
+      "text",
+      "usage",
+      "status"
+    ],
+    "receipt_param_fields": [
+      "session_id",
+      "admission_id",
+      "include_result"
+    ],
+    "stream_fact_keys": [
+      "fragments",
+      "rendered",
+      "verbose",
+      "turn_id",
+      "segment",
+      "offset",
+      "session_id",
+      "admission_id",
+      "next_seq",
+      "usage",
+      "completion_status",
+      "receipt_status",
+      "prompt_receipt_capable",
+      "include_result",
+      "replay_epoch",
+      "authority_epoch",
+      "execution_generation",
+      "receipt_request_id"
+    ],
+    "counts": {
+      "chunk": 8,
+      "complete": 5,
+      "receipt": 11,
+      "plan": 11,
+      "total": 35
+    }
+  },
+  "shapes": {
+    "stream_delta_fields": [
+      "text",
+      "rendered",
+      "verbose"
+    ],
+    "message_delta_own_fields": [
+      "text",
+      "turn_id",
+      "segment",
+      "offset"
+    ],
+    "message_delta_composed_fields": [
+      "text",
+      "rendered",
+      "verbose",
+      "turn_id",
+      "segment",
+      "offset"
+    ],
+    "message_complete_fields": [
+      "text",
+      "usage",
+      "status",
+      "reasoning",
+      "warning",
+      "response_previewed",
+      "response_reused",
+      "response_transformed",
+      "billing",
+      "failure_reason",
+      "rendered",
+      "error",
+      "recoverable",
+      "error_surface",
+      "partial",
+      "persisted_turn"
+    ],
+    "turn_status_values": [
+      "complete",
+      "error",
+      "interrupted"
+    ],
+    "prompt_receipt_params": [
+      "session_id",
+      "admission_id",
+      "include_result"
+    ],
+    "prompt_receipt_result_extra": [
+      "result",
+      "usage"
+    ],
+    "admission_status_literal": [
+      "queued",
+      "started",
+      "unknown",
+      "terminal"
+    ],
+    "event_names": [
+      "message.delta",
+      "message.complete"
+    ]
+  },
+  "chunk": [
+    {
+      "name": "plain-two-fragments",
+      "facts": {
+        "fragments": [
+          "Hello, ",
+          "world"
+        ]
+      },
+      "expected_deltas": [
+        {
+          "seq": 1,
+          "text": "Hello, ",
+          "rendered": null,
+          "verbose": null,
+          "turn_id": null,
+          "segment": null,
+          "offset": null
+        },
+        {
+          "seq": 2,
+          "text": "world",
+          "rendered": null,
+          "verbose": null,
+          "turn_id": null,
+          "segment": null,
+          "offset": null
+        }
+      ],
+      "expected_text": "Hello, world",
+      "expected_next_seq": 3
+    },
+    {
+      "name": "empty-fragments-dropped",
+      "facts": {
+        "fragments": [
+          "",
+          "a",
+          "",
+          "b"
+        ],
+        "next_seq": 3
+      },
+      "expected_deltas": [
+        {
+          "seq": 3,
+          "text": "a",
+          "rendered": null,
+          "verbose": null,
+          "turn_id": null,
+          "segment": null,
+          "offset": null
+        },
+        {
+          "seq": 4,
+          "text": "b",
+          "rendered": null,
+          "verbose": null,
+          "turn_id": null,
+          "segment": null,
+          "offset": null
+        }
+      ],
+      "expected_text": "ab",
+      "expected_next_seq": 5
+    },
+    {
+      "name": "null-boundary",
+      "facts": {
+        "fragments": [
+          "one",
+          null,
+          "two"
+        ],
+        "next_seq": 1,
+        "segment": 2,
+        "offset": 5
+      },
+      "expected_deltas": [
+        {
+          "seq": 1,
+          "text": "one",
+          "rendered": null,
+          "verbose": null,
+          "turn_id": null,
+          "segment": 2,
+          "offset": 5
+        },
+        {
+          "seq": 2,
+          "text": null,
+          "rendered": null,
+          "verbose": null,
+          "turn_id": null,
+          "segment": 2,
+          "offset": 5
+        },
+        {
+          "seq": 3,
+          "text": "two",
+          "rendered": null,
+          "verbose": null,
+          "turn_id": null,
+          "segment": 3,
+          "offset": 5
+        }
+      ],
+      "expected_text": "onetwo",
+      "expected_next_seq": 4
+    },
+    {
+      "name": "all-empty",
+      "facts": {
+        "fragments": [
+          "",
+          ""
+        ],
+        "next_seq": 7
+      },
+      "expected_deltas": [],
+      "expected_text": "",
+      "expected_next_seq": 7
+    },
+    {
+      "name": "unicode-utf16-offset",
+      "facts": {
+        "fragments": [
+          "A\ud83d\ude00",
+          "B"
+        ],
+        "offset": 0
+      },
+      "expected_deltas": [
+        {
+          "seq": 1,
+          "text": "A\ud83d\ude00",
+          "rendered": null,
+          "verbose": null,
+          "turn_id": null,
+          "segment": null,
+          "offset": 0
+        },
+        {
+          "seq": 2,
+          "text": "B",
+          "rendered": null,
+          "verbose": null,
+          "turn_id": null,
+          "segment": null,
+          "offset": 3
+        }
+      ],
+      "expected_text": "A\ud83d\ude00B",
+      "expected_next_seq": 3
+    },
+    {
+      "name": "rendered-verbose-turn-id",
+      "facts": {
+        "fragments": [
+          "x"
+        ],
+        "rendered": "<b>x</b>",
+        "verbose": true,
+        "turn_id": "turn-1"
+      },
+      "expected_deltas": [
+        {
+          "seq": 1,
+          "text": "x",
+          "rendered": "<b>x</b>",
+          "verbose": true,
+          "turn_id": "turn-1",
+          "segment": null,
+          "offset": null
+        }
+      ],
+      "expected_text": "x",
+      "expected_next_seq": 2
+    },
+    {
+      "name": "leading-boundary",
+      "facts": {
+        "fragments": [
+          null,
+          "hi"
+        ]
+      },
+      "expected_deltas": [
+        {
+          "seq": 1,
+          "text": null,
+          "rendered": null,
+          "verbose": null,
+          "turn_id": null,
+          "segment": null,
+          "offset": null
+        },
+        {
+          "seq": 2,
+          "text": "hi",
+          "rendered": null,
+          "verbose": null,
+          "turn_id": null,
+          "segment": null,
+          "offset": null
+        }
+      ],
+      "expected_text": "hi",
+      "expected_next_seq": 3
+    },
+    {
+      "name": "no-fragments",
+      "facts": {},
+      "expected_deltas": [],
+      "expected_text": "",
+      "expected_next_seq": 1
+    }
+  ],
+  "complete": [
+    {
+      "name": "basic",
+      "final_text": "Hello, world",
+      "facts": {
+        "usage": {
+          "input_tokens": 10
+        },
+        "completion_status": "complete"
+      },
+      "expected": {
+        "text": "Hello, world",
+        "usage": {
+          "input_tokens": 10
+        },
+        "status": "complete"
+      }
+    },
+    {
+      "name": "empty-text",
+      "final_text": "",
+      "facts": {
+        "usage": null,
+        "completion_status": "interrupted"
+      },
+      "expected": {
+        "text": "",
+        "usage": null,
+        "status": "interrupted"
+      }
+    },
+    {
+      "name": "error-with-usage",
+      "final_text": "partial",
+      "facts": {
+        "usage": {
+          "output_tokens": 2
+        },
+        "completion_status": "error"
+      },
+      "expected": {
+        "text": "partial",
+        "usage": {
+          "output_tokens": 2
+        },
+        "status": "error"
+      }
+    },
+    {
+      "name": "accumulated-across-boundary",
+      "final_text": "onetwo",
+      "facts": {
+        "usage": {
+          "total": 5
+        }
+      },
+      "expected": {
+        "text": "onetwo",
+        "usage": {
+          "total": 5
+        },
+        "status": "complete"
+      }
+    },
+    {
+      "name": "default-status",
+      "final_text": "hi",
+      "facts": {},
+      "expected": {
+        "text": "hi",
+        "usage": null,
+        "status": "complete"
+      }
+    }
+  ],
+  "receipt": [
+    {
+      "name": "terminal-emit",
+      "facts": {
+        "fragments": [],
+        "rendered": null,
+        "verbose": false,
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_id": "sid",
+        "admission_id": "adm-1",
+        "next_seq": 1,
+        "usage": null,
+        "completion_status": "complete",
+        "receipt_status": "terminal",
+        "prompt_receipt_capable": true,
+        "include_result": false,
+        "replay_epoch": "epoch-1",
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "receipt_request_id": "r-receipt"
+      },
+      "expected": {
+        "Emit": {
+          "params": {
+            "session_id": "sid",
+            "admission_id": "adm-1"
+          }
+        }
+      }
+    },
+    {
+      "name": "terminal-include-result",
+      "facts": {
+        "fragments": [],
+        "rendered": null,
+        "verbose": false,
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_id": "sid",
+        "admission_id": "adm-1",
+        "next_seq": 1,
+        "usage": null,
+        "completion_status": "complete",
+        "receipt_status": "terminal",
+        "prompt_receipt_capable": true,
+        "include_result": true,
+        "replay_epoch": "epoch-1",
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "receipt_request_id": "r-receipt"
+      },
+      "expected": {
+        "Emit": {
+          "params": {
+            "session_id": "sid",
+            "admission_id": "adm-1",
+            "include_result": true
+          }
+        }
+      }
+    },
+    {
+      "name": "unknown-emit",
+      "facts": {
+        "fragments": [],
+        "rendered": null,
+        "verbose": false,
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_id": "sid",
+        "admission_id": "adm-1",
+        "next_seq": 1,
+        "usage": null,
+        "completion_status": "complete",
+        "receipt_status": "unknown",
+        "prompt_receipt_capable": true,
+        "include_result": false,
+        "replay_epoch": "epoch-1",
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "receipt_request_id": "r-receipt"
+      },
+      "expected": {
+        "Emit": {
+          "params": {
+            "session_id": "sid",
+            "admission_id": "adm-1"
+          }
+        }
+      }
+    },
+    {
+      "name": "unknown-include-result-omitted",
+      "facts": {
+        "fragments": [],
+        "rendered": null,
+        "verbose": false,
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_id": "sid",
+        "admission_id": "adm-1",
+        "next_seq": 1,
+        "usage": null,
+        "completion_status": "complete",
+        "receipt_status": "unknown",
+        "prompt_receipt_capable": true,
+        "include_result": true,
+        "replay_epoch": "epoch-1",
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "receipt_request_id": "r-receipt"
+      },
+      "expected": {
+        "Emit": {
+          "params": {
+            "session_id": "sid",
+            "admission_id": "adm-1"
+          }
+        }
+      }
+    },
+    {
+      "name": "queued-skip",
+      "facts": {
+        "fragments": [],
+        "rendered": null,
+        "verbose": false,
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_id": "sid",
+        "admission_id": "adm-1",
+        "next_seq": 1,
+        "usage": null,
+        "completion_status": "complete",
+        "receipt_status": "queued",
+        "prompt_receipt_capable": true,
+        "include_result": false,
+        "replay_epoch": "epoch-1",
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "receipt_request_id": "r-receipt"
+      },
+      "expected": {
+        "Skip": {
+          "reason": "non_terminal"
+        }
+      }
+    },
+    {
+      "name": "started-skip",
+      "facts": {
+        "fragments": [],
+        "rendered": null,
+        "verbose": false,
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_id": "sid",
+        "admission_id": "adm-1",
+        "next_seq": 1,
+        "usage": null,
+        "completion_status": "complete",
+        "receipt_status": "started",
+        "prompt_receipt_capable": true,
+        "include_result": false,
+        "replay_epoch": "epoch-1",
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "receipt_request_id": "r-receipt"
+      },
+      "expected": {
+        "Skip": {
+          "reason": "non_terminal"
+        }
+      }
+    },
+    {
+      "name": "not-capable",
+      "facts": {
+        "fragments": [],
+        "rendered": null,
+        "verbose": false,
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_id": "sid",
+        "admission_id": "adm-1",
+        "next_seq": 1,
+        "usage": null,
+        "completion_status": "complete",
+        "receipt_status": "terminal",
+        "prompt_receipt_capable": false,
+        "include_result": false,
+        "replay_epoch": "epoch-1",
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "receipt_request_id": "r-receipt"
+      },
+      "expected": {
+        "Skip": {
+          "reason": "not_capable"
+        }
+      }
+    },
+    {
+      "name": "unknown-status-string",
+      "facts": {
+        "fragments": [],
+        "rendered": null,
+        "verbose": false,
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_id": "sid",
+        "admission_id": "adm-1",
+        "next_seq": 1,
+        "usage": null,
+        "completion_status": "complete",
+        "receipt_status": "mystery",
+        "prompt_receipt_capable": true,
+        "include_result": false,
+        "replay_epoch": "epoch-1",
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "receipt_request_id": "r-receipt"
+      },
+      "expected": {
+        "Skip": {
+          "reason": "unknown_status"
+        }
+      }
+    },
+    {
+      "name": "missing-session",
+      "facts": {
+        "fragments": [],
+        "rendered": null,
+        "verbose": false,
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_id": "",
+        "admission_id": "adm-1",
+        "next_seq": 1,
+        "usage": null,
+        "completion_status": "complete",
+        "receipt_status": "terminal",
+        "prompt_receipt_capable": true,
+        "include_result": false,
+        "replay_epoch": "epoch-1",
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "receipt_request_id": "r-receipt"
+      },
+      "expected": {
+        "Skip": {
+          "reason": "missing_session_id"
+        }
+      }
+    },
+    {
+      "name": "missing-admission",
+      "facts": {
+        "fragments": [],
+        "rendered": null,
+        "verbose": false,
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_id": "sid",
+        "admission_id": "",
+        "next_seq": 1,
+        "usage": null,
+        "completion_status": "complete",
+        "receipt_status": "terminal",
+        "prompt_receipt_capable": true,
+        "include_result": false,
+        "replay_epoch": "epoch-1",
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "receipt_request_id": "r-receipt"
+      },
+      "expected": {
+        "Skip": {
+          "reason": "missing_admission_id"
+        }
+      }
+    },
+    {
+      "name": "defaults",
+      "facts": {},
+      "expected": {
+        "Skip": {
+          "reason": "unknown_status"
+        }
+      }
+    }
+  ],
+  "plan": [
+    {
+      "name": "queued-two-deltas",
+      "facts": {
+        "fragments": [
+          "Hello, ",
+          "world"
+        ],
+        "rendered": null,
+        "verbose": false,
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_id": "sid",
+        "admission_id": "adm-1",
+        "next_seq": 1,
+        "usage": {
+          "input_tokens": 10
+        },
+        "completion_status": "complete",
+        "receipt_status": "queued",
+        "prompt_receipt_capable": true,
+        "include_result": false,
+        "replay_epoch": "epoch-1",
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "receipt_request_id": "r-receipt"
+      },
+      "expected": {
+        "Planned": {
+          "plan": {
+            "session_id": "sid",
+            "admission_id": "adm-1",
+            "delta_count": 2,
+            "final_text": "Hello, world",
+            "next_seq": 4,
+            "prompt_receipt": {
+              "Skip": {
+                "reason": "non_terminal"
+              }
+            },
+            "frames": [
+              {
+                "kind": "message.delta",
+                "seq": 1,
+                "payload": {
+                  "text": "Hello, "
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.delta",
+                    "session_id": "sid",
+                    "payload": {
+                      "text": "Hello, "
+                    },
+                    "seq": 1,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "kind": "message.delta",
+                "seq": 2,
+                "payload": {
+                  "text": "world"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.delta",
+                    "session_id": "sid",
+                    "payload": {
+                      "text": "world"
+                    },
+                    "seq": 2,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "kind": "message.complete",
+                "seq": 3,
+                "payload": {
+                  "text": "Hello, world",
+                  "usage": {
+                    "input_tokens": 10
+                  },
+                  "status": "complete"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.complete",
+                    "session_id": "sid",
+                    "payload": {
+                      "text": "Hello, world",
+                      "usage": {
+                        "input_tokens": 10
+                      },
+                      "status": "complete"
+                    },
+                    "seq": 3,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "terminal-with-receipt",
+      "facts": {
+        "fragments": [
+          "one",
+          "two"
+        ],
+        "rendered": null,
+        "verbose": false,
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_id": "sid",
+        "admission_id": "adm-1",
+        "next_seq": 1,
+        "usage": {
+          "input_tokens": 4
+        },
+        "completion_status": "complete",
+        "receipt_status": "terminal",
+        "prompt_receipt_capable": true,
+        "include_result": true,
+        "replay_epoch": "epoch-1",
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "receipt_request_id": "r-receipt"
+      },
+      "expected": {
+        "Planned": {
+          "plan": {
+            "session_id": "sid",
+            "admission_id": "adm-1",
+            "delta_count": 2,
+            "final_text": "onetwo",
+            "next_seq": 4,
+            "prompt_receipt": {
+              "Emit": {
+                "params": {
+                  "session_id": "sid",
+                  "admission_id": "adm-1",
+                  "include_result": true
+                }
+              }
+            },
+            "frames": [
+              {
+                "kind": "message.delta",
+                "seq": 1,
+                "payload": {
+                  "text": "one"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.delta",
+                    "session_id": "sid",
+                    "payload": {
+                      "text": "one"
+                    },
+                    "seq": 1,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "kind": "message.delta",
+                "seq": 2,
+                "payload": {
+                  "text": "two"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.delta",
+                    "session_id": "sid",
+                    "payload": {
+                      "text": "two"
+                    },
+                    "seq": 2,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "kind": "message.complete",
+                "seq": 3,
+                "payload": {
+                  "text": "onetwo",
+                  "usage": {
+                    "input_tokens": 4
+                  },
+                  "status": "complete"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.complete",
+                    "session_id": "sid",
+                    "payload": {
+                      "text": "onetwo",
+                      "usage": {
+                        "input_tokens": 4
+                      },
+                      "status": "complete"
+                    },
+                    "seq": 3,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "kind": "prompt.receipt",
+                "seq": null,
+                "payload": {
+                  "session_id": "sid",
+                  "admission_id": "adm-1",
+                  "include_result": true
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "id": "r-receipt",
+                  "method": "prompt.receipt",
+                  "params": {
+                    "session_id": "sid",
+                    "admission_id": "adm-1",
+                    "include_result": true
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "unknown-with-receipt",
+      "facts": {
+        "fragments": [
+          "partial"
+        ],
+        "rendered": null,
+        "verbose": false,
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_id": "sid",
+        "admission_id": "adm-1",
+        "next_seq": 1,
+        "usage": null,
+        "completion_status": "error",
+        "receipt_status": "unknown",
+        "prompt_receipt_capable": true,
+        "include_result": false,
+        "replay_epoch": "epoch-1",
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "receipt_request_id": "r-receipt"
+      },
+      "expected": {
+        "Planned": {
+          "plan": {
+            "session_id": "sid",
+            "admission_id": "adm-1",
+            "delta_count": 1,
+            "final_text": "partial",
+            "next_seq": 3,
+            "prompt_receipt": {
+              "Emit": {
+                "params": {
+                  "session_id": "sid",
+                  "admission_id": "adm-1"
+                }
+              }
+            },
+            "frames": [
+              {
+                "kind": "message.delta",
+                "seq": 1,
+                "payload": {
+                  "text": "partial"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.delta",
+                    "session_id": "sid",
+                    "payload": {
+                      "text": "partial"
+                    },
+                    "seq": 1,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "kind": "message.complete",
+                "seq": 2,
+                "payload": {
+                  "text": "partial",
+                  "usage": null,
+                  "status": "error"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.complete",
+                    "session_id": "sid",
+                    "payload": {
+                      "text": "partial",
+                      "usage": null,
+                      "status": "error"
+                    },
+                    "seq": 2,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "kind": "prompt.receipt",
+                "seq": null,
+                "payload": {
+                  "session_id": "sid",
+                  "admission_id": "adm-1"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "id": "r-receipt",
+                  "method": "prompt.receipt",
+                  "params": {
+                    "session_id": "sid",
+                    "admission_id": "adm-1"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "empty-and-boundary",
+      "facts": {
+        "fragments": [
+          "",
+          "one",
+          null,
+          "",
+          "two"
+        ],
+        "rendered": null,
+        "verbose": false,
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_id": "sid",
+        "admission_id": "adm-1",
+        "next_seq": 9,
+        "usage": null,
+        "completion_status": "complete",
+        "receipt_status": "queued",
+        "prompt_receipt_capable": true,
+        "include_result": false,
+        "replay_epoch": "epoch-1",
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "receipt_request_id": "r-receipt"
+      },
+      "expected": {
+        "Planned": {
+          "plan": {
+            "session_id": "sid",
+            "admission_id": "adm-1",
+            "delta_count": 3,
+            "final_text": "onetwo",
+            "next_seq": 13,
+            "prompt_receipt": {
+              "Skip": {
+                "reason": "non_terminal"
+              }
+            },
+            "frames": [
+              {
+                "kind": "message.delta",
+                "seq": 9,
+                "payload": {
+                  "text": "one"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.delta",
+                    "session_id": "sid",
+                    "payload": {
+                      "text": "one"
+                    },
+                    "seq": 9,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "kind": "message.delta",
+                "seq": 10,
+                "payload": {
+                  "text": null
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.delta",
+                    "session_id": "sid",
+                    "payload": {
+                      "text": null
+                    },
+                    "seq": 10,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "kind": "message.delta",
+                "seq": 11,
+                "payload": {
+                  "text": "two"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.delta",
+                    "session_id": "sid",
+                    "payload": {
+                      "text": "two"
+                    },
+                    "seq": 11,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "kind": "message.complete",
+                "seq": 12,
+                "payload": {
+                  "text": "onetwo",
+                  "usage": null,
+                  "status": "complete"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.complete",
+                    "session_id": "sid",
+                    "payload": {
+                      "text": "onetwo",
+                      "usage": null,
+                      "status": "complete"
+                    },
+                    "seq": 12,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "stamped-segments",
+      "facts": {
+        "fragments": [
+          "a\ud83d\ude00",
+          null,
+          "b"
+        ],
+        "rendered": "<b>a</b>",
+        "verbose": true,
+        "turn_id": "turn-9",
+        "segment": 2,
+        "offset": 7,
+        "session_id": "sid",
+        "admission_id": "adm-1",
+        "next_seq": 4,
+        "usage": null,
+        "completion_status": "interrupted",
+        "receipt_status": "terminal",
+        "prompt_receipt_capable": true,
+        "include_result": false,
+        "replay_epoch": "epoch-9",
+        "authority_epoch": 3,
+        "execution_generation": 7,
+        "receipt_request_id": "r-9"
+      },
+      "expected": {
+        "Planned": {
+          "plan": {
+            "session_id": "sid",
+            "admission_id": "adm-1",
+            "delta_count": 3,
+            "final_text": "a\ud83d\ude00b",
+            "next_seq": 8,
+            "prompt_receipt": {
+              "Emit": {
+                "params": {
+                  "session_id": "sid",
+                  "admission_id": "adm-1"
+                }
+              }
+            },
+            "frames": [
+              {
+                "kind": "message.delta",
+                "seq": 4,
+                "payload": {
+                  "text": "a\ud83d\ude00",
+                  "rendered": "<b>a</b>",
+                  "verbose": true,
+                  "turn_id": "turn-9",
+                  "segment": 2,
+                  "offset": 7
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.delta",
+                    "session_id": "sid",
+                    "payload": {
+                      "text": "a\ud83d\ude00",
+                      "rendered": "<b>a</b>",
+                      "verbose": true,
+                      "turn_id": "turn-9",
+                      "segment": 2,
+                      "offset": 7
+                    },
+                    "seq": 4,
+                    "replay_epoch": "epoch-9",
+                    "authority_epoch": 3,
+                    "execution_generation": 7,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "kind": "message.delta",
+                "seq": 5,
+                "payload": {
+                  "text": null,
+                  "turn_id": "turn-9",
+                  "segment": 2,
+                  "offset": 7
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.delta",
+                    "session_id": "sid",
+                    "payload": {
+                      "text": null,
+                      "turn_id": "turn-9",
+                      "segment": 2,
+                      "offset": 7
+                    },
+                    "seq": 5,
+                    "replay_epoch": "epoch-9",
+                    "authority_epoch": 3,
+                    "execution_generation": 7,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "kind": "message.delta",
+                "seq": 6,
+                "payload": {
+                  "text": "b",
+                  "rendered": "<b>a</b>",
+                  "verbose": true,
+                  "turn_id": "turn-9",
+                  "segment": 3,
+                  "offset": 7
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.delta",
+                    "session_id": "sid",
+                    "payload": {
+                      "text": "b",
+                      "rendered": "<b>a</b>",
+                      "verbose": true,
+                      "turn_id": "turn-9",
+                      "segment": 3,
+                      "offset": 7
+                    },
+                    "seq": 6,
+                    "replay_epoch": "epoch-9",
+                    "authority_epoch": 3,
+                    "execution_generation": 7,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "kind": "message.complete",
+                "seq": 7,
+                "payload": {
+                  "text": "a\ud83d\ude00b",
+                  "usage": null,
+                  "status": "interrupted"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.complete",
+                    "session_id": "sid",
+                    "payload": {
+                      "text": "a\ud83d\ude00b",
+                      "usage": null,
+                      "status": "interrupted"
+                    },
+                    "seq": 7,
+                    "replay_epoch": "epoch-9",
+                    "authority_epoch": 3,
+                    "execution_generation": 7,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "kind": "prompt.receipt",
+                "seq": null,
+                "payload": {
+                  "session_id": "sid",
+                  "admission_id": "adm-1"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "id": "r-9",
+                  "method": "prompt.receipt",
+                  "params": {
+                    "session_id": "sid",
+                    "admission_id": "adm-1"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "no-deltas",
+      "facts": {
+        "fragments": [],
+        "rendered": null,
+        "verbose": false,
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_id": "sid",
+        "admission_id": "adm-1",
+        "next_seq": 1,
+        "usage": null,
+        "completion_status": "complete",
+        "receipt_status": "queued",
+        "prompt_receipt_capable": true,
+        "include_result": false,
+        "replay_epoch": "epoch-1",
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "receipt_request_id": "r-receipt"
+      },
+      "expected": {
+        "Planned": {
+          "plan": {
+            "session_id": "sid",
+            "admission_id": "adm-1",
+            "delta_count": 0,
+            "final_text": "",
+            "next_seq": 2,
+            "prompt_receipt": {
+              "Skip": {
+                "reason": "non_terminal"
+              }
+            },
+            "frames": [
+              {
+                "kind": "message.complete",
+                "seq": 1,
+                "payload": {
+                  "text": "",
+                  "usage": null,
+                  "status": "complete"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.complete",
+                    "session_id": "sid",
+                    "payload": {
+                      "text": "",
+                      "usage": null,
+                      "status": "complete"
+                    },
+                    "seq": 1,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "terminal-not-capable",
+      "facts": {
+        "fragments": [
+          "x"
+        ],
+        "rendered": null,
+        "verbose": false,
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_id": "sid",
+        "admission_id": "adm-1",
+        "next_seq": 1,
+        "usage": null,
+        "completion_status": "complete",
+        "receipt_status": "terminal",
+        "prompt_receipt_capable": false,
+        "include_result": false,
+        "replay_epoch": "epoch-1",
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "receipt_request_id": "r-receipt"
+      },
+      "expected": {
+        "Planned": {
+          "plan": {
+            "session_id": "sid",
+            "admission_id": "adm-1",
+            "delta_count": 1,
+            "final_text": "x",
+            "next_seq": 3,
+            "prompt_receipt": {
+              "Skip": {
+                "reason": "not_capable"
+              }
+            },
+            "frames": [
+              {
+                "kind": "message.delta",
+                "seq": 1,
+                "payload": {
+                  "text": "x"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.delta",
+                    "session_id": "sid",
+                    "payload": {
+                      "text": "x"
+                    },
+                    "seq": 1,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              },
+              {
+                "kind": "message.complete",
+                "seq": 2,
+                "payload": {
+                  "text": "x",
+                  "usage": null,
+                  "status": "complete"
+                },
+                "wire": {
+                  "jsonrpc": "2.0",
+                  "method": "event",
+                  "params": {
+                    "type": "message.complete",
+                    "session_id": "sid",
+                    "payload": {
+                      "text": "x",
+                      "usage": null,
+                      "status": "complete"
+                    },
+                    "seq": 2,
+                    "replay_epoch": "epoch-1",
+                    "authority_epoch": 1,
+                    "execution_generation": null,
+                    "admission_id": "adm-1"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "missing-session",
+      "facts": {},
+      "expected": {
+        "Refused": {
+          "reason": "missing_session_id"
+        }
+      }
+    },
+    {
+      "name": "missing-admission",
+      "facts": {
+        "fragments": [],
+        "rendered": null,
+        "verbose": false,
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_id": "sid",
+        "admission_id": "",
+        "next_seq": 1,
+        "usage": null,
+        "completion_status": "complete",
+        "receipt_status": "queued",
+        "prompt_receipt_capable": true,
+        "include_result": false,
+        "replay_epoch": "epoch-1",
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "receipt_request_id": "r-receipt"
+      },
+      "expected": {
+        "Refused": {
+          "reason": "missing_admission_id"
+        }
+      }
+    },
+    {
+      "name": "invalid-seq",
+      "facts": {
+        "fragments": [],
+        "rendered": null,
+        "verbose": false,
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_id": "sid",
+        "admission_id": "adm-1",
+        "next_seq": 0,
+        "usage": null,
+        "completion_status": "complete",
+        "receipt_status": "queued",
+        "prompt_receipt_capable": true,
+        "include_result": false,
+        "replay_epoch": "epoch-1",
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "receipt_request_id": "r-receipt"
+      },
+      "expected": {
+        "Refused": {
+          "reason": "invalid_seq"
+        }
+      }
+    },
+    {
+      "name": "invalid-completion-status",
+      "facts": {
+        "fragments": [],
+        "rendered": null,
+        "verbose": false,
+        "turn_id": null,
+        "segment": null,
+        "offset": null,
+        "session_id": "sid",
+        "admission_id": "adm-1",
+        "next_seq": 1,
+        "usage": null,
+        "completion_status": "mystery",
+        "receipt_status": "queued",
+        "prompt_receipt_capable": true,
+        "include_result": false,
+        "replay_epoch": "epoch-1",
+        "authority_epoch": 1,
+        "execution_generation": null,
+        "receipt_request_id": "r-receipt"
+      },
+      "expected": {
+        "Refused": {
+          "reason": "invalid_completion_status"
+        }
+      }
+    }
+  ]
+}

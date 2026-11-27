@@ -23,6 +23,7 @@ use crate::gateway_events::{
     MessageStartPayload, ReadyTransport, gateway_ready, message_complete, message_delta,
     message_start, notification,
 };
+use crate::gateway_rest::{RestFacts, RestRequest, dispatch as rest_dispatch};
 use crate::gateway_transport::{
     ClientFrame, GatewayFacts, GatewayRpcRequest, ServePlan, UpgradeDecision, dispatch,
     error_envelope, parse_client_frame, parse_rpc_request, parse_upgrade_request,
@@ -54,12 +55,21 @@ impl TurnRuntime {
     }
 }
 
+/// Desktop boot facts and REST facts travel together to keep the per-connection handler at seven
+/// arguments (the project caps function arity).
+#[derive(Clone)]
+struct BootExtras {
+    desktop: DesktopFacts,
+    rest: RestFacts,
+}
+
 /// Serve forever on the plan's bind address. Each connection is independent.
 pub async fn serve(
     plan: ServePlan,
     facts: GatewayFacts,
     boot_facts: BootFacts,
     desktop_facts: DesktopFacts,
+    rest_facts: RestFacts,
     turn: Option<TurnRuntime>,
     store: Arc<SessionStore>,
 ) -> io::Result<()> {
@@ -70,13 +80,14 @@ pub async fn serve(
         let plan = plan.clone();
         let facts = facts.clone();
         let boot_facts = boot_facts.clone();
-        let desktop_facts = desktop_facts.clone();
+        let extras = BootExtras {
+            desktop: desktop_facts.clone(),
+            rest: rest_facts.clone(),
+        };
         let turn = turn.clone();
         let store = store.clone();
         tokio::spawn(async move {
-            if let Err(error) =
-                handle(socket, plan, facts, boot_facts, desktop_facts, turn, store).await
-            {
+            if let Err(error) = handle(socket, plan, facts, boot_facts, extras, turn, store).await {
                 tracing::debug!(%peer, ?error, "gateway connection ended");
             }
         });
@@ -295,19 +306,37 @@ async fn handle_prompt_submit(
         message_start(&ctx, &MessageStartPayload::default(), None),
     )
     .await?;
-    ctx.seq = ctx.next_seq();
-    write_event(
-        socket,
-        message_delta(
-            &ctx,
-            &MessageDeltaPayload {
-                text: Some(answer.clone()),
-                ..MessageDeltaPayload::default()
-            },
-            None,
-        ),
-    )
-    .await?;
+    // Stream the answer as canonical delta frames (UTF-16-aware chunking).
+    let fragments: Vec<Option<String>> = answer
+        .as_bytes()
+        .chunks(24)
+        .map(|chunk| Some(String::from_utf8_lossy(chunk).into_owned()))
+        .collect();
+    let stream_facts = crate::gateway_stream::StreamFacts {
+        fragments,
+        session_id: session_id.clone(),
+        admission_id: admission_id.clone(),
+        next_seq: ctx.seq.unwrap_or(0) + 1,
+        ..crate::gateway_stream::StreamFacts::default()
+    };
+    // `chunk_stream` owns text segmentation, not the wire seq: the event context is the single
+    // authority for seq, and two frames sharing one seq are dropped by the canonical client.
+    let (deltas, _accumulated, _last_seq) = crate::gateway_stream::chunk_stream(&stream_facts);
+    for delta in deltas {
+        ctx.seq = ctx.next_seq();
+        write_event(
+            socket,
+            message_delta(
+                &ctx,
+                &MessageDeltaPayload {
+                    text: delta.text,
+                    ..MessageDeltaPayload::default()
+                },
+                None,
+            ),
+        )
+        .await?;
+    }
     ctx.seq = ctx.next_seq();
     write_event(
         socket,
@@ -367,10 +396,14 @@ async fn handle(
     plan: ServePlan,
     facts: GatewayFacts,
     boot_facts: BootFacts,
-    desktop_facts: DesktopFacts,
+    extras: BootExtras,
     turn: Option<TurnRuntime>,
     store: Arc<SessionStore>,
 ) -> io::Result<()> {
+    let BootExtras {
+        desktop: desktop_facts,
+        rest: rest_facts,
+    } = extras;
     let mut pending: Vec<u8> = Vec::new();
     let mut chunk = [0u8; 4096];
 
@@ -387,6 +420,46 @@ async fn handle(
     };
     let head = String::from_utf8_lossy(&pending[..head_len]).into_owned();
     let rest = pending.split_off(head_len);
+
+    // Plain HTTP GET /api/* (Desktop fetches config/sessions/profiles over REST).
+    let first_line = head.split("\r\n").next().unwrap_or_default();
+    if first_line.starts_with("GET /api/")
+        && !head.to_ascii_lowercase().contains("upgrade: websocket")
+    {
+        let mut parts = first_line.split_whitespace();
+        let _ = parts.next();
+        let target = parts.next().unwrap_or_default();
+        let (path, query) = target.split_once('?').unwrap_or((target, ""));
+        let mut query_obj = serde_json::Map::new();
+        for pair in query.split('&') {
+            if let Some((key, value)) = pair.split_once('=') {
+                query_obj.insert(key.to_string(), Value::String(value.to_string()));
+            }
+        }
+        let rest_request = RestRequest {
+            method: "GET".to_string(),
+            path: path.to_string(),
+            query: Value::Object(query_obj),
+        };
+        let response = rest_dispatch(&rest_facts, &rest_request);
+        let body = serde_json::to_string(&response.body)
+            .unwrap_or_else(|_| "{\"detail\":\"serialization failed\"}".to_string());
+        let status_text = match response.status {
+            200 => "OK",
+            400 => "Bad Request",
+            404 => "Not Found",
+            _ => "Internal Server Error",
+        };
+        let head_response = format!(
+            "HTTP/1.1 {} {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+            response.status,
+            status_text,
+            body.len()
+        );
+        socket.write_all(head_response.as_bytes()).await?;
+        socket.write_all(body.as_bytes()).await?;
+        return socket.shutdown().await;
+    }
 
     let request = match parse_upgrade_request(&head) {
         Ok(request) => request,

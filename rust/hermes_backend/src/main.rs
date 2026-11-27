@@ -940,7 +940,51 @@ async fn run() -> Result<()> {
                 },
                 ..DesktopFacts::default()
             };
-            serve(plan, facts, boot_facts, desktop_facts, Some(turn), store).await?;
+            use hermes_backend::gateway_rest::{
+                RestConfigFacts, RestDefaultsFacts, RestFacts, RestStatusFacts,
+            };
+            let rest_facts = RestFacts {
+                config: RestConfigFacts {
+                    config: serde_json::json!({
+                        "model": config.model,
+                        "profile": config.profile.clone().unwrap_or_else(|| "default".to_string()),
+                        "agent": { "max_turns": config.max_turns },
+                    }),
+                    defaults: serde_json::json!({}),
+                },
+                defaults: RestDefaultsFacts {
+                    defaults: serde_json::json!({}),
+                },
+                // The listener is live, so its own gateway state is a real runtime fact, not
+                // a fabricated health answer. Counts come from the store the turn loop owns.
+                status: RestStatusFacts {
+                    version: env!("CARGO_PKG_VERSION").to_string(),
+                    release_date: String::new(),
+                    config_version: 0,
+                    latest_config_version: 0,
+                    can_update_hermes: false,
+                    gateway_running: true,
+                    gateway_state: "running".to_string(),
+                    active_sessions: store.list().map(|rows| rows.len() as i64).unwrap_or(0),
+                    active_agents: 0,
+                    gateway_busy: false,
+                    gateway_drainable: true,
+                    import_keep_host: 1,
+                    auth_required: ticket_required,
+                    nous_session_valid: false,
+                },
+                ..RestFacts::default()
+            };
+            serve(
+                plan,
+                facts,
+                boot_facts,
+                desktop_facts,
+                rest_facts,
+                Some(turn),
+                store,
+            )
+            .await?;
         }
         Command::GatewayTransport {
             host,

@@ -1,5 +1,6 @@
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process'
 
+import { devGatewayConnection } from './dev-gateway-override'
 import { createGlobalRemoteSessionRoute, probeRemoteAuthMode } from './global-remote-session-route'
 import type { GatewayEndpoint } from './local-gateway'
 import { configurePythonGatewayTicketClient, createLocalGatewayDials, createStaleGatewayRestarter, ensureLocalGateway, gatewayOwnerProfile, localGatewayDial, nativeGatewayHttpHeaders, redialLocalGateway, runGatewayEnsure, runGatewayOwnerRestart } from './local-gateway'
@@ -7498,6 +7499,13 @@ async function mintGatewayWsTicket(baseUrl: string, headers: Record<string, stri
 // carries a freshly-minted ticket. For local/token connections this just
 // reuses the static token (no minting needed).
 async function freshGatewayWsUrl(profile, webContentsId) {
+  // Opt-in dev seam: an explicit external gateway owns this dial. No ensure,
+  // no ticket mint — the URL already carries native_dial + a token/ticket the
+  // renderer moves into the canonical subprotocol. Unset => unchanged below.
+  const devGateway = devGatewayConnection()
+
+  if (devGateway) { return devGateway.wsUrl }
+
   // Mint for the requested profile's backend, NOT always the primary. The
   // renderer re-mints right before every gateway.connect(); when swapping to a
   // pooled profile we must return THAT backend's ws URL, otherwise the connect
@@ -13631,7 +13639,9 @@ async function connectDesktopProfileRoute(route: DesktopProfileRoute, sender?: E
   const inheritsPrimary = !route.connectionId && inherits
   const scopeKey = primaryDialClaimKey(backendScopeKey(route.connectionId, route.profile), inheritsPrimary)
 
-  const connection = await backendDialClaims.run(scopeKey, () =>
+  // Dev seam: the explicit gateway descriptor bypasses the claim and ensure
+  // entirely (`??` short-circuits the right-hand side). Unset => legacy route.
+  const connection = devGatewayConnection() ?? await backendDialClaims.run(scopeKey, () =>
     route.connectionId
       ? ensureRegistryBackend(route.connectionId, route.profile)
       : ensureBackend(route.profile, { inheritsPrimary })
@@ -14631,6 +14641,9 @@ const registryGatewayWsUrlHandler = createRegistryGatewayWsUrlHandler({
 
 ipcMain.handle('hermes:gateway:ws-url-for', async (_event, payload) => {
   return gatewayWsUrlIpcResult(async () => {
+    const devGateway = devGatewayConnection()
+
+    if (devGateway) { return devGateway.wsUrl }
     const connection = await ensureRegistryBackend(payload?.connectionId, payload?.profile)
 
     if (connection.gatewayEndpoint) {
@@ -15214,6 +15227,9 @@ ipcMain.handle('hermes:window:readBelow', async event => {
 //   GET    /api/sessions/{id}[/messages|/mutation-snapshot|/timeline|/messages/around] → read from remote
 //   DELETE/PATCH /api/sessions/{id}      → delete/rename/archive on remote
 async function interceptSessionRequestForRemote(request, registryConnectionId = null) {
+  // An explicit dev gateway owns every REST leg; never fan out to configured
+  // remote/registry sources instead of the descriptor handed to the renderer.
+  if (devGatewayConnection()) { return undefined }
   if (typeof request?.path !== 'string') {
     return undefined
   }
@@ -15582,11 +15598,11 @@ async function dispatchRegistryApiRequest(
   // SSH tunnel / remote dashboard. A passive read never dials, so it stays
   // OUT of the claim: an interactive open coalescing onto an in-flight
   // passive read would otherwise inherit its "no warm backend" rejection.
-  const connection: any = request?.passive
+  const connection: any = devGatewayConnection() ?? (request?.passive
     ? await ensureRegistryBackend(registryConnectionId, routeProfile, '', { passive: true })
     : await backendDialClaims.run(backendScopeKey(registryConnectionId, routeProfile), () =>
         ensureRegistryBackend(registryConnectionId, routeProfile)
-      )
+      ))
 
   const requestPath = pathForRegistryBackendRequest(request.path, requestProfile, connection, request?.method || 'GET')
 
@@ -15687,7 +15703,7 @@ async function handleHermesApiRequest(request) {
     // The redial reuses these options: without the request an unscopable mutation's retry
     // resolves the shared primary and writes in the wrong profile (B2-15).
     const ensureOpts = { passive: request?.passive, request: { method: request?.method, path: request?.path } }
-    connection = await ensureBackend(routeProfile, ensureOpts)
+    connection = devGatewayConnection() ?? await ensureBackend(routeProfile, ensureOpts)
 
     const timeoutMs = resolveTimeoutMs(request?.timeoutMs, DEFAULT_FETCH_TIMEOUT_MS)
 

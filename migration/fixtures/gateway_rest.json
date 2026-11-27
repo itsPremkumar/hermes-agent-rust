@@ -1,0 +1,2350 @@
+{
+  "schema": {
+    "note": "All values injected (no clock/env/config/db/fs/socket/thread). Field lists read with ast from hermes_cli/web_routers/{config_env,profiles,status}.py, hermes_cli/{web_server_config,config,config_defaults,config_secret_display}.py, agent/redact.py, tui_gateway/{methods_session,methods_profiles}.py and persistence/conversation/sessions.py.",
+    "paths": [
+      "/api/config",
+      "/api/config/defaults",
+      "/api/sessions",
+      "/api/profiles",
+      "/api/health",
+      "/api/status"
+    ],
+    "fact_keys": [
+      "config",
+      "defaults",
+      "sessions",
+      "profiles",
+      "health",
+      "status"
+    ],
+    "verdict_keys": {
+      "/api/config": [
+        "FAL_KEY",
+        "agent",
+        "api_key",
+        "display",
+        "headers",
+        "mcp_servers",
+        "model",
+        "model_context_length",
+        "nested",
+        "provider_key",
+        "tools",
+        "voice"
+      ],
+      "/api/config/defaults": [
+        "agent",
+        "approvals",
+        "desktop",
+        "display",
+        "model",
+        "personalities",
+        "stt",
+        "terminal",
+        "tts",
+        "voice"
+      ],
+      "/api/sessions": [
+        "sessions"
+      ],
+      "/api/profiles": [
+        "profiles"
+      ],
+      "/api/health": [
+        "ok",
+        "version",
+        "displayVersion",
+        "commit",
+        "auth_required"
+      ],
+      "/api/status": [
+        "version",
+        "release_date",
+        "config_version",
+        "latest_config_version",
+        "can_update_hermes",
+        "gateway_running",
+        "gateway_state",
+        "active_sessions",
+        "active_agents",
+        "gateway_busy",
+        "gateway_drainable",
+        "import_keep_host",
+        "auth_required",
+        "nous_session_valid"
+      ]
+    },
+    "profile_row_fields": [
+      "name",
+      "path",
+      "is_default",
+      "model",
+      "provider",
+      "has_env",
+      "skill_count",
+      "gateway_running",
+      "description",
+      "description_auto",
+      "display_name",
+      "bot_title",
+      "ui_meta",
+      "distribution_name",
+      "distribution_version",
+      "distribution_source",
+      "has_alias"
+    ],
+    "session_row_fields": [
+      "id",
+      "resolved_id",
+      "title",
+      "preview",
+      "started_at",
+      "message_count",
+      "source",
+      "_lineage_root_id",
+      "live_message_count"
+    ],
+    "health_fields": [
+      "ok",
+      "version",
+      "displayVersion",
+      "commit",
+      "auth_required"
+    ],
+    "status_fields": [
+      "version",
+      "release_date",
+      "config_version",
+      "latest_config_version",
+      "can_update_hermes",
+      "gateway_running",
+      "gateway_state",
+      "active_sessions",
+      "active_agents",
+      "gateway_busy",
+      "gateway_drainable",
+      "import_keep_host",
+      "auth_required",
+      "nous_session_valid"
+    ],
+    "default_sections": [
+      "agent",
+      "approvals",
+      "desktop",
+      "display",
+      "model",
+      "personalities",
+      "stt",
+      "terminal",
+      "tts",
+      "voice"
+    ],
+    "normalize_keys": [
+      "model",
+      "context_length",
+      "default",
+      "name",
+      "model_context_length"
+    ],
+    "internal_key_prefix": "_",
+    "denied_sources": [
+      "kanban",
+      "tool",
+      "oneshot"
+    ],
+    "mask": {
+      "head": 4,
+      "tail": 4,
+      "floor": 12,
+      "placeholder": "***",
+      "depth_cap": 20
+    },
+    "error_kinds": [
+      "not_found",
+      "bad_request"
+    ],
+    "error_body_keys": [
+      "detail"
+    ]
+  },
+  "cases": [
+    {
+      "kind": "/api/config",
+      "name": "config_effective_merge_defaults",
+      "request": {
+        "method": "GET",
+        "path": "/api/config",
+        "query": {}
+      },
+      "input": {
+        "config": {
+          "config": {
+            "model": "user-model",
+            "display": {
+              "theme": "dark"
+            },
+            "agent": {
+              "reasoning_effort": "high"
+            }
+          },
+          "defaults": {
+            "model": "default-model",
+            "display": {
+              "theme": "light",
+              "language": "en"
+            },
+            "voice": {
+              "silence_duration": 3.0
+            }
+          }
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": []
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "model": "user-model",
+          "display": {
+            "theme": "dark",
+            "language": "en"
+          },
+          "voice": {
+            "silence_duration": 3.0
+          },
+          "agent": {
+            "reasoning_effort": "high"
+          },
+          "model_context_length": 0
+        }
+      }
+    },
+    {
+      "kind": "/api/config",
+      "name": "config_include_defaults_false",
+      "request": {
+        "method": "GET",
+        "path": "/api/config",
+        "query": {
+          "include_defaults": "false"
+        }
+      },
+      "input": {
+        "config": {
+          "config": {
+            "model": {
+              "default": "raw-model",
+              "context_length": 64000
+            },
+            "display": {
+              "theme": "dark"
+            }
+          },
+          "defaults": {
+            "model": "default-model",
+            "display": {
+              "theme": "light"
+            }
+          }
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": []
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "model": "raw-model",
+          "display": {
+            "theme": "dark"
+          },
+          "model_context_length": 64000
+        }
+      }
+    },
+    {
+      "kind": "/api/config",
+      "name": "config_model_dict_uses_name_fallback",
+      "request": {
+        "method": "GET",
+        "path": "/api/config",
+        "query": {}
+      },
+      "input": {
+        "config": {
+          "config": {
+            "model": {
+              "name": "named-model"
+            }
+          },
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": []
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "model": "named-model",
+          "model_context_length": 0
+        }
+      }
+    },
+    {
+      "kind": "/api/config",
+      "name": "config_model_dict_context_length",
+      "request": {
+        "method": "GET",
+        "path": "/api/config",
+        "query": {}
+      },
+      "input": {
+        "config": {
+          "config": {
+            "model": {
+              "default": "gpt-4o",
+              "context_length": 128000
+            }
+          },
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": []
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "model": "gpt-4o",
+          "model_context_length": 128000
+        }
+      }
+    },
+    {
+      "kind": "/api/config",
+      "name": "config_secret_leaves_masked",
+      "request": {
+        "method": "GET",
+        "path": "/api/config",
+        "query": {}
+      },
+      "input": {
+        "config": {
+          "config": {
+            "api_key": "sk-abcdefghijklmnopqrstuvwxyz",
+            "provider_key": "short",
+            "FAL_KEY": "${FAL_KEY}",
+            "nested": {
+              "client_secret": "9876543210abcdef",
+              "token_count": 7
+            },
+            "headers": {
+              "X-API-Key": "abcdefghijklmnop"
+            },
+            "mcp_servers": {
+              "srv": {
+                "env": {
+                  "AWS_SECRET_ACCESS_KEY": "1234567890abcdef"
+                }
+              }
+            },
+            "tools": [
+              {
+                "password": "12345678901234"
+              },
+              {
+                "token": "zz"
+              }
+            ]
+          },
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": []
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "api_key": "sk-a...wxyz",
+          "provider_key": "***",
+          "FAL_KEY": "${FAL_KEY}",
+          "nested": {
+            "client_secret": "9876...cdef",
+            "token_count": 7
+          },
+          "headers": {
+            "X-API-Key": "abcd...mnop"
+          },
+          "mcp_servers": {
+            "srv": {
+              "env": {
+                "AWS_SECRET_ACCESS_KEY": "1234...cdef"
+              }
+            }
+          },
+          "tools": [
+            {
+              "password": "1234...1234"
+            },
+            {
+              "token": "***"
+            }
+          ],
+          "model_context_length": 0
+        }
+      }
+    },
+    {
+      "kind": "/api/config",
+      "name": "config_internal_top_level_keys_dropped",
+      "request": {
+        "method": "GET",
+        "path": "/api/config",
+        "query": {}
+      },
+      "input": {
+        "config": {
+          "config": {
+            "model": "m",
+            "_cache": "secret-cache",
+            "nested": {
+              "_inner": "kept"
+            }
+          },
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": []
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "model": "m",
+          "nested": {
+            "_inner": "kept"
+          },
+          "model_context_length": 0
+        }
+      }
+    },
+    {
+      "kind": "/api/config",
+      "name": "config_empty_projection",
+      "request": {
+        "method": "GET",
+        "path": "/api/config",
+        "query": {}
+      },
+      "input": {
+        "config": {
+          "config": {},
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": []
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "model_context_length": 0
+        }
+      }
+    },
+    {
+      "kind": "/api/config/defaults",
+      "name": "defaults_full_subset",
+      "request": {
+        "method": "GET",
+        "path": "/api/config/defaults",
+        "query": {}
+      },
+      "input": {
+        "config": {
+          "config": {},
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {
+            "agent": {
+              "value": "agent"
+            },
+            "approvals": {
+              "value": "approvals"
+            },
+            "desktop": {
+              "value": "desktop"
+            },
+            "display": {
+              "value": "display"
+            },
+            "model": {
+              "value": "model"
+            },
+            "personalities": {
+              "value": "personalities"
+            },
+            "stt": {
+              "value": "stt"
+            },
+            "terminal": {
+              "value": "terminal"
+            },
+            "tts": {
+              "value": "tts"
+            },
+            "voice": {
+              "value": "voice"
+            },
+            "cron": {
+              "value": "cron"
+            },
+            "logging": {
+              "value": "logging"
+            }
+          }
+        },
+        "sessions": {
+          "rows": []
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "agent": {
+            "value": "agent"
+          },
+          "approvals": {
+            "value": "approvals"
+          },
+          "desktop": {
+            "value": "desktop"
+          },
+          "display": {
+            "value": "display"
+          },
+          "model": {
+            "value": "model"
+          },
+          "personalities": {
+            "value": "personalities"
+          },
+          "stt": {
+            "value": "stt"
+          },
+          "terminal": {
+            "value": "terminal"
+          },
+          "tts": {
+            "value": "tts"
+          },
+          "voice": {
+            "value": "voice"
+          }
+        }
+      }
+    },
+    {
+      "kind": "/api/config/defaults",
+      "name": "defaults_sparse_subset",
+      "request": {
+        "method": "GET",
+        "path": "/api/config/defaults",
+        "query": {}
+      },
+      "input": {
+        "config": {
+          "config": {},
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {
+            "display": {
+              "personality": "none"
+            },
+            "voice": {
+              "stop_phrases": [
+                "stop"
+              ],
+              "silence_duration": 3.0
+            }
+          }
+        },
+        "sessions": {
+          "rows": []
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "display": {
+            "personality": "none"
+          },
+          "voice": {
+            "stop_phrases": [
+              "stop"
+            ],
+            "silence_duration": 3.0
+          }
+        }
+      }
+    },
+    {
+      "kind": "/api/config/defaults",
+      "name": "defaults_empty",
+      "request": {
+        "method": "GET",
+        "path": "/api/config/defaults",
+        "query": {}
+      },
+      "input": {
+        "config": {
+          "config": {},
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": []
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {}
+      }
+    },
+    {
+      "kind": "/api/sessions",
+      "name": "sessions_recency_order_and_filters",
+      "request": {
+        "method": "GET",
+        "path": "/api/sessions",
+        "query": {}
+      },
+      "input": {
+        "config": {
+          "config": {},
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": [
+            {
+              "id": "old",
+              "resolved_id": null,
+              "title": "old",
+              "preview": "",
+              "started_at": 100.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null,
+              "live_message_count": null,
+              "last_active": 100.0,
+              "hidden": false,
+              "archived": false,
+              "closed": false
+            },
+            {
+              "id": "hidden",
+              "resolved_id": null,
+              "title": "",
+              "preview": "",
+              "started_at": 200.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null,
+              "live_message_count": null,
+              "last_active": 400.0,
+              "hidden": true,
+              "archived": false,
+              "closed": false
+            },
+            {
+              "id": "new",
+              "resolved_id": null,
+              "title": "new",
+              "preview": "",
+              "started_at": 300.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null,
+              "live_message_count": null,
+              "last_active": 300.0,
+              "hidden": false,
+              "archived": false,
+              "closed": false
+            },
+            {
+              "id": "archived",
+              "resolved_id": null,
+              "title": "",
+              "preview": "",
+              "started_at": 400.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null,
+              "live_message_count": null,
+              "last_active": 200.0,
+              "hidden": false,
+              "archived": true,
+              "closed": false
+            },
+            {
+              "id": "closed",
+              "resolved_id": null,
+              "title": "",
+              "preview": "",
+              "started_at": 500.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null,
+              "live_message_count": null,
+              "last_active": 150.0,
+              "hidden": false,
+              "archived": false,
+              "closed": true
+            }
+          ]
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "sessions": [
+            {
+              "id": "new",
+              "title": "new",
+              "preview": "",
+              "started_at": 300.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null
+            },
+            {
+              "id": "old",
+              "title": "old",
+              "preview": "",
+              "started_at": 100.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "/api/sessions",
+      "name": "sessions_include_hidden_readmits",
+      "request": {
+        "method": "GET",
+        "path": "/api/sessions",
+        "query": {
+          "include_hidden": true
+        }
+      },
+      "input": {
+        "config": {
+          "config": {},
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": [
+            {
+              "id": "plain",
+              "resolved_id": null,
+              "title": "",
+              "preview": "",
+              "started_at": 100.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null,
+              "live_message_count": null,
+              "last_active": 400.0,
+              "hidden": false,
+              "archived": false,
+              "closed": false
+            },
+            {
+              "id": "hidden",
+              "resolved_id": null,
+              "title": "",
+              "preview": "",
+              "started_at": 200.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null,
+              "live_message_count": null,
+              "last_active": 300.0,
+              "hidden": true,
+              "archived": false,
+              "closed": false
+            }
+          ]
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "sessions": [
+            {
+              "id": "plain",
+              "title": "",
+              "preview": "",
+              "started_at": 100.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null
+            },
+            {
+              "id": "hidden",
+              "title": "",
+              "preview": "",
+              "started_at": 200.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "/api/sessions",
+      "name": "sessions_limit_window",
+      "request": {
+        "method": "GET",
+        "path": "/api/sessions",
+        "query": {
+          "limit": "2"
+        }
+      },
+      "input": {
+        "config": {
+          "config": {},
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": [
+            {
+              "id": "s-1",
+              "resolved_id": null,
+              "title": "",
+              "preview": "",
+              "started_at": 100.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null,
+              "live_message_count": null,
+              "last_active": 500.0,
+              "hidden": false,
+              "archived": false,
+              "closed": false
+            },
+            {
+              "id": "s-2",
+              "resolved_id": null,
+              "title": "",
+              "preview": "",
+              "started_at": 200.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null,
+              "live_message_count": null,
+              "last_active": 400.0,
+              "hidden": false,
+              "archived": false,
+              "closed": false
+            },
+            {
+              "id": "s-3",
+              "resolved_id": null,
+              "title": "",
+              "preview": "",
+              "started_at": 300.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null,
+              "live_message_count": null,
+              "last_active": 300.0,
+              "hidden": false,
+              "archived": false,
+              "closed": false
+            }
+          ]
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "sessions": [
+            {
+              "id": "s-1",
+              "title": "",
+              "preview": "",
+              "started_at": 100.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null
+            },
+            {
+              "id": "s-2",
+              "title": "",
+              "preview": "",
+              "started_at": 200.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "/api/sessions",
+      "name": "sessions_title_resolves_hidden_lineage",
+      "request": {
+        "method": "GET",
+        "path": "/api/sessions",
+        "query": {
+          "title": " Bot Chat "
+        }
+      },
+      "input": {
+        "config": {
+          "config": {},
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": [
+            {
+              "id": "bot",
+              "resolved_id": "tip-1",
+              "title": "Bot Chat",
+              "preview": "latest",
+              "started_at": 1000.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": "bot",
+              "live_message_count": 11,
+              "last_active": 0.0,
+              "hidden": true,
+              "archived": false,
+              "closed": false
+            },
+            {
+              "id": "other",
+              "resolved_id": null,
+              "title": "Other",
+              "preview": "",
+              "started_at": 1000.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null,
+              "live_message_count": null,
+              "last_active": 900.0,
+              "hidden": false,
+              "archived": false,
+              "closed": false
+            }
+          ]
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "sessions": [
+            {
+              "id": "bot",
+              "resolved_id": "tip-1",
+              "title": "Bot Chat",
+              "preview": "latest",
+              "started_at": 1000.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": "bot",
+              "live_message_count": 11
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "/api/sessions",
+      "name": "sessions_title_archived_returns_empty",
+      "request": {
+        "method": "GET",
+        "path": "/api/sessions",
+        "query": {
+          "title": "Bot Chat"
+        }
+      },
+      "input": {
+        "config": {
+          "config": {},
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": [
+            {
+              "id": "bot",
+              "resolved_id": null,
+              "title": "Bot Chat",
+              "preview": "",
+              "started_at": 1000.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null,
+              "live_message_count": null,
+              "last_active": 0.0,
+              "hidden": false,
+              "archived": true,
+              "closed": false
+            }
+          ]
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "sessions": []
+        }
+      }
+    },
+    {
+      "kind": "/api/sessions",
+      "name": "sessions_denied_sources_and_subagents",
+      "request": {
+        "method": "GET",
+        "path": "/api/sessions",
+        "query": {}
+      },
+      "input": {
+        "config": {
+          "config": {},
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": [
+            {
+              "id": "human",
+              "resolved_id": null,
+              "title": "",
+              "preview": "",
+              "started_at": 1000.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null,
+              "live_message_count": null,
+              "last_active": 500.0,
+              "hidden": false,
+              "archived": false,
+              "closed": false
+            },
+            {
+              "id": "w-kanban",
+              "resolved_id": null,
+              "title": "",
+              "preview": "",
+              "started_at": 1000.0,
+              "message_count": 0,
+              "source": "kanban",
+              "_lineage_root_id": null,
+              "live_message_count": null,
+              "last_active": 400.0,
+              "hidden": false,
+              "archived": false,
+              "closed": false
+            },
+            {
+              "id": "w-tool",
+              "resolved_id": null,
+              "title": "",
+              "preview": "",
+              "started_at": 1000.0,
+              "message_count": 0,
+              "source": "tool",
+              "_lineage_root_id": null,
+              "live_message_count": null,
+              "last_active": 300.0,
+              "hidden": false,
+              "archived": false,
+              "closed": false
+            },
+            {
+              "id": "w-oneshot",
+              "resolved_id": null,
+              "title": "",
+              "preview": "",
+              "started_at": 1000.0,
+              "message_count": 0,
+              "source": "oneshot",
+              "_lineage_root_id": null,
+              "live_message_count": null,
+              "last_active": 200.0,
+              "hidden": false,
+              "archived": false,
+              "closed": false
+            }
+          ]
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "sessions": [
+            {
+              "id": "human",
+              "title": "",
+              "preview": "",
+              "started_at": 1000.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "/api/sessions",
+      "name": "sessions_include_subagents_readmits",
+      "request": {
+        "method": "GET",
+        "path": "/api/sessions",
+        "query": {
+          "include_subagents": true
+        }
+      },
+      "input": {
+        "config": {
+          "config": {},
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": [
+            {
+              "id": "human",
+              "resolved_id": null,
+              "title": "",
+              "preview": "",
+              "started_at": 1000.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null,
+              "live_message_count": null,
+              "last_active": 500.0,
+              "hidden": false,
+              "archived": false,
+              "closed": false
+            },
+            {
+              "id": "w-kanban",
+              "resolved_id": null,
+              "title": "",
+              "preview": "",
+              "started_at": 1000.0,
+              "message_count": 0,
+              "source": "kanban",
+              "_lineage_root_id": null,
+              "live_message_count": null,
+              "last_active": 400.0,
+              "hidden": false,
+              "archived": false,
+              "closed": false
+            }
+          ]
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "sessions": [
+            {
+              "id": "human",
+              "title": "",
+              "preview": "",
+              "started_at": 1000.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null
+            },
+            {
+              "id": "w-kanban",
+              "title": "",
+              "preview": "",
+              "started_at": 1000.0,
+              "message_count": 0,
+              "source": "kanban",
+              "_lineage_root_id": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "/api/sessions",
+      "name": "sessions_stable_ties",
+      "request": {
+        "method": "GET",
+        "path": "/api/sessions",
+        "query": {}
+      },
+      "input": {
+        "config": {
+          "config": {},
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": [
+            {
+              "id": "first",
+              "resolved_id": null,
+              "title": "",
+              "preview": "",
+              "started_at": 1000.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null,
+              "live_message_count": null,
+              "last_active": 300.0,
+              "hidden": false,
+              "archived": false,
+              "closed": false
+            },
+            {
+              "id": "second",
+              "resolved_id": null,
+              "title": "",
+              "preview": "",
+              "started_at": 1000.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null,
+              "live_message_count": null,
+              "last_active": 300.0,
+              "hidden": false,
+              "archived": false,
+              "closed": false
+            },
+            {
+              "id": "third",
+              "resolved_id": null,
+              "title": "",
+              "preview": "",
+              "started_at": 1000.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null,
+              "live_message_count": null,
+              "last_active": 100.0,
+              "hidden": false,
+              "archived": false,
+              "closed": false
+            }
+          ]
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "sessions": [
+            {
+              "id": "first",
+              "title": "",
+              "preview": "",
+              "started_at": 1000.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null
+            },
+            {
+              "id": "second",
+              "title": "",
+              "preview": "",
+              "started_at": 1000.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null
+            },
+            {
+              "id": "third",
+              "title": "",
+              "preview": "",
+              "started_at": 1000.0,
+              "message_count": 0,
+              "source": "tui",
+              "_lineage_root_id": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "bad_request",
+      "name": "sessions_negative_limit_rejected",
+      "request": {
+        "method": "GET",
+        "path": "/api/sessions",
+        "query": {
+          "limit": -1
+        }
+      },
+      "input": {
+        "config": {
+          "config": {},
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": []
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 400,
+        "body": {
+          "detail": "limit must be >= 0"
+        }
+      }
+    },
+    {
+      "kind": "bad_request",
+      "name": "sessions_bad_bool_rejected",
+      "request": {
+        "method": "GET",
+        "path": "/api/sessions",
+        "query": {
+          "include_hidden": "maybe"
+        }
+      },
+      "input": {
+        "config": {
+          "config": {},
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": []
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 400,
+        "body": {
+          "detail": "include_hidden must be a boolean"
+        }
+      }
+    },
+    {
+      "kind": "/api/profiles",
+      "name": "profiles_two_rows",
+      "request": {
+        "method": "GET",
+        "path": "/api/profiles",
+        "query": {}
+      },
+      "input": {
+        "config": {
+          "config": {},
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": []
+        },
+        "profiles": {
+          "profiles": [
+            {
+              "name": "default",
+              "path": "/hermes/profiles/default",
+              "is_default": true,
+              "model": "gpt-4o",
+              "provider": "openai",
+              "has_env": true,
+              "skill_count": 3,
+              "gateway_running": true,
+              "description": "",
+              "description_auto": false,
+              "display_name": "Main",
+              "bot_title": "Bot Chat",
+              "ui_meta": {
+                "hermes-bots": {
+                  "enabled": true
+                }
+              },
+              "distribution_name": null,
+              "distribution_version": null,
+              "distribution_source": null,
+              "has_alias": true
+            },
+            {
+              "name": "work",
+              "path": "/hermes/profiles/work",
+              "is_default": false,
+              "model": null,
+              "provider": null,
+              "has_env": false,
+              "skill_count": 0,
+              "gateway_running": false,
+              "description": "Work stuff",
+              "description_auto": true,
+              "display_name": "work",
+              "bot_title": "",
+              "ui_meta": {},
+              "distribution_name": "brew",
+              "distribution_version": "1.0",
+              "distribution_source": "formula",
+              "has_alias": false
+            }
+          ]
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "profiles": [
+            {
+              "name": "default",
+              "path": "/hermes/profiles/default",
+              "is_default": true,
+              "model": "gpt-4o",
+              "provider": "openai",
+              "has_env": true,
+              "skill_count": 3,
+              "gateway_running": true,
+              "description": "",
+              "description_auto": false,
+              "display_name": "Main",
+              "bot_title": "Bot Chat",
+              "ui_meta": {
+                "hermes-bots": {
+                  "enabled": true
+                }
+              },
+              "distribution_name": null,
+              "distribution_version": null,
+              "distribution_source": null,
+              "has_alias": true
+            },
+            {
+              "name": "work",
+              "path": "/hermes/profiles/work",
+              "is_default": false,
+              "model": null,
+              "provider": null,
+              "has_env": false,
+              "skill_count": 0,
+              "gateway_running": false,
+              "description": "Work stuff",
+              "description_auto": true,
+              "display_name": "work",
+              "bot_title": "",
+              "ui_meta": {},
+              "distribution_name": "brew",
+              "distribution_version": "1.0",
+              "distribution_source": "formula",
+              "has_alias": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "/api/profiles",
+      "name": "profiles_sparse_row",
+      "request": {
+        "method": "GET",
+        "path": "/api/profiles",
+        "query": {}
+      },
+      "input": {
+        "config": {
+          "config": {},
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": []
+        },
+        "profiles": {
+          "profiles": [
+            {
+              "name": "default",
+              "path": "/hermes/profiles/default",
+              "is_default": true,
+              "model": null,
+              "provider": null,
+              "has_env": false,
+              "skill_count": 0,
+              "gateway_running": false,
+              "description": "",
+              "description_auto": false,
+              "display_name": "default",
+              "bot_title": "",
+              "ui_meta": {},
+              "distribution_name": null,
+              "distribution_version": null,
+              "distribution_source": null,
+              "has_alias": false
+            }
+          ]
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "profiles": [
+            {
+              "name": "default",
+              "path": "/hermes/profiles/default",
+              "is_default": true,
+              "model": null,
+              "provider": null,
+              "has_env": false,
+              "skill_count": 0,
+              "gateway_running": false,
+              "description": "",
+              "description_auto": false,
+              "display_name": "default",
+              "bot_title": "",
+              "ui_meta": {},
+              "distribution_name": null,
+              "distribution_version": null,
+              "distribution_source": null,
+              "has_alias": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "kind": "/api/profiles",
+      "name": "profiles_empty",
+      "request": {
+        "method": "GET",
+        "path": "/api/profiles",
+        "query": {}
+      },
+      "input": {
+        "config": {
+          "config": {},
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": []
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "profiles": []
+        }
+      }
+    },
+    {
+      "kind": "/api/health",
+      "name": "health_plain",
+      "request": {
+        "method": "GET",
+        "path": "/api/health",
+        "query": {}
+      },
+      "input": {
+        "config": {
+          "config": {},
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": []
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        }
+      }
+    },
+    {
+      "kind": "/api/health",
+      "name": "health_auth_required",
+      "request": {
+        "method": "GET",
+        "path": "/api/health",
+        "query": {}
+      },
+      "input": {
+        "config": {
+          "config": {},
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": []
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": true
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": true
+        }
+      }
+    },
+    {
+      "kind": "/api/status",
+      "name": "status_live_gateway",
+      "request": {
+        "method": "GET",
+        "path": "/api/status",
+        "query": {}
+      },
+      "input": {
+        "config": {
+          "config": {},
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": []
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.31.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false,
+          "active_sessions": 3,
+          "active_agents": 2,
+          "gateway_busy": false,
+          "gateway_drainable": true
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "version": "0.31.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "can_update_hermes": false,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "active_sessions": 3,
+          "active_agents": 2,
+          "gateway_busy": false,
+          "gateway_drainable": true,
+          "import_keep_host": 1,
+          "auth_required": false,
+          "nous_session_valid": false
+        }
+      }
+    },
+    {
+      "kind": "/api/status",
+      "name": "status_defaults",
+      "request": {
+        "method": "GET",
+        "path": "/api/status",
+        "query": {}
+      },
+      "input": {
+        "config": {
+          "config": {},
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": []
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "",
+          "release_date": "2026-11-01",
+          "config_version": 0,
+          "latest_config_version": 43,
+          "gateway_running": false,
+          "gateway_state": "",
+          "import_keep_host": 1,
+          "auth_required": false,
+          "active_sessions": 0
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "version": "",
+          "release_date": "2026-11-01",
+          "config_version": 0,
+          "latest_config_version": 43,
+          "can_update_hermes": false,
+          "gateway_running": false,
+          "gateway_state": "",
+          "active_sessions": 0,
+          "active_agents": 0,
+          "gateway_busy": false,
+          "gateway_drainable": false,
+          "import_keep_host": 1,
+          "auth_required": false,
+          "nous_session_valid": false
+        }
+      }
+    },
+    {
+      "kind": "not_found",
+      "name": "unknown_path",
+      "request": {
+        "method": "GET",
+        "path": "/api/nope",
+        "query": {}
+      },
+      "input": {
+        "config": {
+          "config": {},
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": []
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 404,
+        "body": {
+          "detail": "No such API endpoint: /api/nope"
+        }
+      }
+    },
+    {
+      "kind": "not_found",
+      "name": "non_get_method",
+      "request": {
+        "method": "POST",
+        "path": "/api/config",
+        "query": {}
+      },
+      "input": {
+        "config": {
+          "config": {},
+          "defaults": {}
+        },
+        "defaults": {
+          "defaults": {}
+        },
+        "sessions": {
+          "rows": []
+        },
+        "profiles": {
+          "profiles": []
+        },
+        "health": {
+          "version": "0.30.0",
+          "displayVersion": "v0.30.0",
+          "commit": "abc1234",
+          "auth_required": false
+        },
+        "status": {
+          "version": "0.30.0",
+          "release_date": "2026-11-01",
+          "config_version": 43,
+          "latest_config_version": 43,
+          "gateway_running": true,
+          "gateway_state": "running",
+          "import_keep_host": 1,
+          "auth_required": false
+        }
+      },
+      "expected": {
+        "status": 404,
+        "body": {
+          "detail": "No such API endpoint: POST /api/config"
+        }
+      }
+    }
+  ]
+}
