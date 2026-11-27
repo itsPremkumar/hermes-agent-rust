@@ -1,0 +1,2797 @@
+{
+  "schema": {
+    "fact_keys": [
+      "tool",
+      "args",
+      "command",
+      "command_type",
+      "command_bearing",
+      "cwd",
+      "allowed_root",
+      "allow_commands",
+      "deny_commands",
+      "background",
+      "timeout",
+      "default_timeout",
+      "max_foreground_timeout",
+      "output_byte_cap",
+      "output_bytes",
+      "env",
+      "env_keys_to_strip",
+      "env_unwrap_force",
+      "capabilities",
+      "needs",
+      "answers",
+      "toolset_enabled",
+      "check_fn_ok",
+      "profile_scope",
+      "teardown_action",
+      "process_owned_by_session",
+      "force"
+    ],
+    "result_fields": [
+      "action",
+      "deny_reason",
+      "reason_detail",
+      "tool",
+      "cwd",
+      "effective_timeout_s",
+      "promoted_to_background",
+      "output_plan",
+      "env_projection",
+      "approval",
+      "teardown",
+      "profile_scope"
+    ],
+    "capability_kinds": [
+      "approval",
+      "sudo",
+      "clarify"
+    ],
+    "teardown_actions": [
+      "none",
+      "kill",
+      "force_kill",
+      "close"
+    ],
+    "defaults": {
+      "timeout_s": 180,
+      "foreground_max_s": 600,
+      "guard_floor_s": 30,
+      "output_byte_cap": 50000,
+      "head_ratio": 0.4,
+      "sudo_timeout_s": 120,
+      "request_timeout_s": 120,
+      "force_env_prefix": "_HERMES_FORCE_",
+      "check_fn_ttl_s": 30.0,
+      "check_fn_grace_s": 60.0,
+      "check_fn_probe_s": 10.0,
+      "workdir_safe_chars": " +,-./:=@\\_~",
+      "provider_blocklist_size": 77
+    },
+    "note": "Pure pre-spawn policy decisions; injected facts only, no I/O, no fake success."
+  },
+  "cases": [
+    {
+      "name": "clean_execute",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "echo hi"
+        },
+        "command": "echo hi",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "execute",
+        "deny_reason": null,
+        "reason_detail": null,
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": false,
+          "prompts": [],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "scoped_profile_passthrough",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "git status"
+        },
+        "command": "git status",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "profile-b",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "execute",
+        "deny_reason": null,
+        "reason_detail": null,
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": false,
+          "prompts": [],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "profile-b"
+      }
+    },
+    {
+      "name": "missing_command",
+      "input": {
+        "tool": "terminal",
+        "args": {},
+        "command": null,
+        "command_type": "NoneType",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "deny",
+        "deny_reason": "missing_command",
+        "reason_detail": null,
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": false,
+          "prompts": [],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "invalid_command_type",
+      "input": {
+        "tool": "terminal",
+        "args": {},
+        "command": null,
+        "command_type": "int",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "deny",
+        "deny_reason": "missing_command",
+        "reason_detail": null,
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": false,
+          "prompts": [],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "tool_unavailable_check_fn",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "echo hi"
+        },
+        "command": "echo hi",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": false,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "deny",
+        "deny_reason": "tool_unavailable",
+        "reason_detail": "terminal",
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": false,
+          "prompts": [],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "toolset_disabled",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "echo hi"
+        },
+        "command": "echo hi",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": false,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "deny",
+        "deny_reason": "tool_unavailable",
+        "reason_detail": "terminal",
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": false,
+          "prompts": [],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "cwd_escape",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "echo hi"
+        },
+        "command": "echo hi",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "../../etc",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "deny",
+        "deny_reason": "cwd_escape",
+        "reason_detail": "../../etc",
+        "tool": "terminal",
+        "cwd": "../../etc",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": false,
+          "prompts": [],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "unsafe_cwd_metachar",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "echo hi"
+        },
+        "command": "echo hi",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace/a;rm",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "deny",
+        "deny_reason": "unsafe_cwd",
+        "reason_detail": ";",
+        "tool": "terminal",
+        "cwd": "/workspace/a;rm",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": false,
+          "prompts": [],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "deny_list_match",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "rm -rf /tmp"
+        },
+        "command": "rm -rf /tmp",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [
+          "rm *"
+        ],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "deny",
+        "deny_reason": "explicit_deny",
+        "reason_detail": "rm *",
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": false,
+          "prompts": [],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "allow_list_miss",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "echo hi"
+        },
+        "command": "echo hi",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [
+          "git *"
+        ],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "deny",
+        "deny_reason": "not_allowlisted",
+        "reason_detail": "echo hi",
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": false,
+          "prompts": [],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "allow_list_hit",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "git push origin main"
+        },
+        "command": "git push origin main",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [
+          "git *"
+        ],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "execute",
+        "deny_reason": null,
+        "reason_detail": null,
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": false,
+          "prompts": [],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "non_positive_timeout",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "echo hi"
+        },
+        "command": "echo hi",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": 0,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "deny",
+        "deny_reason": "non_positive_timeout",
+        "reason_detail": null,
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": false,
+          "prompts": [],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "negative_timeout",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "echo hi"
+        },
+        "command": "echo hi",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": -3,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "deny",
+        "deny_reason": "non_positive_timeout",
+        "reason_detail": null,
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": false,
+          "prompts": [],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "timeout_promotes_background",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "echo hi"
+        },
+        "command": "echo hi",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": 900,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "execute",
+        "deny_reason": null,
+        "reason_detail": null,
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 900,
+        "promoted_to_background": true,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": false,
+          "prompts": [],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "background_keeps_long_timeout",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "echo hi"
+        },
+        "command": "echo hi",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": true,
+        "timeout": 900,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "execute",
+        "deny_reason": null,
+        "reason_detail": null,
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 900,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": false,
+          "prompts": [],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "approval_no_capability",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "echo hi"
+        },
+        "command": "echo hi",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": true,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "deny",
+        "deny_reason": "approval_no_capability",
+        "reason_detail": "approval",
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": true,
+          "prompts": [
+            {
+              "kind": "approval",
+              "capability_present": false,
+              "answered": false,
+              "satisfied": false,
+              "timeout_s": 120
+            }
+          ],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "approval_denied",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "echo hi"
+        },
+        "command": "echo hi",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": true,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": true,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": "denied",
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "deny",
+        "deny_reason": "approval_denied",
+        "reason_detail": "approval",
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": true,
+          "prompts": [
+            {
+              "kind": "approval",
+              "capability_present": true,
+              "answered": true,
+              "satisfied": false,
+              "timeout_s": 120
+            }
+          ],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "approval_pending",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "echo hi"
+        },
+        "command": "echo hi",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": true,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": true,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": "pending",
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "deny",
+        "deny_reason": "approval_pending",
+        "reason_detail": "approval",
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": true,
+          "prompts": [
+            {
+              "kind": "approval",
+              "capability_present": true,
+              "answered": true,
+              "satisfied": false,
+              "timeout_s": 120
+            }
+          ],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "approval_approved_executes",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "echo hi"
+        },
+        "command": "echo hi",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": true,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": true,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": "approved",
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "execute",
+        "deny_reason": null,
+        "reason_detail": null,
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": true,
+          "prompts": [
+            {
+              "kind": "approval",
+              "capability_present": true,
+              "answered": true,
+              "satisfied": true,
+              "timeout_s": 120
+            }
+          ],
+          "note": "Command required approval and was approved by the user."
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "sudo_no_capability",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "echo hi"
+        },
+        "command": "echo hi",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": true,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "deny",
+        "deny_reason": "sudo_no_capability",
+        "reason_detail": "sudo",
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": true,
+          "prompts": [
+            {
+              "kind": "sudo",
+              "capability_present": false,
+              "answered": false,
+              "satisfied": false,
+              "timeout_s": 120
+            }
+          ],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "sudo_no_answer",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "echo hi"
+        },
+        "command": "echo hi",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": true,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": true,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "deny",
+        "deny_reason": "sudo_no_answer",
+        "reason_detail": "sudo",
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": true,
+          "prompts": [
+            {
+              "kind": "sudo",
+              "capability_present": true,
+              "answered": false,
+              "satisfied": false,
+              "timeout_s": 120
+            }
+          ],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "sudo_with_password_executes",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "echo hi"
+        },
+        "command": "echo hi",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": true,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": true,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": true,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "execute",
+        "deny_reason": null,
+        "reason_detail": null,
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": true,
+          "prompts": [
+            {
+              "kind": "sudo",
+              "capability_present": true,
+              "answered": true,
+              "satisfied": true,
+              "timeout_s": 120
+            }
+          ],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "clarify_no_capability",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "echo hi"
+        },
+        "command": "echo hi",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": true
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "deny",
+        "deny_reason": "clarify_no_capability",
+        "reason_detail": "clarify",
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": true,
+          "prompts": [
+            {
+              "kind": "clarify",
+              "capability_present": false,
+              "answered": false,
+              "satisfied": false,
+              "timeout_s": 120
+            }
+          ],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "clarify_no_answer",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "echo hi"
+        },
+        "command": "echo hi",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": true
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": true
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "deny",
+        "deny_reason": "clarify_no_answer",
+        "reason_detail": "clarify",
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": true,
+          "prompts": [
+            {
+              "kind": "clarify",
+              "capability_present": true,
+              "answered": false,
+              "satisfied": false,
+              "timeout_s": 120
+            }
+          ],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "env_sanitizer",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "echo hi"
+        },
+        "command": "echo hi",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [
+          {
+            "key": "PATH",
+            "value": "/usr/bin"
+          },
+          {
+            "key": "OPENAI_API_KEY",
+            "value": "secret"
+          },
+          {
+            "key": "AUXILIARY_X_API_KEY",
+            "value": "secret"
+          },
+          {
+            "key": "GH_TOKEN",
+            "value": "secret"
+          },
+          {
+            "key": "HERMES_BRIDGED_X",
+            "value": "marker"
+          },
+          {
+            "key": "KEEP_ME",
+            "value": "yes"
+          },
+          {
+            "key": "PLUGIN_SECRET",
+            "value": "secret"
+          }
+        ],
+        "env_keys_to_strip": [
+          "OPENAI_API_KEY",
+          "GH_TOKEN",
+          "PLUGIN_SECRET"
+        ],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "execute",
+        "deny_reason": null,
+        "reason_detail": null,
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [
+          {
+            "key": "KEEP_ME",
+            "value": "yes"
+          },
+          {
+            "key": "PATH",
+            "value": "/usr/bin"
+          }
+        ],
+        "approval": {
+          "needed": false,
+          "prompts": [],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "env_force_unwrap_trusted",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "echo hi"
+        },
+        "command": "echo hi",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [
+          {
+            "key": "_HERMES_FORCE_GH_TOKEN",
+            "value": "cli-token"
+          },
+          {
+            "key": "OPENAI_API_KEY",
+            "value": "secret"
+          }
+        ],
+        "env_keys_to_strip": [
+          "OPENAI_API_KEY"
+        ],
+        "env_unwrap_force": true,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "execute",
+        "deny_reason": null,
+        "reason_detail": null,
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [
+          {
+            "key": "GH_TOKEN",
+            "value": "cli-token"
+          }
+        ],
+        "approval": {
+          "needed": false,
+          "prompts": [],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "env_force_dropped_untrusted",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "echo hi"
+        },
+        "command": "echo hi",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [
+          {
+            "key": "_HERMES_FORCE_GH_TOKEN",
+            "value": "cli-token"
+          }
+        ],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "execute",
+        "deny_reason": null,
+        "reason_detail": null,
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": false,
+          "prompts": [],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "output_truncation",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "cat big.log"
+        },
+        "command": "cat big.log",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 125000,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "execute",
+        "deny_reason": null,
+        "reason_detail": null,
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 125000,
+          "truncated": true,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 75000,
+          "notice": "\n\n... [OUTPUT TRUNCATED - 75,000 bytes omitted out of 125,000 total] ...\n\n"
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": false,
+          "prompts": [],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "output_under_cap",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "echo hi"
+        },
+        "command": "echo hi",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 100,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "execute",
+        "deny_reason": null,
+        "reason_detail": null,
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 100,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": false,
+          "prompts": [],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "process_manage_list_no_command",
+      "input": {
+        "tool": "process_manage",
+        "args": {},
+        "command": null,
+        "command_type": "NoneType",
+        "command_bearing": false,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "execute",
+        "deny_reason": null,
+        "reason_detail": null,
+        "tool": "process_manage",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": false,
+          "prompts": [],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "teardown_unowned_kill",
+      "input": {
+        "tool": "process_manage",
+        "args": {},
+        "command": null,
+        "command_type": "NoneType",
+        "command_bearing": false,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "kill",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "deny",
+        "deny_reason": "process_not_owned",
+        "reason_detail": "kill",
+        "tool": "process_manage",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": false,
+          "prompts": [],
+          "note": null
+        },
+        "teardown": {
+          "action": "kill",
+          "allowed": false,
+          "reason": "process_not_owned"
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "teardown_force_kill_allowed",
+      "input": {
+        "tool": "process_manage",
+        "args": {},
+        "command": null,
+        "command_type": "NoneType",
+        "command_bearing": false,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "force_kill",
+        "process_owned_by_session": false,
+        "force": true
+      },
+      "expected": {
+        "action": "execute",
+        "deny_reason": null,
+        "reason_detail": null,
+        "tool": "process_manage",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": false,
+          "prompts": [],
+          "note": null
+        },
+        "teardown": {
+          "action": "force_kill",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "teardown_close_owned",
+      "input": {
+        "tool": "process_manage",
+        "args": {},
+        "command": null,
+        "command_type": "NoneType",
+        "command_bearing": false,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": true,
+        "profile_scope": "default",
+        "teardown_action": "close",
+        "process_owned_by_session": true,
+        "force": false
+      },
+      "expected": {
+        "action": "execute",
+        "deny_reason": null,
+        "reason_detail": null,
+        "tool": "process_manage",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": false,
+          "prompts": [],
+          "note": null
+        },
+        "teardown": {
+          "action": "close",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    },
+    {
+      "name": "precedence_availability_beats_approval",
+      "input": {
+        "tool": "terminal",
+        "args": {
+          "command": "echo hi"
+        },
+        "command": "echo hi",
+        "command_type": "str",
+        "command_bearing": true,
+        "cwd": "/workspace",
+        "allowed_root": "/workspace",
+        "allow_commands": [],
+        "deny_commands": [],
+        "background": false,
+        "timeout": null,
+        "default_timeout": 180,
+        "max_foreground_timeout": 600,
+        "output_byte_cap": 0,
+        "output_bytes": 0,
+        "env": [],
+        "env_keys_to_strip": [],
+        "env_unwrap_force": false,
+        "capabilities": {
+          "approval": false,
+          "sudo": false,
+          "clarify": false
+        },
+        "needs": {
+          "approval": true,
+          "sudo": false,
+          "clarify": false
+        },
+        "answers": {
+          "approval": null,
+          "sudo_password": false,
+          "clarify_answer": false
+        },
+        "toolset_enabled": true,
+        "check_fn_ok": false,
+        "profile_scope": "default",
+        "teardown_action": "none",
+        "process_owned_by_session": false,
+        "force": false
+      },
+      "expected": {
+        "action": "deny",
+        "deny_reason": "tool_unavailable",
+        "reason_detail": "terminal",
+        "tool": "terminal",
+        "cwd": "/workspace",
+        "effective_timeout_s": 180,
+        "promoted_to_background": false,
+        "output_plan": {
+          "cap_bytes": 50000,
+          "total_bytes": 0,
+          "truncated": false,
+          "head_bytes": 20000,
+          "tail_bytes": 30000,
+          "omitted_bytes": 0,
+          "notice": ""
+        },
+        "env_projection": [],
+        "approval": {
+          "needed": true,
+          "prompts": [
+            {
+              "kind": "approval",
+              "capability_present": false,
+              "answered": false,
+              "satisfied": false,
+              "timeout_s": 120
+            }
+          ],
+          "note": null
+        },
+        "teardown": {
+          "action": "none",
+          "allowed": true,
+          "reason": null
+        },
+        "profile_scope": "default"
+      }
+    }
+  ]
+}

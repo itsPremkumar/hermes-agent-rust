@@ -1,0 +1,1845 @@
+{
+  "schema": {
+    "module": "gateway_profile_scope",
+    "launch_profile": "default",
+    "launch_home_note": "\"default\" is the launch home, never ~/.hermes",
+    "identity_markers": [
+      "config.yaml",
+      ".env",
+      "SOUL.md",
+      "profile.yaml",
+      "auth.json",
+      "state.db"
+    ],
+    "tombstone_dir": ".deleted",
+    "profile_id_pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+    "gateway_policy_id": "gateway",
+    "gateway_policy_keys": [
+      "GATEWAY_ALLOW_ALL_USERS",
+      "GATEWAY_ALLOWED_USERS"
+    ],
+    "platform_prefix_aliases": {
+      "email": [
+        "EMAIL_"
+      ],
+      "qqbot": [
+        "QQ_"
+      ],
+      "relay": [
+        "GATEWAY_RELAY_"
+      ],
+      "sms": [
+        "TWILIO_"
+      ]
+    },
+    "shared_with_tools": {
+      "sms": [
+        "TWILIO_"
+      ],
+      "email": [
+        "EMAIL_"
+      ]
+    },
+    "policy_markers": [
+      "_ALLOWED_USERS",
+      "_ALLOW_ALL_USERS",
+      "_ALLOWED_CHATS",
+      "_HOME_CHANNEL",
+      "_HOME_ADDRESS"
+    ],
+    "gateway_owner_keys": [
+      "multiplex_profiles",
+      "profile_routes"
+    ],
+    "auto_migration_guard_order": [
+      "_guard_service_domain",
+      "_guard_unix_user",
+      "_guard_home_tree"
+    ],
+    "administrators_sid": "S-1-5-32-544",
+    "fact_keys": {
+      "serve": [
+        "multiplex",
+        "active_profile",
+        "launch_home",
+        "include_standalone",
+        "include_parked",
+        "named_dirs"
+      ],
+      "resolve": [
+        "multiplex_active",
+        "requested_profile",
+        "launch_home",
+        "named_dirs",
+        "bound_scope_profile",
+        "caller_profile",
+        "inherited_profiles",
+        "unscoped",
+        "requested_key",
+        "key_in_scope"
+      ],
+      "channel": [
+        "source_present",
+        "platforms",
+        "declared_keys",
+        "policy_keys",
+        "shared_prefixes",
+        "explicit_enabled",
+        "env_present_keys",
+        "credential_sets",
+        "env_keys"
+      ],
+      "migration": [
+        "default_home",
+        "target_service_kind",
+        "default_services",
+        "default_uid",
+        "default_has_system_unit",
+        "standalones"
+      ]
+    },
+    "verdict_fields": {
+      "serve": [
+        "entries",
+        "skipped",
+        "count"
+      ],
+      "binding": [
+        "action",
+        "home",
+        "kind"
+      ],
+      "resolve": [
+        "verdict",
+        "home",
+        "kind",
+        "scope",
+        "key_available"
+      ],
+      "channel": [
+        "kept",
+        "removed",
+        "platforms_configured",
+        "stripped"
+      ]
+    },
+    "note": "Pure decisions; injected facts only, no env/clock/fs/store/socket."
+  },
+  "serve_cases": [
+    {
+      "name": "single_active_default",
+      "input": {
+        "multiplex": false,
+        "active_profile": "default",
+        "launch_home": "/home/launch",
+        "include_standalone": false,
+        "include_parked": false,
+        "named_dirs": []
+      },
+      "expected": {
+        "entries": [
+          {
+            "name": "default",
+            "home": "/home/launch",
+            "kind": "launch"
+          }
+        ],
+        "skipped": [],
+        "count": 1
+      }
+    },
+    {
+      "name": "single_active_named_live",
+      "input": {
+        "multiplex": false,
+        "active_profile": "coder",
+        "launch_home": "/home/launch",
+        "include_standalone": false,
+        "include_parked": false,
+        "named_dirs": [
+          {
+            "name": "coder",
+            "is_dir": true,
+            "markers": {
+              "config.yaml": {
+                "is_file": true,
+                "is_symlink": false
+              }
+            },
+            "tombstoned": false,
+            "standalone": false,
+            "parked": false
+          }
+        ]
+      },
+      "expected": {
+        "entries": [
+          {
+            "name": "coder",
+            "home": "/home/launch/profiles/coder",
+            "kind": "named"
+          }
+        ],
+        "skipped": [],
+        "count": 1
+      }
+    },
+    {
+      "name": "single_active_tombstoned_refused",
+      "input": {
+        "multiplex": false,
+        "active_profile": "Coder",
+        "launch_home": "/home/launch",
+        "include_standalone": false,
+        "include_parked": false,
+        "named_dirs": [
+          {
+            "name": "coder",
+            "is_dir": true,
+            "markers": {
+              ".env": {
+                "is_file": true,
+                "is_symlink": false
+              }
+            },
+            "tombstoned": true,
+            "standalone": false,
+            "parked": false
+          }
+        ]
+      },
+      "expected": {
+        "entries": [],
+        "skipped": [
+          {
+            "name": "coder",
+            "reason": "tombstoned"
+          }
+        ],
+        "count": 0
+      }
+    },
+    {
+      "name": "multiplex_default_only",
+      "input": {
+        "multiplex": true,
+        "active_profile": "default",
+        "launch_home": "/home/launch",
+        "include_standalone": false,
+        "include_parked": false,
+        "named_dirs": []
+      },
+      "expected": {
+        "entries": [
+          {
+            "name": "default",
+            "home": "/home/launch",
+            "kind": "launch"
+          }
+        ],
+        "skipped": [],
+        "count": 1
+      }
+    },
+    {
+      "name": "multiplex_live_and_ghost_dirs",
+      "input": {
+        "multiplex": true,
+        "active_profile": "default",
+        "launch_home": "/home/launch",
+        "include_standalone": false,
+        "include_parked": false,
+        "named_dirs": [
+          {
+            "name": "zoe",
+            "is_dir": true,
+            "markers": {
+              "SOUL.md": {
+                "is_file": true,
+                "is_symlink": false
+              }
+            },
+            "tombstoned": false,
+            "standalone": false,
+            "parked": false
+          },
+          {
+            "name": "bob",
+            "is_dir": true,
+            "markers": {
+              ".env": {
+                "is_file": false,
+                "is_symlink": true
+              }
+            },
+            "tombstoned": false,
+            "standalone": false,
+            "parked": false
+          },
+          {
+            "name": "ghost",
+            "is_dir": true,
+            "markers": {
+              ".env": {
+                "is_file": false,
+                "is_symlink": false
+              }
+            },
+            "tombstoned": false,
+            "standalone": false,
+            "parked": false
+          },
+          {
+            "name": "dead",
+            "is_dir": true,
+            "markers": {
+              "auth.json": {
+                "is_file": true,
+                "is_symlink": false
+              }
+            },
+            "tombstoned": true,
+            "standalone": false,
+            "parked": false
+          },
+          {
+            "name": "default",
+            "is_dir": true,
+            "markers": {
+              "state.db": {
+                "is_file": true,
+                "is_symlink": false
+              }
+            },
+            "tombstoned": false,
+            "standalone": false,
+            "parked": false
+          },
+          {
+            "name": "UPPER",
+            "is_dir": true,
+            "markers": {
+              "profile.yaml": {
+                "is_file": true,
+                "is_symlink": false
+              }
+            },
+            "tombstoned": false,
+            "standalone": false,
+            "parked": false
+          },
+          {
+            "name": ".staging-coder",
+            "is_dir": true,
+            "markers": {
+              "config.yaml": {
+                "is_file": true,
+                "is_symlink": false
+              }
+            },
+            "tombstoned": false,
+            "standalone": false,
+            "parked": false
+          },
+          {
+            "name": "cron",
+            "is_dir": false,
+            "markers": {
+              ".env": {
+                "is_file": true,
+                "is_symlink": false
+              }
+            },
+            "tombstoned": false,
+            "standalone": false,
+            "parked": false
+          }
+        ]
+      },
+      "expected": {
+        "entries": [
+          {
+            "name": "default",
+            "home": "/home/launch",
+            "kind": "launch"
+          },
+          {
+            "name": "bob",
+            "home": "/home/launch/profiles/bob",
+            "kind": "named"
+          },
+          {
+            "name": "zoe",
+            "home": "/home/launch/profiles/zoe",
+            "kind": "named"
+          }
+        ],
+        "skipped": [
+          {
+            "name": ".staging-coder",
+            "reason": "invalid_name"
+          },
+          {
+            "name": "UPPER",
+            "reason": "invalid_name"
+          },
+          {
+            "name": "cron",
+            "reason": "not_a_directory"
+          },
+          {
+            "name": "dead",
+            "reason": "tombstoned"
+          },
+          {
+            "name": "default",
+            "reason": "reserved_name"
+          },
+          {
+            "name": "ghost",
+            "reason": "no_identity"
+          }
+        ],
+        "count": 3
+      }
+    },
+    {
+      "name": "multiplex_dangling_symlink_counts",
+      "input": {
+        "multiplex": true,
+        "active_profile": "default",
+        "launch_home": "/home/launch",
+        "include_standalone": false,
+        "include_parked": false,
+        "named_dirs": [
+          {
+            "name": "clone",
+            "is_dir": true,
+            "markers": {
+              ".env": {
+                "is_file": false,
+                "is_symlink": true
+              }
+            },
+            "tombstoned": false,
+            "standalone": false,
+            "parked": false
+          }
+        ]
+      },
+      "expected": {
+        "entries": [
+          {
+            "name": "default",
+            "home": "/home/launch",
+            "kind": "launch"
+          },
+          {
+            "name": "clone",
+            "home": "/home/launch/profiles/clone",
+            "kind": "named"
+          }
+        ],
+        "skipped": [],
+        "count": 2
+      }
+    },
+    {
+      "name": "multiplex_skips_standalone_and_parked",
+      "input": {
+        "multiplex": true,
+        "active_profile": "default",
+        "launch_home": "/home/launch",
+        "include_standalone": false,
+        "include_parked": false,
+        "named_dirs": [
+          {
+            "name": "solo",
+            "is_dir": true,
+            "markers": {
+              "config.yaml": {
+                "is_file": true,
+                "is_symlink": false
+              }
+            },
+            "tombstoned": false,
+            "standalone": true,
+            "parked": false
+          },
+          {
+            "name": "parked1",
+            "is_dir": true,
+            "markers": {
+              "state.db": {
+                "is_file": true,
+                "is_symlink": false
+              }
+            },
+            "tombstoned": false,
+            "standalone": false,
+            "parked": true
+          },
+          {
+            "name": "live",
+            "is_dir": true,
+            "markers": {
+              "config.yaml": {
+                "is_file": true,
+                "is_symlink": false
+              }
+            },
+            "tombstoned": false,
+            "standalone": false,
+            "parked": false
+          }
+        ]
+      },
+      "expected": {
+        "entries": [
+          {
+            "name": "default",
+            "home": "/home/launch",
+            "kind": "launch"
+          },
+          {
+            "name": "live",
+            "home": "/home/launch/profiles/live",
+            "kind": "named"
+          }
+        ],
+        "skipped": [
+          {
+            "name": "parked1",
+            "reason": "parked"
+          },
+          {
+            "name": "solo",
+            "reason": "standalone"
+          }
+        ],
+        "count": 2
+      }
+    },
+    {
+      "name": "multiplex_include_flags_enumerate",
+      "input": {
+        "multiplex": true,
+        "active_profile": "default",
+        "launch_home": "/home/launch",
+        "include_standalone": true,
+        "include_parked": true,
+        "named_dirs": [
+          {
+            "name": "solo",
+            "is_dir": true,
+            "markers": {
+              "config.yaml": {
+                "is_file": true,
+                "is_symlink": false
+              }
+            },
+            "tombstoned": false,
+            "standalone": true,
+            "parked": false
+          },
+          {
+            "name": "parked1",
+            "is_dir": true,
+            "markers": {
+              "state.db": {
+                "is_file": true,
+                "is_symlink": false
+              }
+            },
+            "tombstoned": false,
+            "standalone": false,
+            "parked": true
+          }
+        ]
+      },
+      "expected": {
+        "entries": [
+          {
+            "name": "default",
+            "home": "/home/launch",
+            "kind": "launch"
+          },
+          {
+            "name": "parked1",
+            "home": "/home/launch/profiles/parked1",
+            "kind": "named"
+          },
+          {
+            "name": "solo",
+            "home": "/home/launch/profiles/solo",
+            "kind": "named"
+          }
+        ],
+        "skipped": [],
+        "count": 3
+      }
+    }
+  ],
+  "resolve_cases": [
+    {
+      "name": "default_is_launch_home_unscoped",
+      "input": {
+        "multiplex_active": true,
+        "requested_profile": " Default ",
+        "launch_home": "/home/launch",
+        "named_dirs": [],
+        "bound_scope_profile": null,
+        "caller_profile": null,
+        "inherited_profiles": [],
+        "unscoped": true,
+        "requested_key": "SOME_TOKEN",
+        "key_in_scope": true
+      },
+      "expected": {
+        "binding": {
+          "action": "bind_launch",
+          "home": "/home/launch",
+          "kind": "launch"
+        },
+        "verdict": {
+          "verdict": "launch_home",
+          "home": "/home/launch",
+          "kind": "launch",
+          "scope": "bind_launch",
+          "key_available": true
+        }
+      }
+    },
+    {
+      "name": "named_bound_key_hit",
+      "input": {
+        "multiplex_active": true,
+        "requested_profile": "alice",
+        "launch_home": "/home/launch",
+        "named_dirs": [
+          {
+            "name": "alice",
+            "is_dir": true,
+            "markers": {
+              ".env": {
+                "is_file": true,
+                "is_symlink": false
+              }
+            },
+            "tombstoned": false,
+            "standalone": false,
+            "parked": false
+          }
+        ],
+        "bound_scope_profile": "alice",
+        "caller_profile": "alice",
+        "inherited_profiles": [],
+        "unscoped": false,
+        "requested_key": "SOME_TOKEN",
+        "key_in_scope": true
+      },
+      "expected": {
+        "binding": {
+          "action": "bind_named",
+          "home": "/home/launch/profiles/alice",
+          "kind": "named"
+        },
+        "verdict": {
+          "verdict": "served",
+          "home": "/home/launch/profiles/alice",
+          "kind": "named",
+          "scope": "bind_named",
+          "key_available": true
+        }
+      }
+    },
+    {
+      "name": "named_unscoped_denied",
+      "input": {
+        "multiplex_active": true,
+        "requested_profile": "alice",
+        "launch_home": "/home/launch",
+        "named_dirs": [
+          {
+            "name": "alice",
+            "is_dir": true,
+            "markers": {
+              ".env": {
+                "is_file": true,
+                "is_symlink": false
+              }
+            },
+            "tombstoned": false,
+            "standalone": false,
+            "parked": false
+          }
+        ],
+        "bound_scope_profile": null,
+        "caller_profile": null,
+        "inherited_profiles": [],
+        "unscoped": true,
+        "requested_key": "SOME_TOKEN",
+        "key_in_scope": true
+      },
+      "expected": {
+        "binding": {
+          "action": "deny_unscoped",
+          "home": "",
+          "kind": "none"
+        },
+        "verdict": {
+          "verdict": "unscoped_denied",
+          "home": "",
+          "kind": "none",
+          "scope": "deny_unscoped",
+          "key_available": false
+        }
+      }
+    },
+    {
+      "name": "foreign_bound_scope_denied",
+      "input": {
+        "multiplex_active": true,
+        "requested_profile": "alice",
+        "launch_home": "/home/launch",
+        "named_dirs": [
+          {
+            "name": "alice",
+            "is_dir": true,
+            "markers": {
+              ".env": {
+                "is_file": true,
+                "is_symlink": false
+              }
+            },
+            "tombstoned": false,
+            "standalone": false,
+            "parked": false
+          }
+        ],
+        "bound_scope_profile": "bob",
+        "caller_profile": "alice",
+        "inherited_profiles": [],
+        "unscoped": false,
+        "requested_key": "SOME_TOKEN",
+        "key_in_scope": true
+      },
+      "expected": {
+        "binding": {
+          "action": "deny_cross_profile",
+          "home": "",
+          "kind": "none"
+        },
+        "verdict": {
+          "verdict": "cross_profile_denied",
+          "home": "",
+          "kind": "none",
+          "scope": "deny_cross_profile",
+          "key_available": false
+        }
+      }
+    },
+    {
+      "name": "unknown_profile",
+      "input": {
+        "multiplex_active": true,
+        "requested_profile": "ghost",
+        "launch_home": "/home/launch",
+        "named_dirs": [
+          {
+            "name": "alice",
+            "is_dir": true,
+            "markers": {
+              ".env": {
+                "is_file": true,
+                "is_symlink": false
+              }
+            },
+            "tombstoned": false,
+            "standalone": false,
+            "parked": false
+          }
+        ],
+        "bound_scope_profile": "ghost",
+        "caller_profile": null,
+        "inherited_profiles": [],
+        "unscoped": false,
+        "requested_key": "SOME_TOKEN",
+        "key_in_scope": true
+      },
+      "expected": {
+        "binding": {
+          "action": "refuse_unknown",
+          "home": "",
+          "kind": "none"
+        },
+        "verdict": {
+          "verdict": "unknown_profile",
+          "home": "",
+          "kind": "none",
+          "scope": "refuse_unknown",
+          "key_available": false
+        }
+      }
+    },
+    {
+      "name": "tombstoned_profile",
+      "input": {
+        "multiplex_active": true,
+        "requested_profile": "alice",
+        "launch_home": "/home/launch",
+        "named_dirs": [
+          {
+            "name": "alice",
+            "is_dir": true,
+            "markers": {
+              ".env": {
+                "is_file": true,
+                "is_symlink": false
+              }
+            },
+            "tombstoned": true,
+            "standalone": false,
+            "parked": false
+          }
+        ],
+        "bound_scope_profile": "alice",
+        "caller_profile": null,
+        "inherited_profiles": [],
+        "unscoped": false,
+        "requested_key": "SOME_TOKEN",
+        "key_in_scope": true
+      },
+      "expected": {
+        "binding": {
+          "action": "refuse_tombstoned",
+          "home": "",
+          "kind": "none"
+        },
+        "verdict": {
+          "verdict": "tombstoned",
+          "home": "",
+          "kind": "none",
+          "scope": "refuse_tombstoned",
+          "key_available": false
+        }
+      }
+    },
+    {
+      "name": "parked_profile",
+      "input": {
+        "multiplex_active": true,
+        "requested_profile": "alice",
+        "launch_home": "/home/launch",
+        "named_dirs": [
+          {
+            "name": "alice",
+            "is_dir": true,
+            "markers": {
+              ".env": {
+                "is_file": true,
+                "is_symlink": false
+              }
+            },
+            "tombstoned": false,
+            "standalone": false,
+            "parked": true
+          }
+        ],
+        "bound_scope_profile": "alice",
+        "caller_profile": null,
+        "inherited_profiles": [],
+        "unscoped": false,
+        "requested_key": "SOME_TOKEN",
+        "key_in_scope": true
+      },
+      "expected": {
+        "binding": {
+          "action": "refuse_parked",
+          "home": "",
+          "kind": "none"
+        },
+        "verdict": {
+          "verdict": "parked",
+          "home": "",
+          "kind": "none",
+          "scope": "refuse_parked",
+          "key_available": false
+        }
+      }
+    },
+    {
+      "name": "invalid_name_refused",
+      "input": {
+        "multiplex_active": true,
+        "requested_profile": "../etc",
+        "launch_home": "/home/launch",
+        "named_dirs": [],
+        "bound_scope_profile": "default",
+        "caller_profile": null,
+        "inherited_profiles": [],
+        "unscoped": false,
+        "requested_key": "SOME_TOKEN",
+        "key_in_scope": true
+      },
+      "expected": {
+        "binding": {
+          "action": "deny_invalid",
+          "home": "",
+          "kind": "none"
+        },
+        "verdict": {
+          "verdict": "invalid_name",
+          "home": "",
+          "kind": "none",
+          "scope": "deny_invalid",
+          "key_available": false
+        }
+      }
+    },
+    {
+      "name": "single_profile_unscoped_own_env",
+      "input": {
+        "multiplex_active": false,
+        "requested_profile": "alice",
+        "launch_home": "/home/launch",
+        "named_dirs": [
+          {
+            "name": "alice",
+            "is_dir": true,
+            "markers": {
+              ".env": {
+                "is_file": true,
+                "is_symlink": false
+              }
+            },
+            "tombstoned": false,
+            "standalone": false,
+            "parked": false
+          }
+        ],
+        "bound_scope_profile": null,
+        "caller_profile": null,
+        "inherited_profiles": [],
+        "unscoped": true,
+        "requested_key": "SOME_TOKEN",
+        "key_in_scope": true
+      },
+      "expected": {
+        "binding": {
+          "action": "bind_named",
+          "home": "/home/launch/profiles/alice",
+          "kind": "named"
+        },
+        "verdict": {
+          "verdict": "served",
+          "home": "/home/launch/profiles/alice",
+          "kind": "named",
+          "scope": "bind_named",
+          "key_available": true
+        }
+      }
+    },
+    {
+      "name": "inherited_child_scope",
+      "input": {
+        "multiplex_active": true,
+        "requested_profile": "alice",
+        "launch_home": "/home/launch",
+        "named_dirs": [
+          {
+            "name": "alice",
+            "is_dir": true,
+            "markers": {
+              ".env": {
+                "is_file": true,
+                "is_symlink": false
+              }
+            },
+            "tombstoned": false,
+            "standalone": false,
+            "parked": false
+          }
+        ],
+        "bound_scope_profile": "alice",
+        "caller_profile": "alice",
+        "inherited_profiles": [
+          "alice"
+        ],
+        "unscoped": false,
+        "requested_key": "SOME_TOKEN",
+        "key_in_scope": true
+      },
+      "expected": {
+        "binding": {
+          "action": "bind_named",
+          "home": "/home/launch/profiles/alice",
+          "kind": "named"
+        },
+        "verdict": {
+          "verdict": "served",
+          "home": "/home/launch/profiles/alice",
+          "kind": "named",
+          "scope": "bind_named",
+          "key_available": true
+        }
+      }
+    },
+    {
+      "name": "markerless_dir_refused",
+      "input": {
+        "multiplex_active": true,
+        "requested_profile": "shell",
+        "launch_home": "/home/launch",
+        "named_dirs": [
+          {
+            "name": "shell",
+            "is_dir": true,
+            "markers": {
+              ".env": {
+                "is_file": false,
+                "is_symlink": false
+              }
+            },
+            "tombstoned": false,
+            "standalone": false,
+            "parked": false
+          }
+        ],
+        "bound_scope_profile": "shell",
+        "caller_profile": null,
+        "inherited_profiles": [],
+        "unscoped": false,
+        "requested_key": "SOME_TOKEN",
+        "key_in_scope": true
+      },
+      "expected": {
+        "binding": {
+          "action": "refuse_unknown",
+          "home": "",
+          "kind": "none"
+        },
+        "verdict": {
+          "verdict": "unknown_profile",
+          "home": "",
+          "kind": "none",
+          "scope": "refuse_unknown",
+          "key_available": false
+        }
+      }
+    }
+  ],
+  "channel_cases": [
+    {
+      "name": "canonical_prefix_stripped",
+      "input": {
+        "source_present": true,
+        "platforms": [
+          "telegram"
+        ],
+        "declared_keys": {},
+        "policy_keys": [],
+        "shared_prefixes": {},
+        "explicit_enabled": {},
+        "env_present_keys": [],
+        "credential_sets": {},
+        "env_keys": [
+          "TELEGRAM_BOT_TOKEN",
+          "OPENAI_API_KEY",
+          "SOME_FLAG=1"
+        ]
+      },
+      "expected": {
+        "kept": [
+          "OPENAI_API_KEY",
+          "SOME_FLAG=1"
+        ],
+        "removed": [
+          {
+            "key": "TELEGRAM_BOT_TOKEN",
+            "platform": "telegram"
+          }
+        ],
+        "platforms_configured": [
+          "telegram"
+        ],
+        "stripped": true
+      }
+    },
+    {
+      "name": "shared_tool_key_kept_when_adapter_inactive",
+      "input": {
+        "source_present": true,
+        "platforms": [
+          "sms",
+          "telegram"
+        ],
+        "declared_keys": {},
+        "policy_keys": [],
+        "shared_prefixes": {
+          "sms": [
+            "TWILIO_"
+          ]
+        },
+        "explicit_enabled": {},
+        "env_present_keys": [],
+        "credential_sets": {
+          "sms": [
+            "TWILIO_ACCOUNT_SID",
+            "TWILIO_AUTH_TOKEN"
+          ]
+        },
+        "env_keys": [
+          "TWILIO_ACCOUNT_SID"
+        ]
+      },
+      "expected": {
+        "kept": [
+          "TWILIO_ACCOUNT_SID"
+        ],
+        "removed": [],
+        "platforms_configured": [],
+        "stripped": false
+      }
+    },
+    {
+      "name": "shared_tool_key_stripped_when_explicitly_enabled",
+      "input": {
+        "source_present": true,
+        "platforms": [
+          "sms",
+          "telegram"
+        ],
+        "declared_keys": {},
+        "policy_keys": [],
+        "shared_prefixes": {
+          "sms": [
+            "TWILIO_"
+          ]
+        },
+        "explicit_enabled": {
+          "sms": true
+        },
+        "env_present_keys": [],
+        "credential_sets": {},
+        "env_keys": [
+          "TWILIO_ACCOUNT_SID"
+        ]
+      },
+      "expected": {
+        "kept": [],
+        "removed": [
+          {
+            "key": "TWILIO_ACCOUNT_SID",
+            "platform": "sms"
+          }
+        ],
+        "platforms_configured": [
+          "sms"
+        ],
+        "stripped": true
+      }
+    },
+    {
+      "name": "shared_tool_key_stripped_by_complete_credentials",
+      "input": {
+        "source_present": true,
+        "platforms": [
+          "sms",
+          "telegram"
+        ],
+        "declared_keys": {},
+        "policy_keys": [],
+        "shared_prefixes": {
+          "sms": [
+            "TWILIO_"
+          ]
+        },
+        "explicit_enabled": {},
+        "env_present_keys": [
+          "TWILIO_ACCOUNT_SID",
+          "TWILIO_AUTH_TOKEN"
+        ],
+        "credential_sets": {
+          "sms": [
+            "TWILIO_ACCOUNT_SID",
+            "TWILIO_AUTH_TOKEN"
+          ]
+        },
+        "env_keys": [
+          "TWILIO_ACCOUNT_SID"
+        ]
+      },
+      "expected": {
+        "kept": [],
+        "removed": [
+          {
+            "key": "TWILIO_ACCOUNT_SID",
+            "platform": "sms"
+          }
+        ],
+        "platforms_configured": [
+          "sms"
+        ],
+        "stripped": true
+      }
+    },
+    {
+      "name": "explicit_disable_beats_credentials",
+      "input": {
+        "source_present": true,
+        "platforms": [
+          "sms",
+          "telegram"
+        ],
+        "declared_keys": {},
+        "policy_keys": [],
+        "shared_prefixes": {
+          "sms": [
+            "TWILIO_"
+          ]
+        },
+        "explicit_enabled": {
+          "sms": false
+        },
+        "env_present_keys": [
+          "TWILIO_ACCOUNT_SID",
+          "TWILIO_AUTH_TOKEN"
+        ],
+        "credential_sets": {
+          "sms": [
+            "TWILIO_ACCOUNT_SID",
+            "TWILIO_AUTH_TOKEN"
+          ]
+        },
+        "env_keys": [
+          "TWILIO_ACCOUNT_SID"
+        ]
+      },
+      "expected": {
+        "kept": [
+          "TWILIO_ACCOUNT_SID"
+        ],
+        "removed": [],
+        "platforms_configured": [],
+        "stripped": false
+      }
+    },
+    {
+      "name": "policy_marker_stripped_even_for_inactive_shared_prefix",
+      "input": {
+        "source_present": true,
+        "platforms": [
+          "sms",
+          "email"
+        ],
+        "declared_keys": {},
+        "policy_keys": [],
+        "shared_prefixes": {
+          "email": [
+            "EMAIL_"
+          ]
+        },
+        "explicit_enabled": {},
+        "env_present_keys": [],
+        "credential_sets": {},
+        "env_keys": [
+          "EMAIL_ALLOWED_USERS"
+        ]
+      },
+      "expected": {
+        "kept": [],
+        "removed": [
+          {
+            "key": "EMAIL_ALLOWED_USERS",
+            "platform": "email"
+          }
+        ],
+        "platforms_configured": [
+          "email"
+        ],
+        "stripped": true
+      }
+    },
+    {
+      "name": "declared_key_beats_prefix",
+      "input": {
+        "source_present": true,
+        "platforms": [
+          "telegram"
+        ],
+        "declared_keys": {
+          "CUSTOM_BOT_TOKEN": "telegram"
+        },
+        "policy_keys": [],
+        "shared_prefixes": {},
+        "explicit_enabled": {},
+        "env_present_keys": [],
+        "credential_sets": {},
+        "env_keys": [
+          "CUSTOM_BOT_TOKEN"
+        ]
+      },
+      "expected": {
+        "kept": [],
+        "removed": [
+          {
+            "key": "CUSTOM_BOT_TOKEN",
+            "platform": "telegram"
+          }
+        ],
+        "platforms_configured": [
+          "telegram"
+        ],
+        "stripped": true
+      }
+    },
+    {
+      "name": "longest_shared_prefix_wins",
+      "input": {
+        "source_present": true,
+        "platforms": [
+          "qqbot",
+          "email"
+        ],
+        "declared_keys": {},
+        "policy_keys": [],
+        "shared_prefixes": {
+          "email": [
+            "QQ_TOKEN_"
+          ]
+        },
+        "explicit_enabled": {
+          "email": true
+        },
+        "env_present_keys": [],
+        "credential_sets": {},
+        "env_keys": [
+          "QQ_TOKEN_SECRET",
+          "QQ_BOT_TOKEN"
+        ]
+      },
+      "expected": {
+        "kept": [],
+        "removed": [
+          {
+            "key": "QQ_TOKEN_SECRET",
+            "platform": "email"
+          },
+          {
+            "key": "QQ_BOT_TOKEN",
+            "platform": "qqbot"
+          }
+        ],
+        "platforms_configured": [
+          "email",
+          "qqbot"
+        ],
+        "stripped": true
+      }
+    },
+    {
+      "name": "gateway_policy_and_relay_alias",
+      "input": {
+        "source_present": true,
+        "platforms": [
+          "relay",
+          "qqbot"
+        ],
+        "declared_keys": {
+          "GATEWAY_ALLOW_ALL_USERS": "gateway",
+          "GATEWAY_ALLOWED_USERS": "gateway"
+        },
+        "policy_keys": [
+          "GATEWAY_ALLOW_ALL_USERS",
+          "GATEWAY_ALLOWED_USERS"
+        ],
+        "shared_prefixes": {},
+        "explicit_enabled": {},
+        "env_present_keys": [],
+        "credential_sets": {},
+        "env_keys": [
+          "GATEWAY_ALLOWED_USERS",
+          "GATEWAY_RELAY_TOKEN",
+          "QQ_SECRET"
+        ]
+      },
+      "expected": {
+        "kept": [],
+        "removed": [
+          {
+            "key": "GATEWAY_ALLOWED_USERS",
+            "platform": "gateway"
+          },
+          {
+            "key": "GATEWAY_RELAY_TOKEN",
+            "platform": "relay"
+          },
+          {
+            "key": "QQ_SECRET",
+            "platform": "qqbot"
+          }
+        ],
+        "platforms_configured": [
+          "qqbot",
+          "relay"
+        ],
+        "stripped": true
+      }
+    },
+    {
+      "name": "no_source_history_strips_all_shared",
+      "input": {
+        "source_present": false,
+        "platforms": [
+          "sms"
+        ],
+        "declared_keys": {},
+        "policy_keys": [],
+        "shared_prefixes": {
+          "sms": [
+            "TWILIO_"
+          ]
+        },
+        "explicit_enabled": {},
+        "env_present_keys": [],
+        "credential_sets": {},
+        "env_keys": [
+          "TWILIO_ACCOUNT_SID"
+        ]
+      },
+      "expected": {
+        "kept": [],
+        "removed": [
+          {
+            "key": "TWILIO_ACCOUNT_SID",
+            "platform": "sms"
+          }
+        ],
+        "platforms_configured": [
+          "sms"
+        ],
+        "stripped": true
+      }
+    },
+    {
+      "name": "config_shaped_owner_keys_are_not_env_channel_keys",
+      "input": {
+        "source_present": true,
+        "platforms": [
+          "telegram"
+        ],
+        "declared_keys": {},
+        "policy_keys": [],
+        "shared_prefixes": {},
+        "explicit_enabled": {},
+        "env_present_keys": [],
+        "credential_sets": {},
+        "env_keys": [
+          "multiplex_profiles",
+          "profile_routes"
+        ]
+      },
+      "expected": {
+        "kept": [
+          "multiplex_profiles",
+          "profile_routes"
+        ],
+        "removed": [],
+        "platforms_configured": [],
+        "stripped": false
+      }
+    }
+  ],
+  "migration_cases": [
+    {
+      "name": "clean_same_domain_fleet",
+      "input": {
+        "default_home": "/home/launch",
+        "target_service_kind": "systemd",
+        "default_services": [
+          "systemd"
+        ],
+        "default_uid": 0,
+        "default_has_system_unit": false,
+        "standalones": [
+          {
+            "name": "alice",
+            "services": [
+              "systemd"
+            ],
+            "uid": 0,
+            "has_system_unit": false,
+            "runtime_home": null,
+            "home": "/home/launch/profiles/alice"
+          }
+        ]
+      },
+      "expected": {
+        "findings": []
+      }
+    },
+    {
+      "name": "ambiguous_service_topology",
+      "input": {
+        "default_home": "/home/launch",
+        "target_service_kind": "systemd",
+        "default_services": [
+          "systemd"
+        ],
+        "default_uid": 0,
+        "default_has_system_unit": false,
+        "standalones": [
+          {
+            "name": "alice",
+            "services": [
+              "systemd",
+              "launchd"
+            ],
+            "uid": 0,
+            "has_system_unit": false,
+            "runtime_home": null,
+            "home": "/home/launch/profiles/alice"
+          }
+        ]
+      },
+      "expected": {
+        "findings": [
+          {
+            "profile": "alice",
+            "kind": "ambiguous_service",
+            "services": [
+              "systemd",
+              "launchd"
+            ],
+            "reference": [],
+            "uid": null,
+            "default_uid": null,
+            "home": "",
+            "runtime_home": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "different_service_domain",
+      "input": {
+        "default_home": "/home/launch",
+        "target_service_kind": "systemd",
+        "default_services": [
+          "systemd"
+        ],
+        "default_uid": 0,
+        "default_has_system_unit": false,
+        "standalones": [
+          {
+            "name": "alice",
+            "services": [
+              "launchd"
+            ],
+            "uid": 0,
+            "has_system_unit": false,
+            "runtime_home": null,
+            "home": "/home/launch/profiles/alice"
+          }
+        ]
+      },
+      "expected": {
+        "findings": [
+          {
+            "profile": "alice",
+            "kind": "service_domain",
+            "services": [
+              "launchd"
+            ],
+            "reference": [
+              "systemd"
+            ],
+            "uid": null,
+            "default_uid": null,
+            "home": "",
+            "runtime_home": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "unix_privilege_boundary",
+      "input": {
+        "default_home": "/home/launch",
+        "target_service_kind": "systemd",
+        "default_services": [
+          "systemd"
+        ],
+        "default_uid": 0,
+        "default_has_system_unit": false,
+        "standalones": [
+          {
+            "name": "alice",
+            "services": [
+              "systemd"
+            ],
+            "uid": 1000,
+            "has_system_unit": false,
+            "runtime_home": null,
+            "home": "/home/launch/profiles/alice"
+          }
+        ]
+      },
+      "expected": {
+        "findings": [
+          {
+            "profile": "alice",
+            "kind": "privilege_boundary",
+            "services": [],
+            "reference": [],
+            "uid": 1000,
+            "default_uid": 0,
+            "home": "",
+            "runtime_home": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "unresolved_default_principal",
+      "input": {
+        "default_home": "/home/launch",
+        "target_service_kind": "systemd",
+        "default_services": [
+          "systemd"
+        ],
+        "default_uid": null,
+        "default_has_system_unit": true,
+        "standalones": [
+          {
+            "name": "alice",
+            "services": [
+              "systemd"
+            ],
+            "uid": 1000,
+            "has_system_unit": false,
+            "runtime_home": null,
+            "home": "/home/launch/profiles/alice"
+          },
+          {
+            "name": "bob",
+            "services": [
+              "systemd"
+            ],
+            "uid": 1000,
+            "has_system_unit": false,
+            "runtime_home": null,
+            "home": "/home/launch/profiles/bob"
+          }
+        ]
+      },
+      "expected": {
+        "findings": [
+          {
+            "profile": "alice",
+            "kind": "default_unresolved_principal",
+            "services": [],
+            "reference": [],
+            "uid": 1000,
+            "default_uid": null,
+            "home": "",
+            "runtime_home": ""
+          },
+          {
+            "profile": "bob",
+            "kind": "default_unresolved_principal",
+            "services": [],
+            "reference": [],
+            "uid": 1000,
+            "default_uid": null,
+            "home": "",
+            "runtime_home": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "unresolved_secondary_principal",
+      "input": {
+        "default_home": "/home/launch",
+        "target_service_kind": "systemd",
+        "default_services": [
+          "systemd"
+        ],
+        "default_uid": 0,
+        "default_has_system_unit": false,
+        "standalones": [
+          {
+            "name": "alice",
+            "services": [
+              "systemd"
+            ],
+            "uid": null,
+            "has_system_unit": true,
+            "runtime_home": null,
+            "home": "/home/launch/profiles/alice"
+          }
+        ]
+      },
+      "expected": {
+        "findings": [
+          {
+            "profile": "alice",
+            "kind": "unresolved_principal",
+            "services": [],
+            "reference": [],
+            "uid": null,
+            "default_uid": 0,
+            "home": "",
+            "runtime_home": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "home_outside_profiles_tree",
+      "input": {
+        "default_home": "/home/launch",
+        "target_service_kind": "systemd",
+        "default_services": [
+          "systemd"
+        ],
+        "default_uid": 0,
+        "default_has_system_unit": false,
+        "standalones": [
+          {
+            "name": "alice",
+            "services": [
+              "systemd"
+            ],
+            "uid": 0,
+            "has_system_unit": false,
+            "runtime_home": "/srv/other",
+            "home": "/home/launch/profiles/alice"
+          }
+        ]
+      },
+      "expected": {
+        "findings": [
+          {
+            "profile": "alice",
+            "kind": "home_tree",
+            "services": [],
+            "reference": [],
+            "uid": null,
+            "default_uid": null,
+            "home": "/home/launch/profiles/alice",
+            "runtime_home": "/srv/other"
+          }
+        ]
+      }
+    },
+    {
+      "name": "repeated_finding_deduped",
+      "input": {
+        "default_home": "/home/launch",
+        "target_service_kind": "systemd",
+        "default_services": [
+          "systemd"
+        ],
+        "default_uid": 0,
+        "default_has_system_unit": false,
+        "standalones": [
+          {
+            "name": "alice",
+            "services": [
+              "systemd"
+            ],
+            "uid": 1000,
+            "has_system_unit": false,
+            "runtime_home": null,
+            "home": "/home/launch/profiles/alice"
+          },
+          {
+            "name": "alice",
+            "services": [
+              "systemd"
+            ],
+            "uid": 1000,
+            "has_system_unit": false,
+            "runtime_home": null,
+            "home": "/home/launch/profiles/alice"
+          }
+        ]
+      },
+      "expected": {
+        "findings": [
+          {
+            "profile": "alice",
+            "kind": "privilege_boundary",
+            "services": [],
+            "reference": [],
+            "uid": 1000,
+            "default_uid": 0,
+            "home": "",
+            "runtime_home": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "distinct_profiles_are_not_deduped",
+      "input": {
+        "default_home": "/home/launch",
+        "target_service_kind": "systemd",
+        "default_services": [
+          "systemd"
+        ],
+        "default_uid": 0,
+        "default_has_system_unit": false,
+        "standalones": [
+          {
+            "name": "alice",
+            "services": [
+              "systemd"
+            ],
+            "uid": 1000,
+            "has_system_unit": false,
+            "runtime_home": null,
+            "home": "/home/launch/profiles/alice"
+          },
+          {
+            "name": "bob",
+            "services": [
+              "systemd"
+            ],
+            "uid": 1000,
+            "has_system_unit": false,
+            "runtime_home": null,
+            "home": "/home/launch/profiles/bob"
+          }
+        ]
+      },
+      "expected": {
+        "findings": [
+          {
+            "profile": "alice",
+            "kind": "privilege_boundary",
+            "services": [],
+            "reference": [],
+            "uid": 1000,
+            "default_uid": 0,
+            "home": "",
+            "runtime_home": ""
+          },
+          {
+            "profile": "bob",
+            "kind": "privilege_boundary",
+            "services": [],
+            "reference": [],
+            "uid": 1000,
+            "default_uid": 0,
+            "home": "",
+            "runtime_home": ""
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -6,8 +6,9 @@
 //! with `MethodNotFound`. No TLS, origin check, ticket redemption, events,
 //! fragmentation or streaming — see `website/docs/developer-guide/rust-gateway-wiring.md`.
 
+use std::collections::HashMap;
 use std::io;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use serde_json::Value;
 
@@ -22,6 +23,9 @@ use crate::gateway_events::{
     EventContext, GatewayReadyFacts, MessageCompletePayload, MessageDeltaPayload,
     MessageStartPayload, ReadyTransport, gateway_ready, message_complete, message_delta,
     message_start, notification,
+};
+use crate::gateway_replay::{
+    METHOD_EVENTS_SINCE, ReplayFacts, replay as replay_decide, retain_ring as replay_retain,
 };
 use crate::gateway_rest::{RestFacts, RestRequest, dispatch as rest_dispatch};
 use crate::gateway_transport::{
@@ -61,6 +65,7 @@ impl TurnRuntime {
 struct BootExtras {
     desktop: DesktopFacts,
     rest: RestFacts,
+    replay: ReplayRing,
 }
 
 /// Serve forever on the plan's bind address. Each connection is independent.
@@ -74,6 +79,7 @@ pub async fn serve(
     store: Arc<SessionStore>,
 ) -> io::Result<()> {
     let listener = TcpListener::bind(&plan.bind_addr).await?;
+    let replay: ReplayRing = Arc::new(Mutex::new(HashMap::new()));
     tracing::info!(bind = %plan.bind_addr, "rust gateway listening");
     loop {
         let (socket, peer) = listener.accept().await?;
@@ -83,6 +89,7 @@ pub async fn serve(
         let extras = BootExtras {
             desktop: desktop_facts.clone(),
             rest: rest_facts.clone(),
+            replay: replay.clone(),
         };
         let turn = turn.clone();
         let store = store.clone();
@@ -94,13 +101,44 @@ pub async fn serve(
     }
 }
 
+/// Shared per-session replay rings. One process serves many connections; a reconnecting
+/// client must see the frames emitted on its earlier socket for the same session id.
+pub type ReplayRing = Arc<Mutex<HashMap<String, (Vec<Value>, u64)>>>;
+
+/// Record the event `params` (not the envelope) into a session's ring, keeping the eviction
+/// watermark so a gap is reported instead of silently replaying a partial turn.
+fn record_replay_event(ring: &ReplayRing, session_id: &str, frame: Value) {
+    if session_id.is_empty() {
+        return;
+    }
+    let Ok(mut map) = ring.lock() else { return };
+    let entry = map.entry(session_id.to_string()).or_default();
+    let (events, evicted_through) = entry;
+    let evicted = replay_retain(events, 0);
+    if evicted > *evicted_through {
+        *evicted_through = evicted;
+    }
+    events.push(frame);
+}
+
 async fn write_event(
     socket: &mut TcpStream,
     event: crate::gateway_events::GatewayEvent,
+    ring: &ReplayRing,
 ) -> io::Result<()> {
-    let wire = serde_json::to_string(&event.to_wire())
+    let wire = event.to_wire();
+    if let Some(params) = wire.get("params") {
+        if let Some(session_id) = params
+            .get("session_id")
+            .and_then(Value::as_str)
+            .filter(|sid| !sid.is_empty())
+        {
+            record_replay_event(ring, session_id, params.clone());
+        }
+    }
+    let text = serde_json::to_string(&wire)
         .unwrap_or_else(|_| "{\"jsonrpc\":\"2.0\",\"method\":\"event\",\"params\":{}}".to_string());
-    socket.write_all(&server_text_frame(&wire)).await
+    socket.write_all(&server_text_frame(&text)).await
 }
 
 async fn write_rpc(socket: &mut TcpStream, id: &Value, result: Value) -> io::Result<()> {
@@ -187,6 +225,46 @@ async fn handle_session_method(
     }
 }
 
+/// Replay the frames a reconnecting client missed. Only event **params** are replayed — the
+/// client re-wraps them in its own envelope, matching `tui_gateway/event_replay.py:189`.
+/// Returns `true` when the method was handled.
+async fn handle_events_since(
+    socket: &mut TcpStream,
+    request: &GatewayRpcRequest,
+    ring: &ReplayRing,
+) -> io::Result<bool> {
+    if request.method != METHOD_EVENTS_SINCE {
+        return Ok(false);
+    }
+    let session_id = request
+        .params
+        .get("session_id")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let last_seen = request
+        .params
+        .get("last_seen")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    let (events, evicted_through) = {
+        let Ok(map) = ring.lock() else {
+            return Ok(true);
+        };
+        map.get(&session_id).cloned().unwrap_or_default()
+    };
+    let facts = ReplayFacts {
+        events,
+        last_seen,
+        evicted_through,
+        epoch: "rust-gateway".to_string(),
+        ..ReplayFacts::default()
+    };
+    let verdict = replay_decide(&facts).expect("replay decisions are total");
+    write_rpc(socket, &request.id, serde_json::to_value(verdict).unwrap()).await?;
+    Ok(true)
+}
+
 /// One `prompt.submit`: typed receipt, real turn through `run_turn`, then events.
 /// Returns `true` when the method was handled (including typed refusals).
 async fn handle_prompt_submit(
@@ -194,6 +272,7 @@ async fn handle_prompt_submit(
     request: &GatewayRpcRequest,
     turn: Option<&TurnRuntime>,
     store: &SessionStore,
+    ring: &ReplayRing,
 ) -> io::Result<bool> {
     if request.method != METHOD_PROMPT_SUBMIT {
         return Ok(false);
@@ -298,12 +377,14 @@ async fn handle_prompt_submit(
             &ctx,
             serde_json::json!({ "status": "started", "model": runtime.model }),
         ),
+        ring,
     )
     .await?;
     ctx.seq = ctx.next_seq();
     write_event(
         socket,
         message_start(&ctx, &MessageStartPayload::default(), None),
+        ring,
     )
     .await?;
     // Stream the answer as canonical delta frames (UTF-16-aware chunking).
@@ -334,6 +415,7 @@ async fn handle_prompt_submit(
                 },
                 None,
             ),
+            ring,
         )
         .await?;
     }
@@ -349,6 +431,7 @@ async fn handle_prompt_submit(
             },
             None,
         ),
+        ring,
     )
     .await?;
     tracing::debug!(finish = ?outcome.finish_reason, "rust gateway turn completed");
@@ -403,6 +486,7 @@ async fn handle(
     let BootExtras {
         desktop: desktop_facts,
         rest: rest_facts,
+        replay,
     } = extras;
     let mut pending: Vec<u8> = Vec::new();
     let mut chunk = [0u8; 4096];
@@ -522,9 +606,18 @@ async fn handle(
                     if handle_session_method(&mut socket, &request, store.as_ref()).await? {
                         continue;
                     }
-                    if handle_prompt_submit(&mut socket, &request, turn.as_ref(), store.as_ref())
-                        .await?
+                    if handle_prompt_submit(
+                        &mut socket,
+                        &request,
+                        turn.as_ref(),
+                        store.as_ref(),
+                        &replay,
+                    )
+                    .await?
                     {
+                        continue;
+                    }
+                    if handle_events_since(&mut socket, &request, &replay).await? {
                         continue;
                     }
                     let response = if boot_method_names().contains(&request.method.as_str()) {

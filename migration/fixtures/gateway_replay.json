@@ -1,0 +1,466 @@
+{
+  "schema": {
+    "method": "session.events.since",
+    "result_fields": [
+      "events",
+      "latest_seq",
+      "truncated",
+      "count",
+      "epoch",
+      "open_requests"
+    ],
+    "fact_keys": [
+      "events",
+      "last_seen",
+      "cap",
+      "evicted_through",
+      "epoch",
+      "open_requests"
+    ],
+    "default_cap": 512,
+    "note": "Pure replay decisions; params dicts only, no envelopes, no I/O."
+  },
+  "cases": [
+    {
+      "name": "empty_ring",
+      "input": {
+        "events": [],
+        "last_seen": 0,
+        "cap": 0,
+        "evicted_through": 0,
+        "epoch": "epoch-A",
+        "open_requests": []
+      },
+      "expected": {
+        "events": [],
+        "latest_seq": 0,
+        "truncated": false,
+        "count": 0,
+        "epoch": "epoch-A",
+        "open_requests": []
+      }
+    },
+    {
+      "name": "returns_newer",
+      "input": {
+        "events": [
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 1
+          },
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 2
+          },
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 3
+          }
+        ],
+        "last_seen": 1,
+        "cap": 0,
+        "evicted_through": 0,
+        "epoch": "epoch-A",
+        "open_requests": []
+      },
+      "expected": {
+        "events": [
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 2
+          },
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 3
+          }
+        ],
+        "latest_seq": 3,
+        "truncated": false,
+        "count": 2,
+        "epoch": "epoch-A",
+        "open_requests": []
+      }
+    },
+    {
+      "name": "duplicate_seq_first_wins",
+      "input": {
+        "events": [
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "original"
+            },
+            "seq": 2
+          },
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "resent"
+            },
+            "seq": 2
+          },
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 3
+          }
+        ],
+        "last_seen": 0,
+        "cap": 0,
+        "evicted_through": 0,
+        "epoch": "epoch-A",
+        "open_requests": []
+      },
+      "expected": {
+        "events": [
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "original"
+            },
+            "seq": 2
+          },
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 3
+          }
+        ],
+        "latest_seq": 3,
+        "truncated": false,
+        "count": 2,
+        "epoch": "epoch-A",
+        "open_requests": []
+      }
+    },
+    {
+      "name": "sorted_ascending",
+      "input": {
+        "events": [
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 5
+          },
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 1
+          },
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 3
+          }
+        ],
+        "last_seen": 0,
+        "cap": 0,
+        "evicted_through": 0,
+        "epoch": "epoch-A",
+        "open_requests": []
+      },
+      "expected": {
+        "events": [
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 1
+          },
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 3
+          },
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 5
+          }
+        ],
+        "latest_seq": 5,
+        "truncated": false,
+        "count": 3,
+        "epoch": "epoch-A",
+        "open_requests": []
+      }
+    },
+    {
+      "name": "cap_keeps_recent",
+      "input": {
+        "events": [
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 1
+          },
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 2
+          },
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 3
+          },
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 4
+          },
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 5
+          },
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 6
+          },
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 7
+          }
+        ],
+        "last_seen": 0,
+        "cap": 3,
+        "evicted_through": 0,
+        "epoch": "epoch-A",
+        "open_requests": []
+      },
+      "expected": {
+        "events": [
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 5
+          },
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 6
+          },
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 7
+          }
+        ],
+        "latest_seq": 7,
+        "truncated": false,
+        "count": 3,
+        "epoch": "epoch-A",
+        "open_requests": []
+      }
+    },
+    {
+      "name": "eviction_watermark",
+      "input": {
+        "events": [
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 9
+          }
+        ],
+        "last_seen": 3,
+        "cap": 0,
+        "evicted_through": 8,
+        "epoch": "epoch-A",
+        "open_requests": []
+      },
+      "expected": {
+        "events": [
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 9
+          }
+        ],
+        "latest_seq": 9,
+        "truncated": true,
+        "count": 1,
+        "epoch": "epoch-A",
+        "open_requests": []
+      }
+    },
+    {
+      "name": "frame_without_seq_ignored",
+      "input": {
+        "events": [
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            }
+          },
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 4
+          }
+        ],
+        "last_seen": 0,
+        "cap": 0,
+        "evicted_through": 0,
+        "epoch": "epoch-A",
+        "open_requests": []
+      },
+      "expected": {
+        "events": [
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 4
+          }
+        ],
+        "latest_seq": 4,
+        "truncated": false,
+        "count": 1,
+        "epoch": "epoch-A",
+        "open_requests": []
+      }
+    },
+    {
+      "name": "open_requests_passthrough",
+      "input": {
+        "events": [
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 6
+          }
+        ],
+        "last_seen": 0,
+        "cap": 0,
+        "evicted_through": 0,
+        "epoch": "epoch-B",
+        "open_requests": [
+          {
+            "id": "srq-1",
+            "method": "approval",
+            "params": {}
+          }
+        ]
+      },
+      "expected": {
+        "events": [
+          {
+            "type": "message.delta",
+            "session_id": "s1",
+            "payload": {
+              "text": "x"
+            },
+            "seq": 6
+          }
+        ],
+        "latest_seq": 6,
+        "truncated": false,
+        "count": 1,
+        "epoch": "epoch-B",
+        "open_requests": [
+          {
+            "id": "srq-1",
+            "method": "approval",
+            "params": {}
+          }
+        ]
+      }
+    }
+  ]
+}

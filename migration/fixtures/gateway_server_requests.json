@@ -1,0 +1,1244 @@
+{
+  "schema": {
+    "module": "gateway_server_requests",
+    "request_id_prefix": "srq-",
+    "request_id_hex_len": 12,
+    "method_request_cancel": "request.cancel",
+    "not_shown_code": 4404,
+    "not_shown_message": "No Hermes Desktop window is showing this chat, so its preview, terminal and tour are out of reach. Ask the user to open this chat in the Desktop app, then retry.",
+    "cancel_reasons": [
+      "timeout",
+      "interrupted",
+      "shutdown",
+      "resolved",
+      "session_closed"
+    ],
+    "statuses": [
+      "open",
+      "answered",
+      "cancelled",
+      "expired"
+    ],
+    "batch_outcomes": [
+      "submitted",
+      "timed_out",
+      "cancelled"
+    ],
+    "server_request_methods": [
+      "approval",
+      "clarify",
+      "display.install.sudo",
+      "preview.act",
+      "preview.read",
+      "secret",
+      "setup_beat",
+      "sudo",
+      "terminal.read",
+      "theme.apply",
+      "theme.pick",
+      "tour",
+      "vault.code",
+      "vault.save_login",
+      "vault.unlock_prompt",
+      "window.read"
+    ],
+    "python_registered_methods": [
+      "approval",
+      "clarify",
+      "display.install.sudo",
+      "preview.act",
+      "preview.read",
+      "secret",
+      "setup_beat",
+      "sudo",
+      "terminal.read",
+      "theme.apply",
+      "theme.pick",
+      "tour",
+      "vault.code",
+      "vault.save_login",
+      "vault.unlock_prompt",
+      "window.read"
+    ],
+    "case_kinds": [
+      "request_id",
+      "may_send",
+      "replayable",
+      "match_reply",
+      "settle_batch",
+      "cancel",
+      "open_requests",
+      "timeout"
+    ],
+    "note": "Pure server→client request decisions; injected clock-free facts, no envelopes, no I/O."
+  },
+  "cases": [
+    {
+      "name": "id_valid",
+      "kind": "request_id",
+      "input": {
+        "id": "srq-0123456789ab"
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "name": "id_reject_uppercase",
+      "kind": "request_id",
+      "input": {
+        "id": "srq-0123456789AB"
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "name": "id_reject_short",
+      "kind": "request_id",
+      "input": {
+        "id": "srq-abc"
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "name": "id_reject_missing_prefix",
+      "kind": "request_id",
+      "input": {
+        "id": "0123456789ab"
+      },
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "name": "may_send_capable",
+      "kind": "may_send",
+      "input": {
+        "request_id": "srq-000000000001",
+        "method": "secret",
+        "sid": "s1",
+        "params": {
+          "prompt": "key",
+          "env_var": "API_KEY"
+        },
+        "client_capable": true,
+        "session_answerable": true,
+        "transport_pinned": false,
+        "created_seq": 1
+      },
+      "expected": {
+        "decision": {
+          "kind": "send",
+          "frame": {
+            "jsonrpc": "2.0",
+            "id": "srq-000000000001",
+            "method": "secret",
+            "params": {
+              "session_id": "s1",
+              "env_var": "API_KEY",
+              "prompt": "key"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "may_send_incapable",
+      "kind": "may_send",
+      "input": {
+        "request_id": "srq-000000000001",
+        "method": "secret",
+        "sid": "s1",
+        "params": {
+          "prompt": "key",
+          "env_var": "API_KEY"
+        },
+        "client_capable": false,
+        "session_answerable": true,
+        "transport_pinned": false,
+        "created_seq": 1
+      },
+      "expected": {
+        "decision": {
+          "kind": "fail_closed",
+          "reason": "incapable"
+        }
+      }
+    },
+    {
+      "name": "may_send_session_unanswerable",
+      "kind": "may_send",
+      "input": {
+        "request_id": "srq-000000000001",
+        "method": "secret",
+        "sid": "s1",
+        "params": {
+          "prompt": "key",
+          "env_var": "API_KEY"
+        },
+        "client_capable": true,
+        "session_answerable": false,
+        "transport_pinned": false,
+        "created_seq": 1
+      },
+      "expected": {
+        "decision": {
+          "kind": "fail_closed",
+          "reason": "session_unanswerable"
+        }
+      }
+    },
+    {
+      "name": "may_send_pinned_bypasses_gate",
+      "kind": "may_send",
+      "input": {
+        "request_id": "srq-000000000001",
+        "method": "secret",
+        "sid": "s1",
+        "params": {
+          "prompt": "key",
+          "env_var": "API_KEY"
+        },
+        "client_capable": false,
+        "session_answerable": false,
+        "transport_pinned": true,
+        "created_seq": 1
+      },
+      "expected": {
+        "decision": {
+          "kind": "send",
+          "frame": {
+            "jsonrpc": "2.0",
+            "id": "srq-000000000001",
+            "method": "secret",
+            "params": {
+              "session_id": "s1",
+              "env_var": "API_KEY",
+              "prompt": "key"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "may_send_frame_params_sorted",
+      "kind": "may_send",
+      "input": {
+        "request_id": "srq-000000000001",
+        "method": "secret",
+        "sid": "s1",
+        "params": {
+          "z": 2,
+          "session_id": "override",
+          "a": 1
+        },
+        "client_capable": true,
+        "session_answerable": true,
+        "transport_pinned": false,
+        "created_seq": 1
+      },
+      "expected": {
+        "decision": {
+          "kind": "send",
+          "frame": {
+            "jsonrpc": "2.0",
+            "id": "srq-000000000001",
+            "method": "secret",
+            "params": {
+              "session_id": "override",
+              "a": 1,
+              "z": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "replay_vault_excluded",
+      "kind": "replayable",
+      "input": {
+        "method": "preview.act",
+        "params": {
+          "action": "vault"
+        }
+      },
+      "expected": {
+        "replayable": false
+      }
+    },
+    {
+      "name": "replay_ordinary_act",
+      "kind": "replayable",
+      "input": {
+        "method": "preview.act",
+        "params": {
+          "action": "click"
+        }
+      },
+      "expected": {
+        "replayable": true
+      }
+    },
+    {
+      "name": "replay_approval",
+      "kind": "replayable",
+      "input": {
+        "method": "approval",
+        "params": {}
+      },
+      "expected": {
+        "replayable": true
+      }
+    },
+    {
+      "name": "reply_answered",
+      "kind": "match_reply",
+      "input": {
+        "frame": {
+          "jsonrpc": "2.0",
+          "id": "srq-000000000001",
+          "result": {
+            "choice": "once"
+          }
+        },
+        "open_request": {
+          "id": "srq-000000000001",
+          "method": "approval",
+          "sid": "s1",
+          "status": "open",
+          "params": {
+            "session_id": "s1"
+          },
+          "pinned_transport": "",
+          "qids": [],
+          "locked": {},
+          "writing": false,
+          "created_seq": 1
+        }
+      },
+      "expected": {
+        "outcome": {
+          "kind": "answered",
+          "result": {
+            "choice": "once"
+          }
+        }
+      }
+    },
+    {
+      "name": "reply_error_settles_unanswered",
+      "kind": "match_reply",
+      "input": {
+        "frame": {
+          "id": "srq-000000000001",
+          "error": {
+            "code": -32601,
+            "message": "no handler"
+          }
+        },
+        "open_request": {
+          "id": "srq-000000000001",
+          "method": "approval",
+          "sid": "s1",
+          "status": "open",
+          "params": {
+            "session_id": "s1"
+          },
+          "pinned_transport": "",
+          "qids": [],
+          "locked": {},
+          "writing": false,
+          "created_seq": 1
+        }
+      },
+      "expected": {
+        "outcome": {
+          "kind": "errored",
+          "code": -32601,
+          "message": "no handler"
+        }
+      }
+    },
+    {
+      "name": "reply_id_mismatch_dropped",
+      "kind": "match_reply",
+      "input": {
+        "frame": {
+          "id": "srq-ffffffffffff",
+          "result": {
+            "choice": "once"
+          }
+        },
+        "open_request": {
+          "id": "srq-000000000001",
+          "method": "approval",
+          "sid": "s1",
+          "status": "open",
+          "params": {
+            "session_id": "s1"
+          },
+          "pinned_transport": "",
+          "qids": [],
+          "locked": {},
+          "writing": false,
+          "created_seq": 1
+        }
+      },
+      "expected": {
+        "outcome": {
+          "kind": "dropped",
+          "reason": "id_mismatch"
+        }
+      }
+    },
+    {
+      "name": "reply_no_open_request_dropped",
+      "kind": "match_reply",
+      "input": {
+        "frame": {
+          "id": "srq-000000000001",
+          "result": {}
+        },
+        "open_request": null
+      },
+      "expected": {
+        "outcome": {
+          "kind": "dropped",
+          "reason": "no_open_request"
+        }
+      }
+    },
+    {
+      "name": "reply_already_settled_dropped",
+      "kind": "match_reply",
+      "input": {
+        "frame": {
+          "id": "srq-000000000001",
+          "result": {
+            "choice": "once"
+          }
+        },
+        "open_request": {
+          "id": "srq-000000000001",
+          "method": "approval",
+          "sid": "s1",
+          "status": "answered",
+          "params": {
+            "session_id": "s1"
+          },
+          "pinned_transport": "",
+          "qids": [],
+          "locked": {},
+          "writing": false,
+          "created_seq": 1
+        }
+      },
+      "expected": {
+        "outcome": {
+          "kind": "dropped",
+          "reason": "already_settled"
+        }
+      }
+    },
+    {
+      "name": "reply_notification_is_not_an_answer",
+      "kind": "match_reply",
+      "input": {
+        "frame": {
+          "id": "srq-000000000001",
+          "method": "event",
+          "params": {
+            "type": "x"
+          }
+        },
+        "open_request": {
+          "id": "srq-000000000001",
+          "method": "approval",
+          "sid": "s1",
+          "status": "open",
+          "params": {
+            "session_id": "s1"
+          },
+          "pinned_transport": "",
+          "qids": [],
+          "locked": {},
+          "writing": false,
+          "created_seq": 1
+        }
+      },
+      "expected": {
+        "outcome": {
+          "kind": "dropped",
+          "reason": "not_a_response"
+        }
+      }
+    },
+    {
+      "name": "reply_foreign_transport_dropped",
+      "kind": "match_reply",
+      "input": {
+        "frame": {
+          "id": "srq-000000000001",
+          "result": {
+            "value": "pw"
+          }
+        },
+        "open_request": {
+          "id": "srq-000000000001",
+          "method": "sudo",
+          "sid": "s1",
+          "status": "open",
+          "params": {
+            "session_id": "s1"
+          },
+          "pinned_transport": "w1",
+          "qids": [],
+          "locked": {},
+          "writing": false,
+          "created_seq": 1
+        },
+        "frame_transport": "w2"
+      },
+      "expected": {
+        "outcome": {
+          "kind": "dropped",
+          "reason": "foreign_transport"
+        }
+      }
+    },
+    {
+      "name": "reply_pinned_owner_transport_accepted",
+      "kind": "match_reply",
+      "input": {
+        "frame": {
+          "id": "srq-000000000001",
+          "result": {
+            "value": "pw"
+          }
+        },
+        "open_request": {
+          "id": "srq-000000000001",
+          "method": "sudo",
+          "sid": "s1",
+          "status": "open",
+          "params": {
+            "session_id": "s1"
+          },
+          "pinned_transport": "w1",
+          "qids": [],
+          "locked": {},
+          "writing": false,
+          "created_seq": 1
+        },
+        "frame_transport": "w1"
+      },
+      "expected": {
+        "outcome": {
+          "kind": "answered",
+          "result": {
+            "value": "pw"
+          }
+        }
+      }
+    },
+    {
+      "name": "reply_decline_recorded",
+      "kind": "match_reply",
+      "input": {
+        "frame": {
+          "id": "srq-000000000002",
+          "error": {
+            "code": 4404
+          }
+        },
+        "open_request": {
+          "id": "srq-000000000002",
+          "method": "preview.read",
+          "sid": "s1",
+          "status": "open",
+          "params": {
+            "session_id": "s1"
+          },
+          "pinned_transport": "",
+          "qids": [],
+          "locked": {},
+          "writing": false,
+          "created_seq": 2
+        },
+        "frame_transport": "w1",
+        "answerable_clients": [
+          "w1",
+          "w2"
+        ],
+        "declined_clients": []
+      },
+      "expected": {
+        "outcome": {
+          "kind": "decline_recorded"
+        }
+      }
+    },
+    {
+      "name": "reply_all_declined",
+      "kind": "match_reply",
+      "input": {
+        "frame": {
+          "id": "srq-000000000002",
+          "error": {
+            "code": 4404
+          }
+        },
+        "open_request": {
+          "id": "srq-000000000002",
+          "method": "preview.read",
+          "sid": "s1",
+          "status": "open",
+          "params": {
+            "session_id": "s1"
+          },
+          "pinned_transport": "",
+          "qids": [],
+          "locked": {},
+          "writing": false,
+          "created_seq": 2
+        },
+        "frame_transport": "w2",
+        "answerable_clients": [
+          "w1",
+          "w2"
+        ],
+        "declined_clients": [
+          "w1"
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "kind": "all_declined",
+          "result": {
+            "value": "{\"success\": false, \"error\": \"No Hermes Desktop window is showing this chat, so its preview, terminal and tour are out of reach. Ask the user to open this chat in the Desktop app, then retry.\"}"
+          }
+        }
+      }
+    },
+    {
+      "name": "reply_batch_merges_locked_answers",
+      "kind": "match_reply",
+      "input": {
+        "frame": {
+          "id": "srq-000000000003",
+          "result": {
+            "answers": {
+              "q2": "no"
+            },
+            "outcome": "weird"
+          }
+        },
+        "open_request": {
+          "id": "srq-000000000003",
+          "method": "clarify",
+          "sid": "s1",
+          "status": "open",
+          "params": {
+            "session_id": "s1"
+          },
+          "pinned_transport": "",
+          "qids": [
+            "q1",
+            "q2"
+          ],
+          "locked": {
+            "q1": "yes"
+          },
+          "writing": false,
+          "created_seq": 3
+        }
+      },
+      "expected": {
+        "outcome": {
+          "kind": "answered",
+          "result": {
+            "answers": {
+              "q1": "yes",
+              "q2": "no"
+            },
+            "outcome": "submitted"
+          }
+        }
+      }
+    },
+    {
+      "name": "batch_ended_timed_out",
+      "kind": "settle_batch",
+      "input": {
+        "locked": {
+          "q1": "yes"
+        },
+        "frame_result": null,
+        "ended": "timed_out"
+      },
+      "expected": {
+        "result": {
+          "answers": {
+            "q1": "yes"
+          },
+          "outcome": "timed_out"
+        }
+      }
+    },
+    {
+      "name": "batch_ended_unknown_becomes_cancelled",
+      "kind": "settle_batch",
+      "input": {
+        "locked": {
+          "q1": "yes"
+        },
+        "frame_result": null,
+        "ended": "bogus"
+      },
+      "expected": {
+        "result": {
+          "answers": {
+            "q1": "yes"
+          },
+          "outcome": "cancelled"
+        }
+      }
+    },
+    {
+      "name": "batch_frame_overrides_locks",
+      "kind": "settle_batch",
+      "input": {
+        "locked": {
+          "q1": "yes"
+        },
+        "frame_result": {
+          "answers": {
+            "q1": "no",
+            "q2": "maybe"
+          },
+          "outcome": "timed_out"
+        }
+      },
+      "expected": {
+        "result": {
+          "answers": {
+            "q1": "no",
+            "q2": "maybe"
+          },
+          "outcome": "timed_out"
+        }
+      }
+    },
+    {
+      "name": "batch_empty_frame_cancels",
+      "kind": "settle_batch",
+      "input": {
+        "locked": {
+          "q1": "yes"
+        },
+        "frame_result": {}
+      },
+      "expected": {
+        "result": {
+          "answers": {
+            "q1": "yes"
+          },
+          "outcome": "cancelled"
+        }
+      }
+    },
+    {
+      "name": "cancel_by_sid",
+      "kind": "cancel",
+      "input": {
+        "requests": [
+          {
+            "id": "srq-000000000001",
+            "method": "clarify",
+            "sid": "s1",
+            "status": "open",
+            "params": {
+              "session_id": "s1"
+            },
+            "pinned_transport": "",
+            "qids": [
+              "q1"
+            ],
+            "locked": {
+              "q1": "yes"
+            },
+            "writing": false,
+            "created_seq": 1
+          },
+          {
+            "id": "srq-000000000002",
+            "method": "sudo",
+            "sid": "s2",
+            "status": "open",
+            "params": {
+              "session_id": "s2"
+            },
+            "pinned_transport": "w1",
+            "qids": [],
+            "locked": {},
+            "writing": true,
+            "created_seq": 2
+          },
+          {
+            "id": "srq-000000000003",
+            "method": "tour",
+            "sid": "s2",
+            "status": "open",
+            "params": {
+              "session_id": "s2"
+            },
+            "pinned_transport": "",
+            "qids": [],
+            "locked": {},
+            "writing": false,
+            "created_seq": 3
+          }
+        ],
+        "sid": "s1",
+        "method": null,
+        "reason": "interrupted"
+      },
+      "expected": {
+        "withdrawn": [
+          {
+            "id": "srq-000000000001",
+            "method": "clarify",
+            "result": {
+              "answers": {
+                "q1": "yes"
+              },
+              "outcome": "cancelled"
+            }
+          }
+        ],
+        "events": [
+          {
+            "id": "srq-000000000001",
+            "method": "clarify",
+            "reason": "interrupted"
+          }
+        ],
+        "count": 1
+      }
+    },
+    {
+      "name": "cancel_by_method_parks_writing_event",
+      "kind": "cancel",
+      "input": {
+        "requests": [
+          {
+            "id": "srq-000000000001",
+            "method": "clarify",
+            "sid": "s1",
+            "status": "open",
+            "params": {
+              "session_id": "s1"
+            },
+            "pinned_transport": "",
+            "qids": [
+              "q1"
+            ],
+            "locked": {
+              "q1": "yes"
+            },
+            "writing": false,
+            "created_seq": 1
+          },
+          {
+            "id": "srq-000000000002",
+            "method": "sudo",
+            "sid": "s2",
+            "status": "open",
+            "params": {
+              "session_id": "s2"
+            },
+            "pinned_transport": "w1",
+            "qids": [],
+            "locked": {},
+            "writing": true,
+            "created_seq": 2
+          },
+          {
+            "id": "srq-000000000003",
+            "method": "tour",
+            "sid": "s2",
+            "status": "open",
+            "params": {
+              "session_id": "s2"
+            },
+            "pinned_transport": "",
+            "qids": [],
+            "locked": {},
+            "writing": false,
+            "created_seq": 3
+          }
+        ],
+        "sid": null,
+        "method": "sudo",
+        "reason": "shutdown"
+      },
+      "expected": {
+        "withdrawn": [
+          {
+            "id": "srq-000000000002",
+            "method": "sudo",
+            "result": null
+          }
+        ],
+        "events": [],
+        "count": 1
+      }
+    },
+    {
+      "name": "cancel_all",
+      "kind": "cancel",
+      "input": {
+        "requests": [
+          {
+            "id": "srq-000000000003",
+            "method": "tour",
+            "sid": "s2",
+            "status": "open",
+            "params": {
+              "session_id": "s2"
+            },
+            "pinned_transport": "",
+            "qids": [],
+            "locked": {},
+            "writing": false,
+            "created_seq": 3
+          },
+          {
+            "id": "srq-000000000002",
+            "method": "sudo",
+            "sid": "s2",
+            "status": "open",
+            "params": {
+              "session_id": "s2"
+            },
+            "pinned_transport": "w1",
+            "qids": [],
+            "locked": {},
+            "writing": true,
+            "created_seq": 2
+          },
+          {
+            "id": "srq-000000000001",
+            "method": "clarify",
+            "sid": "s1",
+            "status": "open",
+            "params": {
+              "session_id": "s1"
+            },
+            "pinned_transport": "",
+            "qids": [
+              "q1"
+            ],
+            "locked": {
+              "q1": "yes"
+            },
+            "writing": false,
+            "created_seq": 1
+          }
+        ],
+        "sid": null,
+        "method": null,
+        "reason": "session_closed"
+      },
+      "expected": {
+        "withdrawn": [
+          {
+            "id": "srq-000000000001",
+            "method": "clarify",
+            "result": {
+              "answers": {
+                "q1": "yes"
+              },
+              "outcome": "cancelled"
+            }
+          },
+          {
+            "id": "srq-000000000002",
+            "method": "sudo",
+            "result": null
+          },
+          {
+            "id": "srq-000000000003",
+            "method": "tour",
+            "result": null
+          }
+        ],
+        "events": [
+          {
+            "id": "srq-000000000001",
+            "method": "clarify",
+            "reason": "session_closed"
+          },
+          {
+            "id": "srq-000000000003",
+            "method": "tour",
+            "reason": "session_closed"
+          }
+        ],
+        "count": 3
+      }
+    },
+    {
+      "name": "cancel_ignores_settled",
+      "kind": "cancel",
+      "input": {
+        "requests": [
+          {
+            "id": "srq-000000000003",
+            "method": "tour",
+            "sid": "s2",
+            "status": "answered",
+            "params": {
+              "session_id": "s2"
+            },
+            "pinned_transport": "",
+            "qids": [],
+            "locked": {},
+            "writing": false,
+            "created_seq": 3
+          }
+        ],
+        "sid": null,
+        "method": null,
+        "reason": "timeout"
+      },
+      "expected": {
+        "withdrawn": [],
+        "events": [],
+        "count": 0
+      }
+    },
+    {
+      "name": "open_requests_oldest_first",
+      "kind": "open_requests",
+      "input": {
+        "requests": [
+          {
+            "id": "srq-000000000003",
+            "method": "approval",
+            "sid": "s1",
+            "status": "open",
+            "params": {
+              "session_id": "s1",
+              "request_id": "ar-1"
+            },
+            "pinned_transport": "",
+            "qids": [],
+            "locked": {},
+            "writing": false,
+            "created_seq": 3
+          },
+          {
+            "id": "srq-000000000004",
+            "method": "preview.act",
+            "sid": "s1",
+            "status": "open",
+            "params": {
+              "session_id": "s1",
+              "action": "vault"
+            },
+            "pinned_transport": "",
+            "qids": [],
+            "locked": {},
+            "writing": false,
+            "created_seq": 4
+          },
+          {
+            "id": "srq-000000000006",
+            "method": "secret",
+            "sid": "s2",
+            "status": "open",
+            "params": {
+              "session_id": "s2"
+            },
+            "pinned_transport": "",
+            "qids": [],
+            "locked": {},
+            "writing": false,
+            "created_seq": 6
+          },
+          {
+            "id": "srq-000000000005",
+            "method": "theme.pick",
+            "sid": "s1",
+            "status": "answered",
+            "params": {
+              "session_id": "s1"
+            },
+            "pinned_transport": "",
+            "qids": [],
+            "locked": {},
+            "writing": false,
+            "created_seq": 5
+          },
+          {
+            "id": "srq-000000000002",
+            "method": "sudo",
+            "sid": "s1",
+            "status": "open",
+            "params": {
+              "session_id": "s1"
+            },
+            "pinned_transport": "",
+            "qids": [],
+            "locked": {},
+            "writing": false,
+            "created_seq": 2
+          },
+          {
+            "id": "srq-000000000001",
+            "method": "clarify",
+            "sid": "s1",
+            "status": "open",
+            "params": {
+              "session_id": "s1"
+            },
+            "pinned_transport": "",
+            "qids": [
+              "q1"
+            ],
+            "locked": {
+              "q1": "yes"
+            },
+            "writing": false,
+            "created_seq": 1
+          }
+        ],
+        "sid": "s1"
+      },
+      "expected": {
+        "entries": [
+          {
+            "id": "srq-000000000001",
+            "method": "clarify",
+            "params": {
+              "session_id": "s1",
+              "answers": {
+                "q1": "yes"
+              }
+            }
+          },
+          {
+            "id": "srq-000000000002",
+            "method": "sudo",
+            "params": {
+              "session_id": "s1"
+            }
+          },
+          {
+            "id": "srq-000000000003",
+            "method": "approval",
+            "params": {
+              "session_id": "s1",
+              "request_id": "ar-1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "open_requests_empty",
+      "kind": "open_requests",
+      "input": {
+        "requests": [
+          {
+            "id": "srq-000000000006",
+            "method": "secret",
+            "sid": "s2",
+            "status": "open",
+            "params": {
+              "session_id": "s2"
+            },
+            "pinned_transport": "",
+            "qids": [],
+            "locked": {},
+            "writing": false,
+            "created_seq": 6
+          }
+        ],
+        "sid": "s1"
+      },
+      "expected": {
+        "entries": []
+      }
+    },
+    {
+      "name": "timeout_answered",
+      "kind": "timeout",
+      "input": {
+        "answered": true,
+        "elapsed_seconds": 10.0,
+        "timeout_seconds": 300.0
+      },
+      "expected": {
+        "status": "answered",
+        "exit": "return_result"
+      }
+    },
+    {
+      "name": "timeout_expired",
+      "kind": "timeout",
+      "input": {
+        "answered": false,
+        "elapsed_seconds": 300.0,
+        "timeout_seconds": 300.0
+      },
+      "expected": {
+        "status": "expired",
+        "exit": "emit_cancel_and_return_none"
+      }
+    },
+    {
+      "name": "timeout_zero_returns_immediately",
+      "kind": "timeout",
+      "input": {
+        "answered": false,
+        "elapsed_seconds": 0.0,
+        "timeout_seconds": 0.0
+      },
+      "expected": {
+        "status": "expired",
+        "exit": "emit_cancel_and_return_none"
+      }
+    },
+    {
+      "name": "timeout_still_waiting",
+      "kind": "timeout",
+      "input": {
+        "answered": false,
+        "elapsed_seconds": 5.0,
+        "timeout_seconds": 300.0
+      },
+      "expected": {
+        "status": "open",
+        "exit": "keep_waiting"
+      }
+    },
+    {
+      "name": "timeout_none_waits_forever",
+      "kind": "timeout",
+      "input": {
+        "answered": false,
+        "elapsed_seconds": 1000000.0,
+        "timeout_seconds": null
+      },
+      "expected": {
+        "status": "open",
+        "exit": "keep_waiting"
+      }
+    }
+  ]
+}
