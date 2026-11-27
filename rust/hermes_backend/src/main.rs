@@ -614,7 +614,10 @@ async fn run() -> Result<()> {
         home: config.home.clone(),
         read_max_chars: 100_000,
     };
-    let registry = Registry::builtin(context);
+    let registry = Registry::builtin_with_sink(
+        context.clone(),
+        hermes_backend::native_exec::executor(context.allowed_root.clone()),
+    );
     let tool_specs: Vec<(String, String)> = registry
         .specs()
         .into_iter()
@@ -891,11 +894,14 @@ async fn run() -> Result<()> {
                 model: config.model.clone(),
                 api_mode: config.api_mode(),
                 max_turns: config.max_turns,
-                registry: std::sync::Arc::new(Registry::builtin(ToolContext {
-                    allowed_root: std::env::current_dir()?,
-                    home: config.home.clone(),
-                    read_max_chars: 100_000,
-                })),
+                registry: std::sync::Arc::new(Registry::builtin_with_sink(
+                    ToolContext {
+                        allowed_root: std::env::current_dir()?,
+                        home: config.home.clone(),
+                        read_max_chars: 100_000,
+                    },
+                    hermes_backend::native_exec::executor(std::env::current_dir()?),
+                )),
             };
             let store =
                 std::sync::Arc::new(hermes_backend::SessionStore::new(config.sessions_dir())?);

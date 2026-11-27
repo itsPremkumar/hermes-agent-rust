@@ -1,10 +1,10 @@
-# Remaining Python backend → Rust: inventory and execution plan
+﻿# Remaining Python backend â†’ Rust: inventory and execution plan
 
 > **Status (2026-11-27): partial/hybrid.** A full chat turn works in the official Desktop UI
 > against the Rust gateway, and the TUI does too. That is **not** a full backend port:
-> §17.8 gates remain **0/7**, and Python is still the production implementation/parity oracle.
-> Every number below comes from repository file counts, `RUST_MIGRATION_PLAN.md` §17, and
-> source-line checks — not from an estimate.
+> Â§17.8 gates remain **0/7**, and Python is still the production implementation/parity oracle.
+> Every number below comes from repository file counts, `RUST_MIGRATION_PLAN.md` Â§17, and
+> source-line checks â€” not from an estimate.
 
 ## 1. What Rust already owns (verified live)
 
@@ -14,7 +14,7 @@
 | Desktop boot RPCs, secret redaction, model/profiles/plugins catalogs | `gateway_boot.rs`, `gateway_desktop.rs` | live WS probe |
 | REST GET `/api/config`, `/config/defaults`, `/sessions`, `/profiles`, `/health`, `/status` | `gateway_rest.rs` | live HTTP probe, 29 replay cases |
 | Admission, turn frames, session decisions | `gateway_turn.rs`, `gateway_state.rs` | real `prompt.submit` turn |
-| Canonical events + chunked `message.delta` | `gateway_events.rs`, `gateway_stream.rs` | seq 1→2→3→4→5, UI rendered full reply |
+| Canonical events + chunked `message.delta` | `gateway_events.rs`, `gateway_stream.rs` | seq 1â†’2â†’3â†’4â†’5, UI rendered full reply |
 | Native agent loop with **real** tools | `agent_loop.rs`, `tools.rs` | `read_file`, `write_file`, `patch`, `search_files`, `memory`, `todo`, `current_time`, `echo` execute natively |
 | Provider codecs + reqwest transport (incl. `chat_stream`) | `hermes_providers` | Anthropic/Gemini/Codex/Bedrock fixtures, local-server E2E |
 | Config leaf cores, persistence schema/init/backup/retention, cron decisions | `hermes_config`, `hermes_persistence`, `cron_*` | parity fixtures |
@@ -25,21 +25,21 @@ Baseline gates currently green: **1527 Rust tests**, **1225 Python parity tests*
 
 Legend: **Pure** = decision core ported, no I/O; **Contract** = wire mirror only; **Live** = native implementation; **NONE** = no Rust owner. Difficulty S/M/L.
 
-### 2.1 Gateway, RPC and interfaces (≈223k Python LOC; ≈13k Rust LOC)
+### 2.1 Gateway, RPC and interfaces (â‰ˆ223k Python LOC; â‰ˆ13k Rust LOC)
 
 | Python owner | Responsibility | Rust owner | Diff | Impact |
 |---|---|---|---|---|
 | `gateway/control_socket.py:204`, `control_dispatch.py:34`, `status.py:58`, `hermes_cli/gateway.py` (~16k) | discovery / `gateway ensure` / named-pipe ticket `session-ticket` / service lifecycle | Pure `gateway_tickets.rs`, `gateway_attach.rs`; **no live listener** | L | Stock Desktop cannot find or attach to Rust; needs the `HERMES_DESKTOP_GATEWAY_URL` dev seam |
-| `gateway/run.py:3290` + 90 siblings (~40k) | ingress→turn→egress, busy/idle, shutdown | `gateway_runtime.rs` (3640) is a skeleton; agent loop not wired to ingress | L | No platform messages flow through Rust |
+| `gateway/run.py:3290` + 90 siblings (~40k) | ingressâ†’turnâ†’egress, busy/idle, shutdown | `gateway_runtime.rs` (3640) is a skeleton; agent loop not wired to ingress | L | No platform messages flow through Rust |
 | `gateway/run_notifications.py`, `delivery_ledger.py`, `outbound/send.py` (~3.7k) | crash-safe delivery, retry/backoff | **NONE** live | L | Lost/duplicated replies after restart |
 | `gateway/session.py`, `session_controls.py`, `session_authority.py`, `tui_gateway/session_registry.py` (~6k) | authority/generation, controls, durable snapshot | Pure `gateway_state.rs`; live store is **JSON**, not `state.db` | L | `session.activate`, revision/generation fences, reconnect are dishonest |
-| `tui_gateway/server.py:756`, `ws.py:140`, `rpc_dispatch.py:8`, `methods_*.py` (~33k) | 262-method JSON-RPC | Catalog of 262 names; live table ≈9 methods | L | Most RPCs return `-32601` |
+| `tui_gateway/server.py:756`, `ws.py:140`, `rpc_dispatch.py:8`, `methods_*.py` (~33k) | 262-method JSON-RPC | Catalog of 262 names; live table â‰ˆ9 methods | L | Most RPCs return `-32601` |
 | `tui_gateway/event_replay.py:53`, `session_history.py:546` (~0.9k) | per-session ring, `seq`, `replay_epoch`, `events.since` | Pure decisions only | M | Reconnect cannot replay frames |
 | `gateway/slash_commands*.py` (~3.7k) | slash parse/auth/exec | Parity tests only | M | Slash commands unavailable on Rust gateway |
 | `hermes_cli/web_server*.py`, `web_routers/*` (~31k) | FastAPI dashboard: auth, config writes, files, cron, MCP, chat WS | `gateway_rest.rs` GET-only; `dashboard_routes.rs` is a catalog | L | Sidebar empty; settings/uploads/console WS stay Python |
 | `gateway/platforms/*`, `relay/*` (~15k) | Telegram/Discord/Slack/relay/OpenAI-compatible server | Contract mirror only | L | No messaging platform works on Rust |
 
-### 2.2 Agent runtime and tools (≈40k Python LOC; ≈11k Rust LOC)
+### 2.2 Agent runtime and tools (â‰ˆ40k Python LOC; â‰ˆ11k Rust LOC)
 
 | Python owner | Responsibility | Rust owner | Diff | Impact |
 |---|---|---|---|---|
@@ -54,7 +54,7 @@ Legend: **Pure** = decision core ported, no I/O; **Contract** = wire mirror only
 | `tools/mcp_tool*.py`, `mcp_oauth.py` (~3.2k) | MCP client/discovery/OAuth | Config/policy only; no live client | L | No third-party tools |
 | `tools/registry.py:596`, `model_tools.py:906` (~2.4k) | `check_fn`, TTL/profile gating, hooks | Live `tools.rs:8182`, no gating | M | Wrong tool surface per session/profile; prompt-cache risk |
 
-### 2.3 State, config, scheduling, skills, plugins (≈60k Python LOC)
+### 2.3 State, config, scheduling, skills, plugins (â‰ˆ60k Python LOC)
 
 | Python owner | Responsibility | Rust owner | Diff | Impact |
 |---|---|---|---|---|
@@ -67,35 +67,35 @@ Legend: **Pure** = decision core ported, no I/O; **Contract** = wire mirror only
 
 ## 3. Top blocking gaps (ordered by user-visible impact)
 
-1. **Profile + secret scope binding** — Rust binds the launch profile globally; a second home silently reads/writes the wrong store and credentials. This is a security boundary, not cosmetic.
-2. **Live control socket / discovery / ticket redemption** — stock Desktop cannot attach without the env seam.
-3. **RPC surface ≈9 of 262 methods, no server→client requests** — approvals/clarify block; most controls fail.
-4. **Canonical snapshot, receipts and replay not durable** (`state.db` JSON instead) — reconnect and revision fences are dishonest.
-5. **Side-effecting tool executors + token streaming** — terminal/process, web, delegation, MCP are stubs; deltas are emitted only after the full answer arrives.
+1. **Profile + secret scope binding** â€” Rust binds the launch profile globally; a second home silently reads/writes the wrong store and credentials. This is a security boundary, not cosmetic.
+2. **Live control socket / discovery / ticket redemption** â€” stock Desktop cannot attach without the env seam.
+3. **RPC surface â‰ˆ9 of 262 methods, no serverâ†’client requests** â€” approvals/clarify block; most controls fail.
+4. **Canonical snapshot, receipts and replay not durable** (`state.db` JSON instead) â€” reconnect and revision fences are dishonest.
+5. **Side-effecting tool executors + token streaming** â€” terminal/process, web, delegation, MCP are stubs; deltas are emitted only after the full answer arrives.
 
-## 4. Execution plan (aligned with §17.4 exit gates)
+## 4. Execution plan (aligned with Â§17.4 exit gates)
 
 Each slice must ship with: recorded Python fixtures, byte-parity replay, Rust unit tests, `cargo fmt` + `clippy -D warnings`, a live wire probe where applicable, and a plan-log entry. No fake success; native handlers fail closed.
 
 | Phase | Slice | Exit evidence | Gate |
 |---|---|---|---|
-| **P0** (complete) | **Session replay ring + `session.events.since`** — pure `gateway_replay.rs` + process-wide per-session live ring in `gateway_server`. | 8 fixtures, live WS probe replayed 5 frames with `last_seen` cursor | partial G6 |
-| **P1** | **Profile scope binding** — explicit profile from `?profile=` / connection descriptor; per-profile config + store routing; fail-closed unknown profile; clone-channel credential strip decisions. | two-profile isolation test, no cross-write, secret-scope test | F1/F7 |
-| **P2** | **Live control socket + ticket verbs** — UDS/named pipe, `identify`/`status`/`resolve-profile`/`session-ticket`, discovery descriptor; remove the need for `HERMES_DESKTOP_GATEWAY_URL`. | unmodified Desktop attaches, one-use ticket rejected on replay | G1/G2, F6/F7 |
-| **P3** | **Token streaming + server→client requests** — `LlmClient::chat_stream` callback → `message.delta`; `srq-<n>` approval/clarify round trip. | incremental deltas observed mid-turn, approval answered over WS | G8, F4/F6 |
-| **P4** | **Real tool executors** — terminal/process (with approval), web search/extract, delegation, MCP client. | real shell turn, tool result persisted, fake sinks only in tests | F4 |
-| **P5** | **Durable state + full RPC + adapters** — `state.db` writer, 262 methods, delivery ledger, platform adapters, compaction, skill guard. | §17.5 ledger classified, full suites, canary | F2/F3/F7/F8 |
-| **P6** | **Cutover/retirement** — Rust entry points/services, no CPython in process tree, stability window. | §17.8 7/7 | F9/F10 |
+| **P0** (complete) | **Session replay ring + `session.events.since`** â€” pure `gateway_replay.rs` + process-wide per-session live ring in `gateway_server`. | 8 fixtures, live WS probe replayed 5 frames with `last_seen` cursor | partial G6 |
+| **P1** | **Profile scope binding** â€” explicit profile from `?profile=` / connection descriptor; per-profile config + store routing; fail-closed unknown profile; clone-channel credential strip decisions. | two-profile isolation test, no cross-write, secret-scope test | F1/F7 |
+| **P2** | **Live control socket + ticket verbs** â€” UDS/named pipe, `identify`/`status`/`resolve-profile`/`session-ticket`, discovery descriptor; remove the need for `HERMES_DESKTOP_GATEWAY_URL`. | unmodified Desktop attaches, one-use ticket rejected on replay | G1/G2, F6/F7 |
+| **P3** | **Token streaming + serverâ†’client requests** â€” `LlmClient::chat_stream` callback â†’ `message.delta`; `srq-<n>` approval/clarify round trip. | incremental deltas observed mid-turn, approval answered over WS | G8, F4/F6 |
+| **P4** | **Real tool executors** â€” terminal/process (with approval), web search/extract, delegation, MCP client. | real shell turn, tool result persisted, fake sinks only in tests | F4 |
+| **P5** | **Durable state + full RPC + adapters** â€” `state.db` writer, 262 methods, delivery ledger, platform adapters, compaction, skill guard. | Â§17.5 ledger classified, full suites, canary | F2/F3/F7/F8 |
+| **P6** | **Cutover/retirement** â€” Rust entry points/services, no CPython in process tree, stability window. | Â§17.8 7/7 | F9/F10 |
 
 Honest sequencing: P0 is independent; P1 must precede P2 (a ticket is scoped to a home); P3 precedes P4 (tools need approvals); P5 and P6 depend on all earlier phases. No phase will be described as "fully Rust" until its gate is actually proven.
 
 ### Parallel implementation wave (in flight)
 
 Four agents own **disjoint new-file sets** so parent integration is conflict-free:
-- `gateway_profile_scope.rs` — profile/secret scope decisions (P1), 39 cases
-- `gateway_server_requests.rs` — `srq-<n>` approval/clarify round trips (P3), 38 cases
-- `gateway_control.rs` — control-socket verb routing/ticket verbs (P2), 33 cases
-- `gateway_tool_exec.rs` — safe tool-execution policy (P4), 34 cases
+- `gateway_profile_scope.rs` â€” profile/secret scope decisions (P1), 39 cases
+- `gateway_server_requests.rs` â€” `srq-<n>` approval/clarify round trips (P3), 38 cases
+- `gateway_control.rs` â€” control-socket verb routing/ticket verbs (P2), 33 cases
+- `gateway_tool_exec.rs` â€” safe tool-execution policy (P4), 34 cases
 
 Each ships a Python fixture generator (ast-read from the pinned Python/TS source), a byte-parity Rust replay test, a Python freshness guard and Rust unit tests. **Status: all four pure cores are merged and green** (clippy clean, 1583 Rust tests, 21 freshness tests), but none is live-wired yet:
 
@@ -104,8 +104,21 @@ Each ships a Python fixture generator (ast-read from the pinned Python/TS source
 - P3: `may_send` before writing frames, `match_reply` in the response dispatcher, `open_requests` in replay snapshots.
 - P4: inject a real `CommandSink` via `Registry::builtin_with_sink` (`tools.rs:8211`) and apply `ToolExecVerdict` before spawning.
 
-These are the next implementation steps; a pure core alone does not change runtime behavior, so §17.8 remains 0/7.
+These are the next implementation steps; a pure core alone does not change runtime behavior, so Â§17.8 remains 0/7.
 
-## 5. First slice: P0 — session replay ring
+### Wave 2 + live executor (2026-11-28)
+
+Four more pure cores landed via parallel agents: `gateway_compaction.rs` (61 cases),
+`gateway_delivery.rs` (30), `gateway_cron_lifecycle.rs` (67), `gateway_skill_guard.rs` (27).
+P4 is now **partly live**: `native_exec.rs` supplies a real `CommandSink` to both registries
+(`Registry::builtin_with_sink`), applies `gateway_tool_exec::decide` before spawning, and runs a
+conservative read-only allowlist (`echo`, `pwd`, `whoami`, `ls`/`dir`, read-only `git`/version
+probes) with shell metacharacters rejected. Anything requiring approval is **denied** because the
+serverâ†’client request transport is not live â€” no silent bypass. Arbitrary command execution,
+terminal process registry, delegation, MCP, browser and vision executors remain stubbed.
+
+Wave 2 gates: clippy `-D warnings` clean, **1643 Rust tests**, Python fixture freshness 15/15.
+
+## 5. First slice: P0 â€” session replay ring
 
 Python source of truth: `tui_gateway/event_replay.py:53-228` (ring, `seq`, `replay_epoch`, `events.since`) and `tui_gateway/session_history.py:546`. The Rust gateway currently emits frames once and discards them, so a reconnecting Desktop cannot recover a turn and its revision fences throw client-side. P0 ports the replay decisions and makes them live in `gateway_server.rs`, then verifies a real reconnect replay over WebSocket.

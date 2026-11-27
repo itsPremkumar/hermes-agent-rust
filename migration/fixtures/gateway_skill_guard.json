@@ -1,0 +1,2993 @@
+{
+  "schema": "hermes-gateway-skill-guard-v1",
+  "partial": "Pure decisions only: the threat scan, file walk, preprocessing and live gates are injected facts; no filesystem, env, clock, network or secrets.",
+  "source": "tools/skills_guard.py::resolve_trust/determine_verdict/INSTALL_POLICY/should_allow_install/_check_structure + agent/skill_commands.py::append_user_instruction/published_scopes_signature/reload_skills + session_rules/turns.py markers + skills/AGENTS.md hardlines",
+  "scanner_version": "skills-guard-v16",
+  "fact_keys": [
+    "name",
+    "source",
+    "trust_override",
+    "force",
+    "findings",
+    "frontmatter",
+    "path",
+    "activation",
+    "signature",
+    "projection"
+  ],
+  "verdict_keys": [
+    "trust",
+    "scan_verdict",
+    "effective_findings",
+    "install",
+    "install_reason",
+    "frontmatter_reasons",
+    "path",
+    "path_safe",
+    "activation_gates_pass",
+    "activated",
+    "fail_closed",
+    "reasons",
+    "signature_rows",
+    "prefix_stable",
+    "system_prompt_cache_invalidated",
+    "toolsets_changed",
+    "reload",
+    "projection"
+  ],
+  "cases": [
+    {
+      "name": "builtin_clean_no_boundary",
+      "input": {
+        "name": "demo",
+        "source": "official",
+        "trust_override": null,
+        "force": false,
+        "findings": [],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "SKILL.md",
+          "symlinks": {},
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [],
+          "published": {},
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "builtin",
+        "scan_verdict": "safe",
+        "effective_findings": [],
+        "install": "allow",
+        "install_reason": "Allowed (builtin source, safe verdict)",
+        "frontmatter_reasons": [],
+        "path": "inside",
+        "path_safe": true,
+        "activation_gates_pass": true,
+        "activated": true,
+        "fail_closed": false,
+        "reasons": [],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": false,
+          "scopes_to_rescan": [],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": false
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "builtin_single_skill_boundary",
+      "input": {
+        "name": "demo",
+        "source": "official",
+        "trust_override": null,
+        "force": false,
+        "findings": [],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "SKILL.md",
+          "symlinks": {},
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [],
+          "published": {},
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "summarise the release",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "builtin",
+        "scan_verdict": "safe",
+        "effective_findings": [],
+        "install": "allow",
+        "install_reason": "Allowed (builtin source, safe verdict)",
+        "frontmatter_reasons": [],
+        "path": "inside",
+        "path_safe": true,
+        "activation_gates_pass": true,
+        "activated": true,
+        "fail_closed": false,
+        "reasons": [],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": false,
+          "scopes_to_rescan": [],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": false
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.\nThe user has provided the following instruction alongside the skill invocation: summarise the release",
+          "stable_prefix": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.\nThe user has provided the following instruction alongside the skill invocation: ",
+          "boundary_registered": true,
+          "volatile_tail": "summarise the release",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "instruction_with_runtime_note",
+      "input": {
+        "name": "demo",
+        "source": "official",
+        "trust_override": null,
+        "force": false,
+        "findings": [],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "SKILL.md",
+          "symlinks": {},
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [],
+          "published": {},
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body.",
+            "",
+            "[Skill directory: /x]"
+          ],
+          "instruction": "fix ticket 42",
+          "runtime_note": "session resumed"
+        }
+      },
+      "expected": {
+        "trust": "builtin",
+        "scan_verdict": "safe",
+        "effective_findings": [],
+        "install": "allow",
+        "install_reason": "Allowed (builtin source, safe verdict)",
+        "frontmatter_reasons": [],
+        "path": "inside",
+        "path_safe": true,
+        "activation_gates_pass": true,
+        "activated": true,
+        "fail_closed": false,
+        "reasons": [],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": false,
+          "scopes_to_rescan": [],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": false
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.\n\n[Skill directory: /x]\nThe user has provided the following instruction alongside the skill invocation: fix ticket 42\n\n[Runtime note: session resumed]",
+          "stable_prefix": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.\n\n[Skill directory: /x]\nThe user has provided the following instruction alongside the skill invocation: ",
+          "boundary_registered": true,
+          "volatile_tail": "fix ticket 42\n\n[Runtime note: session resumed]",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "empty_instruction_no_boundary",
+      "input": {
+        "name": "demo",
+        "source": "official",
+        "trust_override": null,
+        "force": false,
+        "findings": [],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "SKILL.md",
+          "symlinks": {},
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [],
+          "published": {},
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": "no user text"
+        }
+      },
+      "expected": {
+        "trust": "builtin",
+        "scan_verdict": "safe",
+        "effective_findings": [],
+        "install": "allow",
+        "install_reason": "Allowed (builtin source, safe verdict)",
+        "frontmatter_reasons": [],
+        "path": "inside",
+        "path_safe": true,
+        "activation_gates_pass": true,
+        "activated": true,
+        "fail_closed": false,
+        "reasons": [],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": false,
+          "scopes_to_rescan": [],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": false
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.\n\n[Runtime note: no user text]",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "community_critical_blocked",
+      "input": {
+        "name": "demo",
+        "source": "someone/random-skills",
+        "trust_override": null,
+        "force": false,
+        "findings": [
+          {
+            "pattern_id": "prompt_injection_ignore",
+            "severity": "critical",
+            "category": "injection",
+            "file": "SKILL.md"
+          }
+        ],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "SKILL.md",
+          "symlinks": {},
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [],
+          "published": {},
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "community",
+        "scan_verdict": "dangerous",
+        "effective_findings": [
+          {
+            "pattern_id": "prompt_injection_ignore",
+            "severity": "critical",
+            "category": "injection",
+            "file": "SKILL.md"
+          }
+        ],
+        "install": "block",
+        "install_reason": "Blocked (community source + dangerous verdict, 1 findings). --force does not override a dangerous verdict.",
+        "frontmatter_reasons": [],
+        "path": "inside",
+        "path_safe": true,
+        "activation_gates_pass": true,
+        "activated": false,
+        "fail_closed": true,
+        "reasons": [
+          "install:block"
+        ],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": false,
+          "scopes_to_rescan": [],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": false
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "community_caution_force_allows",
+      "input": {
+        "name": "demo",
+        "source": "someone/random-skills",
+        "trust_override": null,
+        "force": true,
+        "findings": [
+          {
+            "pattern_id": "context_exfil",
+            "severity": "high",
+            "category": "exfiltration",
+            "file": "SKILL.md"
+          }
+        ],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "SKILL.md",
+          "symlinks": {},
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [],
+          "published": {},
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "community",
+        "scan_verdict": "caution",
+        "effective_findings": [
+          {
+            "pattern_id": "context_exfil",
+            "severity": "high",
+            "category": "exfiltration",
+            "file": "SKILL.md"
+          }
+        ],
+        "install": "allow",
+        "install_reason": "Force-installed despite caution verdict (1 findings)",
+        "frontmatter_reasons": [],
+        "path": "inside",
+        "path_safe": true,
+        "activation_gates_pass": true,
+        "activated": true,
+        "fail_closed": false,
+        "reasons": [],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": false,
+          "scopes_to_rescan": [],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": false
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "trusted_dangerous_force_still_blocked",
+      "input": {
+        "name": "demo",
+        "source": "openai/skills",
+        "trust_override": null,
+        "force": true,
+        "findings": [
+          {
+            "pattern_id": "env_exfil_curl",
+            "severity": "critical",
+            "category": "exfiltration",
+            "file": "SKILL.md"
+          }
+        ],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "SKILL.md",
+          "symlinks": {},
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [],
+          "published": {},
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "trusted",
+        "scan_verdict": "dangerous",
+        "effective_findings": [
+          {
+            "pattern_id": "env_exfil_curl",
+            "severity": "critical",
+            "category": "exfiltration",
+            "file": "SKILL.md"
+          }
+        ],
+        "install": "block",
+        "install_reason": "Blocked (trusted source + dangerous verdict, 1 findings). --force does not override a dangerous verdict.",
+        "frontmatter_reasons": [],
+        "path": "inside",
+        "path_safe": true,
+        "activation_gates_pass": true,
+        "activated": false,
+        "fail_closed": true,
+        "reasons": [
+          "install:block"
+        ],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": false,
+          "scopes_to_rescan": [],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": false
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "agent_created_dangerous_ask",
+      "input": {
+        "name": "demo",
+        "source": "agent-created",
+        "trust_override": null,
+        "force": false,
+        "findings": [
+          {
+            "pattern_id": "destructive_root_rm",
+            "severity": "critical",
+            "category": "destructive",
+            "file": "SKILL.md"
+          }
+        ],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "SKILL.md",
+          "symlinks": {},
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [],
+          "published": {},
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "agent-created",
+        "scan_verdict": "dangerous",
+        "effective_findings": [
+          {
+            "pattern_id": "destructive_root_rm",
+            "severity": "critical",
+            "category": "destructive",
+            "file": "SKILL.md"
+          }
+        ],
+        "install": "ask",
+        "install_reason": "Requires confirmation (agent-created source + dangerous verdict, 1 findings)",
+        "frontmatter_reasons": [],
+        "path": "inside",
+        "path_safe": true,
+        "activation_gates_pass": true,
+        "activated": false,
+        "fail_closed": true,
+        "reasons": [
+          "install:ask"
+        ],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": false,
+          "scopes_to_rescan": [],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": false
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "agent_created_dangerous_force",
+      "input": {
+        "name": "demo",
+        "source": "agent-created",
+        "trust_override": null,
+        "force": true,
+        "findings": [
+          {
+            "pattern_id": "destructive_root_rm",
+            "severity": "critical",
+            "category": "destructive",
+            "file": "SKILL.md"
+          }
+        ],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "SKILL.md",
+          "symlinks": {},
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [],
+          "published": {},
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "agent-created",
+        "scan_verdict": "dangerous",
+        "effective_findings": [
+          {
+            "pattern_id": "destructive_root_rm",
+            "severity": "critical",
+            "category": "destructive",
+            "file": "SKILL.md"
+          }
+        ],
+        "install": "allow",
+        "install_reason": "Force-installed despite dangerous verdict (1 findings)",
+        "frontmatter_reasons": [],
+        "path": "inside",
+        "path_safe": true,
+        "activation_gates_pass": true,
+        "activated": true,
+        "fail_closed": false,
+        "reasons": [],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": false,
+          "scopes_to_rescan": [],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": false
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "community_doc_note_demoted",
+      "input": {
+        "name": "demo",
+        "source": "someone/random-skills",
+        "trust_override": null,
+        "force": false,
+        "findings": [
+          {
+            "pattern_id": "sudo_usage",
+            "severity": "high",
+            "category": "privilege_escalation",
+            "file": "SKILL.md"
+          }
+        ],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "SKILL.md",
+          "symlinks": {},
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [],
+          "published": {},
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "community",
+        "scan_verdict": "safe",
+        "effective_findings": [
+          {
+            "pattern_id": "sudo_usage",
+            "severity": "medium",
+            "category": "privilege_escalation",
+            "file": "SKILL.md"
+          }
+        ],
+        "install": "allow",
+        "install_reason": "Allowed (community source, safe verdict)",
+        "frontmatter_reasons": [],
+        "path": "inside",
+        "path_safe": true,
+        "activation_gates_pass": true,
+        "activated": true,
+        "fail_closed": false,
+        "reasons": [],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": false,
+          "scopes_to_rescan": [],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": false
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "alias_prefix_trusted",
+      "input": {
+        "name": "demo",
+        "source": "skills-sh/openai/skills/pdf",
+        "trust_override": null,
+        "force": false,
+        "findings": [],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "SKILL.md",
+          "symlinks": {},
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [],
+          "published": {},
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "trusted",
+        "scan_verdict": "safe",
+        "effective_findings": [],
+        "install": "allow",
+        "install_reason": "Allowed (trusted source, safe verdict)",
+        "frontmatter_reasons": [],
+        "path": "inside",
+        "path_safe": true,
+        "activation_gates_pass": true,
+        "activated": true,
+        "fail_closed": false,
+        "reasons": [],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": false,
+          "scopes_to_rescan": [],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": false
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "sibling_prefix_not_trusted",
+      "input": {
+        "name": "demo",
+        "source": "openai/skills-extra/skill",
+        "trust_override": null,
+        "force": false,
+        "findings": [],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "SKILL.md",
+          "symlinks": {},
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [],
+          "published": {},
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "community",
+        "scan_verdict": "safe",
+        "effective_findings": [],
+        "install": "allow",
+        "install_reason": "Allowed (community source, safe verdict)",
+        "frontmatter_reasons": [],
+        "path": "inside",
+        "path_safe": true,
+        "activation_gates_pass": true,
+        "activated": true,
+        "fail_closed": false,
+        "reasons": [],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": false,
+          "scopes_to_rescan": [],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": false
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "symlink_escape_blocks",
+      "input": {
+        "name": "demo",
+        "source": "official",
+        "trust_override": null,
+        "force": false,
+        "findings": [],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "SKILL.md",
+          "symlinks": {
+            "SKILL.md": "../../etc/passwd"
+          },
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [],
+          "published": {},
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "builtin",
+        "scan_verdict": "safe",
+        "effective_findings": [],
+        "install": "allow",
+        "install_reason": "Allowed (builtin source, safe verdict)",
+        "frontmatter_reasons": [],
+        "path": "symlink_escape",
+        "path_safe": false,
+        "activation_gates_pass": true,
+        "activated": false,
+        "fail_closed": true,
+        "reasons": [
+          "path:symlink_escape"
+        ],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": false,
+          "scopes_to_rescan": [],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": false
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "symlink_inside_allows",
+      "input": {
+        "name": "demo",
+        "source": "official",
+        "trust_override": null,
+        "force": false,
+        "findings": [],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "scripts/run.sh",
+          "symlinks": {
+            "scripts/run.sh": "../shared/run.sh"
+          },
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [],
+          "published": {},
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "builtin",
+        "scan_verdict": "safe",
+        "effective_findings": [],
+        "install": "allow",
+        "install_reason": "Allowed (builtin source, safe verdict)",
+        "frontmatter_reasons": [],
+        "path": "inside",
+        "path_safe": true,
+        "activation_gates_pass": true,
+        "activated": true,
+        "fail_closed": false,
+        "reasons": [],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": false,
+          "scopes_to_rescan": [],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": false
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "absolute_symlink_escape",
+      "input": {
+        "name": "demo",
+        "source": "official",
+        "trust_override": null,
+        "force": false,
+        "findings": [],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "SKILL.md",
+          "symlinks": {
+            "SKILL.md": "/etc/passwd"
+          },
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [],
+          "published": {},
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "builtin",
+        "scan_verdict": "safe",
+        "effective_findings": [],
+        "install": "allow",
+        "install_reason": "Allowed (builtin source, safe verdict)",
+        "frontmatter_reasons": [],
+        "path": "symlink_escape",
+        "path_safe": false,
+        "activation_gates_pass": true,
+        "activated": false,
+        "fail_closed": true,
+        "reasons": [
+          "path:symlink_escape"
+        ],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": false,
+          "scopes_to_rescan": [],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": false
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "broken_symlink_blocks",
+      "input": {
+        "name": "demo",
+        "source": "official",
+        "trust_override": null,
+        "force": false,
+        "findings": [],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "SKILL.md",
+          "symlinks": {},
+          "broken": [
+            "SKILL.md"
+          ]
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [],
+          "published": {},
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "builtin",
+        "scan_verdict": "safe",
+        "effective_findings": [],
+        "install": "allow",
+        "install_reason": "Allowed (builtin source, safe verdict)",
+        "frontmatter_reasons": [],
+        "path": "broken_symlink",
+        "path_safe": false,
+        "activation_gates_pass": true,
+        "activated": false,
+        "fail_closed": true,
+        "reasons": [
+          "path:broken_symlink"
+        ],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": false,
+          "scopes_to_rescan": [],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": false
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "traversal_escape",
+      "input": {
+        "name": "demo",
+        "source": "official",
+        "trust_override": null,
+        "force": false,
+        "findings": [],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "../SKILL.md",
+          "symlinks": {},
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [],
+          "published": {},
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "builtin",
+        "scan_verdict": "safe",
+        "effective_findings": [],
+        "install": "allow",
+        "install_reason": "Allowed (builtin source, safe verdict)",
+        "frontmatter_reasons": [],
+        "path": "traversal_escape",
+        "path_safe": false,
+        "activation_gates_pass": true,
+        "activated": false,
+        "fail_closed": true,
+        "reasons": [
+          "path:traversal_escape"
+        ],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": false,
+          "scopes_to_rescan": [],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": false
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "absolute_candidate_escape",
+      "input": {
+        "name": "demo",
+        "source": "official",
+        "trust_override": null,
+        "force": false,
+        "findings": [],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "/etc/passwd",
+          "symlinks": {},
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [],
+          "published": {},
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "builtin",
+        "scan_verdict": "safe",
+        "effective_findings": [],
+        "install": "allow",
+        "install_reason": "Allowed (builtin source, safe verdict)",
+        "frontmatter_reasons": [],
+        "path": "traversal_escape",
+        "path_safe": false,
+        "activation_gates_pass": true,
+        "activated": false,
+        "fail_closed": true,
+        "reasons": [
+          "path:traversal_escape"
+        ],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": false,
+          "scopes_to_rescan": [],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": false
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "malformed_frontmatter_no_fence",
+      "input": {
+        "name": "demo",
+        "source": "official",
+        "trust_override": null,
+        "force": false,
+        "findings": [],
+        "frontmatter": {
+          "has_fence": false,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "SKILL.md",
+          "symlinks": {},
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [],
+          "published": {},
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "builtin",
+        "scan_verdict": "safe",
+        "effective_findings": [],
+        "install": "allow",
+        "install_reason": "Allowed (builtin source, safe verdict)",
+        "frontmatter_reasons": [
+          "no_frontmatter_fence"
+        ],
+        "path": "inside",
+        "path_safe": true,
+        "activation_gates_pass": true,
+        "activated": false,
+        "fail_closed": true,
+        "reasons": [
+          "frontmatter:no_frontmatter_fence"
+        ],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": false,
+          "scopes_to_rescan": [],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": false
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "description_too_long",
+      "input": {
+        "name": "demo",
+        "source": "official",
+        "trust_override": null,
+        "force": false,
+        "findings": [],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "SKILL.md",
+          "symlinks": {},
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [],
+          "published": {},
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "builtin",
+        "scan_verdict": "safe",
+        "effective_findings": [],
+        "install": "allow",
+        "install_reason": "Allowed (builtin source, safe verdict)",
+        "frontmatter_reasons": [
+          "description_too_long"
+        ],
+        "path": "inside",
+        "path_safe": true,
+        "activation_gates_pass": true,
+        "activated": false,
+        "fail_closed": true,
+        "reasons": [
+          "frontmatter:description_too_long"
+        ],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": false,
+          "scopes_to_rescan": [],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": false
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "marketing_description",
+      "input": {
+        "name": "demo",
+        "source": "official",
+        "trust_override": null,
+        "force": false,
+        "findings": [],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "A powerful tool.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "SKILL.md",
+          "symlinks": {},
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [],
+          "published": {},
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "builtin",
+        "scan_verdict": "safe",
+        "effective_findings": [],
+        "install": "allow",
+        "install_reason": "Allowed (builtin source, safe verdict)",
+        "frontmatter_reasons": [
+          "marketing_description"
+        ],
+        "path": "inside",
+        "path_safe": true,
+        "activation_gates_pass": true,
+        "activated": false,
+        "fail_closed": true,
+        "reasons": [
+          "frontmatter:marketing_description"
+        ],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": false,
+          "scopes_to_rescan": [],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": false
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "platform_mismatch_no_activation",
+      "input": {
+        "name": "demo",
+        "source": "official",
+        "trust_override": null,
+        "force": false,
+        "findings": [],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [
+            "macos"
+          ],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "SKILL.md",
+          "symlinks": {},
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [],
+          "published": {},
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "builtin",
+        "scan_verdict": "safe",
+        "effective_findings": [],
+        "install": "allow",
+        "install_reason": "Allowed (builtin source, safe verdict)",
+        "frontmatter_reasons": [],
+        "path": "inside",
+        "path_safe": true,
+        "activation_gates_pass": false,
+        "activated": false,
+        "fail_closed": false,
+        "reasons": [
+          "activation:gates"
+        ],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": false,
+          "scopes_to_rescan": [],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": false
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "env_and_app_gates_pass",
+      "input": {
+        "name": "demo",
+        "source": "official",
+        "trust_override": null,
+        "force": false,
+        "findings": [],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [
+            "docker"
+          ],
+          "requires_apps": [
+            "terminal"
+          ]
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "SKILL.md",
+          "symlinks": {},
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [
+            "docker"
+          ],
+          "available_app": "terminal"
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [],
+          "published": {},
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "builtin",
+        "scan_verdict": "safe",
+        "effective_findings": [],
+        "install": "allow",
+        "install_reason": "Allowed (builtin source, safe verdict)",
+        "frontmatter_reasons": [],
+        "path": "inside",
+        "path_safe": true,
+        "activation_gates_pass": true,
+        "activated": true,
+        "fail_closed": false,
+        "reasons": [],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": false,
+          "scopes_to_rescan": [],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": false
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "scope_signature_change_rescans",
+      "input": {
+        "name": "demo",
+        "source": "official",
+        "trust_override": null,
+        "force": false,
+        "findings": [],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "SKILL.md",
+          "symlinks": {},
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": "ambient-1",
+          "scopes": [
+            {
+              "home": "home-a",
+              "project": "repo-a",
+              "dirs_signature": "sig-2"
+            }
+          ],
+          "published": {
+            "home-a\u001frepo-a": "sig-1"
+          },
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "builtin",
+        "scan_verdict": "safe",
+        "effective_findings": [],
+        "install": "allow",
+        "install_reason": "Allowed (builtin source, safe verdict)",
+        "frontmatter_reasons": [],
+        "path": "inside",
+        "path_safe": true,
+        "activation_gates_pass": true,
+        "activated": true,
+        "fail_closed": false,
+        "reasons": [],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": "ambient-1"
+          },
+          {
+            "home": "home-a",
+            "project": "repo-a",
+            "dirs_signature": "sig-2"
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": true,
+          "scopes_to_rescan": [
+            "home-a\u001frepo-a"
+          ],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": true
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "scope_signature_none_keeps_map",
+      "input": {
+        "name": "demo",
+        "source": "official",
+        "trust_override": null,
+        "force": false,
+        "findings": [],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "SKILL.md",
+          "symlinks": {},
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [
+            {
+              "home": "home-a",
+              "project": "repo-a",
+              "dirs_signature": null
+            }
+          ],
+          "published": {
+            "home-a\u001frepo-a": "sig-1"
+          },
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "builtin",
+        "scan_verdict": "safe",
+        "effective_findings": [],
+        "install": "allow",
+        "install_reason": "Allowed (builtin source, safe verdict)",
+        "frontmatter_reasons": [],
+        "path": "inside",
+        "path_safe": true,
+        "activation_gates_pass": true,
+        "activated": true,
+        "fail_closed": false,
+        "reasons": [],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          },
+          {
+            "home": "home-a",
+            "project": "repo-a",
+            "dirs_signature": null
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": false,
+          "scopes_to_rescan": [],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": false
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "explicit_reload_no_prefix_invalidation",
+      "input": {
+        "name": "demo",
+        "source": "official",
+        "trust_override": null,
+        "force": false,
+        "findings": [],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "SKILL.md",
+          "symlinks": {},
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [
+            {
+              "home": "home-a",
+              "project": null,
+              "dirs_signature": "sig-1"
+            }
+          ],
+          "published": {
+            "home-a\u001f": "sig-1"
+          },
+          "explicit_reload": true
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "builtin",
+        "scan_verdict": "safe",
+        "effective_findings": [],
+        "install": "allow",
+        "install_reason": "Allowed (builtin source, safe verdict)",
+        "frontmatter_reasons": [],
+        "path": "inside",
+        "path_safe": true,
+        "activation_gates_pass": true,
+        "activated": true,
+        "fail_closed": false,
+        "reasons": [],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          },
+          {
+            "home": "home-a",
+            "project": null,
+            "dirs_signature": "sig-1"
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": true,
+          "scopes_to_rescan": [
+            "home-a\u001f"
+          ],
+          "explicit": true,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": true
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    },
+    {
+      "name": "scope_cap_32",
+      "input": {
+        "name": "demo",
+        "source": "official",
+        "trust_override": null,
+        "force": false,
+        "findings": [],
+        "frontmatter": {
+          "has_fence": true,
+          "name": "demo",
+          "dir_name": "demo",
+          "description": "Do one thing.",
+          "required_fields_present": true,
+          "has_tags": true,
+          "platforms": [],
+          "environments": [],
+          "requires_apps": []
+        },
+        "path": {
+          "skill_root": "/home/u/.hermes/skills/demo",
+          "relative_path": "SKILL.md",
+          "symlinks": {},
+          "broken": []
+        },
+        "activation": {
+          "platform": "win32",
+          "env_keys": [],
+          "available_app": ""
+        },
+        "signature": {
+          "ambient_signature": null,
+          "scopes": [
+            {
+              "home": "home-00",
+              "project": "repo-00",
+              "dirs_signature": "sig-0"
+            },
+            {
+              "home": "home-01",
+              "project": "repo-01",
+              "dirs_signature": "sig-1"
+            },
+            {
+              "home": "home-02",
+              "project": "repo-02",
+              "dirs_signature": "sig-2"
+            },
+            {
+              "home": "home-03",
+              "project": "repo-03",
+              "dirs_signature": "sig-3"
+            },
+            {
+              "home": "home-04",
+              "project": "repo-04",
+              "dirs_signature": "sig-4"
+            },
+            {
+              "home": "home-05",
+              "project": "repo-05",
+              "dirs_signature": "sig-5"
+            },
+            {
+              "home": "home-06",
+              "project": "repo-06",
+              "dirs_signature": "sig-6"
+            },
+            {
+              "home": "home-07",
+              "project": "repo-07",
+              "dirs_signature": "sig-7"
+            },
+            {
+              "home": "home-08",
+              "project": "repo-08",
+              "dirs_signature": "sig-8"
+            },
+            {
+              "home": "home-09",
+              "project": "repo-09",
+              "dirs_signature": "sig-9"
+            },
+            {
+              "home": "home-10",
+              "project": "repo-10",
+              "dirs_signature": "sig-10"
+            },
+            {
+              "home": "home-11",
+              "project": "repo-11",
+              "dirs_signature": "sig-11"
+            },
+            {
+              "home": "home-12",
+              "project": "repo-12",
+              "dirs_signature": "sig-12"
+            },
+            {
+              "home": "home-13",
+              "project": "repo-13",
+              "dirs_signature": "sig-13"
+            },
+            {
+              "home": "home-14",
+              "project": "repo-14",
+              "dirs_signature": "sig-14"
+            },
+            {
+              "home": "home-15",
+              "project": "repo-15",
+              "dirs_signature": "sig-15"
+            },
+            {
+              "home": "home-16",
+              "project": "repo-16",
+              "dirs_signature": "sig-16"
+            },
+            {
+              "home": "home-17",
+              "project": "repo-17",
+              "dirs_signature": "sig-17"
+            },
+            {
+              "home": "home-18",
+              "project": "repo-18",
+              "dirs_signature": "sig-18"
+            },
+            {
+              "home": "home-19",
+              "project": "repo-19",
+              "dirs_signature": "sig-19"
+            },
+            {
+              "home": "home-20",
+              "project": "repo-20",
+              "dirs_signature": "sig-20"
+            },
+            {
+              "home": "home-21",
+              "project": "repo-21",
+              "dirs_signature": "sig-21"
+            },
+            {
+              "home": "home-22",
+              "project": "repo-22",
+              "dirs_signature": "sig-22"
+            },
+            {
+              "home": "home-23",
+              "project": "repo-23",
+              "dirs_signature": "sig-23"
+            },
+            {
+              "home": "home-24",
+              "project": "repo-24",
+              "dirs_signature": "sig-24"
+            },
+            {
+              "home": "home-25",
+              "project": "repo-25",
+              "dirs_signature": "sig-25"
+            },
+            {
+              "home": "home-26",
+              "project": "repo-26",
+              "dirs_signature": "sig-26"
+            },
+            {
+              "home": "home-27",
+              "project": "repo-27",
+              "dirs_signature": "sig-27"
+            },
+            {
+              "home": "home-28",
+              "project": "repo-28",
+              "dirs_signature": "sig-28"
+            },
+            {
+              "home": "home-29",
+              "project": "repo-29",
+              "dirs_signature": "sig-29"
+            },
+            {
+              "home": "home-30",
+              "project": "repo-30",
+              "dirs_signature": "sig-30"
+            },
+            {
+              "home": "home-31",
+              "project": "repo-31",
+              "dirs_signature": "sig-31"
+            },
+            {
+              "home": "home-32",
+              "project": "repo-32",
+              "dirs_signature": "sig-32"
+            },
+            {
+              "home": "home-33",
+              "project": "repo-33",
+              "dirs_signature": "sig-33"
+            },
+            {
+              "home": "home-34",
+              "project": "repo-34",
+              "dirs_signature": "sig-34"
+            },
+            {
+              "home": "home-35",
+              "project": "repo-35",
+              "dirs_signature": "sig-35"
+            },
+            {
+              "home": "home-36",
+              "project": "repo-36",
+              "dirs_signature": "sig-36"
+            },
+            {
+              "home": "home-37",
+              "project": "repo-37",
+              "dirs_signature": "sig-37"
+            },
+            {
+              "home": "home-38",
+              "project": "repo-38",
+              "dirs_signature": "sig-38"
+            },
+            {
+              "home": "home-39",
+              "project": "repo-39",
+              "dirs_signature": "sig-39"
+            }
+          ],
+          "published": {},
+          "explicit_reload": false
+        },
+        "projection": {
+          "skill_name": "demo",
+          "scaffold_blocks": [
+            "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]",
+            "",
+            "Body."
+          ],
+          "instruction": "",
+          "runtime_note": ""
+        }
+      },
+      "expected": {
+        "trust": "builtin",
+        "scan_verdict": "safe",
+        "effective_findings": [],
+        "install": "allow",
+        "install_reason": "Allowed (builtin source, safe verdict)",
+        "frontmatter_reasons": [],
+        "path": "inside",
+        "path_safe": true,
+        "activation_gates_pass": true,
+        "activated": true,
+        "fail_closed": false,
+        "reasons": [],
+        "signature_rows": [
+          {
+            "home": "",
+            "project": null,
+            "dirs_signature": null
+          },
+          {
+            "home": "home-00",
+            "project": "repo-00",
+            "dirs_signature": "sig-0"
+          },
+          {
+            "home": "home-01",
+            "project": "repo-01",
+            "dirs_signature": "sig-1"
+          },
+          {
+            "home": "home-02",
+            "project": "repo-02",
+            "dirs_signature": "sig-2"
+          },
+          {
+            "home": "home-03",
+            "project": "repo-03",
+            "dirs_signature": "sig-3"
+          },
+          {
+            "home": "home-04",
+            "project": "repo-04",
+            "dirs_signature": "sig-4"
+          },
+          {
+            "home": "home-05",
+            "project": "repo-05",
+            "dirs_signature": "sig-5"
+          },
+          {
+            "home": "home-06",
+            "project": "repo-06",
+            "dirs_signature": "sig-6"
+          },
+          {
+            "home": "home-07",
+            "project": "repo-07",
+            "dirs_signature": "sig-7"
+          },
+          {
+            "home": "home-08",
+            "project": "repo-08",
+            "dirs_signature": "sig-8"
+          },
+          {
+            "home": "home-09",
+            "project": "repo-09",
+            "dirs_signature": "sig-9"
+          },
+          {
+            "home": "home-10",
+            "project": "repo-10",
+            "dirs_signature": "sig-10"
+          },
+          {
+            "home": "home-11",
+            "project": "repo-11",
+            "dirs_signature": "sig-11"
+          },
+          {
+            "home": "home-12",
+            "project": "repo-12",
+            "dirs_signature": "sig-12"
+          },
+          {
+            "home": "home-13",
+            "project": "repo-13",
+            "dirs_signature": "sig-13"
+          },
+          {
+            "home": "home-14",
+            "project": "repo-14",
+            "dirs_signature": "sig-14"
+          },
+          {
+            "home": "home-15",
+            "project": "repo-15",
+            "dirs_signature": "sig-15"
+          },
+          {
+            "home": "home-16",
+            "project": "repo-16",
+            "dirs_signature": "sig-16"
+          },
+          {
+            "home": "home-17",
+            "project": "repo-17",
+            "dirs_signature": "sig-17"
+          },
+          {
+            "home": "home-18",
+            "project": "repo-18",
+            "dirs_signature": "sig-18"
+          },
+          {
+            "home": "home-19",
+            "project": "repo-19",
+            "dirs_signature": "sig-19"
+          },
+          {
+            "home": "home-20",
+            "project": "repo-20",
+            "dirs_signature": "sig-20"
+          },
+          {
+            "home": "home-21",
+            "project": "repo-21",
+            "dirs_signature": "sig-21"
+          },
+          {
+            "home": "home-22",
+            "project": "repo-22",
+            "dirs_signature": "sig-22"
+          },
+          {
+            "home": "home-23",
+            "project": "repo-23",
+            "dirs_signature": "sig-23"
+          },
+          {
+            "home": "home-24",
+            "project": "repo-24",
+            "dirs_signature": "sig-24"
+          },
+          {
+            "home": "home-25",
+            "project": "repo-25",
+            "dirs_signature": "sig-25"
+          },
+          {
+            "home": "home-26",
+            "project": "repo-26",
+            "dirs_signature": "sig-26"
+          },
+          {
+            "home": "home-27",
+            "project": "repo-27",
+            "dirs_signature": "sig-27"
+          },
+          {
+            "home": "home-28",
+            "project": "repo-28",
+            "dirs_signature": "sig-28"
+          },
+          {
+            "home": "home-29",
+            "project": "repo-29",
+            "dirs_signature": "sig-29"
+          },
+          {
+            "home": "home-30",
+            "project": "repo-30",
+            "dirs_signature": "sig-30"
+          },
+          {
+            "home": "home-31",
+            "project": "repo-31",
+            "dirs_signature": "sig-31"
+          }
+        ],
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "reload": {
+          "needed": true,
+          "scopes_to_rescan": [
+            "home-00\u001frepo-00",
+            "home-01\u001frepo-01",
+            "home-02\u001frepo-02",
+            "home-03\u001frepo-03",
+            "home-04\u001frepo-04",
+            "home-05\u001frepo-05",
+            "home-06\u001frepo-06",
+            "home-07\u001frepo-07",
+            "home-08\u001frepo-08",
+            "home-09\u001frepo-09",
+            "home-10\u001frepo-10",
+            "home-11\u001frepo-11",
+            "home-12\u001frepo-12",
+            "home-13\u001frepo-13",
+            "home-14\u001frepo-14",
+            "home-15\u001frepo-15",
+            "home-16\u001frepo-16",
+            "home-17\u001frepo-17",
+            "home-18\u001frepo-18",
+            "home-19\u001frepo-19",
+            "home-20\u001frepo-20",
+            "home-21\u001frepo-21",
+            "home-22\u001frepo-22",
+            "home-23\u001frepo-23",
+            "home-24\u001frepo-24",
+            "home-25\u001frepo-25",
+            "home-26\u001frepo-26",
+            "home-27\u001frepo-27",
+            "home-28\u001frepo-28",
+            "home-29\u001frepo-29",
+            "home-30\u001frepo-30",
+            "home-31\u001frepo-31",
+            "home-32\u001frepo-32",
+            "home-33\u001frepo-33",
+            "home-34\u001frepo-34",
+            "home-35\u001frepo-35",
+            "home-36\u001frepo-36",
+            "home-37\u001frepo-37",
+            "home-38\u001frepo-38",
+            "home-39\u001frepo-39"
+          ],
+          "explicit": false,
+          "prefix_invalidated": false,
+          "plugin_projection_invalidated": true
+        },
+        "projection": {
+          "role": "user",
+          "message": "[IMPORTANT: The user has invoked the \"demo\" skill, indicating they want you to follow its instructions. The full skill content is loaded below.]\n\nBody.",
+          "stable_prefix": "",
+          "boundary_registered": false,
+          "volatile_tail": "",
+          "system_prompt_mutated": false,
+          "toolsets_changed": false
+        }
+      }
+    }
+  ]
+}

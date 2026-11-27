@@ -1,0 +1,2348 @@
+{
+  "schema": {
+    "module": "gateway_cron_lifecycle",
+    "sources": [
+      "cron/lifecycle_guard.py",
+      "cron/scheduler_tick.py",
+      "cron/scheduler.py",
+      "cron/scheduler_gateway_gate.py",
+      "cron/jobs.py",
+      "cron/missed_runs.py",
+      "cron/jobs_time.py",
+      "cron/worker_bootstrap.py",
+      "cron/executions.py",
+      "cron/AGENTS.md",
+      "AGENTS.md"
+    ],
+    "defaults": {
+      "tick_lock_dir": "cron",
+      "tick_lock_file": ".tick.lock",
+      "headless_probe_timeout_s": 5.0,
+      "late_tolerance_ms": 300000,
+      "min_grace_ms": 120000,
+      "max_grace_ms": 7200000,
+      "oneshot_grace_ms": 120000,
+      "handoff_adoption_grace_s": 30.0,
+      "max_scan_bytes": 1048576,
+      "max_scan_lines": 16384,
+      "max_scan_line_bytes": 65536,
+      "max_scan_paths": 1024,
+      "max_scan_remote_reads": 64,
+      "max_scan_depth": 8,
+      "max_prefix_peels": 8,
+      "worker_marker": "_HERMES_CRON_WORKER_BOOT",
+      "presence_vars": [
+        "HERMES_INTERACTIVE",
+        "HERMES_GATEWAY_SESSION",
+        "HERMES_EXEC_ASK"
+      ]
+    },
+    "allowlists": {
+      "launcher_suffixes": [
+        "exe",
+        "cmd",
+        "bat",
+        "com",
+        "ps1"
+      ],
+      "hermes_gateway_block_verbs": [
+        "restart",
+        "stop",
+        "uninstall"
+      ],
+      "profile_flag_block_verbs": [
+        "restart",
+        "stop"
+      ],
+      "launchctl_lifecycle_verbs": [
+        "kickstart",
+        "unload",
+        "load",
+        "stop",
+        "restart",
+        "submit",
+        "bootstrap",
+        "bootout",
+        "remove",
+        "disable"
+      ],
+      "launchctl_split_verbs": [
+        "kickstart",
+        "unload",
+        "load",
+        "stop",
+        "restart",
+        "bootout",
+        "kill",
+        "disable",
+        "remove"
+      ],
+      "launchctl_new_job_verbs": [
+        "submit",
+        "bootstrap"
+      ],
+      "systemctl_block_verbs": [
+        "restart",
+        "stop",
+        "start"
+      ],
+      "process_kill_verbs": [
+        "kill",
+        "pkill",
+        "taskkill",
+        "stop-process"
+      ],
+      "name_killers": [
+        "killall",
+        "pkill",
+        "stop-process",
+        "taskkill"
+      ],
+      "name_enumerators": [
+        "get-process",
+        "pgrep",
+        "pidof"
+      ],
+      "nonlethal_signals": [
+        "0",
+        "USR2"
+      ],
+      "transparent_prefixes": [
+        "builtin",
+        "command",
+        "doas",
+        "eatmydata",
+        "env",
+        "exec",
+        "ionice",
+        "nice",
+        "nohup",
+        "nsenter",
+        "pkexec",
+        "runuser",
+        "setpriv",
+        "setsid",
+        "stdbuf",
+        "su",
+        "sudo",
+        "systemd-run",
+        "timeout",
+        "unshare"
+      ],
+      "kill_listing_options": [
+        "--list",
+        "--table",
+        "-L",
+        "-l"
+      ],
+      "kill_signal_value_options": [
+        "--signal",
+        "-n",
+        "-s"
+      ]
+    },
+    "fact_keys": {
+      "tick": [
+        "profile_bound",
+        "bound_profile",
+        "home",
+        "home_matches_bound",
+        "lock_present",
+        "lock_contended",
+        "headless",
+        "gateway_state",
+        "has_agent_jobs",
+        "multiplex_active",
+        "other_gateway_owns_home",
+        "stale_code",
+        "estop_paused",
+        "can_dispatch",
+        "store_unwritable"
+      ],
+      "slot": [
+        "pending_slot_present",
+        "pending_owner_live",
+        "pending_by_this_machine",
+        "in_flight_here",
+        "completed_in_ledger",
+        "exact_occurrence_id",
+        "manual_run",
+        "recurring",
+        "advance_persisted",
+        "store_unwritable",
+        "catch_up",
+        "within_grace"
+      ],
+      "lifecycle": [
+        "text_present",
+        "hermes_gateway_verb",
+        "hermes_gateway_word_boundary_ok",
+        "profile_flag_verb",
+        "profile_flag_named",
+        "current_profile",
+        "launchctl_verb",
+        "gateway_label_present",
+        "gateway_label_in_same_span",
+        "launchctl_new_job_verb",
+        "systemctl_verb",
+        "systemctl_gateway_unit",
+        "killer_verb",
+        "hermes_token",
+        "gateway_token",
+        "name_killer",
+        "name_killer_targets_interpreter",
+        "pid_enumerator",
+        "pid_enumerator_targets_interpreter",
+        "kill_verb_present",
+        "gateway_pid_killed",
+        "gateway_pid_supplied",
+        "nonlethal_signal_only",
+        "whatif_preview",
+        "remote_taskkill",
+        "inert_heredoc_body",
+        "data_sink_masked",
+        "scan_budget_exhausted",
+        "cloud_placeholder_script",
+        "unreadable_executed_script",
+        "depth_exceeded_executed"
+      ],
+      "misfire": [
+        "scheduled_ms",
+        "now_ms",
+        "grace_ms",
+        "dst_fold_slot",
+        "dst_gap_ms",
+        "pinned_timezone",
+        "grace_minutes_zero",
+        "catch_up",
+        "timezone_shifted"
+      ],
+      "spawn": [
+        "headless",
+        "dispatch_mode",
+        "multiplex_active",
+        "profile_home",
+        "bound_home",
+        "bound_profile",
+        "hermes_home_pinned",
+        "launch_residue_stripped",
+        "secrets_scrubbed",
+        "worker_marker_set",
+        "pythonpath_pinned",
+        "presence_vars_removed",
+        "user_bus_available",
+        "require_restart_safe_scope",
+        "activation_failed_before_ack"
+      ]
+    },
+    "verdict_fields": {
+      "tick": [
+        "decision",
+        "admit",
+        "hold_agent_jobs",
+        "spawn_forbidden"
+      ],
+      "slot": [
+        "decision",
+        "may_fire",
+        "restore_slot",
+        "advance_required"
+      ],
+      "lifecycle": [
+        "decision",
+        "branch",
+        "reason",
+        "blocked_verb",
+        "sigterm_respawn_risk"
+      ],
+      "misfire": [
+        "decision",
+        "lateness_class",
+        "lateness_ms",
+        "advanced_slot_ms",
+        "dst_adjusted",
+        "repair_action"
+      ],
+      "spawn": [
+        "decision",
+        "dispatch_mode",
+        "spawn_child",
+        "reason"
+      ]
+    }
+  },
+  "tick_cases": [
+    {
+      "name": "tick_unbound_refused",
+      "input": {
+        "profile_bound": false,
+        "bound_profile": "",
+        "home": "",
+        "home_matches_bound": false,
+        "lock_present": false,
+        "lock_contended": false,
+        "headless": false,
+        "gateway_state": "",
+        "has_agent_jobs": false,
+        "multiplex_active": false,
+        "other_gateway_owns_home": false,
+        "stale_code": false,
+        "estop_paused": false,
+        "can_dispatch": false,
+        "store_unwritable": false
+      },
+      "expected": {
+        "decision": "unbound",
+        "admit": false,
+        "hold_agent_jobs": false,
+        "spawn_forbidden": true
+      }
+    },
+    {
+      "name": "tick_home_literal_refused",
+      "input": {
+        "profile_bound": true,
+        "bound_profile": "default",
+        "home": "~/.hermes",
+        "home_matches_bound": true,
+        "lock_present": true,
+        "lock_contended": false,
+        "headless": false,
+        "gateway_state": "",
+        "has_agent_jobs": false,
+        "multiplex_active": false,
+        "other_gateway_owns_home": false,
+        "stale_code": false,
+        "estop_paused": false,
+        "can_dispatch": true,
+        "store_unwritable": false
+      },
+      "expected": {
+        "decision": "home_literal",
+        "admit": false,
+        "hold_agent_jobs": false,
+        "spawn_forbidden": true
+      }
+    },
+    {
+      "name": "tick_scope_mismatch_refused",
+      "input": {
+        "profile_bound": true,
+        "bound_profile": "alice",
+        "home": "/homes/alice",
+        "home_matches_bound": false,
+        "lock_present": true,
+        "lock_contended": false,
+        "headless": false,
+        "gateway_state": "",
+        "has_agent_jobs": false,
+        "multiplex_active": true,
+        "other_gateway_owns_home": false,
+        "stale_code": false,
+        "estop_paused": false,
+        "can_dispatch": true,
+        "store_unwritable": false
+      },
+      "expected": {
+        "decision": "scope_mismatch",
+        "admit": false,
+        "hold_agent_jobs": false,
+        "spawn_forbidden": true
+      }
+    },
+    {
+      "name": "tick_stale_code_yields",
+      "input": {
+        "profile_bound": true,
+        "bound_profile": "default",
+        "home": "/homes/default",
+        "home_matches_bound": true,
+        "lock_present": true,
+        "lock_contended": false,
+        "headless": false,
+        "gateway_state": "",
+        "has_agent_jobs": false,
+        "multiplex_active": false,
+        "other_gateway_owns_home": false,
+        "stale_code": true,
+        "estop_paused": false,
+        "can_dispatch": true,
+        "store_unwritable": false
+      },
+      "expected": {
+        "decision": "stale_code",
+        "admit": false,
+        "hold_agent_jobs": false,
+        "spawn_forbidden": true
+      }
+    },
+    {
+      "name": "tick_no_lock_fails_closed",
+      "input": {
+        "profile_bound": true,
+        "bound_profile": "default",
+        "home": "/homes/default",
+        "home_matches_bound": true,
+        "lock_present": false,
+        "lock_contended": false,
+        "headless": false,
+        "gateway_state": "",
+        "has_agent_jobs": false,
+        "multiplex_active": false,
+        "other_gateway_owns_home": false,
+        "stale_code": false,
+        "estop_paused": false,
+        "can_dispatch": true,
+        "store_unwritable": false
+      },
+      "expected": {
+        "decision": "no_lock",
+        "admit": false,
+        "hold_agent_jobs": false,
+        "spawn_forbidden": true
+      }
+    },
+    {
+      "name": "tick_lock_contention_skips",
+      "input": {
+        "profile_bound": true,
+        "bound_profile": "default",
+        "home": "/homes/default",
+        "home_matches_bound": true,
+        "lock_present": true,
+        "lock_contended": true,
+        "headless": false,
+        "gateway_state": "",
+        "has_agent_jobs": false,
+        "multiplex_active": false,
+        "other_gateway_owns_home": false,
+        "stale_code": false,
+        "estop_paused": false,
+        "can_dispatch": true,
+        "store_unwritable": false
+      },
+      "expected": {
+        "decision": "lock_contended",
+        "admit": false,
+        "hold_agent_jobs": false,
+        "spawn_forbidden": true
+      }
+    },
+    {
+      "name": "tick_estop_pauses_dispatch",
+      "input": {
+        "profile_bound": true,
+        "bound_profile": "default",
+        "home": "/homes/default",
+        "home_matches_bound": true,
+        "lock_present": true,
+        "lock_contended": false,
+        "headless": false,
+        "gateway_state": "",
+        "has_agent_jobs": false,
+        "multiplex_active": false,
+        "other_gateway_owns_home": false,
+        "stale_code": false,
+        "estop_paused": true,
+        "can_dispatch": true,
+        "store_unwritable": false
+      },
+      "expected": {
+        "decision": "estop",
+        "admit": false,
+        "hold_agent_jobs": false,
+        "spawn_forbidden": true
+      }
+    },
+    {
+      "name": "tick_drain_pauses_dispatch",
+      "input": {
+        "profile_bound": true,
+        "bound_profile": "default",
+        "home": "/homes/default",
+        "home_matches_bound": true,
+        "lock_present": true,
+        "lock_contended": false,
+        "headless": false,
+        "gateway_state": "",
+        "has_agent_jobs": false,
+        "multiplex_active": false,
+        "other_gateway_owns_home": false,
+        "stale_code": false,
+        "estop_paused": false,
+        "can_dispatch": false,
+        "store_unwritable": false
+      },
+      "expected": {
+        "decision": "dispatch_paused",
+        "admit": false,
+        "hold_agent_jobs": false,
+        "spawn_forbidden": true
+      }
+    },
+    {
+      "name": "tick_stand_down_other_gateway",
+      "input": {
+        "profile_bound": true,
+        "bound_profile": "alice",
+        "home": "/homes/alice",
+        "home_matches_bound": true,
+        "lock_present": true,
+        "lock_contended": false,
+        "headless": false,
+        "gateway_state": "",
+        "has_agent_jobs": false,
+        "multiplex_active": true,
+        "other_gateway_owns_home": true,
+        "stale_code": false,
+        "estop_paused": false,
+        "can_dispatch": true,
+        "store_unwritable": false
+      },
+      "expected": {
+        "decision": "stand_down",
+        "admit": false,
+        "hold_agent_jobs": false,
+        "spawn_forbidden": true
+      }
+    },
+    {
+      "name": "tick_headless_no_gateway_holds",
+      "input": {
+        "profile_bound": true,
+        "bound_profile": "default",
+        "home": "/homes/default",
+        "home_matches_bound": true,
+        "lock_present": true,
+        "lock_contended": false,
+        "headless": true,
+        "gateway_state": "absent",
+        "has_agent_jobs": true,
+        "multiplex_active": false,
+        "other_gateway_owns_home": false,
+        "stale_code": false,
+        "estop_paused": false,
+        "can_dispatch": true,
+        "store_unwritable": false
+      },
+      "expected": {
+        "decision": "headless_no_gateway",
+        "admit": false,
+        "hold_agent_jobs": true,
+        "spawn_forbidden": true
+      }
+    },
+    {
+      "name": "tick_headless_ready_admits",
+      "input": {
+        "profile_bound": true,
+        "bound_profile": "default",
+        "home": "/homes/default",
+        "home_matches_bound": true,
+        "lock_present": true,
+        "lock_contended": false,
+        "headless": true,
+        "gateway_state": "ready",
+        "has_agent_jobs": true,
+        "multiplex_active": false,
+        "other_gateway_owns_home": false,
+        "stale_code": false,
+        "estop_paused": false,
+        "can_dispatch": true,
+        "store_unwritable": false
+      },
+      "expected": {
+        "decision": "admit",
+        "admit": true,
+        "hold_agent_jobs": false,
+        "spawn_forbidden": false
+      }
+    },
+    {
+      "name": "tick_headless_no_agent_jobs_admits",
+      "input": {
+        "profile_bound": true,
+        "bound_profile": "default",
+        "home": "/homes/default",
+        "home_matches_bound": true,
+        "lock_present": true,
+        "lock_contended": false,
+        "headless": true,
+        "gateway_state": "absent",
+        "has_agent_jobs": false,
+        "multiplex_active": false,
+        "other_gateway_owns_home": false,
+        "stale_code": false,
+        "estop_paused": false,
+        "can_dispatch": true,
+        "store_unwritable": false
+      },
+      "expected": {
+        "decision": "admit",
+        "admit": true,
+        "hold_agent_jobs": false,
+        "spawn_forbidden": false
+      }
+    },
+    {
+      "name": "tick_store_unwritable_refused",
+      "input": {
+        "profile_bound": true,
+        "bound_profile": "default",
+        "home": "/homes/default",
+        "home_matches_bound": true,
+        "lock_present": true,
+        "lock_contended": false,
+        "headless": false,
+        "gateway_state": "",
+        "has_agent_jobs": false,
+        "multiplex_active": false,
+        "other_gateway_owns_home": false,
+        "stale_code": false,
+        "estop_paused": false,
+        "can_dispatch": true,
+        "store_unwritable": true
+      },
+      "expected": {
+        "decision": "store_unwritable",
+        "admit": false,
+        "hold_agent_jobs": false,
+        "spawn_forbidden": true
+      }
+    },
+    {
+      "name": "tick_admit_scoped",
+      "input": {
+        "profile_bound": true,
+        "bound_profile": "alice",
+        "home": "/homes/alice",
+        "home_matches_bound": true,
+        "lock_present": true,
+        "lock_contended": false,
+        "headless": false,
+        "gateway_state": "",
+        "has_agent_jobs": false,
+        "multiplex_active": true,
+        "other_gateway_owns_home": false,
+        "stale_code": false,
+        "estop_paused": false,
+        "can_dispatch": true,
+        "store_unwritable": false
+      },
+      "expected": {
+        "decision": "admit",
+        "admit": true,
+        "hold_agent_jobs": false,
+        "spawn_forbidden": false
+      }
+    }
+  ],
+  "slot_cases": [
+    {
+      "name": "slot_duplicate_completed",
+      "input": {
+        "pending_slot_present": false,
+        "pending_owner_live": false,
+        "pending_by_this_machine": false,
+        "in_flight_here": false,
+        "completed_in_ledger": true,
+        "exact_occurrence_id": true,
+        "manual_run": false,
+        "recurring": false,
+        "advance_persisted": true,
+        "store_unwritable": false,
+        "catch_up": false,
+        "within_grace": false
+      },
+      "expected": {
+        "decision": "duplicate_completed",
+        "may_fire": false,
+        "restore_slot": false,
+        "advance_required": false
+      }
+    },
+    {
+      "name": "slot_missing_occurrence_id",
+      "input": {
+        "pending_slot_present": false,
+        "pending_owner_live": false,
+        "pending_by_this_machine": false,
+        "in_flight_here": false,
+        "completed_in_ledger": false,
+        "exact_occurrence_id": false,
+        "manual_run": false,
+        "recurring": false,
+        "advance_persisted": true,
+        "store_unwritable": false,
+        "catch_up": false,
+        "within_grace": false
+      },
+      "expected": {
+        "decision": "refuse_missing_id",
+        "may_fire": false,
+        "restore_slot": false,
+        "advance_required": false
+      }
+    },
+    {
+      "name": "slot_restore_dead_owner_once",
+      "input": {
+        "pending_slot_present": true,
+        "pending_owner_live": false,
+        "pending_by_this_machine": true,
+        "in_flight_here": false,
+        "completed_in_ledger": false,
+        "exact_occurrence_id": true,
+        "manual_run": false,
+        "recurring": false,
+        "advance_persisted": true,
+        "store_unwritable": false,
+        "catch_up": false,
+        "within_grace": false
+      },
+      "expected": {
+        "decision": "restore_once",
+        "may_fire": false,
+        "restore_slot": true,
+        "advance_required": false
+      }
+    },
+    {
+      "name": "slot_hold_live_other_owner",
+      "input": {
+        "pending_slot_present": true,
+        "pending_owner_live": true,
+        "pending_by_this_machine": false,
+        "in_flight_here": false,
+        "completed_in_ledger": false,
+        "exact_occurrence_id": true,
+        "manual_run": false,
+        "recurring": false,
+        "advance_persisted": true,
+        "store_unwritable": false,
+        "catch_up": false,
+        "within_grace": false
+      },
+      "expected": {
+        "decision": "hold_live_owner",
+        "may_fire": false,
+        "restore_slot": false,
+        "advance_required": false
+      }
+    },
+    {
+      "name": "slot_hold_in_flight_pending",
+      "input": {
+        "pending_slot_present": true,
+        "pending_owner_live": false,
+        "pending_by_this_machine": false,
+        "in_flight_here": true,
+        "completed_in_ledger": false,
+        "exact_occurrence_id": true,
+        "manual_run": false,
+        "recurring": false,
+        "advance_persisted": true,
+        "store_unwritable": false,
+        "catch_up": false,
+        "within_grace": false
+      },
+      "expected": {
+        "decision": "hold_in_flight",
+        "may_fire": false,
+        "restore_slot": false,
+        "advance_required": false
+      }
+    },
+    {
+      "name": "slot_drop_unwritable_recurring",
+      "input": {
+        "pending_slot_present": false,
+        "pending_owner_live": false,
+        "pending_by_this_machine": false,
+        "in_flight_here": false,
+        "completed_in_ledger": false,
+        "exact_occurrence_id": true,
+        "manual_run": false,
+        "recurring": true,
+        "advance_persisted": false,
+        "store_unwritable": true,
+        "catch_up": false,
+        "within_grace": false
+      },
+      "expected": {
+        "decision": "drop_unwritable",
+        "may_fire": false,
+        "restore_slot": false,
+        "advance_required": false
+      }
+    },
+    {
+      "name": "slot_refuse_no_advance",
+      "input": {
+        "pending_slot_present": false,
+        "pending_owner_live": false,
+        "pending_by_this_machine": false,
+        "in_flight_here": false,
+        "completed_in_ledger": false,
+        "exact_occurrence_id": true,
+        "manual_run": false,
+        "recurring": false,
+        "advance_persisted": false,
+        "store_unwritable": false,
+        "catch_up": false,
+        "within_grace": false
+      },
+      "expected": {
+        "decision": "refuse_no_advance",
+        "may_fire": false,
+        "restore_slot": false,
+        "advance_required": false
+      }
+    },
+    {
+      "name": "slot_dispatch_in_flight_skipped",
+      "input": {
+        "pending_slot_present": false,
+        "pending_owner_live": false,
+        "pending_by_this_machine": false,
+        "in_flight_here": true,
+        "completed_in_ledger": false,
+        "exact_occurrence_id": true,
+        "manual_run": false,
+        "recurring": false,
+        "advance_persisted": true,
+        "store_unwritable": false,
+        "catch_up": false,
+        "within_grace": false
+      },
+      "expected": {
+        "decision": "skip_in_flight",
+        "may_fire": false,
+        "restore_slot": false,
+        "advance_required": false
+      }
+    },
+    {
+      "name": "slot_catch_up_off_skips_past_grace",
+      "input": {
+        "pending_slot_present": false,
+        "pending_owner_live": false,
+        "pending_by_this_machine": false,
+        "in_flight_here": false,
+        "completed_in_ledger": false,
+        "exact_occurrence_id": true,
+        "manual_run": false,
+        "recurring": false,
+        "advance_persisted": true,
+        "store_unwritable": false,
+        "catch_up": false,
+        "within_grace": false
+      },
+      "expected": {
+        "decision": "skip_catch_up_off",
+        "may_fire": false,
+        "restore_slot": false,
+        "advance_required": false
+      }
+    },
+    {
+      "name": "slot_claim_and_fire",
+      "input": {
+        "pending_slot_present": false,
+        "pending_owner_live": false,
+        "pending_by_this_machine": false,
+        "in_flight_here": false,
+        "completed_in_ledger": false,
+        "exact_occurrence_id": true,
+        "manual_run": false,
+        "recurring": false,
+        "advance_persisted": true,
+        "store_unwritable": false,
+        "catch_up": true,
+        "within_grace": true
+      },
+      "expected": {
+        "decision": "claim_and_fire",
+        "may_fire": true,
+        "restore_slot": false,
+        "advance_required": true
+      }
+    },
+    {
+      "name": "slot_manual_run",
+      "input": {
+        "pending_slot_present": false,
+        "pending_owner_live": false,
+        "pending_by_this_machine": false,
+        "in_flight_here": false,
+        "completed_in_ledger": false,
+        "exact_occurrence_id": false,
+        "manual_run": true,
+        "recurring": false,
+        "advance_persisted": false,
+        "store_unwritable": false,
+        "catch_up": false,
+        "within_grace": false
+      },
+      "expected": {
+        "decision": "manual_admit",
+        "may_fire": true,
+        "restore_slot": false,
+        "advance_required": false
+      }
+    }
+  ],
+  "lifecycle_cases": [
+    {
+      "name": "lc_empty_text",
+      "input": {
+        "text_present": false,
+        "hermes_gateway_verb": "",
+        "hermes_gateway_word_boundary_ok": "",
+        "profile_flag_verb": "",
+        "profile_flag_named": "",
+        "current_profile": "",
+        "launchctl_verb": "",
+        "gateway_label_present": "",
+        "gateway_label_in_same_span": "",
+        "launchctl_new_job_verb": "",
+        "systemctl_verb": "",
+        "systemctl_gateway_unit": "",
+        "killer_verb": "",
+        "hermes_token": "",
+        "gateway_token": "",
+        "name_killer": "",
+        "name_killer_targets_interpreter": "",
+        "pid_enumerator": "",
+        "pid_enumerator_targets_interpreter": "",
+        "kill_verb_present": "",
+        "gateway_pid_killed": "",
+        "gateway_pid_supplied": "",
+        "nonlethal_signal_only": "",
+        "whatif_preview": "",
+        "remote_taskkill": "",
+        "inert_heredoc_body": "",
+        "data_sink_masked": "",
+        "scan_budget_exhausted": "",
+        "cloud_placeholder_script": "",
+        "unreadable_executed_script": "",
+        "depth_exceeded_executed": ""
+      },
+      "expected": {
+        "decision": "allow",
+        "branch": "",
+        "reason": "no_lifecycle_operation",
+        "blocked_verb": "",
+        "sigterm_respawn_risk": false
+      }
+    },
+    {
+      "name": "lc_inert_heredoc_docs",
+      "input": {
+        "text_present": true,
+        "hermes_gateway_verb": "",
+        "hermes_gateway_word_boundary_ok": "",
+        "profile_flag_verb": "",
+        "profile_flag_named": "",
+        "current_profile": "",
+        "launchctl_verb": "",
+        "gateway_label_present": "",
+        "gateway_label_in_same_span": "",
+        "launchctl_new_job_verb": "",
+        "systemctl_verb": "",
+        "systemctl_gateway_unit": "",
+        "killer_verb": "",
+        "hermes_token": "",
+        "gateway_token": "",
+        "name_killer": "",
+        "name_killer_targets_interpreter": "",
+        "pid_enumerator": "",
+        "pid_enumerator_targets_interpreter": "",
+        "kill_verb_present": "",
+        "gateway_pid_killed": "",
+        "gateway_pid_supplied": "",
+        "nonlethal_signal_only": "",
+        "whatif_preview": "",
+        "remote_taskkill": "",
+        "inert_heredoc_body": true,
+        "data_sink_masked": "",
+        "scan_budget_exhausted": "",
+        "cloud_placeholder_script": "",
+        "unreadable_executed_script": "",
+        "depth_exceeded_executed": ""
+      },
+      "expected": {
+        "decision": "allow",
+        "branch": "",
+        "reason": "no_lifecycle_operation",
+        "blocked_verb": "",
+        "sigterm_respawn_risk": false
+      }
+    },
+    {
+      "name": "lc_data_sink_masked",
+      "input": {
+        "text_present": true,
+        "hermes_gateway_verb": "",
+        "hermes_gateway_word_boundary_ok": "",
+        "profile_flag_verb": "",
+        "profile_flag_named": "",
+        "current_profile": "",
+        "launchctl_verb": "",
+        "gateway_label_present": "",
+        "gateway_label_in_same_span": "",
+        "launchctl_new_job_verb": "",
+        "systemctl_verb": "",
+        "systemctl_gateway_unit": "",
+        "killer_verb": "",
+        "hermes_token": "",
+        "gateway_token": "",
+        "name_killer": "",
+        "name_killer_targets_interpreter": "",
+        "pid_enumerator": "",
+        "pid_enumerator_targets_interpreter": "",
+        "kill_verb_present": "",
+        "gateway_pid_killed": "",
+        "gateway_pid_supplied": "",
+        "nonlethal_signal_only": "",
+        "whatif_preview": "",
+        "remote_taskkill": "",
+        "inert_heredoc_body": "",
+        "data_sink_masked": true,
+        "scan_budget_exhausted": "",
+        "cloud_placeholder_script": "",
+        "unreadable_executed_script": "",
+        "depth_exceeded_executed": ""
+      },
+      "expected": {
+        "decision": "allow",
+        "branch": "",
+        "reason": "no_lifecycle_operation",
+        "blocked_verb": "",
+        "sigterm_respawn_risk": false
+      }
+    },
+    {
+      "name": "lc_hermes_gateway_start_allowed",
+      "input": {
+        "text_present": true,
+        "hermes_gateway_verb": "start",
+        "hermes_gateway_word_boundary_ok": true,
+        "profile_flag_verb": "",
+        "profile_flag_named": "",
+        "current_profile": "",
+        "launchctl_verb": "",
+        "gateway_label_present": "",
+        "gateway_label_in_same_span": "",
+        "launchctl_new_job_verb": "",
+        "systemctl_verb": "",
+        "systemctl_gateway_unit": "",
+        "killer_verb": "",
+        "hermes_token": "",
+        "gateway_token": "",
+        "name_killer": "",
+        "name_killer_targets_interpreter": "",
+        "pid_enumerator": "",
+        "pid_enumerator_targets_interpreter": "",
+        "kill_verb_present": "",
+        "gateway_pid_killed": "",
+        "gateway_pid_supplied": "",
+        "nonlethal_signal_only": "",
+        "whatif_preview": "",
+        "remote_taskkill": "",
+        "inert_heredoc_body": "",
+        "data_sink_masked": "",
+        "scan_budget_exhausted": "",
+        "cloud_placeholder_script": "",
+        "unreadable_executed_script": "",
+        "depth_exceeded_executed": ""
+      },
+      "expected": {
+        "decision": "allow",
+        "branch": "",
+        "reason": "no_lifecycle_operation",
+        "blocked_verb": "",
+        "sigterm_respawn_risk": false
+      }
+    },
+    {
+      "name": "lc_hermes_gateway_restart_blocked",
+      "input": {
+        "text_present": true,
+        "hermes_gateway_verb": "restart",
+        "hermes_gateway_word_boundary_ok": true,
+        "profile_flag_verb": "",
+        "profile_flag_named": "",
+        "current_profile": "",
+        "launchctl_verb": "",
+        "gateway_label_present": "",
+        "gateway_label_in_same_span": "",
+        "launchctl_new_job_verb": "",
+        "systemctl_verb": "",
+        "systemctl_gateway_unit": "",
+        "killer_verb": "",
+        "hermes_token": "",
+        "gateway_token": "",
+        "name_killer": "",
+        "name_killer_targets_interpreter": "",
+        "pid_enumerator": "",
+        "pid_enumerator_targets_interpreter": "",
+        "kill_verb_present": "",
+        "gateway_pid_killed": "",
+        "gateway_pid_supplied": "",
+        "nonlethal_signal_only": "",
+        "whatif_preview": "",
+        "remote_taskkill": "",
+        "inert_heredoc_body": "",
+        "data_sink_masked": "",
+        "scan_budget_exhausted": "",
+        "cloud_placeholder_script": "",
+        "unreadable_executed_script": "",
+        "depth_exceeded_executed": ""
+      },
+      "expected": {
+        "decision": "blocked",
+        "branch": "hermes_gateway",
+        "reason": "self_restart_respawn_loop",
+        "blocked_verb": "restart",
+        "sigterm_respawn_risk": true
+      }
+    },
+    {
+      "name": "lc_hermes_path_tail_not_command",
+      "input": {
+        "text_present": true,
+        "hermes_gateway_verb": "restart",
+        "hermes_gateway_word_boundary_ok": false,
+        "profile_flag_verb": "",
+        "profile_flag_named": "",
+        "current_profile": "",
+        "launchctl_verb": "",
+        "gateway_label_present": "",
+        "gateway_label_in_same_span": "",
+        "launchctl_new_job_verb": "",
+        "systemctl_verb": "",
+        "systemctl_gateway_unit": "",
+        "killer_verb": "",
+        "hermes_token": "",
+        "gateway_token": "",
+        "name_killer": "",
+        "name_killer_targets_interpreter": "",
+        "pid_enumerator": "",
+        "pid_enumerator_targets_interpreter": "",
+        "kill_verb_present": "",
+        "gateway_pid_killed": "",
+        "gateway_pid_supplied": "",
+        "nonlethal_signal_only": "",
+        "whatif_preview": "",
+        "remote_taskkill": "",
+        "inert_heredoc_body": "",
+        "data_sink_masked": "",
+        "scan_budget_exhausted": "",
+        "cloud_placeholder_script": "",
+        "unreadable_executed_script": "",
+        "depth_exceeded_executed": ""
+      },
+      "expected": {
+        "decision": "allow",
+        "branch": "",
+        "reason": "no_lifecycle_operation",
+        "blocked_verb": "",
+        "sigterm_respawn_risk": false
+      }
+    },
+    {
+      "name": "lc_profile_flag_sibling_allowed",
+      "input": {
+        "text_present": true,
+        "hermes_gateway_verb": "",
+        "hermes_gateway_word_boundary_ok": "",
+        "profile_flag_verb": "restart",
+        "profile_flag_named": "venus",
+        "current_profile": "zeus",
+        "launchctl_verb": "",
+        "gateway_label_present": "",
+        "gateway_label_in_same_span": "",
+        "launchctl_new_job_verb": "",
+        "systemctl_verb": "",
+        "systemctl_gateway_unit": "",
+        "killer_verb": "",
+        "hermes_token": "",
+        "gateway_token": "",
+        "name_killer": "",
+        "name_killer_targets_interpreter": "",
+        "pid_enumerator": "",
+        "pid_enumerator_targets_interpreter": "",
+        "kill_verb_present": "",
+        "gateway_pid_killed": "",
+        "gateway_pid_supplied": "",
+        "nonlethal_signal_only": "",
+        "whatif_preview": "",
+        "remote_taskkill": "",
+        "inert_heredoc_body": "",
+        "data_sink_masked": "",
+        "scan_budget_exhausted": "",
+        "cloud_placeholder_script": "",
+        "unreadable_executed_script": "",
+        "depth_exceeded_executed": ""
+      },
+      "expected": {
+        "decision": "allow",
+        "branch": "",
+        "reason": "no_lifecycle_operation",
+        "blocked_verb": "",
+        "sigterm_respawn_risk": false
+      }
+    },
+    {
+      "name": "lc_profile_flag_self_stop_blocked",
+      "input": {
+        "text_present": true,
+        "hermes_gateway_verb": "",
+        "hermes_gateway_word_boundary_ok": "",
+        "profile_flag_verb": "stop",
+        "profile_flag_named": "zeus",
+        "current_profile": "zeus",
+        "launchctl_verb": "",
+        "gateway_label_present": "",
+        "gateway_label_in_same_span": "",
+        "launchctl_new_job_verb": "",
+        "systemctl_verb": "",
+        "systemctl_gateway_unit": "",
+        "killer_verb": "",
+        "hermes_token": "",
+        "gateway_token": "",
+        "name_killer": "",
+        "name_killer_targets_interpreter": "",
+        "pid_enumerator": "",
+        "pid_enumerator_targets_interpreter": "",
+        "kill_verb_present": "",
+        "gateway_pid_killed": "",
+        "gateway_pid_supplied": "",
+        "nonlethal_signal_only": "",
+        "whatif_preview": "",
+        "remote_taskkill": "",
+        "inert_heredoc_body": "",
+        "data_sink_masked": "",
+        "scan_budget_exhausted": "",
+        "cloud_placeholder_script": "",
+        "unreadable_executed_script": "",
+        "depth_exceeded_executed": ""
+      },
+      "expected": {
+        "decision": "blocked",
+        "branch": "profile_flag_self_stop",
+        "reason": "self_targeting_profile_stop",
+        "blocked_verb": "stop",
+        "sigterm_respawn_risk": true
+      }
+    },
+    {
+      "name": "lc_launchctl_submit_label_independent",
+      "input": {
+        "text_present": true,
+        "hermes_gateway_verb": "",
+        "hermes_gateway_word_boundary_ok": "",
+        "profile_flag_verb": "",
+        "profile_flag_named": "",
+        "current_profile": "",
+        "launchctl_verb": "",
+        "gateway_label_present": "",
+        "gateway_label_in_same_span": "",
+        "launchctl_new_job_verb": "submit",
+        "systemctl_verb": "",
+        "systemctl_gateway_unit": "",
+        "killer_verb": "",
+        "hermes_token": "",
+        "gateway_token": "",
+        "name_killer": "",
+        "name_killer_targets_interpreter": "",
+        "pid_enumerator": "",
+        "pid_enumerator_targets_interpreter": "",
+        "kill_verb_present": "",
+        "gateway_pid_killed": "",
+        "gateway_pid_supplied": "",
+        "nonlethal_signal_only": "",
+        "whatif_preview": "",
+        "remote_taskkill": "",
+        "inert_heredoc_body": "",
+        "data_sink_masked": "",
+        "scan_budget_exhausted": "",
+        "cloud_placeholder_script": "",
+        "unreadable_executed_script": "",
+        "depth_exceeded_executed": ""
+      },
+      "expected": {
+        "decision": "blocked",
+        "branch": "launchctl_new_job",
+        "reason": "persistent_keepalive_job",
+        "blocked_verb": "submit",
+        "sigterm_respawn_risk": true
+      }
+    },
+    {
+      "name": "lc_launchctl_bootout_label_anchored",
+      "input": {
+        "text_present": true,
+        "hermes_gateway_verb": "",
+        "hermes_gateway_word_boundary_ok": "",
+        "profile_flag_verb": "",
+        "profile_flag_named": "",
+        "current_profile": "",
+        "launchctl_verb": "bootout",
+        "gateway_label_present": true,
+        "gateway_label_in_same_span": true,
+        "launchctl_new_job_verb": "",
+        "systemctl_verb": "",
+        "systemctl_gateway_unit": "",
+        "killer_verb": "",
+        "hermes_token": "",
+        "gateway_token": "",
+        "name_killer": "",
+        "name_killer_targets_interpreter": "",
+        "pid_enumerator": "",
+        "pid_enumerator_targets_interpreter": "",
+        "kill_verb_present": "",
+        "gateway_pid_killed": "",
+        "gateway_pid_supplied": "",
+        "nonlethal_signal_only": "",
+        "whatif_preview": "",
+        "remote_taskkill": "",
+        "inert_heredoc_body": "",
+        "data_sink_masked": "",
+        "scan_budget_exhausted": "",
+        "cloud_placeholder_script": "",
+        "unreadable_executed_script": "",
+        "depth_exceeded_executed": ""
+      },
+      "expected": {
+        "decision": "blocked",
+        "branch": "launchctl_gateway",
+        "reason": "label_anchored_lifecycle",
+        "blocked_verb": "bootout",
+        "sigterm_respawn_risk": true
+      }
+    },
+    {
+      "name": "lc_launchctl_split_label",
+      "input": {
+        "text_present": true,
+        "hermes_gateway_verb": "",
+        "hermes_gateway_word_boundary_ok": "",
+        "profile_flag_verb": "",
+        "profile_flag_named": "",
+        "current_profile": "",
+        "launchctl_verb": "kill",
+        "gateway_label_present": true,
+        "gateway_label_in_same_span": false,
+        "launchctl_new_job_verb": "",
+        "systemctl_verb": "",
+        "systemctl_gateway_unit": "",
+        "killer_verb": "",
+        "hermes_token": "",
+        "gateway_token": "",
+        "name_killer": "",
+        "name_killer_targets_interpreter": "",
+        "pid_enumerator": "",
+        "pid_enumerator_targets_interpreter": "",
+        "kill_verb_present": "",
+        "gateway_pid_killed": "",
+        "gateway_pid_supplied": "",
+        "nonlethal_signal_only": "",
+        "whatif_preview": "",
+        "remote_taskkill": "",
+        "inert_heredoc_body": "",
+        "data_sink_masked": "",
+        "scan_budget_exhausted": "",
+        "cloud_placeholder_script": "",
+        "unreadable_executed_script": "",
+        "depth_exceeded_executed": ""
+      },
+      "expected": {
+        "decision": "blocked",
+        "branch": "launchctl_gateway",
+        "reason": "split_label_verb_anywhere",
+        "blocked_verb": "kill",
+        "sigterm_respawn_risk": true
+      }
+    },
+    {
+      "name": "lc_systemctl_restart_unit",
+      "input": {
+        "text_present": true,
+        "hermes_gateway_verb": "",
+        "hermes_gateway_word_boundary_ok": "",
+        "profile_flag_verb": "",
+        "profile_flag_named": "",
+        "current_profile": "",
+        "launchctl_verb": "",
+        "gateway_label_present": "",
+        "gateway_label_in_same_span": "",
+        "launchctl_new_job_verb": "",
+        "systemctl_verb": "restart",
+        "systemctl_gateway_unit": true,
+        "killer_verb": "",
+        "hermes_token": "",
+        "gateway_token": "",
+        "name_killer": "",
+        "name_killer_targets_interpreter": "",
+        "pid_enumerator": "",
+        "pid_enumerator_targets_interpreter": "",
+        "kill_verb_present": "",
+        "gateway_pid_killed": "",
+        "gateway_pid_supplied": "",
+        "nonlethal_signal_only": "",
+        "whatif_preview": "",
+        "remote_taskkill": "",
+        "inert_heredoc_body": "",
+        "data_sink_masked": "",
+        "scan_budget_exhausted": "",
+        "cloud_placeholder_script": "",
+        "unreadable_executed_script": "",
+        "depth_exceeded_executed": ""
+      },
+      "expected": {
+        "decision": "blocked",
+        "branch": "systemctl_gateway",
+        "reason": "supervised_unit_lifecycle",
+        "blocked_verb": "restart",
+        "sigterm_respawn_risk": true
+      }
+    },
+    {
+      "name": "lc_process_kill_hermes_gateway",
+      "input": {
+        "text_present": true,
+        "hermes_gateway_verb": "",
+        "hermes_gateway_word_boundary_ok": "",
+        "profile_flag_verb": "",
+        "profile_flag_named": "",
+        "current_profile": "",
+        "launchctl_verb": "",
+        "gateway_label_present": "",
+        "gateway_label_in_same_span": "",
+        "launchctl_new_job_verb": "",
+        "systemctl_verb": "",
+        "systemctl_gateway_unit": "",
+        "killer_verb": "taskkill",
+        "hermes_token": true,
+        "gateway_token": true,
+        "name_killer": "",
+        "name_killer_targets_interpreter": "",
+        "pid_enumerator": "",
+        "pid_enumerator_targets_interpreter": "",
+        "kill_verb_present": "",
+        "gateway_pid_killed": "",
+        "gateway_pid_supplied": "",
+        "nonlethal_signal_only": "",
+        "whatif_preview": "",
+        "remote_taskkill": "",
+        "inert_heredoc_body": "",
+        "data_sink_masked": "",
+        "scan_budget_exhausted": "",
+        "cloud_placeholder_script": "",
+        "unreadable_executed_script": "",
+        "depth_exceeded_executed": ""
+      },
+      "expected": {
+        "decision": "blocked",
+        "branch": "process_kill_gateway",
+        "reason": "hermes_gateway_process_kill",
+        "blocked_verb": "taskkill",
+        "sigterm_respawn_risk": true
+      }
+    },
+    {
+      "name": "lc_interpreter_kill",
+      "input": {
+        "text_present": true,
+        "hermes_gateway_verb": "",
+        "hermes_gateway_word_boundary_ok": "",
+        "profile_flag_verb": "",
+        "profile_flag_named": "",
+        "current_profile": "",
+        "launchctl_verb": "",
+        "gateway_label_present": "",
+        "gateway_label_in_same_span": "",
+        "launchctl_new_job_verb": "",
+        "systemctl_verb": "",
+        "systemctl_gateway_unit": "",
+        "killer_verb": "",
+        "hermes_token": "",
+        "gateway_token": "",
+        "name_killer": "taskkill",
+        "name_killer_targets_interpreter": true,
+        "pid_enumerator": "",
+        "pid_enumerator_targets_interpreter": "",
+        "kill_verb_present": "",
+        "gateway_pid_killed": "",
+        "gateway_pid_supplied": "",
+        "nonlethal_signal_only": "",
+        "whatif_preview": "",
+        "remote_taskkill": "",
+        "inert_heredoc_body": "",
+        "data_sink_masked": "",
+        "scan_budget_exhausted": "",
+        "cloud_placeholder_script": "",
+        "unreadable_executed_script": "",
+        "depth_exceeded_executed": ""
+      },
+      "expected": {
+        "decision": "blocked",
+        "branch": "host_interpreter_kill",
+        "reason": "kills_gateway_hosting_interpreter",
+        "blocked_verb": "taskkill",
+        "sigterm_respawn_risk": true
+      }
+    },
+    {
+      "name": "lc_name_derived_pid_feed",
+      "input": {
+        "text_present": true,
+        "hermes_gateway_verb": "",
+        "hermes_gateway_word_boundary_ok": "",
+        "profile_flag_verb": "",
+        "profile_flag_named": "",
+        "current_profile": "",
+        "launchctl_verb": "",
+        "gateway_label_present": "",
+        "gateway_label_in_same_span": "",
+        "launchctl_new_job_verb": "",
+        "systemctl_verb": "",
+        "systemctl_gateway_unit": "",
+        "killer_verb": "",
+        "hermes_token": "",
+        "gateway_token": "",
+        "name_killer": "",
+        "name_killer_targets_interpreter": "",
+        "pid_enumerator": "pgrep",
+        "pid_enumerator_targets_interpreter": true,
+        "kill_verb_present": true,
+        "gateway_pid_killed": "",
+        "gateway_pid_supplied": "",
+        "nonlethal_signal_only": "",
+        "whatif_preview": "",
+        "remote_taskkill": "",
+        "inert_heredoc_body": "",
+        "data_sink_masked": "",
+        "scan_budget_exhausted": "",
+        "cloud_placeholder_script": "",
+        "unreadable_executed_script": "",
+        "depth_exceeded_executed": ""
+      },
+      "expected": {
+        "decision": "blocked",
+        "branch": "name_derived_pid_feed",
+        "reason": "enumerator_feeds_name_kill",
+        "blocked_verb": "pgrep",
+        "sigterm_respawn_risk": true
+      }
+    },
+    {
+      "name": "lc_gateway_pid_literal_kill",
+      "input": {
+        "text_present": true,
+        "hermes_gateway_verb": "",
+        "hermes_gateway_word_boundary_ok": "",
+        "profile_flag_verb": "",
+        "profile_flag_named": "",
+        "current_profile": "",
+        "launchctl_verb": "",
+        "gateway_label_present": "",
+        "gateway_label_in_same_span": "",
+        "launchctl_new_job_verb": "",
+        "systemctl_verb": "",
+        "systemctl_gateway_unit": "",
+        "killer_verb": "",
+        "hermes_token": "",
+        "gateway_token": "",
+        "name_killer": "",
+        "name_killer_targets_interpreter": "",
+        "pid_enumerator": "",
+        "pid_enumerator_targets_interpreter": "",
+        "kill_verb_present": "",
+        "gateway_pid_killed": true,
+        "gateway_pid_supplied": true,
+        "nonlethal_signal_only": "",
+        "whatif_preview": "",
+        "remote_taskkill": "",
+        "inert_heredoc_body": "",
+        "data_sink_masked": "",
+        "scan_budget_exhausted": "",
+        "cloud_placeholder_script": "",
+        "unreadable_executed_script": "",
+        "depth_exceeded_executed": ""
+      },
+      "expected": {
+        "decision": "blocked",
+        "branch": "gateway_pid_kill",
+        "reason": "literal_gateway_pid",
+        "blocked_verb": "kill",
+        "sigterm_respawn_risk": true
+      }
+    },
+    {
+      "name": "lc_nonlethal_signal_probe",
+      "input": {
+        "text_present": true,
+        "hermes_gateway_verb": "",
+        "hermes_gateway_word_boundary_ok": "",
+        "profile_flag_verb": "",
+        "profile_flag_named": "",
+        "current_profile": "",
+        "launchctl_verb": "",
+        "gateway_label_present": "",
+        "gateway_label_in_same_span": "",
+        "launchctl_new_job_verb": "",
+        "systemctl_verb": "",
+        "systemctl_gateway_unit": "",
+        "killer_verb": "kill",
+        "hermes_token": true,
+        "gateway_token": true,
+        "name_killer": "",
+        "name_killer_targets_interpreter": "",
+        "pid_enumerator": "",
+        "pid_enumerator_targets_interpreter": "",
+        "kill_verb_present": "",
+        "gateway_pid_killed": "",
+        "gateway_pid_supplied": "",
+        "nonlethal_signal_only": true,
+        "whatif_preview": "",
+        "remote_taskkill": "",
+        "inert_heredoc_body": "",
+        "data_sink_masked": "",
+        "scan_budget_exhausted": "",
+        "cloud_placeholder_script": "",
+        "unreadable_executed_script": "",
+        "depth_exceeded_executed": ""
+      },
+      "expected": {
+        "decision": "allow",
+        "branch": "",
+        "reason": "no_lifecycle_operation",
+        "blocked_verb": "",
+        "sigterm_respawn_risk": false
+      }
+    },
+    {
+      "name": "lc_whatif_preview",
+      "input": {
+        "text_present": true,
+        "hermes_gateway_verb": "",
+        "hermes_gateway_word_boundary_ok": "",
+        "profile_flag_verb": "",
+        "profile_flag_named": "",
+        "current_profile": "",
+        "launchctl_verb": "",
+        "gateway_label_present": "",
+        "gateway_label_in_same_span": "",
+        "launchctl_new_job_verb": "",
+        "systemctl_verb": "",
+        "systemctl_gateway_unit": "",
+        "killer_verb": "stop-process",
+        "hermes_token": true,
+        "gateway_token": true,
+        "name_killer": "",
+        "name_killer_targets_interpreter": "",
+        "pid_enumerator": "",
+        "pid_enumerator_targets_interpreter": "",
+        "kill_verb_present": "",
+        "gateway_pid_killed": "",
+        "gateway_pid_supplied": "",
+        "nonlethal_signal_only": "",
+        "whatif_preview": true,
+        "remote_taskkill": "",
+        "inert_heredoc_body": "",
+        "data_sink_masked": "",
+        "scan_budget_exhausted": "",
+        "cloud_placeholder_script": "",
+        "unreadable_executed_script": "",
+        "depth_exceeded_executed": ""
+      },
+      "expected": {
+        "decision": "allow",
+        "branch": "",
+        "reason": "no_lifecycle_operation",
+        "blocked_verb": "",
+        "sigterm_respawn_risk": false
+      }
+    },
+    {
+      "name": "lc_remote_taskkill",
+      "input": {
+        "text_present": true,
+        "hermes_gateway_verb": "",
+        "hermes_gateway_word_boundary_ok": "",
+        "profile_flag_verb": "",
+        "profile_flag_named": "",
+        "current_profile": "",
+        "launchctl_verb": "",
+        "gateway_label_present": "",
+        "gateway_label_in_same_span": "",
+        "launchctl_new_job_verb": "",
+        "systemctl_verb": "",
+        "systemctl_gateway_unit": "",
+        "killer_verb": "taskkill",
+        "hermes_token": true,
+        "gateway_token": true,
+        "name_killer": "",
+        "name_killer_targets_interpreter": "",
+        "pid_enumerator": "",
+        "pid_enumerator_targets_interpreter": "",
+        "kill_verb_present": "",
+        "gateway_pid_killed": "",
+        "gateway_pid_supplied": "",
+        "nonlethal_signal_only": "",
+        "whatif_preview": "",
+        "remote_taskkill": true,
+        "inert_heredoc_body": "",
+        "data_sink_masked": "",
+        "scan_budget_exhausted": "",
+        "cloud_placeholder_script": "",
+        "unreadable_executed_script": "",
+        "depth_exceeded_executed": ""
+      },
+      "expected": {
+        "decision": "allow",
+        "branch": "",
+        "reason": "no_lifecycle_operation",
+        "blocked_verb": "",
+        "sigterm_respawn_risk": false
+      }
+    },
+    {
+      "name": "lc_budget_exhausted",
+      "input": {
+        "text_present": true,
+        "hermes_gateway_verb": "",
+        "hermes_gateway_word_boundary_ok": "",
+        "profile_flag_verb": "",
+        "profile_flag_named": "",
+        "current_profile": "",
+        "launchctl_verb": "",
+        "gateway_label_present": "",
+        "gateway_label_in_same_span": "",
+        "launchctl_new_job_verb": "",
+        "systemctl_verb": "",
+        "systemctl_gateway_unit": "",
+        "killer_verb": "",
+        "hermes_token": "",
+        "gateway_token": "",
+        "name_killer": "",
+        "name_killer_targets_interpreter": "",
+        "pid_enumerator": "",
+        "pid_enumerator_targets_interpreter": "",
+        "kill_verb_present": "",
+        "gateway_pid_killed": "",
+        "gateway_pid_supplied": "",
+        "nonlethal_signal_only": "",
+        "whatif_preview": "",
+        "remote_taskkill": "",
+        "inert_heredoc_body": "",
+        "data_sink_masked": "",
+        "scan_budget_exhausted": true,
+        "cloud_placeholder_script": "",
+        "unreadable_executed_script": "",
+        "depth_exceeded_executed": ""
+      },
+      "expected": {
+        "decision": "refuse_unscannable",
+        "branch": "budget",
+        "reason": "scan_budget_exhausted",
+        "blocked_verb": "",
+        "sigterm_respawn_risk": false
+      }
+    },
+    {
+      "name": "lc_cloud_placeholder",
+      "input": {
+        "text_present": true,
+        "hermes_gateway_verb": "",
+        "hermes_gateway_word_boundary_ok": "",
+        "profile_flag_verb": "",
+        "profile_flag_named": "",
+        "current_profile": "",
+        "launchctl_verb": "",
+        "gateway_label_present": "",
+        "gateway_label_in_same_span": "",
+        "launchctl_new_job_verb": "",
+        "systemctl_verb": "",
+        "systemctl_gateway_unit": "",
+        "killer_verb": "",
+        "hermes_token": "",
+        "gateway_token": "",
+        "name_killer": "",
+        "name_killer_targets_interpreter": "",
+        "pid_enumerator": "",
+        "pid_enumerator_targets_interpreter": "",
+        "kill_verb_present": "",
+        "gateway_pid_killed": "",
+        "gateway_pid_supplied": "",
+        "nonlethal_signal_only": "",
+        "whatif_preview": "",
+        "remote_taskkill": "",
+        "inert_heredoc_body": "",
+        "data_sink_masked": "",
+        "scan_budget_exhausted": "",
+        "cloud_placeholder_script": true,
+        "unreadable_executed_script": "",
+        "depth_exceeded_executed": ""
+      },
+      "expected": {
+        "decision": "refuse_unscannable",
+        "branch": "cloud",
+        "reason": "cloud_placeholder_not_opened",
+        "blocked_verb": "",
+        "sigterm_respawn_risk": false
+      }
+    },
+    {
+      "name": "lc_unreadable_executed_script",
+      "input": {
+        "text_present": true,
+        "hermes_gateway_verb": "",
+        "hermes_gateway_word_boundary_ok": "",
+        "profile_flag_verb": "",
+        "profile_flag_named": "",
+        "current_profile": "",
+        "launchctl_verb": "",
+        "gateway_label_present": "",
+        "gateway_label_in_same_span": "",
+        "launchctl_new_job_verb": "",
+        "systemctl_verb": "",
+        "systemctl_gateway_unit": "",
+        "killer_verb": "",
+        "hermes_token": "",
+        "gateway_token": "",
+        "name_killer": "",
+        "name_killer_targets_interpreter": "",
+        "pid_enumerator": "",
+        "pid_enumerator_targets_interpreter": "",
+        "kill_verb_present": "",
+        "gateway_pid_killed": "",
+        "gateway_pid_supplied": "",
+        "nonlethal_signal_only": "",
+        "whatif_preview": "",
+        "remote_taskkill": "",
+        "inert_heredoc_body": "",
+        "data_sink_masked": "",
+        "scan_budget_exhausted": "",
+        "cloud_placeholder_script": "",
+        "unreadable_executed_script": true,
+        "depth_exceeded_executed": ""
+      },
+      "expected": {
+        "decision": "refuse_unscannable",
+        "branch": "unreadable",
+        "reason": "executed_script_unscannable",
+        "blocked_verb": "",
+        "sigterm_respawn_risk": false
+      }
+    },
+    {
+      "name": "lc_depth_exceeded",
+      "input": {
+        "text_present": true,
+        "hermes_gateway_verb": "",
+        "hermes_gateway_word_boundary_ok": "",
+        "profile_flag_verb": "",
+        "profile_flag_named": "",
+        "current_profile": "",
+        "launchctl_verb": "",
+        "gateway_label_present": "",
+        "gateway_label_in_same_span": "",
+        "launchctl_new_job_verb": "",
+        "systemctl_verb": "",
+        "systemctl_gateway_unit": "",
+        "killer_verb": "",
+        "hermes_token": "",
+        "gateway_token": "",
+        "name_killer": "",
+        "name_killer_targets_interpreter": "",
+        "pid_enumerator": "",
+        "pid_enumerator_targets_interpreter": "",
+        "kill_verb_present": "",
+        "gateway_pid_killed": "",
+        "gateway_pid_supplied": "",
+        "nonlethal_signal_only": "",
+        "whatif_preview": "",
+        "remote_taskkill": "",
+        "inert_heredoc_body": "",
+        "data_sink_masked": "",
+        "scan_budget_exhausted": "",
+        "cloud_placeholder_script": "",
+        "unreadable_executed_script": "",
+        "depth_exceeded_executed": true
+      },
+      "expected": {
+        "decision": "refuse_unscannable",
+        "branch": "depth",
+        "reason": "script_walk_depth_exceeded",
+        "blocked_verb": "",
+        "sigterm_respawn_risk": false
+      }
+    }
+  ],
+  "misfire_cases": [
+    {
+      "name": "mf_on_time",
+      "input": {
+        "scheduled_ms": 0,
+        "now_ms": 100000,
+        "grace_ms": 120000,
+        "dst_fold_slot": 0,
+        "dst_gap_ms": 0,
+        "pinned_timezone": 0,
+        "grace_minutes_zero": 0,
+        "catch_up": 0,
+        "timezone_shifted": 0
+      },
+      "expected": {
+        "decision": "fire",
+        "lateness_class": "on_time",
+        "lateness_ms": 100000,
+        "advanced_slot_ms": 0,
+        "dst_adjusted": 0,
+        "repair_action": "none"
+      }
+    },
+    {
+      "name": "mf_late",
+      "input": {
+        "scheduled_ms": 0,
+        "now_ms": 400000,
+        "grace_ms": 120000,
+        "dst_fold_slot": 0,
+        "dst_gap_ms": 0,
+        "pinned_timezone": 0,
+        "grace_minutes_zero": 0,
+        "catch_up": 0,
+        "timezone_shifted": 0
+      },
+      "expected": {
+        "decision": "skip_catch_up_off",
+        "lateness_class": "catch_up",
+        "lateness_ms": 400000,
+        "advanced_slot_ms": 0,
+        "dst_adjusted": 0,
+        "repair_action": "none"
+      }
+    },
+    {
+      "name": "mf_catch_up_allowed",
+      "input": {
+        "scheduled_ms": 0,
+        "now_ms": 600000,
+        "grace_ms": 120000,
+        "dst_fold_slot": 0,
+        "dst_gap_ms": 0,
+        "pinned_timezone": 0,
+        "grace_minutes_zero": 0,
+        "catch_up": true,
+        "timezone_shifted": 0
+      },
+      "expected": {
+        "decision": "fire",
+        "lateness_class": "catch_up",
+        "lateness_ms": 600000,
+        "advanced_slot_ms": 0,
+        "dst_adjusted": 0,
+        "repair_action": "none"
+      }
+    },
+    {
+      "name": "mf_catch_up_off_skipped",
+      "input": {
+        "scheduled_ms": 0,
+        "now_ms": 600000,
+        "grace_ms": 120000,
+        "dst_fold_slot": 0,
+        "dst_gap_ms": 0,
+        "pinned_timezone": 0,
+        "grace_minutes_zero": 0,
+        "catch_up": false,
+        "timezone_shifted": 0
+      },
+      "expected": {
+        "decision": "skip_catch_up_off",
+        "lateness_class": "catch_up",
+        "lateness_ms": 600000,
+        "advanced_slot_ms": 0,
+        "dst_adjusted": 0,
+        "repair_action": "none"
+      }
+    },
+    {
+      "name": "mf_grace_zero_skipped",
+      "input": {
+        "scheduled_ms": 0,
+        "now_ms": 600000,
+        "grace_ms": 120000,
+        "dst_fold_slot": 0,
+        "dst_gap_ms": 0,
+        "pinned_timezone": 0,
+        "grace_minutes_zero": true,
+        "catch_up": true,
+        "timezone_shifted": 0
+      },
+      "expected": {
+        "decision": "skip_catch_up_off",
+        "lateness_class": "catch_up",
+        "lateness_ms": 600000,
+        "advanced_slot_ms": 0,
+        "dst_adjusted": 0,
+        "repair_action": "none"
+      }
+    },
+    {
+      "name": "mf_dst_fold_advanced",
+      "input": {
+        "scheduled_ms": 0,
+        "now_ms": 3600000,
+        "grace_ms": 120000,
+        "dst_fold_slot": true,
+        "dst_gap_ms": 3600000,
+        "pinned_timezone": 0,
+        "grace_minutes_zero": 0,
+        "catch_up": 0,
+        "timezone_shifted": 0
+      },
+      "expected": {
+        "decision": "fire",
+        "lateness_class": "on_time",
+        "lateness_ms": 0,
+        "advanced_slot_ms": 3600000,
+        "dst_adjusted": 1,
+        "repair_action": "none"
+      }
+    },
+    {
+      "name": "mf_pinned_timezone_no_repair",
+      "input": {
+        "scheduled_ms": 0,
+        "now_ms": 10000,
+        "grace_ms": 120000,
+        "dst_fold_slot": 0,
+        "dst_gap_ms": 0,
+        "pinned_timezone": true,
+        "grace_minutes_zero": 0,
+        "catch_up": 0,
+        "timezone_shifted": true
+      },
+      "expected": {
+        "decision": "fire",
+        "lateness_class": "on_time",
+        "lateness_ms": 10000,
+        "advanced_slot_ms": 0,
+        "dst_adjusted": 0,
+        "repair_action": "skip_pinned"
+      }
+    },
+    {
+      "name": "mf_unpinned_shifted_reanchor",
+      "input": {
+        "scheduled_ms": 0,
+        "now_ms": 10000,
+        "grace_ms": 120000,
+        "dst_fold_slot": 0,
+        "dst_gap_ms": 0,
+        "pinned_timezone": 0,
+        "grace_minutes_zero": 0,
+        "catch_up": 0,
+        "timezone_shifted": true
+      },
+      "expected": {
+        "decision": "fire",
+        "lateness_class": "on_time",
+        "lateness_ms": 10000,
+        "advanced_slot_ms": 0,
+        "dst_adjusted": 0,
+        "repair_action": "reanchor"
+      }
+    },
+    {
+      "name": "mf_not_due_held",
+      "input": {
+        "scheduled_ms": 1000000,
+        "now_ms": 0,
+        "grace_ms": 120000,
+        "dst_fold_slot": 0,
+        "dst_gap_ms": 0,
+        "pinned_timezone": 0,
+        "grace_minutes_zero": 0,
+        "catch_up": 0,
+        "timezone_shifted": 0
+      },
+      "expected": {
+        "decision": "hold_not_due",
+        "lateness_class": "on_time",
+        "lateness_ms": 0,
+        "advanced_slot_ms": 1000000,
+        "dst_adjusted": 0,
+        "repair_action": "none"
+      }
+    }
+  ],
+  "spawn_cases": [
+    {
+      "name": "sp_headless_refuses",
+      "input": {
+        "headless": true,
+        "dispatch_mode": "scoped",
+        "multiplex_active": true,
+        "profile_home": "/homes/alice",
+        "bound_home": "/homes/alice",
+        "bound_profile": "alice",
+        "hermes_home_pinned": true,
+        "launch_residue_stripped": true,
+        "secrets_scrubbed": true,
+        "worker_marker_set": true,
+        "pythonpath_pinned": true,
+        "presence_vars_removed": true,
+        "user_bus_available": true,
+        "require_restart_safe_scope": false,
+        "activation_failed_before_ack": false
+      },
+      "expected": {
+        "decision": "refuse_headless",
+        "dispatch_mode": "none",
+        "spawn_child": false,
+        "reason": "headless_never_spawns"
+      }
+    },
+    {
+      "name": "sp_in_process",
+      "input": {
+        "headless": false,
+        "dispatch_mode": "in_process",
+        "multiplex_active": false,
+        "profile_home": "",
+        "bound_home": "",
+        "bound_profile": "",
+        "hermes_home_pinned": false,
+        "launch_residue_stripped": false,
+        "secrets_scrubbed": false,
+        "worker_marker_set": false,
+        "pythonpath_pinned": false,
+        "presence_vars_removed": false,
+        "user_bus_available": false,
+        "require_restart_safe_scope": false,
+        "activation_failed_before_ack": false
+      },
+      "expected": {
+        "decision": "in_process",
+        "dispatch_mode": "in_process",
+        "spawn_child": false,
+        "reason": "managed_topology_not_required"
+      }
+    },
+    {
+      "name": "sp_no_user_bus_scoped",
+      "input": {
+        "headless": false,
+        "dispatch_mode": "scoped",
+        "multiplex_active": false,
+        "profile_home": "",
+        "bound_home": "",
+        "bound_profile": "",
+        "hermes_home_pinned": true,
+        "launch_residue_stripped": true,
+        "secrets_scrubbed": false,
+        "worker_marker_set": true,
+        "pythonpath_pinned": true,
+        "presence_vars_removed": true,
+        "user_bus_available": false,
+        "require_restart_safe_scope": false,
+        "activation_failed_before_ack": false
+      },
+      "expected": {
+        "decision": "refuse_no_user_bus",
+        "dispatch_mode": "none",
+        "spawn_child": false,
+        "reason": "systemd_scope_lost_user_bus"
+      }
+    },
+    {
+      "name": "sp_unbound_multiplex",
+      "input": {
+        "headless": false,
+        "dispatch_mode": "direct",
+        "multiplex_active": true,
+        "profile_home": "/homes/alice",
+        "bound_home": "/homes/default",
+        "bound_profile": "",
+        "hermes_home_pinned": true,
+        "launch_residue_stripped": true,
+        "secrets_scrubbed": false,
+        "worker_marker_set": true,
+        "pythonpath_pinned": true,
+        "presence_vars_removed": true,
+        "user_bus_available": false,
+        "require_restart_safe_scope": false,
+        "activation_failed_before_ack": false
+      },
+      "expected": {
+        "decision": "refuse_unbound",
+        "dispatch_mode": "none",
+        "spawn_child": false,
+        "reason": "child_would_inherit_launch_profile"
+      }
+    },
+    {
+      "name": "sp_launch_residue",
+      "input": {
+        "headless": false,
+        "dispatch_mode": "direct",
+        "multiplex_active": false,
+        "profile_home": "",
+        "bound_home": "",
+        "bound_profile": "",
+        "hermes_home_pinned": true,
+        "launch_residue_stripped": false,
+        "secrets_scrubbed": false,
+        "worker_marker_set": true,
+        "pythonpath_pinned": true,
+        "presence_vars_removed": true,
+        "user_bus_available": false,
+        "require_restart_safe_scope": false,
+        "activation_failed_before_ack": false
+      },
+      "expected": {
+        "decision": "refuse_env_leak",
+        "dispatch_mode": "none",
+        "spawn_child": false,
+        "reason": "launch_residue_not_stripped"
+      }
+    },
+    {
+      "name": "sp_unscrubbed_secrets",
+      "input": {
+        "headless": false,
+        "dispatch_mode": "direct",
+        "multiplex_active": true,
+        "profile_home": "/homes/alice",
+        "bound_home": "/homes/alice",
+        "bound_profile": "alice",
+        "hermes_home_pinned": true,
+        "launch_residue_stripped": true,
+        "secrets_scrubbed": false,
+        "worker_marker_set": true,
+        "pythonpath_pinned": true,
+        "presence_vars_removed": true,
+        "user_bus_available": false,
+        "require_restart_safe_scope": false,
+        "activation_failed_before_ack": false
+      },
+      "expected": {
+        "decision": "refuse_env_leak",
+        "dispatch_mode": "none",
+        "spawn_child": false,
+        "reason": "secrets_not_scrubbed"
+      }
+    },
+    {
+      "name": "sp_missing_worker_boot",
+      "input": {
+        "headless": false,
+        "dispatch_mode": "direct",
+        "multiplex_active": false,
+        "profile_home": "",
+        "bound_home": "",
+        "bound_profile": "",
+        "hermes_home_pinned": true,
+        "launch_residue_stripped": true,
+        "secrets_scrubbed": false,
+        "worker_marker_set": false,
+        "pythonpath_pinned": true,
+        "presence_vars_removed": true,
+        "user_bus_available": false,
+        "require_restart_safe_scope": false,
+        "activation_failed_before_ack": false
+      },
+      "expected": {
+        "decision": "refuse_worker_boot",
+        "dispatch_mode": "none",
+        "spawn_child": false,
+        "reason": "worker_cannot_boot_itself"
+      }
+    },
+    {
+      "name": "sp_activation_failed_before_ack",
+      "input": {
+        "headless": false,
+        "dispatch_mode": "direct",
+        "multiplex_active": false,
+        "profile_home": "",
+        "bound_home": "",
+        "bound_profile": "",
+        "hermes_home_pinned": true,
+        "launch_residue_stripped": true,
+        "secrets_scrubbed": false,
+        "worker_marker_set": true,
+        "pythonpath_pinned": true,
+        "presence_vars_removed": true,
+        "user_bus_available": false,
+        "require_restart_safe_scope": false,
+        "activation_failed_before_ack": true
+      },
+      "expected": {
+        "decision": "fail_closed_before_ack",
+        "dispatch_mode": "none",
+        "spawn_child": false,
+        "reason": "no_in_process_fallback"
+      }
+    },
+    {
+      "name": "sp_scoped_spawn",
+      "input": {
+        "headless": false,
+        "dispatch_mode": "scoped",
+        "multiplex_active": true,
+        "profile_home": "/homes/alice",
+        "bound_home": "/homes/alice",
+        "bound_profile": "alice",
+        "hermes_home_pinned": true,
+        "launch_residue_stripped": true,
+        "secrets_scrubbed": true,
+        "worker_marker_set": true,
+        "pythonpath_pinned": true,
+        "presence_vars_removed": true,
+        "user_bus_available": true,
+        "require_restart_safe_scope": false,
+        "activation_failed_before_ack": false
+      },
+      "expected": {
+        "decision": "spawn",
+        "dispatch_mode": "scoped",
+        "spawn_child": true,
+        "reason": "scrubbed_profile_scoped_child"
+      }
+    },
+    {
+      "name": "sp_direct_spawn",
+      "input": {
+        "headless": false,
+        "dispatch_mode": "direct",
+        "multiplex_active": false,
+        "profile_home": "",
+        "bound_home": "",
+        "bound_profile": "",
+        "hermes_home_pinned": true,
+        "launch_residue_stripped": true,
+        "secrets_scrubbed": false,
+        "worker_marker_set": true,
+        "pythonpath_pinned": true,
+        "presence_vars_removed": true,
+        "user_bus_available": false,
+        "require_restart_safe_scope": false,
+        "activation_failed_before_ack": false
+      },
+      "expected": {
+        "decision": "spawn",
+        "dispatch_mode": "direct",
+        "spawn_child": true,
+        "reason": "scrubbed_profile_scoped_child"
+      }
+    }
+  ]
+}
