@@ -1,0 +1,1901 @@
+{
+  "cases": [
+    {
+      "expected": {
+        "free_tier_route": true,
+        "model": "nous/welcome",
+        "ok": true,
+        "provider": "nous",
+        "source": "api_key"
+      },
+      "facts": {
+        "cfg_model_provider": "",
+        "credentials_present": true,
+        "exception_error": "",
+        "exception_error_code": "",
+        "missing_credentials_suffix": "",
+        "model": "nous/welcome",
+        "profile": "",
+        "profile_exists": false,
+        "provider": "nous",
+        "provider_configured": true,
+        "source": "api_key",
+        "startup_provider": "",
+        "welcome_host": true
+      },
+      "method": "setup.runtime_check",
+      "name": "runtime_ok_nous_welcome",
+      "params": {}
+    },
+    {
+      "expected": {
+        "free_tier_route": false,
+        "model": "gpt-5",
+        "ok": true,
+        "provider": "nous",
+        "source": "api_key"
+      },
+      "facts": {
+        "cfg_model_provider": "",
+        "credentials_present": true,
+        "exception_error": "",
+        "exception_error_code": "",
+        "missing_credentials_suffix": "",
+        "model": "gpt-5",
+        "profile": "",
+        "profile_exists": false,
+        "provider": "nous",
+        "provider_configured": true,
+        "source": "api_key",
+        "startup_provider": "",
+        "welcome_host": false
+      },
+      "method": "setup.runtime_check",
+      "name": "runtime_ok_paid_nous",
+      "params": {}
+    },
+    {
+      "expected": {
+        "free_tier_route": false,
+        "model": "gpt-5",
+        "ok": true,
+        "profile": "work",
+        "provider": "openai",
+        "source": "api_key"
+      },
+      "facts": {
+        "cfg_model_provider": "",
+        "credentials_present": true,
+        "exception_error": "",
+        "exception_error_code": "",
+        "missing_credentials_suffix": "",
+        "model": "gpt-5",
+        "profile": "work",
+        "profile_exists": true,
+        "provider": "openai",
+        "provider_configured": true,
+        "source": "api_key",
+        "startup_provider": "",
+        "welcome_host": false
+      },
+      "method": "setup.runtime_check",
+      "name": "runtime_ok_named_profile",
+      "params": {
+        "profile": "work"
+      }
+    },
+    {
+      "expected": {
+        "error": "No Hermes provider is configured.",
+        "model": "claude-3",
+        "ok": false,
+        "provider": "bedrock",
+        "source": "iam-role"
+      },
+      "facts": {
+        "cfg_model_provider": "",
+        "credentials_present": true,
+        "exception_error": "",
+        "exception_error_code": "",
+        "missing_credentials_suffix": "",
+        "model": "claude-3",
+        "profile": "",
+        "profile_exists": false,
+        "provider": "bedrock",
+        "provider_configured": false,
+        "source": "iam-role",
+        "startup_provider": "bedrock",
+        "welcome_host": false
+      },
+      "method": "setup.runtime_check",
+      "name": "runtime_bedrock_iam_refusal",
+      "params": {}
+    },
+    {
+      "expected": {
+        "error": "No usable credentials found for anthropic.access_token",
+        "model": "claude-sonnet",
+        "ok": false,
+        "provider": "anthropic",
+        "source": "oauth"
+      },
+      "facts": {
+        "cfg_model_provider": "",
+        "credentials_present": false,
+        "exception_error": "",
+        "exception_error_code": "",
+        "missing_credentials_suffix": "access_token",
+        "model": "claude-sonnet",
+        "profile": "",
+        "profile_exists": false,
+        "provider": "anthropic",
+        "provider_configured": true,
+        "source": "oauth",
+        "startup_provider": "anthropic",
+        "welcome_host": false
+      },
+      "method": "setup.runtime_check",
+      "name": "runtime_missing_credentials",
+      "params": {}
+    },
+    {
+      "expected": {
+        "error": "No usable credentials found for openai.api_key",
+        "model": "gpt-5",
+        "ok": false,
+        "provider": "openai",
+        "source": "fallback"
+      },
+      "facts": {
+        "cfg_model_provider": "groq",
+        "credentials_present": false,
+        "exception_error": "",
+        "exception_error_code": "",
+        "missing_credentials_suffix": "",
+        "model": "gpt-5",
+        "profile": "",
+        "profile_exists": false,
+        "provider": "openai",
+        "provider_configured": true,
+        "source": "fallback",
+        "startup_provider": "anthropic",
+        "welcome_host": false
+      },
+      "method": "setup.runtime_check",
+      "name": "runtime_fallback_tail_blames_pin",
+      "params": {
+        "provider": "openai"
+      }
+    },
+    {
+      "expected": {
+        "error": "Profile 'ghost' does not exist on this backend.",
+        "ok": false,
+        "profile": "ghost"
+      },
+      "facts": {
+        "cfg_model_provider": "",
+        "credentials_present": true,
+        "exception_error": "",
+        "exception_error_code": "",
+        "missing_credentials_suffix": "",
+        "model": "",
+        "profile": "ghost",
+        "profile_exists": false,
+        "provider": "nous",
+        "provider_configured": true,
+        "source": "",
+        "startup_provider": "",
+        "welcome_host": false
+      },
+      "method": "setup.runtime_check",
+      "name": "runtime_unknown_profile",
+      "params": {
+        "profile": "ghost"
+      }
+    },
+    {
+      "expected": {
+        "error": "resolver unavailable",
+        "error_code": "resolver_failed",
+        "ok": false
+      },
+      "facts": {
+        "cfg_model_provider": "",
+        "credentials_present": true,
+        "exception_error": "resolver unavailable",
+        "exception_error_code": "resolver_failed",
+        "missing_credentials_suffix": "",
+        "model": "",
+        "profile": "",
+        "profile_exists": false,
+        "provider": "",
+        "provider_configured": true,
+        "source": "",
+        "startup_provider": "",
+        "welcome_host": false
+      },
+      "method": "setup.runtime_check",
+      "name": "runtime_exception_result",
+      "params": {}
+    },
+    {
+      "expected": {
+        "available": true,
+        "enabled": true,
+        "has_guest": true,
+        "label": "Nous · free tier",
+        "model": "nous/welcome",
+        "notice_pending": true
+      },
+      "facts": {
+        "available": true,
+        "challenge": null,
+        "connector_nudge_due_in": null,
+        "has_guest": true,
+        "label": "Nous · free tier",
+        "mint_error": null,
+        "mint_error_code": null,
+        "mint_retry_after": null,
+        "mint_retryable": null,
+        "model": "nous/welcome",
+        "notice_pending": true,
+        "nudge_due_in": null,
+        "trial_claimable": false
+      },
+      "method": "free_tier.status",
+      "name": "free_active_with_notice",
+      "params": {}
+    },
+    {
+      "expected": {
+        "available": true,
+        "enabled": true,
+        "has_guest": true,
+        "label": "Nous · free tier",
+        "model": "nous/welcome",
+        "notice_pending": false
+      },
+      "facts": {
+        "available": true,
+        "challenge": null,
+        "connector_nudge_due_in": null,
+        "has_guest": true,
+        "label": "Nous · free tier",
+        "mint_error": null,
+        "mint_error_code": null,
+        "mint_retry_after": null,
+        "mint_retryable": null,
+        "model": "nous/welcome",
+        "notice_pending": false,
+        "nudge_due_in": null,
+        "trial_claimable": false
+      },
+      "method": "free_tier.status",
+      "name": "free_active_without_notice",
+      "params": {}
+    },
+    {
+      "expected": {
+        "available": false,
+        "enabled": true,
+        "error": "portal refused",
+        "error_code": "rate_limited",
+        "has_guest": false,
+        "label": "Nous · free tier",
+        "model": "nous/welcome",
+        "notice_pending": false,
+        "retry_after": 30,
+        "retryable": true
+      },
+      "facts": {
+        "available": false,
+        "challenge": null,
+        "connector_nudge_due_in": null,
+        "has_guest": false,
+        "label": "Nous · free tier",
+        "mint_error": "portal refused",
+        "mint_error_code": "rate_limited",
+        "mint_retry_after": 30,
+        "mint_retryable": true,
+        "model": "nous/welcome",
+        "notice_pending": false,
+        "nudge_due_in": null,
+        "trial_claimable": true
+      },
+      "method": "free_tier.status",
+      "name": "free_claimable_mint_failure",
+      "params": {}
+    },
+    {
+      "expected": {
+        "available": false,
+        "enabled": false,
+        "has_guest": false,
+        "label": "Nous · free tier",
+        "model": "nous/welcome",
+        "notice_pending": false
+      },
+      "facts": {
+        "available": false,
+        "challenge": null,
+        "connector_nudge_due_in": null,
+        "has_guest": false,
+        "label": "Nous · free tier",
+        "mint_error": null,
+        "mint_error_code": null,
+        "mint_retry_after": null,
+        "mint_retryable": null,
+        "model": "nous/welcome",
+        "notice_pending": false,
+        "nudge_due_in": null,
+        "trial_claimable": false
+      },
+      "method": "free_tier.status",
+      "name": "free_signed_out",
+      "params": {}
+    },
+    {
+      "expected": {
+        "available": true,
+        "challenge": {
+          "attempt": 1,
+          "expires_in": 600,
+          "message": "Verify",
+          "required": false,
+          "type": "browser",
+          "url": "https://example.invalid/signin"
+        },
+        "connector_nudge_due_in": 120,
+        "enabled": true,
+        "has_guest": true,
+        "label": "Nous · free tier",
+        "model": "nous/welcome",
+        "notice_pending": false,
+        "nudge_due_in": 0
+      },
+      "facts": {
+        "available": true,
+        "challenge": {
+          "attempt": 1,
+          "expires_in": 600,
+          "message": "Verify",
+          "required": false,
+          "type": "browser",
+          "url": "https://example.invalid/signin"
+        },
+        "connector_nudge_due_in": 120,
+        "has_guest": true,
+        "label": "Nous · free tier",
+        "mint_error": null,
+        "mint_error_code": null,
+        "mint_retry_after": null,
+        "mint_retryable": null,
+        "model": "nous/welcome",
+        "notice_pending": false,
+        "nudge_due_in": 0,
+        "trial_claimable": false
+      },
+      "method": "free_tier.status",
+      "name": "free_nudges_and_challenge",
+      "params": {}
+    },
+    {
+      "expected": {
+        "sections": [
+          {
+            "rows": [
+              [
+                "Model",
+                "openai/gpt-5"
+              ],
+              [
+                "Base URL",
+                "https://api.example.invalid"
+              ],
+              [
+                "API Key",
+                "****1234"
+              ]
+            ],
+            "title": "Model"
+          },
+          {
+            "rows": [
+              [
+                "Max Turns",
+                "80 turns"
+              ],
+              [
+                "Toolsets",
+                "terminal, web"
+              ],
+              [
+                "Verbose",
+                "True"
+              ]
+            ],
+            "title": "Agent"
+          },
+          {
+            "rows": [
+              [
+                "Working Dir",
+                "C:/work"
+              ],
+              [
+                "Config File",
+                "C:/Users/prem/.hermes/config.yaml"
+              ]
+            ],
+            "title": "Environment"
+          }
+        ]
+      },
+      "facts": {
+        "api_key": "sk-live-abcdefgh1234",
+        "base_url": "https://api.example.invalid",
+        "config_path": "C:/Users/prem/.hermes/config.yaml",
+        "cwd": "C:/work",
+        "max_turns_label": "80 turns",
+        "model": "openai/gpt-5",
+        "toolsets": [
+          "terminal",
+          "web"
+        ],
+        "verbose": true
+      },
+      "method": "config.show",
+      "name": "config_show_typical",
+      "params": {}
+    },
+    {
+      "expected": {
+        "sections": [
+          {
+            "rows": [
+              [
+                "Model",
+                "openai/gpt-5"
+              ],
+              [
+                "Base URL",
+                "(default)"
+              ],
+              [
+                "API Key",
+                "(not set)"
+              ]
+            ],
+            "title": "Model"
+          },
+          {
+            "rows": [
+              [
+                "Max Turns",
+                "80 turns"
+              ],
+              [
+                "Toolsets",
+                "all"
+              ],
+              [
+                "Verbose",
+                "False"
+              ]
+            ],
+            "title": "Agent"
+          },
+          {
+            "rows": [
+              [
+                "Working Dir",
+                "C:/work"
+              ],
+              [
+                "Config File",
+                "C:/Users/prem/.hermes/config.yaml"
+              ]
+            ],
+            "title": "Environment"
+          }
+        ]
+      },
+      "facts": {
+        "api_key": "abcd",
+        "base_url": "",
+        "config_path": "C:/Users/prem/.hermes/config.yaml",
+        "cwd": "C:/work",
+        "max_turns_label": "80 turns",
+        "model": "openai/gpt-5",
+        "toolsets": [],
+        "verbose": false
+      },
+      "method": "config.show",
+      "name": "config_show_short_key",
+      "params": {}
+    },
+    {
+      "expected": {
+        "sections": [
+          {
+            "rows": [
+              [
+                "Model",
+                "openai/gpt-5"
+              ],
+              [
+                "Base URL",
+                "(default)"
+              ],
+              [
+                "API Key",
+                "(not set)"
+              ]
+            ],
+            "title": "Model"
+          },
+          {
+            "rows": [
+              [
+                "Max Turns",
+                "80 turns"
+              ],
+              [
+                "Toolsets",
+                "all"
+              ],
+              [
+                "Verbose",
+                "False"
+              ]
+            ],
+            "title": "Agent"
+          },
+          {
+            "rows": [
+              [
+                "Working Dir",
+                "C:/work"
+              ],
+              [
+                "Config File",
+                "C:/Users/prem/.hermes/config.yaml"
+              ]
+            ],
+            "title": "Environment"
+          }
+        ]
+      },
+      "facts": {
+        "api_key": "",
+        "base_url": "",
+        "config_path": "C:/Users/prem/.hermes/config.yaml",
+        "cwd": "C:/work",
+        "max_turns_label": "80 turns",
+        "model": "openai/gpt-5",
+        "toolsets": [],
+        "verbose": false
+      },
+      "method": "config.show",
+      "name": "config_show_defaults",
+      "params": {}
+    },
+    {
+      "expected": {
+        "sections": [
+          {
+            "rows": [
+              [
+                "Model",
+                "openai/gpt-5"
+              ],
+              [
+                "Base URL",
+                "(default)"
+              ],
+              [
+                "API Key",
+                "****-key"
+              ]
+            ],
+            "title": "Model"
+          },
+          {
+            "rows": [
+              [
+                "Max Turns",
+                "unlimited"
+              ],
+              [
+                "Toolsets",
+                "filesystem, web, terminal"
+              ],
+              [
+                "Verbose",
+                "False"
+              ]
+            ],
+            "title": "Agent"
+          },
+          {
+            "rows": [
+              [
+                "Working Dir",
+                "C:/work"
+              ],
+              [
+                "Config File",
+                "C:/Users/prem/.hermes/config.yaml"
+              ]
+            ],
+            "title": "Environment"
+          }
+        ]
+      },
+      "facts": {
+        "api_key": "sk-another-secret-key",
+        "base_url": "",
+        "config_path": "C:/Users/prem/.hermes/config.yaml",
+        "cwd": "C:/work",
+        "max_turns_label": "unlimited",
+        "model": "openai/gpt-5",
+        "toolsets": [
+          "filesystem",
+          "web",
+          "terminal"
+        ],
+        "verbose": false
+      },
+      "method": "config.show",
+      "name": "config_show_multi_toolsets",
+      "params": {}
+    },
+    {
+      "expected": {
+        "model": "gpt-5",
+        "provider": "openai",
+        "providers": [
+          {
+            "authenticated": true,
+            "is_current": false,
+            "is_user_defined": false,
+            "models": [
+              "nous/welcome"
+            ],
+            "name": "Nous",
+            "slug": "nous",
+            "total_models": 1
+          },
+          {
+            "authenticated": true,
+            "is_current": true,
+            "is_user_defined": true,
+            "models": [
+              "gpt-5"
+            ],
+            "name": "OpenAI",
+            "slug": "openai",
+            "total_models": 1
+          },
+          {
+            "authenticated": true,
+            "is_current": false,
+            "is_user_defined": false,
+            "models": [
+              "opus-4"
+            ],
+            "name": "OpenRouter",
+            "slug": "openrouter",
+            "source": "aggregator",
+            "total_models": 1
+          }
+        ]
+      },
+      "facts": {
+        "canonical_providers": [
+          {
+            "name": "Nous",
+            "slug": "nous"
+          },
+          {
+            "name": "OpenAI",
+            "slug": "openai"
+          },
+          {
+            "name": "Anthropic",
+            "slug": "anthropic"
+          },
+          {
+            "name": "OpenRouter",
+            "slug": "openrouter"
+          }
+        ],
+        "current_model": "gpt-5",
+        "current_provider": "openai",
+        "excluded_providers": [],
+        "providers": [
+          {
+            "explicit": false,
+            "is_current": false,
+            "is_user_defined": false,
+            "models": [
+              "gpt-5",
+              "opus-4"
+            ],
+            "name": "OpenRouter",
+            "row": {
+              "authenticated": true,
+              "is_current": false,
+              "is_user_defined": false,
+              "models": [
+                "gpt-5",
+                "opus-4"
+              ],
+              "name": "OpenRouter",
+              "slug": "openrouter",
+              "source": "aggregator",
+              "total_models": 2
+            },
+            "slug": "openrouter",
+            "source": "aggregator"
+          },
+          {
+            "explicit": true,
+            "is_current": true,
+            "is_user_defined": true,
+            "models": [
+              "gpt-5"
+            ],
+            "name": "OpenAI",
+            "row": {
+              "authenticated": true,
+              "is_current": true,
+              "is_user_defined": true,
+              "models": [
+                "gpt-5"
+              ],
+              "name": "OpenAI",
+              "slug": "openai",
+              "total_models": 1
+            },
+            "slug": "openai",
+            "source": null
+          },
+          {
+            "explicit": true,
+            "is_current": false,
+            "is_user_defined": false,
+            "models": [
+              "nous/welcome"
+            ],
+            "name": "Nous",
+            "row": {
+              "authenticated": true,
+              "is_current": false,
+              "is_user_defined": false,
+              "models": [
+                "nous/welcome"
+              ],
+              "name": "Nous",
+              "slug": "nous",
+              "total_models": 1
+            },
+            "slug": "nous",
+            "source": null
+          }
+        ],
+        "routing_aggregators": [
+          "openrouter"
+        ]
+      },
+      "method": "model.options",
+      "name": "model_options_typical",
+      "params": {}
+    },
+    {
+      "expected": {
+        "model": "gpt-5",
+        "provider": "openai",
+        "providers": [
+          {
+            "authenticated": true,
+            "is_current": false,
+            "is_user_defined": false,
+            "models": [
+              "nous/welcome"
+            ],
+            "name": "Nous",
+            "slug": "nous",
+            "total_models": 1
+          },
+          {
+            "authenticated": true,
+            "is_current": true,
+            "is_user_defined": true,
+            "models": [
+              "gpt-5"
+            ],
+            "name": "OpenAI",
+            "slug": "openai",
+            "total_models": 1
+          }
+        ]
+      },
+      "facts": {
+        "canonical_providers": [
+          {
+            "name": "Nous",
+            "slug": "nous"
+          },
+          {
+            "name": "OpenAI",
+            "slug": "openai"
+          },
+          {
+            "name": "Anthropic",
+            "slug": "anthropic"
+          },
+          {
+            "name": "OpenRouter",
+            "slug": "openrouter"
+          }
+        ],
+        "current_model": "gpt-5",
+        "current_provider": "openai",
+        "excluded_providers": [],
+        "providers": [
+          {
+            "explicit": false,
+            "is_current": false,
+            "is_user_defined": false,
+            "models": [
+              "gpt-5",
+              "opus-4"
+            ],
+            "name": "OpenRouter",
+            "row": {
+              "authenticated": true,
+              "is_current": false,
+              "is_user_defined": false,
+              "models": [
+                "gpt-5",
+                "opus-4"
+              ],
+              "name": "OpenRouter",
+              "slug": "openrouter",
+              "source": "aggregator",
+              "total_models": 2
+            },
+            "slug": "openrouter",
+            "source": "aggregator"
+          },
+          {
+            "explicit": true,
+            "is_current": true,
+            "is_user_defined": true,
+            "models": [
+              "gpt-5"
+            ],
+            "name": "OpenAI",
+            "row": {
+              "authenticated": true,
+              "is_current": true,
+              "is_user_defined": true,
+              "models": [
+                "gpt-5"
+              ],
+              "name": "OpenAI",
+              "slug": "openai",
+              "total_models": 1
+            },
+            "slug": "openai",
+            "source": null
+          },
+          {
+            "explicit": true,
+            "is_current": false,
+            "is_user_defined": false,
+            "models": [
+              "nous/welcome"
+            ],
+            "name": "Nous",
+            "row": {
+              "authenticated": true,
+              "is_current": false,
+              "is_user_defined": false,
+              "models": [
+                "nous/welcome"
+              ],
+              "name": "Nous",
+              "slug": "nous",
+              "total_models": 1
+            },
+            "slug": "nous",
+            "source": null
+          }
+        ],
+        "routing_aggregators": [
+          "openrouter"
+        ]
+      },
+      "method": "model.options",
+      "name": "model_options_explicit_only",
+      "params": {
+        "explicit_only": "true"
+      }
+    },
+    {
+      "expected": {
+        "model": "",
+        "provider": "",
+        "providers": [
+          {
+            "authenticated": false,
+            "models": [],
+            "name": "Nous",
+            "slug": "nous",
+            "source": "canonical",
+            "total_models": 0
+          },
+          {
+            "authenticated": true,
+            "is_current": true,
+            "is_user_defined": false,
+            "models": [
+              "gpt-5"
+            ],
+            "name": "OpenAI",
+            "slug": "openai",
+            "total_models": 1
+          },
+          {
+            "authenticated": false,
+            "models": [],
+            "name": "Anthropic",
+            "slug": "anthropic",
+            "source": "canonical",
+            "total_models": 0
+          },
+          {
+            "authenticated": false,
+            "models": [],
+            "name": "OpenRouter",
+            "slug": "openrouter",
+            "source": "canonical",
+            "total_models": 0
+          }
+        ]
+      },
+      "facts": {
+        "canonical_providers": [
+          {
+            "name": "Nous",
+            "slug": "nous"
+          },
+          {
+            "name": "OpenAI",
+            "slug": "openai"
+          },
+          {
+            "name": "Anthropic",
+            "slug": "anthropic"
+          },
+          {
+            "name": "OpenRouter",
+            "slug": "openrouter"
+          }
+        ],
+        "current_model": "",
+        "current_provider": "",
+        "excluded_providers": [],
+        "providers": [
+          {
+            "explicit": false,
+            "is_current": true,
+            "is_user_defined": false,
+            "models": [
+              "gpt-5"
+            ],
+            "name": "OpenAI",
+            "row": {
+              "authenticated": true,
+              "is_current": true,
+              "is_user_defined": false,
+              "models": [
+                "gpt-5"
+              ],
+              "name": "OpenAI",
+              "slug": "openai",
+              "total_models": 1
+            },
+            "slug": "openai",
+            "source": null
+          }
+        ],
+        "routing_aggregators": []
+      },
+      "method": "model.options",
+      "name": "model_options_include_unconfigured",
+      "params": {
+        "include_unconfigured": true
+      }
+    },
+    {
+      "expected": {
+        "model": "",
+        "provider": "",
+        "providers": [
+          {
+            "authenticated": false,
+            "models": [],
+            "name": "Nous",
+            "slug": "nous",
+            "source": "canonical",
+            "total_models": 0
+          },
+          {
+            "authenticated": true,
+            "is_current": true,
+            "is_user_defined": false,
+            "models": [
+              "gpt-5"
+            ],
+            "name": "OpenAI",
+            "slug": "openai",
+            "total_models": 1
+          }
+        ]
+      },
+      "facts": {
+        "canonical_providers": [
+          {
+            "name": "Nous",
+            "slug": "nous"
+          },
+          {
+            "name": "OpenAI",
+            "slug": "openai"
+          },
+          {
+            "name": "Anthropic",
+            "slug": "anthropic"
+          },
+          {
+            "name": "OpenRouter",
+            "slug": "openrouter"
+          }
+        ],
+        "current_model": "",
+        "current_provider": "",
+        "excluded_providers": [
+          "Anthropic",
+          "openrouter"
+        ],
+        "providers": [
+          {
+            "explicit": false,
+            "is_current": true,
+            "is_user_defined": false,
+            "models": [
+              "gpt-5"
+            ],
+            "name": "OpenAI",
+            "row": {
+              "authenticated": true,
+              "is_current": true,
+              "is_user_defined": false,
+              "models": [
+                "gpt-5"
+              ],
+              "name": "OpenAI",
+              "slug": "openai",
+              "total_models": 1
+            },
+            "slug": "openai",
+            "source": null
+          }
+        ],
+        "routing_aggregators": []
+      },
+      "method": "model.options",
+      "name": "model_options_excluded",
+      "params": {
+        "include_unconfigured": true
+      }
+    },
+    {
+      "expected": {
+        "model": "",
+        "provider": "",
+        "providers": []
+      },
+      "facts": {
+        "canonical_providers": [],
+        "current_model": "",
+        "current_provider": "",
+        "excluded_providers": [],
+        "providers": [],
+        "routing_aggregators": []
+      },
+      "method": "model.options",
+      "name": "model_options_empty",
+      "params": {}
+    },
+    {
+      "expected": {
+        "bot_mode_protocol": true,
+        "install_id": "inst-win-42",
+        "profiles": [
+          {
+            "canonical_session": {
+              "id": "bot-default",
+              "resolved_id": "bot-default"
+            },
+            "description": "",
+            "display_name": "",
+            "has_avatar": false,
+            "is_default": true,
+            "last_session": {
+              "id": "s-default",
+              "title": "hello"
+            },
+            "model": "openai/gpt-5",
+            "name": "default",
+            "path": "C:/Users/prem/.hermes/profiles/default",
+            "previous_names": [],
+            "provider": "openai",
+            "skill_count": 3,
+            "ui_meta_revisions": {},
+            "worker_session": null
+          },
+          {
+            "canonical_session": {
+              "id": "bot-writer",
+              "resolved_id": "bot-writer"
+            },
+            "description": "",
+            "display_name": "",
+            "has_avatar": false,
+            "is_default": false,
+            "last_session": {
+              "id": "s-writer",
+              "title": "hello"
+            },
+            "model": "nous/welcome",
+            "name": "writer",
+            "path": "C:/Users/prem/.hermes/profiles/writer",
+            "previous_names": [],
+            "provider": "nous",
+            "skill_count": 3,
+            "ui_meta_revisions": {},
+            "worker_session": null
+          }
+        ]
+      },
+      "facts": {
+        "bot_mode_protocol": true,
+        "install_id": "inst-win-42",
+        "profiles": [
+          {
+            "canonical_session": {
+              "id": "bot-default",
+              "resolved_id": "bot-default"
+            },
+            "description": "",
+            "display_name": "",
+            "has_avatar": false,
+            "is_default": true,
+            "last_session": {
+              "id": "s-default",
+              "title": "hello"
+            },
+            "model": "openai/gpt-5",
+            "name": "default",
+            "path": "C:/Users/prem/.hermes/profiles/default",
+            "previous_names": [],
+            "provider": "openai",
+            "skill_count": 3,
+            "ui_meta": null,
+            "ui_meta_revisions": {},
+            "worker_session": null
+          },
+          {
+            "canonical_session": {
+              "id": "bot-writer",
+              "resolved_id": "bot-writer"
+            },
+            "description": "",
+            "display_name": "",
+            "has_avatar": false,
+            "is_default": false,
+            "last_session": {
+              "id": "s-writer",
+              "title": "hello"
+            },
+            "model": "nous/welcome",
+            "name": "writer",
+            "path": "C:/Users/prem/.hermes/profiles/writer",
+            "previous_names": [],
+            "provider": "nous",
+            "skill_count": 3,
+            "ui_meta": null,
+            "ui_meta_revisions": {},
+            "worker_session": null
+          }
+        ]
+      },
+      "method": "profiles.list",
+      "name": "profiles_with_sessions",
+      "params": {}
+    },
+    {
+      "expected": {
+        "bot_mode_protocol": true,
+        "install_id": "inst-win-42",
+        "profiles": [
+          {
+            "description": "",
+            "display_name": "",
+            "has_avatar": false,
+            "is_default": true,
+            "model": "openai/gpt-5",
+            "name": "default",
+            "path": "C:/Users/prem/.hermes/profiles/default",
+            "previous_names": [],
+            "provider": "openai",
+            "skill_count": 3,
+            "ui_meta_revisions": {}
+          },
+          {
+            "description": "",
+            "display_name": "",
+            "has_avatar": false,
+            "is_default": false,
+            "model": "nous/welcome",
+            "name": "writer",
+            "path": "C:/Users/prem/.hermes/profiles/writer",
+            "previous_names": [],
+            "provider": "nous",
+            "skill_count": 3,
+            "ui_meta_revisions": {}
+          }
+        ]
+      },
+      "facts": {
+        "bot_mode_protocol": true,
+        "install_id": "inst-win-42",
+        "profiles": [
+          {
+            "canonical_session": {
+              "id": "bot-default",
+              "resolved_id": "bot-default"
+            },
+            "description": "",
+            "display_name": "",
+            "has_avatar": false,
+            "is_default": true,
+            "last_session": {
+              "id": "s-default",
+              "title": "hello"
+            },
+            "model": "openai/gpt-5",
+            "name": "default",
+            "path": "C:/Users/prem/.hermes/profiles/default",
+            "previous_names": [],
+            "provider": "openai",
+            "skill_count": 3,
+            "ui_meta": null,
+            "ui_meta_revisions": {},
+            "worker_session": null
+          },
+          {
+            "canonical_session": {
+              "id": "bot-writer",
+              "resolved_id": "bot-writer"
+            },
+            "description": "",
+            "display_name": "",
+            "has_avatar": false,
+            "is_default": false,
+            "last_session": {
+              "id": "s-writer",
+              "title": "hello"
+            },
+            "model": "nous/welcome",
+            "name": "writer",
+            "path": "C:/Users/prem/.hermes/profiles/writer",
+            "previous_names": [],
+            "provider": "nous",
+            "skill_count": 3,
+            "ui_meta": null,
+            "ui_meta_revisions": {},
+            "worker_session": null
+          }
+        ]
+      },
+      "method": "profiles.list",
+      "name": "profiles_without_sessions",
+      "params": {
+        "include_sessions": "false"
+      }
+    },
+    {
+      "expected": {
+        "bot_mode_protocol": true,
+        "install_id": "inst-win-42",
+        "profiles": [
+          {
+            "description": "",
+            "display_name": "",
+            "has_avatar": false,
+            "is_default": true,
+            "model": "openai/gpt-5",
+            "name": "default",
+            "path": "C:/Users/prem/.hermes/profiles/default",
+            "previous_names": [],
+            "provider": "openai",
+            "skill_count": 3,
+            "ui_meta_revisions": {}
+          },
+          {
+            "description": "",
+            "display_name": "",
+            "has_avatar": false,
+            "is_default": false,
+            "model": "nous/welcome",
+            "name": "writer",
+            "path": "C:/Users/prem/.hermes/profiles/writer",
+            "previous_names": [],
+            "provider": "nous",
+            "skill_count": 3,
+            "ui_meta_revisions": {}
+          }
+        ]
+      },
+      "facts": {
+        "bot_mode_protocol": true,
+        "install_id": "inst-win-42",
+        "profiles": [
+          {
+            "canonical_session": {
+              "id": "bot-default",
+              "resolved_id": "bot-default"
+            },
+            "description": "",
+            "display_name": "",
+            "has_avatar": false,
+            "is_default": true,
+            "last_session": {
+              "id": "s-default",
+              "title": "hello"
+            },
+            "model": "openai/gpt-5",
+            "name": "default",
+            "path": "C:/Users/prem/.hermes/profiles/default",
+            "previous_names": [],
+            "provider": "openai",
+            "skill_count": 3,
+            "ui_meta": null,
+            "ui_meta_revisions": {},
+            "worker_session": null
+          },
+          {
+            "canonical_session": {
+              "id": "bot-writer",
+              "resolved_id": "bot-writer"
+            },
+            "description": "",
+            "display_name": "",
+            "has_avatar": false,
+            "is_default": false,
+            "last_session": {
+              "id": "s-writer",
+              "title": "hello"
+            },
+            "model": "nous/welcome",
+            "name": "writer",
+            "path": "C:/Users/prem/.hermes/profiles/writer",
+            "previous_names": [],
+            "provider": "nous",
+            "skill_count": 3,
+            "ui_meta": null,
+            "ui_meta_revisions": {},
+            "worker_session": null
+          }
+        ]
+      },
+      "method": "profiles.list",
+      "name": "profiles_sessions_zero",
+      "params": {
+        "include_sessions": 0
+      }
+    },
+    {
+      "expected": {
+        "bot_mode_protocol": true,
+        "install_id": "inst-win-42",
+        "profiles": [
+          {
+            "canonical_session": null,
+            "description": "",
+            "display_name": "",
+            "has_avatar": true,
+            "is_default": false,
+            "last_session": null,
+            "model": null,
+            "name": "bot",
+            "path": "C:/Users/prem/.hermes/profiles/bot",
+            "previous_names": [],
+            "provider": null,
+            "skill_count": 3,
+            "ui_meta": {
+              "hermes-bots": {
+                "kind": "assistant"
+              }
+            },
+            "ui_meta_revisions": {
+              "hermes-bots": 7
+            },
+            "worker_session": null
+          }
+        ]
+      },
+      "facts": {
+        "bot_mode_protocol": true,
+        "install_id": "inst-win-42",
+        "profiles": [
+          {
+            "canonical_session": null,
+            "description": "",
+            "display_name": "",
+            "has_avatar": true,
+            "is_default": false,
+            "last_session": null,
+            "model": null,
+            "name": "bot",
+            "path": "C:/Users/prem/.hermes/profiles/bot",
+            "previous_names": [],
+            "provider": null,
+            "skill_count": 3,
+            "ui_meta": {
+              "hermes-bots": {
+                "kind": "assistant"
+              }
+            },
+            "ui_meta_revisions": {
+              "hermes-bots": 7
+            },
+            "worker_session": null
+          }
+        ]
+      },
+      "method": "profiles.list",
+      "name": "profiles_with_ui_meta",
+      "params": {}
+    },
+    {
+      "expected": {
+        "bot_mode_protocol": true,
+        "install_id": "inst-win-42",
+        "profiles": []
+      },
+      "facts": {
+        "bot_mode_protocol": true,
+        "install_id": "inst-win-42",
+        "profiles": []
+      },
+      "method": "profiles.list",
+      "name": "profiles_empty_roster",
+      "params": {}
+    },
+    {
+      "expected": {
+        "plugins": [
+          {
+            "commands": 2,
+            "enabled": true,
+            "error": "",
+            "hooks": 1,
+            "key": "browser",
+            "name": "browser",
+            "tools": 4,
+            "version": "1.2.0"
+          },
+          {
+            "commands": 0,
+            "enabled": false,
+            "error": "load failed",
+            "hooks": 0,
+            "key": "cron",
+            "name": "cron",
+            "tools": 0,
+            "version": ""
+          }
+        ],
+        "portable_mcp_servers": [
+          "alpha",
+          "zeta"
+        ],
+        "toolsets": [
+          {
+            "description": "Web tools",
+            "key": "web",
+            "label": "Web"
+          },
+          {
+            "description": "",
+            "key": "terminal",
+            "label": "Terminal"
+          }
+        ]
+      },
+      "facts": {
+        "plugins": [
+          {
+            "commands": 2,
+            "enabled": true,
+            "error": "",
+            "hooks": 1,
+            "key": "browser",
+            "name": "browser",
+            "tools": 4,
+            "version": "1.2.0"
+          },
+          {
+            "commands": 0,
+            "enabled": false,
+            "error": "load failed",
+            "hooks": 0,
+            "key": "cron",
+            "name": "cron",
+            "tools": 0,
+            "version": ""
+          }
+        ],
+        "portable_mcp_servers": [
+          "zeta",
+          "alpha",
+          "zeta"
+        ],
+        "toolsets": [
+          {
+            "description": "Web tools",
+            "key": "web",
+            "label": "Web"
+          },
+          {
+            "description": "",
+            "key": "terminal",
+            "label": "Terminal"
+          }
+        ]
+      },
+      "method": "plugins.list",
+      "name": "plugins_typical",
+      "params": {}
+    },
+    {
+      "expected": {
+        "plugins": [],
+        "portable_mcp_servers": [],
+        "toolsets": []
+      },
+      "facts": {
+        "plugins": [],
+        "portable_mcp_servers": [],
+        "toolsets": []
+      },
+      "method": "plugins.list",
+      "name": "plugins_empty",
+      "params": {}
+    },
+    {
+      "expected": {
+        "plugins": [
+          {
+            "commands": 2,
+            "enabled": false,
+            "error": "missing dependency",
+            "hooks": 1,
+            "key": "radio",
+            "name": "radio",
+            "tools": 4,
+            "version": "1.2.0"
+          }
+        ],
+        "portable_mcp_servers": [],
+        "toolsets": []
+      },
+      "facts": {
+        "plugins": [
+          {
+            "commands": 2,
+            "enabled": false,
+            "error": "missing dependency",
+            "hooks": 1,
+            "key": "radio",
+            "name": "radio",
+            "tools": 4,
+            "version": "1.2.0"
+          }
+        ],
+        "portable_mcp_servers": [],
+        "toolsets": []
+      },
+      "method": "plugins.list",
+      "name": "plugins_single_disabled",
+      "params": {}
+    }
+  ],
+  "meta": {
+    "counts": {
+      "by_method": {
+        "config.show": 4,
+        "free_tier.status": 5,
+        "model.options": 5,
+        "plugins.list": 3,
+        "profiles.list": 5,
+        "setup.runtime_check": 8
+      },
+      "cases": 30
+    },
+    "declines": [
+      {
+        "method": "plugins.list",
+        "name": "plugins_params_refused",
+        "params": {
+          "profile": "default"
+        }
+      },
+      {
+        "method": "plugins.list",
+        "name": "plugins_positional_refused",
+        "params": [
+          "legacy"
+        ]
+      }
+    ],
+    "expected_keys": {
+      "config.show": [
+        "sections"
+      ],
+      "free_tier.status": [
+        "has_guest",
+        "enabled",
+        "available",
+        "notice_pending",
+        "model",
+        "label",
+        "error",
+        "error_code",
+        "retryable",
+        "retry_after",
+        "challenge",
+        "nudge_due_in",
+        "connector_nudge_due_in"
+      ],
+      "model.options": [
+        "providers",
+        "model",
+        "provider"
+      ],
+      "plugins.list": [
+        "plugins",
+        "toolsets",
+        "portable_mcp_servers"
+      ],
+      "profiles.list": [
+        "profiles",
+        "bot_mode_protocol",
+        "install_id"
+      ],
+      "setup.runtime_check": [
+        "ok",
+        "provider",
+        "model",
+        "source",
+        "error",
+        "error_code",
+        "free_tier_route",
+        "profile"
+      ]
+    },
+    "fact_keys": {
+      "config.show": [
+        "api_key",
+        "base_url",
+        "config_path",
+        "cwd",
+        "max_turns_label",
+        "model",
+        "toolsets",
+        "verbose"
+      ],
+      "free_tier.status": [
+        "available",
+        "challenge",
+        "connector_nudge_due_in",
+        "has_guest",
+        "label",
+        "mint_error",
+        "mint_error_code",
+        "mint_retry_after",
+        "mint_retryable",
+        "model",
+        "notice_pending",
+        "nudge_due_in",
+        "trial_claimable"
+      ],
+      "model.options": [
+        "canonical_providers",
+        "current_model",
+        "current_provider",
+        "excluded_providers",
+        "providers",
+        "routing_aggregators"
+      ],
+      "plugins.list": [
+        "plugins",
+        "portable_mcp_servers",
+        "toolsets"
+      ],
+      "profiles.list": [
+        "bot_mode_protocol",
+        "install_id",
+        "profiles"
+      ],
+      "setup.runtime_check": [
+        "cfg_model_provider",
+        "credentials_present",
+        "exception_error",
+        "exception_error_code",
+        "missing_credentials_suffix",
+        "model",
+        "profile",
+        "profile_exists",
+        "provider",
+        "provider_configured",
+        "source",
+        "startup_provider",
+        "welcome_host"
+      ]
+    },
+    "methods": [
+      "setup.runtime_check",
+      "free_tier.status",
+      "config.show",
+      "model.options",
+      "profiles.list",
+      "plugins.list"
+    ],
+    "sources": {
+      "config.show": "tui_gateway/contracts/tools_commands.py:346-362; tui_gateway/methods_tools.py:1222-1238",
+      "free_tier.status": "tui_gateway/contracts/config_free_tier_control.py:193-217; tui_gateway/methods_free_tier.py:20-58; hermes_cli/anon_auth.py:49,61",
+      "model.options": "tui_gateway/contracts/config_free_tier_control.py:451-579; tui_gateway/methods_complete.py:320-332; hermes_cli/inventory.py:76-154,686-857",
+      "plugins.list": "tui_gateway/contracts/tools_mcp_plugins.py:584-614; gateway/session_discovery.py:38-62",
+      "profiles.list": "tui_gateway/contracts/profiles_vault_complete_foreign_subagents.py:153-187; tui_gateway/methods_profiles.py:223-293; utils/env.py:8-17",
+      "setup.runtime_check": "tui_gateway/contracts/config_free_tier_control.py:131-151; tui_gateway/methods_config.py:354-380,425-481"
+    },
+    "unknown_methods": [
+      "bogus.method",
+      "plugins.lists"
+    ],
+    "wire_shapes": {
+      "ConfigSection": [
+        "title",
+        "rows"
+      ],
+      "ConfigShowResult": [
+        "sections"
+      ],
+      "FreeTierChallengePayload": [
+        "type",
+        "url",
+        "required",
+        "expires_in",
+        "message",
+        "attempt"
+      ],
+      "FreeTierStatusResult": [
+        "has_guest",
+        "enabled",
+        "available",
+        "notice_pending",
+        "model",
+        "label",
+        "error",
+        "error_code",
+        "retryable",
+        "retry_after",
+        "challenge",
+        "nudge_due_in",
+        "connector_nudge_due_in"
+      ],
+      "LegacyPluginRow": [
+        "name",
+        "version",
+        "enabled",
+        "key",
+        "tools",
+        "hooks",
+        "commands",
+        "error"
+      ],
+      "ModelOptionProvider": [
+        "slug",
+        "name",
+        "models",
+        "total_models",
+        "is_current",
+        "is_user_defined",
+        "source",
+        "aliases",
+        "api_url",
+        "auth_type",
+        "authenticated",
+        "key_env",
+        "warning",
+        "featured_models",
+        "capabilities",
+        "pricing",
+        "pricing_pending",
+        "free_tier",
+        "free_tier_pending",
+        "free_tier_row",
+        "unavailable_models",
+        "plan_usage",
+        "usage_levels",
+        "limit",
+        "usage"
+      ],
+      "ModelOptionsResult": [
+        "providers",
+        "model",
+        "provider"
+      ],
+      "PluginToolsetRow": [
+        "key",
+        "label",
+        "description"
+      ],
+      "PluginsListResult": [
+        "plugins",
+        "toolsets",
+        "portable_mcp_servers"
+      ],
+      "ProfileRow": [
+        "name",
+        "path",
+        "is_default",
+        "model",
+        "provider",
+        "description",
+        "display_name",
+        "skill_count",
+        "previous_names",
+        "last_session",
+        "worker_session",
+        "canonical_session",
+        "ui_meta_revisions",
+        "ui_meta",
+        "has_avatar"
+      ],
+      "ProfilesListResult": [
+        "profiles",
+        "bot_mode_protocol",
+        "install_id"
+      ],
+      "SetupRuntimeCheckResult": [
+        "ok",
+        "provider",
+        "model",
+        "source",
+        "error",
+        "error_code",
+        "free_tier_route",
+        "profile"
+      ]
+    }
+  }
+}

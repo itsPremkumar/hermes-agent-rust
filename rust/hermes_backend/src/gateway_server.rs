@@ -17,6 +17,7 @@ use tokio::net::{TcpListener, TcpStream};
 
 use crate::gateway_boot::SessionCreateVerdict;
 use crate::gateway_boot::{BootFacts, boot_method_names, dispatch as boot_dispatch};
+use crate::gateway_desktop::{DesktopFacts, desktop_method_names, dispatch as desktop_dispatch};
 use crate::gateway_events::{
     EventContext, GatewayReadyFacts, MessageCompletePayload, MessageDeltaPayload,
     MessageStartPayload, ReadyTransport, gateway_ready, message_complete, message_delta,
@@ -58,6 +59,7 @@ pub async fn serve(
     plan: ServePlan,
     facts: GatewayFacts,
     boot_facts: BootFacts,
+    desktop_facts: DesktopFacts,
     turn: Option<TurnRuntime>,
     store: Arc<SessionStore>,
 ) -> io::Result<()> {
@@ -68,10 +70,13 @@ pub async fn serve(
         let plan = plan.clone();
         let facts = facts.clone();
         let boot_facts = boot_facts.clone();
+        let desktop_facts = desktop_facts.clone();
         let turn = turn.clone();
         let store = store.clone();
         tokio::spawn(async move {
-            if let Err(error) = handle(socket, plan, facts, boot_facts, turn, store).await {
+            if let Err(error) =
+                handle(socket, plan, facts, boot_facts, desktop_facts, turn, store).await
+            {
                 tracing::debug!(%peer, ?error, "gateway connection ended");
             }
         });
@@ -123,6 +128,24 @@ async fn handle_session_method(
                 info: serde_json::json!({ "status": "active" }),
             };
             let result = serde_json::to_value(verdict).unwrap_or_else(|_| serde_json::json!({}));
+            write_rpc(socket, &request.id, result).await?;
+            Ok(true)
+        }
+        "session.resume" => {
+            let session_id = request
+                .params
+                .get("session_id")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string();
+            let messages = store.load(&session_id).unwrap_or_default();
+            let result = serde_json::json!({
+                "session_id": session_id,
+                "stored_session_id": session_id,
+                "messages": messages,
+                "message_count": 0,
+                "info": { "status": "active" },
+            });
             write_rpc(socket, &request.id, result).await?;
             Ok(true)
         }
@@ -344,6 +367,7 @@ async fn handle(
     plan: ServePlan,
     facts: GatewayFacts,
     boot_facts: BootFacts,
+    desktop_facts: DesktopFacts,
     turn: Option<TurnRuntime>,
     store: Arc<SessionStore>,
 ) -> io::Result<()> {
@@ -432,6 +456,8 @@ async fn handle(
                     }
                     let response = if boot_method_names().contains(&request.method.as_str()) {
                         boot_dispatch(&boot_facts, &request).response
+                    } else if desktop_method_names().contains(&request.method.as_str()) {
+                        desktop_dispatch(&desktop_facts, &request).response
                     } else {
                         dispatch(&facts, &request).response
                     };

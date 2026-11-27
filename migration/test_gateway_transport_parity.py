@@ -37,6 +37,7 @@ def test_gateway_transport_fixture_counts_and_wiring() -> None:
         "session.list",
         "client.capabilities",
         "gateway.capabilities",
+        "gateway.ping",
     ]
     # The only unsupported case must be a typed method-not-found frame.
     unknown = [case for case in recorded["rpc"]["cases"] if not case["supported"]]

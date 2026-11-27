@@ -73,6 +73,8 @@ pub const METHOD_SESSIONS_LIST: &str = "sessions.list";
 pub const METHOD_SESSION_LIST: &str = "session.list";
 pub const METHOD_CLIENT_CAPABILITIES: &str = "client.capabilities";
 pub const METHOD_GATEWAY_CAPABILITIES: &str = "gateway.capabilities";
+/// Heartbeat sent by the canonical clients; distinct from the `ping` method.
+pub const METHOD_GATEWAY_PING: &str = "gateway.ping";
 
 const OPCODE_TEXT: u8 = 0x1;
 const OPCODE_CLOSE: u8 = 0x8;
@@ -775,6 +777,9 @@ pub struct GatewayFacts {
     pub declines_not_shown: bool,
     #[serde(default)]
     pub canonical_clarify_batch: bool,
+    /// Desktop's `client.capabilities` probe; native desktop sessions require true.
+    #[serde(default)]
+    pub desktop_local: bool,
     #[serde(default)]
     pub config_get: Vec<ConfigGetFact>,
     #[serde(default)]
@@ -832,6 +837,13 @@ fn gateway_capabilities(
     Ok(json!({ "per_session_exclusive_submit": facts.per_session_exclusive_submit }))
 }
 
+fn gateway_ping(
+    _facts: &GatewayFacts,
+    _request: &GatewayRpcRequest,
+) -> Result<Value, DispatchError> {
+    Ok(json!({ "ok": true }))
+}
+
 fn client_capabilities(
     facts: &GatewayFacts,
     _request: &GatewayRpcRequest,
@@ -840,6 +852,7 @@ fn client_capabilities(
         "server_requests": facts.server_requests,
         "declines_not_shown": facts.declines_not_shown,
         "canonical_clarify_batch": facts.canonical_clarify_batch,
+        "desktop_local": facts.desktop_local,
     }))
 }
 
@@ -918,6 +931,7 @@ const BOOT_METHODS: &[(&str, Handler)] = &[
     (METHOD_SESSION_LIST, sessions_list),
     (METHOD_CLIENT_CAPABILITIES, client_capabilities),
     (METHOD_GATEWAY_CAPABILITIES, gateway_capabilities),
+    (METHOD_GATEWAY_PING, gateway_ping),
 ];
 
 /// All method names in the dispatch table, in table order.

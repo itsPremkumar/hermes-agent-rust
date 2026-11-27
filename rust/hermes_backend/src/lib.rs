@@ -26,6 +26,7 @@ pub mod error;
 pub mod gateway_attach;
 pub mod gateway_boot;
 pub mod gateway_command_errors;
+pub mod gateway_desktop;
 pub mod gateway_events;
 pub mod gateway_multiplex;
 pub mod gateway_progress;
@@ -142,6 +143,14 @@ pub use gateway_boot::{
 pub use gateway_command_errors::{
     CmdErrFacts, CmdErrKind, CmdErrVerdict, CommandArg, JOURNAL_HINT,
     SYSTEMCTL_UNAVAILABLE_MESSAGE, explain_service_failure, verb_for, verdict,
+};
+pub use gateway_desktop::{
+    CanonicalProviderFact, ConfigShowFacts, ConfigShowSectionVerdict, ConfigShowVerdict,
+    DesktopFacts, DesktopVerdict, FreeTierStatusFacts, FreeTierStatusVerdict, ModelOptionsFacts,
+    ModelOptionsVerdict, PluginRowFact, PluginRowVerdict, PluginToolsetFact, PluginToolsetVerdict,
+    PluginsListFacts, PluginsListVerdict, ProfileRowFact, ProfilesListFacts, ProfilesListVerdict,
+    ProviderRowFact, RuntimeCheckFacts, RuntimeCheckVerdict, decide as desktop_decide,
+    desktop_method_names, dispatch as desktop_dispatch,
 };
 pub use gateway_events::{
     AuthorityFacts, EventContext, EventFrame, GATEWAY_READY, GatewayEvent, GatewayReadyFacts,

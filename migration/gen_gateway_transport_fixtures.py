@@ -64,6 +64,7 @@ METHODS = [
     "session.list",
     "client.capabilities",
     "gateway.capabilities",
+    "gateway.ping",
 ]
 
 
@@ -186,6 +187,7 @@ def _facts() -> dict[str, Any]:
         "server_requests": ["approval", "clarify", "sudo"],
         "declines_not_shown": True,
         "canonical_clarify_batch": False,
+        "desktop_local": True,
         "config_get": [{"key": "model", "result": _config_get_result()}],
         "toolsets": [
             {
@@ -364,6 +366,7 @@ def _rpc_cases() -> list[dict[str, Any]]:
                 "server_requests": ["approval", "clarify", "sudo"],
                 "declines_not_shown": True,
                 "canonical_clarify_batch": False,
+                "desktop_local": True,
             },
         ),
         supported=True,

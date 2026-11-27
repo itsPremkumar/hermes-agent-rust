@@ -813,6 +813,7 @@ async fn run() -> Result<()> {
             let facts = GatewayFacts {
                 pong: true,
                 per_session_exclusive_submit: true,
+                desktop_local: true,
                 config_get: vec![
                     hermes_backend::gateway_transport::ConfigGetFact {
                         key: "model".to_string(),
@@ -898,7 +899,48 @@ async fn run() -> Result<()> {
             };
             let store =
                 std::sync::Arc::new(hermes_backend::SessionStore::new(config.sessions_dir())?);
-            serve(plan, facts, boot_facts, Some(turn), store).await?;
+            use hermes_backend::gateway_desktop::{
+                DesktopFacts, ModelOptionsFacts, ProviderRowFact, RuntimeCheckFacts,
+            };
+            let profile = config
+                .profile
+                .clone()
+                .unwrap_or_else(|| "default".to_string());
+            let desktop_facts = DesktopFacts {
+                runtime_check: RuntimeCheckFacts {
+                    profile: profile.clone(),
+                    profile_exists: true,
+                    startup_provider: "openai".to_string(),
+                    cfg_model_provider: "openai".to_string(),
+                    model: config.model.clone(),
+                    provider: "openai".to_string(),
+                    source: "startup".to_string(),
+                    provider_configured: config.has_credentials(),
+                    credentials_present: config.has_credentials(),
+                    ..RuntimeCheckFacts::default()
+                },
+                model_options: ModelOptionsFacts {
+                    providers: vec![ProviderRowFact {
+                        slug: "openai".to_string(),
+                        name: "OpenAI".to_string(),
+                        models: vec![config.model.clone()],
+                        is_current: true,
+                        explicit: true,
+                        row: serde_json::json!({
+                            "slug": "openai",
+                            "name": "OpenAI",
+                            "models": [config.model.clone()],
+                            "configured": true,
+                        }),
+                        ..ProviderRowFact::default()
+                    }],
+                    current_model: config.model.clone(),
+                    current_provider: "openai".to_string(),
+                    ..ModelOptionsFacts::default()
+                },
+                ..DesktopFacts::default()
+            };
+            serve(plan, facts, boot_facts, desktop_facts, Some(turn), store).await?;
         }
         Command::GatewayTransport {
             host,
