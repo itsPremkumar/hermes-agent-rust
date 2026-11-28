@@ -1,0 +1,1251 @@
+{
+  "schema": {
+    "note": "All facts injected; no clock/env/process/store reads. Pure Python mirrors.",
+    "defaults": {
+      "max_concurrent_children": 10,
+      "max_spawn_depth": 1,
+      "min_spawn_depth": 1,
+      "heartbeat_interval_s": 30,
+      "stale_cycles_idle": 15,
+      "stale_cycles_in_tool": 40,
+      "stale_idle_seconds": 450.0,
+      "stale_in_tool_seconds": 1200.0,
+      "stall_grace_seconds": 120.0,
+      "tail_bytes": 16384,
+      "capabilities": [
+        "list",
+        "steer",
+        "stop"
+      ],
+      "snapshot_fields": [
+        "subagent_id",
+        "parent_id",
+        "depth",
+        "goal",
+        "delegation_id",
+        "model",
+        "started_at",
+        "status",
+        "tool_count",
+        "last_tool",
+        "accepting_steer"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "kind": "spawn",
+      "name": "spawn_allowed_leaf",
+      "facts": {
+        "depth": 0,
+        "max_spawn_depth": 1,
+        "max_concurrent_children": 10,
+        "active_slots": [],
+        "slot_key": "c1",
+        "spawn_paused": false,
+        "oneshot_session": false,
+        "oneshot_spent": 0,
+        "oneshot_max_children": 2,
+        "orchestrator_enabled": true,
+        "profile_home": null,
+        "profile_bound": true,
+        "requested_children": 1
+      },
+      "expected": {
+        "allowed": true,
+        "reason": null,
+        "effective_role": "leaf",
+        "child_depth": 1,
+        "active_slots": []
+      }
+    },
+    {
+      "kind": "spawn",
+      "name": "spawn_allowed_orchestrator",
+      "facts": {
+        "depth": 1,
+        "max_spawn_depth": 3,
+        "max_concurrent_children": 10,
+        "active_slots": [],
+        "slot_key": "c1",
+        "spawn_paused": false,
+        "oneshot_session": false,
+        "oneshot_spent": 0,
+        "oneshot_max_children": 2,
+        "orchestrator_enabled": true,
+        "profile_home": null,
+        "profile_bound": true,
+        "requested_children": 1
+      },
+      "expected": {
+        "allowed": true,
+        "reason": null,
+        "effective_role": "orchestrator",
+        "child_depth": 2,
+        "active_slots": []
+      }
+    },
+    {
+      "kind": "spawn",
+      "name": "spawn_paused",
+      "facts": {
+        "depth": 0,
+        "max_spawn_depth": 1,
+        "max_concurrent_children": 10,
+        "active_slots": [],
+        "slot_key": "c1",
+        "spawn_paused": true,
+        "oneshot_session": false,
+        "oneshot_spent": 0,
+        "oneshot_max_children": 2,
+        "orchestrator_enabled": true,
+        "profile_home": null,
+        "profile_bound": true,
+        "requested_children": 1
+      },
+      "expected": {
+        "allowed": false,
+        "reason": "paused",
+        "effective_role": "leaf",
+        "child_depth": 1,
+        "active_slots": []
+      }
+    },
+    {
+      "kind": "spawn",
+      "name": "spawn_depth_exhausted",
+      "facts": {
+        "depth": 2,
+        "max_spawn_depth": 2,
+        "max_concurrent_children": 10,
+        "active_slots": [],
+        "slot_key": "c1",
+        "spawn_paused": false,
+        "oneshot_session": false,
+        "oneshot_spent": 0,
+        "oneshot_max_children": 2,
+        "orchestrator_enabled": true,
+        "profile_home": null,
+        "profile_bound": true,
+        "requested_children": 1
+      },
+      "expected": {
+        "allowed": false,
+        "reason": "depth_exhausted",
+        "effective_role": "leaf",
+        "child_depth": 3,
+        "active_slots": []
+      }
+    },
+    {
+      "kind": "spawn",
+      "name": "spawn_slot_exhausted",
+      "facts": {
+        "depth": 0,
+        "max_spawn_depth": 1,
+        "max_concurrent_children": 1,
+        "active_slots": [
+          "s1"
+        ],
+        "slot_key": "s2",
+        "spawn_paused": false,
+        "oneshot_session": false,
+        "oneshot_spent": 0,
+        "oneshot_max_children": 2,
+        "orchestrator_enabled": true,
+        "profile_home": null,
+        "profile_bound": true,
+        "requested_children": 1
+      },
+      "expected": {
+        "allowed": false,
+        "reason": "slot_exhausted",
+        "effective_role": "leaf",
+        "child_depth": 1,
+        "active_slots": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "kind": "spawn",
+      "name": "spawn_slot_shared_when_active",
+      "facts": {
+        "depth": 0,
+        "max_spawn_depth": 1,
+        "max_concurrent_children": 1,
+        "active_slots": [
+          "c1"
+        ],
+        "slot_key": "c1",
+        "spawn_paused": false,
+        "oneshot_session": false,
+        "oneshot_spent": 0,
+        "oneshot_max_children": 2,
+        "orchestrator_enabled": true,
+        "profile_home": null,
+        "profile_bound": true,
+        "requested_children": 1
+      },
+      "expected": {
+        "allowed": true,
+        "reason": null,
+        "effective_role": "leaf",
+        "child_depth": 1,
+        "active_slots": [
+          "c1"
+        ]
+      }
+    },
+    {
+      "kind": "spawn",
+      "name": "spawn_profile_unbound",
+      "facts": {
+        "depth": 0,
+        "max_spawn_depth": 1,
+        "max_concurrent_children": 10,
+        "active_slots": [],
+        "slot_key": "c1",
+        "spawn_paused": false,
+        "oneshot_session": false,
+        "oneshot_spent": 0,
+        "oneshot_max_children": 2,
+        "orchestrator_enabled": true,
+        "profile_home": "secondary",
+        "profile_bound": false,
+        "requested_children": 1
+      },
+      "expected": {
+        "allowed": false,
+        "reason": "profile_unbound",
+        "effective_role": "leaf",
+        "child_depth": 1,
+        "active_slots": []
+      }
+    },
+    {
+      "kind": "spawn",
+      "name": "spawn_oneshot_exhausted",
+      "facts": {
+        "depth": 0,
+        "max_spawn_depth": 1,
+        "max_concurrent_children": 10,
+        "active_slots": [],
+        "slot_key": "c1",
+        "spawn_paused": false,
+        "oneshot_session": true,
+        "oneshot_spent": 2,
+        "oneshot_max_children": 2,
+        "orchestrator_enabled": true,
+        "profile_home": null,
+        "profile_bound": true,
+        "requested_children": 1
+      },
+      "expected": {
+        "allowed": false,
+        "reason": "oneshot_exhausted",
+        "effective_role": "leaf",
+        "child_depth": 1,
+        "active_slots": []
+      }
+    },
+    {
+      "kind": "run_mode",
+      "name": "mode_inline_default",
+      "facts": {
+        "depth": 0,
+        "background_requested": false,
+        "gateway_mode": "auto",
+        "interim_enabled": false,
+        "non_messaging_surface": false,
+        "async_delivery_supported": true,
+        "oneshot_session": false,
+        "finite_turn": null,
+        "session_env_single_query": false,
+        "pool_at_capacity": false,
+        "external_backend": false
+      },
+      "expected": {
+        "mode": "inline",
+        "note": null
+      }
+    },
+    {
+      "kind": "run_mode",
+      "name": "mode_inline_gateway",
+      "facts": {
+        "depth": 0,
+        "background_requested": true,
+        "gateway_mode": "inline",
+        "interim_enabled": false,
+        "non_messaging_surface": false,
+        "async_delivery_supported": true,
+        "oneshot_session": false,
+        "finite_turn": null,
+        "session_env_single_query": false,
+        "pool_at_capacity": false,
+        "external_backend": false
+      },
+      "expected": {
+        "mode": "inline",
+        "note": null
+      }
+    },
+    {
+      "kind": "run_mode",
+      "name": "mode_auto_human_joins",
+      "facts": {
+        "depth": 0,
+        "background_requested": true,
+        "gateway_mode": "auto",
+        "interim_enabled": false,
+        "non_messaging_surface": false,
+        "async_delivery_supported": true,
+        "oneshot_session": false,
+        "finite_turn": null,
+        "session_env_single_query": false,
+        "pool_at_capacity": false,
+        "external_backend": false
+      },
+      "expected": {
+        "mode": "inline",
+        "note": null
+      }
+    },
+    {
+      "kind": "run_mode",
+      "name": "mode_async_background",
+      "facts": {
+        "depth": 0,
+        "background_requested": true,
+        "gateway_mode": "background",
+        "interim_enabled": false,
+        "non_messaging_surface": false,
+        "async_delivery_supported": true,
+        "oneshot_session": false,
+        "finite_turn": null,
+        "session_env_single_query": false,
+        "pool_at_capacity": false,
+        "external_backend": false
+      },
+      "expected": {
+        "mode": "async",
+        "note": null
+      }
+    },
+    {
+      "kind": "run_mode",
+      "name": "mode_no_async_finite",
+      "facts": {
+        "depth": 0,
+        "background_requested": true,
+        "gateway_mode": "background",
+        "interim_enabled": false,
+        "non_messaging_surface": false,
+        "async_delivery_supported": true,
+        "oneshot_session": true,
+        "finite_turn": null,
+        "session_env_single_query": false,
+        "pool_at_capacity": false,
+        "external_backend": false
+      },
+      "expected": {
+        "mode": "inline",
+        "note": "no_async"
+      }
+    },
+    {
+      "kind": "run_mode",
+      "name": "mode_at_capacity",
+      "facts": {
+        "depth": 0,
+        "background_requested": true,
+        "gateway_mode": "background",
+        "interim_enabled": false,
+        "non_messaging_surface": false,
+        "async_delivery_supported": true,
+        "oneshot_session": false,
+        "finite_turn": null,
+        "session_env_single_query": false,
+        "pool_at_capacity": true,
+        "external_backend": false
+      },
+      "expected": {
+        "mode": "inline",
+        "note": "at_capacity"
+      }
+    },
+    {
+      "kind": "run_mode",
+      "name": "mode_external_route",
+      "facts": {
+        "depth": 0,
+        "background_requested": true,
+        "gateway_mode": "auto",
+        "interim_enabled": false,
+        "non_messaging_surface": false,
+        "async_delivery_supported": true,
+        "oneshot_session": false,
+        "finite_turn": null,
+        "session_env_single_query": false,
+        "pool_at_capacity": false,
+        "external_backend": true
+      },
+      "expected": {
+        "mode": "external",
+        "note": null
+      }
+    },
+    {
+      "kind": "run_mode",
+      "name": "mode_nested_always_sync",
+      "facts": {
+        "depth": 1,
+        "background_requested": true,
+        "gateway_mode": "background",
+        "interim_enabled": false,
+        "non_messaging_surface": false,
+        "async_delivery_supported": true,
+        "oneshot_session": false,
+        "finite_turn": null,
+        "session_env_single_query": false,
+        "pool_at_capacity": false,
+        "external_backend": false
+      },
+      "expected": {
+        "mode": "inline",
+        "note": null
+      }
+    },
+    {
+      "kind": "lineage",
+      "name": "list_exact_owner",
+      "facts": {
+        "action": "list",
+        "session_id": "s-live",
+        "requested_session_id": "s-live",
+        "requested_generation": "g1",
+        "live_session_id": "s-live",
+        "live_generation": "g1",
+        "owner_agent_session_id": "s-owner",
+        "extra_owner_ids": [],
+        "lineage": {},
+        "subagent_id": "sa-1",
+        "empty_steer": false,
+        "records": [
+          {
+            "subagent_id": "sa-1",
+            "exact_owner_session_id": "s-live",
+            "transport_matches": true,
+            "record_is_owner": true,
+            "is_descendant": false,
+            "owner_agent_session_id": "s-live",
+            "is_completion_unit": false,
+            "accepting_steer": true,
+            "exists": true
+          }
+        ]
+      },
+      "expected": {
+        "decision": "listed",
+        "reason": null,
+        "visible": [
+          "sa-1"
+        ],
+        "delegations": [],
+        "target": null,
+        "spine_tip": "s-live"
+      }
+    },
+    {
+      "kind": "lineage",
+      "name": "list_durable_lineage",
+      "facts": {
+        "action": "list",
+        "session_id": "s-live",
+        "requested_session_id": "s-live",
+        "requested_generation": "g1",
+        "live_session_id": "s-live",
+        "live_generation": "g1",
+        "owner_agent_session_id": "s-old",
+        "extra_owner_ids": [
+          "s-old"
+        ],
+        "lineage": {
+          "s-old": "s-tip"
+        },
+        "subagent_id": "sa-1",
+        "empty_steer": false,
+        "records": [
+          {
+            "subagent_id": "sa-durable",
+            "exact_owner_session_id": "s-old",
+            "transport_matches": false,
+            "record_is_owner": false,
+            "is_descendant": false,
+            "owner_agent_session_id": "s-old",
+            "is_completion_unit": false,
+            "accepting_steer": true,
+            "exists": true
+          }
+        ]
+      },
+      "expected": {
+        "decision": "listed",
+        "reason": null,
+        "visible": [
+          "sa-durable"
+        ],
+        "delegations": [],
+        "target": null,
+        "spine_tip": "s-live"
+      }
+    },
+    {
+      "kind": "lineage",
+      "name": "list_completion_units_hidden",
+      "facts": {
+        "action": "list",
+        "session_id": "s-live",
+        "requested_session_id": "s-live",
+        "requested_generation": "g1",
+        "live_session_id": "s-live",
+        "live_generation": "g1",
+        "owner_agent_session_id": "s-owner",
+        "extra_owner_ids": [],
+        "lineage": {},
+        "subagent_id": "sa-1",
+        "empty_steer": false,
+        "records": [
+          {
+            "subagent_id": "unit",
+            "exact_owner_session_id": "s-live",
+            "transport_matches": true,
+            "record_is_owner": true,
+            "is_descendant": false,
+            "owner_agent_session_id": "s-live",
+            "is_completion_unit": true,
+            "accepting_steer": true,
+            "exists": true
+          }
+        ]
+      },
+      "expected": {
+        "decision": "listed",
+        "reason": null,
+        "visible": [],
+        "delegations": [],
+        "target": null,
+        "spine_tip": "s-live"
+      }
+    },
+    {
+      "kind": "lineage",
+      "name": "list_foreign_generation",
+      "facts": {
+        "action": "list",
+        "session_id": "s-live",
+        "requested_session_id": "s-live",
+        "requested_generation": "g-stale",
+        "live_session_id": "s-live",
+        "live_generation": "g1",
+        "owner_agent_session_id": "s-owner",
+        "extra_owner_ids": [],
+        "lineage": {},
+        "subagent_id": "sa-1",
+        "empty_steer": false,
+        "records": [
+          {
+            "subagent_id": "sa-1",
+            "exact_owner_session_id": "s-live",
+            "transport_matches": true,
+            "record_is_owner": true,
+            "is_descendant": false,
+            "owner_agent_session_id": "s-live",
+            "is_completion_unit": false,
+            "accepting_steer": true,
+            "exists": true
+          }
+        ]
+      },
+      "expected": {
+        "decision": "rejected",
+        "reason": "no_authority",
+        "visible": [],
+        "delegations": [],
+        "target": null,
+        "spine_tip": "s-live"
+      }
+    },
+    {
+      "kind": "lineage",
+      "name": "tail_exact_owner",
+      "facts": {
+        "action": "tail",
+        "session_id": "s-live",
+        "requested_session_id": "s-live",
+        "requested_generation": "g1",
+        "live_session_id": "s-live",
+        "live_generation": "g1",
+        "owner_agent_session_id": "s-owner",
+        "extra_owner_ids": [],
+        "lineage": {},
+        "subagent_id": "sa-1",
+        "empty_steer": false,
+        "records": [
+          {
+            "subagent_id": "sa-1",
+            "exact_owner_session_id": "s-live",
+            "transport_matches": true,
+            "record_is_owner": true,
+            "is_descendant": false,
+            "owner_agent_session_id": "s-live",
+            "is_completion_unit": false,
+            "accepting_steer": true,
+            "exists": true
+          }
+        ]
+      },
+      "expected": {
+        "decision": "available",
+        "reason": null,
+        "visible": [],
+        "delegations": [],
+        "target": "sa-1",
+        "spine_tip": "s-live"
+      }
+    },
+    {
+      "kind": "lineage",
+      "name": "tail_foreign_record",
+      "facts": {
+        "action": "tail",
+        "session_id": "s-live",
+        "requested_session_id": "s-live",
+        "requested_generation": "g1",
+        "live_session_id": "s-live",
+        "live_generation": "g1",
+        "owner_agent_session_id": "s-owner",
+        "extra_owner_ids": [],
+        "lineage": {},
+        "subagent_id": "sa-1",
+        "empty_steer": false,
+        "records": [
+          {
+            "subagent_id": "sa-1",
+            "exact_owner_session_id": "s-other",
+            "transport_matches": false,
+            "record_is_owner": false,
+            "is_descendant": false,
+            "owner_agent_session_id": "s-live",
+            "is_completion_unit": false,
+            "accepting_steer": true,
+            "exists": true
+          }
+        ]
+      },
+      "expected": {
+        "decision": "unavailable",
+        "reason": "no_authority",
+        "visible": [],
+        "delegations": [],
+        "target": "sa-1",
+        "spine_tip": "s-live"
+      }
+    },
+    {
+      "kind": "lineage",
+      "name": "steer_queued",
+      "facts": {
+        "action": "steer",
+        "session_id": "s-live",
+        "requested_session_id": "s-live",
+        "requested_generation": "g1",
+        "live_session_id": "s-live",
+        "live_generation": "g1",
+        "owner_agent_session_id": "s-owner",
+        "extra_owner_ids": [],
+        "lineage": {},
+        "subagent_id": "sa-1",
+        "empty_steer": false,
+        "records": [
+          {
+            "subagent_id": "sa-1",
+            "exact_owner_session_id": "s-live",
+            "transport_matches": true,
+            "record_is_owner": true,
+            "is_descendant": false,
+            "owner_agent_session_id": "s-live",
+            "is_completion_unit": false,
+            "accepting_steer": true,
+            "exists": true
+          }
+        ]
+      },
+      "expected": {
+        "decision": "queued",
+        "reason": null,
+        "visible": [],
+        "delegations": [],
+        "target": "sa-1",
+        "spine_tip": "s-live"
+      }
+    },
+    {
+      "kind": "lineage",
+      "name": "steer_closed",
+      "facts": {
+        "action": "steer",
+        "session_id": "s-live",
+        "requested_session_id": "s-live",
+        "requested_generation": "g1",
+        "live_session_id": "s-live",
+        "live_generation": "g1",
+        "owner_agent_session_id": "s-owner",
+        "extra_owner_ids": [],
+        "lineage": {},
+        "subagent_id": "sa-1",
+        "empty_steer": false,
+        "records": [
+          {
+            "subagent_id": "sa-1",
+            "exact_owner_session_id": "s-live",
+            "transport_matches": true,
+            "record_is_owner": true,
+            "is_descendant": false,
+            "owner_agent_session_id": "s-live",
+            "is_completion_unit": false,
+            "accepting_steer": false,
+            "exists": true
+          }
+        ]
+      },
+      "expected": {
+        "decision": "rejected",
+        "reason": "steer_closed",
+        "visible": [],
+        "delegations": [],
+        "target": "sa-1",
+        "spine_tip": "s-live"
+      }
+    },
+    {
+      "kind": "lineage",
+      "name": "interrupt_subtree",
+      "facts": {
+        "action": "interrupt",
+        "session_id": "s-live",
+        "requested_session_id": "s-live",
+        "requested_generation": "g1",
+        "live_session_id": "s-live",
+        "live_generation": "g1",
+        "owner_agent_session_id": "s-owner",
+        "extra_owner_ids": [],
+        "lineage": {},
+        "subagent_id": "sa-nested",
+        "empty_steer": false,
+        "records": [
+          {
+            "subagent_id": "sa-nested",
+            "exact_owner_session_id": "s-parent",
+            "transport_matches": true,
+            "record_is_owner": true,
+            "is_descendant": true,
+            "owner_agent_session_id": "s-live",
+            "is_completion_unit": false,
+            "accepting_steer": true,
+            "exists": true
+          }
+        ]
+      },
+      "expected": {
+        "decision": "interrupted",
+        "reason": null,
+        "visible": [],
+        "delegations": [],
+        "target": "sa-nested",
+        "spine_tip": "s-live"
+      }
+    },
+    {
+      "kind": "stall",
+      "name": "stall_idle_fires",
+      "facts": {
+        "status": "running",
+        "started": true,
+        "token_changed": false,
+        "in_tool": false,
+        "quiet_for_s": 450.0,
+        "interrupted_for_s": 0.0,
+        "grace_s": 120.0,
+        "idle_threshold_s": 450.0,
+        "in_tool_threshold_s": 1200.0,
+        "threshold_s": 0.0,
+        "phase": "none"
+      },
+      "expected": {
+        "next": "stalling",
+        "action": "interrupt",
+        "quiet_for_s": 450.0,
+        "threshold_s": 450.0,
+        "phase": "idle"
+      }
+    },
+    {
+      "kind": "stall",
+      "name": "stall_in_tool_fires",
+      "facts": {
+        "status": "running",
+        "started": true,
+        "token_changed": false,
+        "in_tool": true,
+        "quiet_for_s": 1200.0,
+        "interrupted_for_s": 0.0,
+        "grace_s": 120.0,
+        "idle_threshold_s": 450.0,
+        "in_tool_threshold_s": 1200.0,
+        "threshold_s": 0.0,
+        "phase": "none"
+      },
+      "expected": {
+        "next": "stalling",
+        "action": "interrupt",
+        "quiet_for_s": 1200.0,
+        "threshold_s": 1200.0,
+        "phase": "in_tool"
+      }
+    },
+    {
+      "kind": "stall",
+      "name": "stall_progress_refreshes",
+      "facts": {
+        "status": "running",
+        "started": true,
+        "token_changed": true,
+        "in_tool": false,
+        "quiet_for_s": 999.0,
+        "interrupted_for_s": 0.0,
+        "grace_s": 120.0,
+        "idle_threshold_s": 450.0,
+        "in_tool_threshold_s": 1200.0,
+        "threshold_s": 0.0,
+        "phase": "none"
+      },
+      "expected": {
+        "next": "running",
+        "action": "none",
+        "quiet_for_s": 999.0,
+        "threshold_s": 0.0,
+        "phase": "none"
+      }
+    },
+    {
+      "kind": "stall",
+      "name": "stall_queued_not_stalled",
+      "facts": {
+        "status": "running",
+        "started": false,
+        "token_changed": false,
+        "in_tool": false,
+        "quiet_for_s": 9999.0,
+        "interrupted_for_s": 0.0,
+        "grace_s": 120.0,
+        "idle_threshold_s": 450.0,
+        "in_tool_threshold_s": 1200.0,
+        "threshold_s": 0.0,
+        "phase": "none"
+      },
+      "expected": {
+        "next": "running",
+        "action": "none",
+        "quiet_for_s": 9999.0,
+        "threshold_s": 0.0,
+        "phase": "none"
+      }
+    },
+    {
+      "kind": "stall",
+      "name": "stall_grace_expires",
+      "facts": {
+        "status": "stalling",
+        "started": true,
+        "token_changed": false,
+        "in_tool": false,
+        "quiet_for_s": 460.0,
+        "interrupted_for_s": 120.0,
+        "grace_s": 120.0,
+        "idle_threshold_s": 450.0,
+        "in_tool_threshold_s": 1200.0,
+        "threshold_s": 450.0,
+        "phase": "idle"
+      },
+      "expected": {
+        "next": "stalling",
+        "action": "force_finalize",
+        "quiet_for_s": 460.0,
+        "threshold_s": 450.0,
+        "phase": "idle"
+      }
+    },
+    {
+      "kind": "stall",
+      "name": "stall_grace_pending",
+      "facts": {
+        "status": "stalling",
+        "started": true,
+        "token_changed": false,
+        "in_tool": false,
+        "quiet_for_s": 460.0,
+        "interrupted_for_s": 30.0,
+        "grace_s": 120.0,
+        "idle_threshold_s": 450.0,
+        "in_tool_threshold_s": 1200.0,
+        "threshold_s": 450.0,
+        "phase": "idle"
+      },
+      "expected": {
+        "next": "stalling",
+        "action": "none",
+        "quiet_for_s": 460.0,
+        "threshold_s": 450.0,
+        "phase": "idle"
+      }
+    },
+    {
+      "kind": "adoption",
+      "name": "adopt_completed",
+      "facts": {
+        "interrupted": false,
+        "stale_stop": false,
+        "failed": false,
+        "completed": true,
+        "usable_summary": true,
+        "missed_steer": null
+      },
+      "expected": {
+        "status": "completed",
+        "exit_reason": "completed",
+        "truncated": false,
+        "adopt": true,
+        "note": null
+      }
+    },
+    {
+      "kind": "adoption",
+      "name": "adopt_max_iterations",
+      "facts": {
+        "interrupted": false,
+        "stale_stop": false,
+        "failed": false,
+        "completed": false,
+        "usable_summary": true,
+        "missed_steer": null
+      },
+      "expected": {
+        "status": "completed",
+        "exit_reason": "max_iterations",
+        "truncated": true,
+        "adopt": true,
+        "note": null
+      }
+    },
+    {
+      "kind": "adoption",
+      "name": "adopt_failed",
+      "facts": {
+        "interrupted": false,
+        "stale_stop": false,
+        "failed": true,
+        "completed": true,
+        "usable_summary": true,
+        "missed_steer": null
+      },
+      "expected": {
+        "status": "failed",
+        "exit_reason": "error",
+        "truncated": false,
+        "adopt": true,
+        "note": null
+      }
+    },
+    {
+      "kind": "adoption",
+      "name": "adopt_interrupted",
+      "facts": {
+        "interrupted": true,
+        "stale_stop": false,
+        "failed": false,
+        "completed": true,
+        "usable_summary": true,
+        "missed_steer": null
+      },
+      "expected": {
+        "status": "interrupted",
+        "exit_reason": "interrupted",
+        "truncated": false,
+        "adopt": true,
+        "note": null
+      }
+    },
+    {
+      "kind": "adoption",
+      "name": "adopt_stale_timeout",
+      "facts": {
+        "interrupted": true,
+        "stale_stop": true,
+        "failed": false,
+        "completed": true,
+        "usable_summary": true,
+        "missed_steer": null
+      },
+      "expected": {
+        "status": "timeout",
+        "exit_reason": "timeout",
+        "truncated": false,
+        "adopt": true,
+        "note": null
+      }
+    },
+    {
+      "kind": "adoption",
+      "name": "adopt_missed_steer",
+      "facts": {
+        "interrupted": false,
+        "stale_stop": false,
+        "failed": false,
+        "completed": true,
+        "usable_summary": true,
+        "missed_steer": "do X instead"
+      },
+      "expected": {
+        "status": "completed",
+        "exit_reason": "completed",
+        "truncated": false,
+        "adopt": true,
+        "note": "steer_missed"
+      }
+    },
+    {
+      "kind": "adoption",
+      "name": "adopt_empty_summary",
+      "facts": {
+        "interrupted": false,
+        "stale_stop": false,
+        "failed": false,
+        "completed": true,
+        "usable_summary": false,
+        "missed_steer": null
+      },
+      "expected": {
+        "status": "failed",
+        "exit_reason": "completed",
+        "truncated": false,
+        "adopt": true,
+        "note": null
+      }
+    },
+    {
+      "kind": "credential",
+      "name": "cred_inherit_same_profile",
+      "facts": {
+        "profile_home": null,
+        "target_is_launch_profile": true,
+        "profile_bound": true,
+        "multiplex_active": false,
+        "inherit_credentials": false,
+        "provider": true,
+        "parent_pool_exists": true,
+        "same_provider": true,
+        "endpoint_matches": true,
+        "custom_endpoint": false,
+        "custom_endpoint_registered": false,
+        "delegated_context_marker": true
+      },
+      "expected": {
+        "allowed": true,
+        "reason": null,
+        "home": "",
+        "strip_launch_env": false,
+        "scrub_credentials": false,
+        "overlay_target_secrets": false,
+        "share_parent_pool": true,
+        "marker": "HERMES_DELEGATED_CHILD_CONTEXT",
+        "fenced": true
+      }
+    },
+    {
+      "kind": "credential",
+      "name": "cred_routed_scrub",
+      "facts": {
+        "profile_home": "secondary",
+        "target_is_launch_profile": false,
+        "profile_bound": true,
+        "multiplex_active": false,
+        "inherit_credentials": false,
+        "provider": true,
+        "parent_pool_exists": true,
+        "same_provider": true,
+        "endpoint_matches": true,
+        "custom_endpoint": false,
+        "custom_endpoint_registered": false,
+        "delegated_context_marker": true
+      },
+      "expected": {
+        "allowed": true,
+        "reason": null,
+        "home": "secondary",
+        "strip_launch_env": true,
+        "scrub_credentials": true,
+        "overlay_target_secrets": false,
+        "share_parent_pool": true,
+        "marker": "HERMES_DELEGATED_CHILD_CONTEXT",
+        "fenced": true
+      }
+    },
+    {
+      "kind": "credential",
+      "name": "cred_routed_inherit",
+      "facts": {
+        "profile_home": "secondary",
+        "target_is_launch_profile": false,
+        "profile_bound": true,
+        "multiplex_active": false,
+        "inherit_credentials": true,
+        "provider": true,
+        "parent_pool_exists": true,
+        "same_provider": true,
+        "endpoint_matches": true,
+        "custom_endpoint": false,
+        "custom_endpoint_registered": false,
+        "delegated_context_marker": true
+      },
+      "expected": {
+        "allowed": true,
+        "reason": null,
+        "home": "secondary",
+        "strip_launch_env": true,
+        "scrub_credentials": true,
+        "overlay_target_secrets": true,
+        "share_parent_pool": true,
+        "marker": "HERMES_DELEGATED_CHILD_CONTEXT",
+        "fenced": true
+      }
+    },
+    {
+      "kind": "credential",
+      "name": "cred_unbound_multiplex",
+      "facts": {
+        "profile_home": null,
+        "target_is_launch_profile": true,
+        "profile_bound": false,
+        "multiplex_active": true,
+        "inherit_credentials": true,
+        "provider": true,
+        "parent_pool_exists": true,
+        "same_provider": true,
+        "endpoint_matches": true,
+        "custom_endpoint": false,
+        "custom_endpoint_registered": false,
+        "delegated_context_marker": true
+      },
+      "expected": {
+        "allowed": false,
+        "reason": "unbound_profile",
+        "home": "",
+        "strip_launch_env": false,
+        "scrub_credentials": false,
+        "overlay_target_secrets": false,
+        "share_parent_pool": true,
+        "marker": "HERMES_DELEGATED_CHILD_CONTEXT",
+        "fenced": true
+      }
+    },
+    {
+      "kind": "credential",
+      "name": "cred_custom_unregistered",
+      "facts": {
+        "profile_home": null,
+        "target_is_launch_profile": true,
+        "profile_bound": true,
+        "multiplex_active": false,
+        "inherit_credentials": false,
+        "provider": true,
+        "parent_pool_exists": true,
+        "same_provider": true,
+        "endpoint_matches": true,
+        "custom_endpoint": true,
+        "custom_endpoint_registered": false,
+        "delegated_context_marker": true
+      },
+      "expected": {
+        "allowed": true,
+        "reason": null,
+        "home": "",
+        "strip_launch_env": false,
+        "scrub_credentials": false,
+        "overlay_target_secrets": false,
+        "share_parent_pool": false,
+        "marker": "HERMES_DELEGATED_CHILD_CONTEXT",
+        "fenced": true
+      }
+    },
+    {
+      "kind": "credential",
+      "name": "cred_custom_registered",
+      "facts": {
+        "profile_home": null,
+        "target_is_launch_profile": true,
+        "profile_bound": true,
+        "multiplex_active": false,
+        "inherit_credentials": false,
+        "provider": true,
+        "parent_pool_exists": true,
+        "same_provider": true,
+        "endpoint_matches": true,
+        "custom_endpoint": true,
+        "custom_endpoint_registered": true,
+        "delegated_context_marker": true
+      },
+      "expected": {
+        "allowed": true,
+        "reason": null,
+        "home": "",
+        "strip_launch_env": false,
+        "scrub_credentials": false,
+        "overlay_target_secrets": false,
+        "share_parent_pool": true,
+        "marker": "HERMES_DELEGATED_CHILD_CONTEXT",
+        "fenced": true
+      }
+    },
+    {
+      "kind": "credential",
+      "name": "cred_no_provider_fixed",
+      "facts": {
+        "profile_home": null,
+        "target_is_launch_profile": true,
+        "profile_bound": true,
+        "multiplex_active": false,
+        "inherit_credentials": false,
+        "provider": false,
+        "parent_pool_exists": true,
+        "same_provider": true,
+        "endpoint_matches": true,
+        "custom_endpoint": false,
+        "custom_endpoint_registered": false,
+        "delegated_context_marker": true
+      },
+      "expected": {
+        "allowed": true,
+        "reason": null,
+        "home": "",
+        "strip_launch_env": false,
+        "scrub_credentials": false,
+        "overlay_target_secrets": false,
+        "share_parent_pool": true,
+        "marker": "HERMES_DELEGATED_CHILD_CONTEXT",
+        "fenced": true
+      }
+    }
+  ]
+}

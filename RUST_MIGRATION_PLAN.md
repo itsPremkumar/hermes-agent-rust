@@ -1318,6 +1318,8 @@ Items below are **PENDING** (not forgotten, not complete). Each has the concrete
 
 - 2026-11-28 — WAVE 4 (4 agents): pure cores `gateway_rooms.rs` (64 cases: hosted rooms, Bot Chat adoption, subagent snapshots/steer/interrupt, delivery targets), `gateway_slash_exec.rs` (47), `gateway_files.rs` (55), `gateway_state_writes.rs` (56). Parent fixed 24 compile/clippy/parity defects (arity caps via `PushArgs`/`ServeExtras`, manual Default impls, serde/name drift, Python-style `#` comments, tuple-vs-array loops, scope-only imports). Gates: clippy clean, Rust **1712 tests**, Python freshness 31/31; full parity running. All four are PURE — no live call sites; §17.8 0/7.
 
+- 2026-11-28 — WAVE 5 (4 agents): pure cores `gateway_voice.rs` (72 cases), `gateway_browser.rs` (76), `gateway_delegation.rs` (45), `gateway_config_writes.rs` (64). Parent fixed 12 compile/clippy defects (doc-list indentation, closure lifetime, serde naming, char-pattern lints, tuple-vs-array loops). Gates: clippy clean, Rust **1760 tests**, Python freshness 27/27; full parity running. All four are PURE — no live call sites. §17.8 0/7.
+
 ## 12. Benchmark results & key findings (evidence for P0.7 / P3.1) â€” see Â§11 for the append-only log
 
 Measured with `migration/bench.py` on this machine (500-tool catalog, 300 queries, Python 3.14.9 + Rust release build):
