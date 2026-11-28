@@ -1316,6 +1316,8 @@ Items below are **PENDING** (not forgotten, not complete). Each has the concrete
 
 - 2026-11-28 — WAVE 3: live `gateway_approval.rs` hub wired into `gateway_server.rs` (`client.capabilities` recording, `srq-` answer routing before RPC parse, 25 ms outbox drain via `ServeExtras`); pure cores `gateway_mcp.rs` (43 cases) and `gateway_auth.rs` (32 cases). Parent fixed 8 compile/clippy/parity defects (serde `oauth` naming, missing `transport_selection` wire field, refusal enum rename, arity cap via `ServeExtras`). Gates: clippy clean, Rust **1668 tests**, Python freshness 14/14; full parity running. Honest limit: the sync `Tool::execute` sink still cannot block on the hub without deadlocking the async frame loop, so arbitrary tool calls remain fail-closed denied — the transport is live but unused by the agent. §17.8 0/7.
 
+- 2026-11-28 — WAVE 4 (4 agents): pure cores `gateway_rooms.rs` (64 cases: hosted rooms, Bot Chat adoption, subagent snapshots/steer/interrupt, delivery targets), `gateway_slash_exec.rs` (47), `gateway_files.rs` (55), `gateway_state_writes.rs` (56). Parent fixed 24 compile/clippy/parity defects (arity caps via `PushArgs`/`ServeExtras`, manual Default impls, serde/name drift, Python-style `#` comments, tuple-vs-array loops, scope-only imports). Gates: clippy clean, Rust **1712 tests**, Python freshness 31/31; full parity running. All four are PURE — no live call sites; §17.8 0/7.
+
 ## 12. Benchmark results & key findings (evidence for P0.7 / P3.1) â€” see Â§11 for the append-only log
 
 Measured with `migration/bench.py` on this machine (500-tool catalog, 300 queries, Python 3.14.9 + Rust release build):

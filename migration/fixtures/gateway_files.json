@@ -1,0 +1,5886 @@
+{
+  "schema": "hermes-gateway-files-v1",
+  "partial": "no fs/db/socket/clock/env/credential reads; paths, size, MIME and link chains are injected; base64 cursor decoding, realpath/stat/symlink walking, SQL execution and HTTP response writing stay host-owned; FTS5 sanitization delegates to hermes_core::query_safety",
+  "source": [
+    "persistence/sqlite/conversation/_store/search.py::_sanitize_fts5_query / _FTS_ORDER_BY / snippet windows",
+    "persistence/sqlite/conversation/_store/sql_common.py::MAX_FTS5_QUERY_CHARS / escape_like",
+    "hermes_cli/web_routers/sessions.py::search_sessions (safe_limit, 5x over-fetch, lineage dedupe)",
+    "hermes_cli/web_routers/files.py::_is_sensitive_path / _link_chain / MIME + size gates / chat image magic",
+    "hermes_cli/web_upload_limit.py::CHAT_IMAGE_MAX_BYTES",
+    "hermes_cli/web_server.py::_MANAGED_FILE_MAX_BYTES / _UPLOAD_CHUNK_BYTES",
+    "agent/file_safety.py::HOME_CREDENTIAL_DIRS / HOME_CREDENTIAL_FILES",
+    "gateway/session_stored_reads.py::_transcript_params / _decode_cursor / page caps",
+    "tui_gateway/methods_complete.py::complete.path (non-local backend routing)",
+    "rust/hermes_core/src/query_safety.rs (existing pure core; reused, not duplicated)",
+    "tui_gateway/AGENTS.md / apps/desktop/src/AGENTS.md / SECURITY.md (path + trusted-click boundaries)"
+  ],
+  "constants": {
+    "max_fts5_query_chars": 2048,
+    "fts5_special_chars": "+{}():\"^@/#&|~[]<>,;!?$=\\'",
+    "fts_operators": [
+      "AND",
+      "NOT",
+      "OR"
+    ],
+    "search_default_limit": 20,
+    "search_max_limit": 100,
+    "search_overfetch_factor": 5,
+    "search_overfetch_floor": 50,
+    "snippet_before": 40,
+    "snippet_len": 120,
+    "fts_snippet_tokens": 40,
+    "context_chars": 200,
+    "context_batch": 500,
+    "search_fields": [
+      "id",
+      "session_id",
+      "role",
+      "snippet",
+      "timestamp",
+      "tool_name",
+      "source",
+      "model",
+      "session_started",
+      "context"
+    ],
+    "transcript_max_page_rows": 500,
+    "transcript_page_bytes": 2097152,
+    "transcript_tool_run": 64,
+    "transcript_cursor_tag": "t4",
+    "transcript_cursor_tag_unscoped": "t3",
+    "transcript_cursor_max_chars": 1024,
+    "transcript_int_max": 9223372036854775808,
+    "transcript_default_limit": 100,
+    "link_chain_max_hops": 40,
+    "managed_file_max_bytes": 104857600,
+    "chat_image_max_bytes": 26214400,
+    "media_max_bytes": 26214400,
+    "upload_chunk_bytes": 1048576,
+    "fs_text_write_max_bytes": 8388608,
+    "fs_text_preview_max_bytes": 524288,
+    "fs_text_source_max_bytes": 67108864,
+    "home_credential_dirs": [
+      ".ssh",
+      ".aws",
+      ".gnupg",
+      ".kube",
+      ".docker",
+      ".azure",
+      ".config/gh",
+      ".config/gcloud"
+    ],
+    "home_credential_files": [
+      ".netrc",
+      "_netrc",
+      ".pgpass",
+      ".npmrc",
+      ".pypirc",
+      ".git-credentials"
+    ],
+    "chat_image_extensions": [
+      ".bmp",
+      ".gif",
+      ".jpeg",
+      ".jpg",
+      ".png",
+      ".webp"
+    ],
+    "chat_image_magic": [
+      [
+        "89504e470d0a1a0a",
+        ".png"
+      ],
+      [
+        "ffd8ff",
+        ".jpg"
+      ],
+      [
+        "474946383761",
+        ".gif"
+      ],
+      [
+        "474946383961",
+        ".gif"
+      ],
+      [
+        "424d",
+        ".bmp"
+      ]
+    ],
+    "media_extensions": [
+      ".bmp",
+      ".gif",
+      ".ico",
+      ".jpeg",
+      ".jpg",
+      ".png",
+      ".svg",
+      ".webp"
+    ],
+    "streamable_media_extensions": [
+      ".avi",
+      ".flac",
+      ".m4a",
+      ".mkv",
+      ".mov",
+      ".mp3",
+      ".mp4",
+      ".ogg",
+      ".opus",
+      ".wav",
+      ".webm"
+    ]
+  },
+  "cases": [
+    {
+      "id": "empty_query_fails_closed",
+      "facts": {
+        "query": {
+          "raw": "   ",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "empty",
+          "sanitized": "",
+          "route": "empty"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "nul_byte_query_refused",
+      "facts": {
+        "query": {
+          "raw": "hello\u0000world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "unsafe",
+          "sanitized": "",
+          "route": "empty"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "special_chars_sanitized",
+      "facts": {
+        "query": {
+          "raw": "TODO: fix \"chat-send\" P2.2",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "TODO  fix \"chat-send\" \"P2.2\"",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "boolean_operators_preserved",
+      "facts": {
+        "query": {
+          "raw": "docker AND networking NOT windows",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "docker AND networking NOT windows",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "dangling_operator_dropped",
+      "facts": {
+        "query": {
+          "raw": "AND hello world OR",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "prefix_wildcard_collapsed",
+      "facts": {
+        "query": {
+          "raw": "chat*** send*",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "chat* send*",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "cjk_trigram_route",
+      "facts": {
+        "query": {
+          "raw": "修改服务端",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "修改服务端",
+          "route": "trigram"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "cjk_short_token_like_route",
+      "facts": {
+        "query": {
+          "raw": "广西 OR 桂林",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "广西 OR 桂林",
+          "route": "like_scan"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "cjk_trigram_unavailable_like_route",
+      "facts": {
+        "query": {
+          "raw": "修改服务端",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": false
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "修改服务端",
+          "route": "like_scan"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "tool_role_like_route",
+      "facts": {
+        "query": {
+          "raw": "error trace",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": true,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "error trace",
+          "route": "tool_like"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "search_sort_newest",
+      "facts": {
+        "query": {
+          "raw": "hello",
+          "sort": "newest",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY m.timestamp DESC, rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "search_sort_oldest",
+      "facts": {
+        "query": {
+          "raw": "hello",
+          "sort": "oldest",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY m.timestamp ASC, rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "search_limit_clamped",
+      "facts": {
+        "query": {
+          "raw": "hello",
+          "sort": "",
+          "limit": 999,
+          "offset": -4,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 100,
+          "offset": 0,
+          "overfetch": 500,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "search_fields_canonical_order",
+      "facts": {
+        "query": {
+          "raw": "hello",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [
+            "context",
+            "role",
+            "id",
+            "role"
+          ],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": [
+            "id",
+            "role",
+            "context"
+          ]
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "unknown_field_dropped",
+      "facts": {
+        "query": {
+          "raw": "hello",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [
+            "id",
+            "password"
+          ],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": [
+            "id"
+          ]
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "cursor_start",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "cursor_valid_oldest",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": [
+            "t4",
+            "s-1",
+            null,
+            "oldest",
+            [
+              3,
+              41
+            ],
+            "seg-1",
+            99,
+            [
+              10,
+              20,
+              30
+            ],
+            true
+          ],
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "valid",
+          "key": [
+            3,
+            41
+          ],
+          "segment": "seg-1",
+          "through": 99,
+          "state": [
+            10,
+            20,
+            30
+          ],
+          "whole": true,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "cursor_foreign_session_invalid",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": [
+            "t4",
+            "s-2",
+            null,
+            "oldest",
+            [
+              3,
+              41
+            ],
+            "seg-1",
+            99,
+            [
+              10,
+              20,
+              30
+            ],
+            true
+          ],
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "invalid",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "cursor_too_long_invalid",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": [
+            "t4",
+            "s-1",
+            null,
+            "oldest",
+            [
+              3,
+              41
+            ],
+            "seg-1",
+            99,
+            [
+              10,
+              20,
+              30
+            ],
+            true
+          ],
+          "chars": 2000,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "invalid",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "cursor_short_key_invalid",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": [
+            "t4",
+            "s-1",
+            null,
+            "oldest",
+            [
+              3
+            ],
+            "seg",
+            1,
+            [
+              1,
+              2,
+              3
+            ],
+            true
+          ],
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "invalid",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "cursor_zero_sent_invalid",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": [
+            "t4",
+            "s-1",
+            null,
+            "oldest",
+            [
+              3,
+              4,
+              0
+            ],
+            "seg",
+            1,
+            [
+              1,
+              2,
+              3
+            ],
+            true
+          ],
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "invalid",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "cursor_latest_valid",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": [
+            "t4",
+            "s-1",
+            null,
+            "latest",
+            [
+              3,
+              4
+            ],
+            null,
+            null,
+            null,
+            null
+          ],
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "latest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "valid",
+          "key": [
+            3,
+            4
+          ],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "cursor_unscoped_t3_valid",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": [
+            "t3",
+            "s-1",
+            null,
+            "oldest",
+            [
+              3,
+              4
+            ],
+            "seg",
+            1,
+            [
+              1,
+              2,
+              3
+            ]
+          ],
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "valid",
+          "key": [
+            3,
+            4
+          ],
+          "segment": "seg",
+          "through": 1,
+          "state": [
+            1,
+            2,
+            3
+          ],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "cursor_limit_clamped",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 9999
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 500
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "path_allowed",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "docs/a.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/docs/a.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "path_traversal_denied",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "../../etc/passwd",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "traversal_denied",
+          "normalized": "/etc/passwd"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "path_absolute_escape_denied",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "/etc/passwd",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "absolute_escape_denied",
+          "normalized": "/etc/passwd"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "path_under_root_absolute_allowed",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "/srv/home/a.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/a.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "path_symlink_escape_denied",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "link/secret.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [
+            "/outside/secret.txt"
+          ],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "symlink_escape_denied",
+          "normalized": "/srv/home/link/secret.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "path_link_chain_too_long",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "a.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [
+            "/srv/home/l0",
+            "/srv/home/l1",
+            "/srv/home/l2",
+            "/srv/home/l3",
+            "/srv/home/l4",
+            "/srv/home/l5",
+            "/srv/home/l6",
+            "/srv/home/l7",
+            "/srv/home/l8",
+            "/srv/home/l9",
+            "/srv/home/l10",
+            "/srv/home/l11",
+            "/srv/home/l12",
+            "/srv/home/l13",
+            "/srv/home/l14",
+            "/srv/home/l15",
+            "/srv/home/l16",
+            "/srv/home/l17",
+            "/srv/home/l18",
+            "/srv/home/l19",
+            "/srv/home/l20",
+            "/srv/home/l21",
+            "/srv/home/l22",
+            "/srv/home/l23",
+            "/srv/home/l24",
+            "/srv/home/l25",
+            "/srv/home/l26",
+            "/srv/home/l27",
+            "/srv/home/l28",
+            "/srv/home/l29",
+            "/srv/home/l30",
+            "/srv/home/l31",
+            "/srv/home/l32",
+            "/srv/home/l33",
+            "/srv/home/l34",
+            "/srv/home/l35",
+            "/srv/home/l36",
+            "/srv/home/l37",
+            "/srv/home/l38",
+            "/srv/home/l39",
+            "/srv/home/l40"
+          ],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "link_chain_too_long",
+          "normalized": "/srv/home/a.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "path_sensitive_denied",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "config.yaml",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [
+            "config.yaml"
+          ],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "sensitive_denied",
+          "normalized": "/srv/home/config.yaml"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "path_env_denied",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": ".env.production",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [
+            ".env.production"
+          ],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "sensitive_denied",
+          "normalized": "/srv/home/.env.production"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "path_foreign_profile_denied",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "default",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "foreign_profile_denied",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "path_unscoped_denied",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "foreign_profile_denied",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "path_directory_denied",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": false
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "not_regular_file_denied",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "upload_oversized_denied",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 104857601,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "oversized",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "upload_chat_image_allowed",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "chat_image",
+          "size_bytes": 1024,
+          "mime_type": "image/png",
+          "filename": "paste.png",
+          "magic_ext": ".png",
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "image/png"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "upload_chat_image_wrong_mime",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "chat_image",
+          "size_bytes": 1024,
+          "mime_type": "text/plain",
+          "filename": "paste.png",
+          "magic_ext": ".png",
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "mime_denied",
+          "effective_mime": "image/png"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "upload_chat_image_magic_mismatch",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "chat_image",
+          "size_bytes": 1024,
+          "mime_type": "image/png",
+          "filename": "paste.png",
+          "magic_ext": ".exe",
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "magic_mismatch",
+          "effective_mime": "image/png"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "upload_chat_image_oversized",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "chat_image",
+          "size_bytes": 26214401,
+          "mime_type": "image/png",
+          "filename": "paste.png",
+          "magic_ext": ".png",
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "oversized",
+          "effective_mime": "image/png"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "upload_media_extension_allowed",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "media",
+          "size_bytes": 2048,
+          "mime_type": "video/mp4",
+          "filename": "clip.mp4",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "video/mp4"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "upload_media_extension_denied",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "media",
+          "size_bytes": 2048,
+          "mime_type": "application/octet-stream",
+          "filename": "payload.exe",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "mime_denied",
+          "effective_mime": "application/octet-stream"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "upload_text_write_binary_denied",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "text_write",
+          "size_bytes": 2048,
+          "mime_type": "text/plain",
+          "filename": "blob.bin",
+          "magic_ext": null,
+          "looks_binary": true
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "binary_denied",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "upload_text_write_oversized",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "text_write",
+          "size_bytes": 8388609,
+          "mime_type": "text/plain",
+          "filename": "big.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "oversized",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "upload_text_preview_oversized",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "text_preview",
+          "size_bytes": 524289,
+          "mime_type": "text/plain",
+          "filename": "big.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "oversized",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "completion_no_word",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "no_word",
+          "root": ""
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "completion_local_uses_gateway_host",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "completion_ssh_uses_session_backend",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "ssh",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "session_backend",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "completion_docker_uses_session_backend",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "docker",
+          "word": "./src/ma",
+          "client_cwd": null,
+          "session_cwd": null
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "session_backend",
+          "root": "."
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "completion_remote_launch_cwd_from_session",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "ssh",
+          "word": "./src/ma",
+          "client_cwd": null,
+          "session_cwd": "/workspace"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "session_backend",
+          "root": "/workspace"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "storage_own_key",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "own",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "storage_inherited_key",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "parent",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [
+            "parent"
+          ],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "inherited",
+          "key": "alpha:settings"
+        }
+      }
+    },
+    {
+      "id": "storage_launch_profile_leak",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "default",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": true,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "launch_profile_leak",
+          "key": ""
+        }
+      }
+    },
+    {
+      "id": "storage_cross_profile_denied",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "beta",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "cross_profile",
+          "key": ""
+        }
+      }
+    },
+    {
+      "id": "storage_unscoped_denied",
+      "facts": {
+        "query": {
+          "raw": "hello world",
+          "sort": "",
+          "limit": 20,
+          "offset": 0,
+          "fields": [],
+          "after_ts": null,
+          "before_ts": null,
+          "include_inactive": false,
+          "role_tool": false,
+          "trigram_available": true
+        },
+        "cursor": {
+          "payload": null,
+          "chars": 0,
+          "session_id": "s-1",
+          "subagent_id": null,
+          "order": "oldest",
+          "limit": 100
+        },
+        "path": {
+          "requested": "notes.txt",
+          "root": "/srv/home",
+          "resolved": "/srv/home/notes.txt",
+          "link_chain": [],
+          "sensitive_hits": [],
+          "owner_profile": "alpha",
+          "served_profile": "alpha",
+          "is_regular_file": true
+        },
+        "upload": {
+          "kind": "managed",
+          "size_bytes": 10,
+          "mime_type": "text/plain",
+          "filename": "notes.txt",
+          "magic_ext": null,
+          "looks_binary": false
+        },
+        "completion": {
+          "terminal_backend": "local",
+          "word": "./src/ma",
+          "client_cwd": "/work",
+          "session_cwd": "/work"
+        },
+        "storage": {
+          "owner_profile": "",
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": [],
+          "key": "settings"
+        }
+      },
+      "expected": {
+        "query": {
+          "verdict": "safe",
+          "sanitized": "hello world",
+          "route": "fts5"
+        },
+        "search_plan": {
+          "order_by": "ORDER BY rank",
+          "limit": 20,
+          "offset": 0,
+          "overfetch": 100,
+          "snippet_before": 40,
+          "snippet_len": 120,
+          "fts_snippet_tokens": 40,
+          "context_chars": 200,
+          "context_batch": 500,
+          "fields": []
+        },
+        "cursor": {
+          "verdict": "start",
+          "key": [],
+          "segment": null,
+          "through": null,
+          "state": [],
+          "whole": null,
+          "effective_limit": 100
+        },
+        "path": {
+          "verdict": "allowed",
+          "normalized": "/srv/home/notes.txt"
+        },
+        "mime": {
+          "verdict": "allowed",
+          "effective_mime": "text/plain"
+        },
+        "completion": {
+          "verdict": "gateway_host",
+          "root": "/work"
+        },
+        "storage": {
+          "verdict": "unscoped",
+          "key": ""
+        }
+      }
+    }
+  ]
+}
