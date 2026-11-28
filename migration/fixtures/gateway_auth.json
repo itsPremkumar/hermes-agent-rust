@@ -1,0 +1,2522 @@
+{
+  "schema": "hermes-gateway-auth-v1",
+  "partial": "no env/fs/clock/store/socket/network/config/secret reads; secret values are opaque placeholders; the full regex pattern redactor and the _GLOBAL_ENV_*/home-pinning layers stay Python-owned; random selection is driven by an injected index, no RNG in Rust",
+  "source": [
+    "agent/credential_pool.py::_normalize_pool_auth_type / _exhausted_ttl / get_pool_strategy",
+    "agent/credential_pool_errors.py::redact_error_text",
+    "hermes_cli/config_env_routing.py::is_env_setting_key",
+    "hermes_cli/config_credential_values.py::is_redacted_credential_value",
+    "agent/secret_scope.py::get_secret / serves_routed_profile",
+    "rust/hermes_providers/src/credentials.rs (existing pure core; reused, not duplicated)"
+  ],
+  "constants": {
+    "auth_oauth": "oauth",
+    "auth_api_key": "api_key",
+    "status_dead": "dead",
+    "status_exhausted": "exhausted",
+    "strategies": [
+      "fill_first",
+      "least_used",
+      "random",
+      "round_robin"
+    ],
+    "ttl_401": 300,
+    "ttl_429": 3600,
+    "ttl_default": 3600,
+    "ttl_sole": 60,
+    "terminal_reasons": [
+      "credential_persist_failed",
+      "invalid_grant",
+      "invalid_token",
+      "refresh_token_reused",
+      "token_invalidated",
+      "token_revoked",
+      "unauthorized_client"
+    ],
+    "min_known_secret_len": 8,
+    "env_shape": "^[A-Z][A-Z0-9_]*$"
+  },
+  "cases": [
+    {
+      "id": "empty_fail_closed",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": null,
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "no_usable_credential",
+          "selected_id": null,
+          "auth_type": "",
+          "strategy": "fill_first",
+          "considered": [],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "absent",
+          "eligible": false,
+          "ttl_seconds": 0
+        },
+        "binding": "unscoped",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "fill_first_two_valid",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [
+          {
+            "id": "a",
+            "provider": "openai",
+            "token_prefix": "",
+            "auth_type": null,
+            "priority": 0,
+            "request_count": 0,
+            "status": "ok",
+            "error_code": null,
+            "failure_reason": null,
+            "exhausted_until": null,
+            "expires_at": null,
+            "owner_profile": "default",
+            "valid": true,
+            "stale": false
+          },
+          {
+            "id": "b",
+            "provider": "openai",
+            "token_prefix": "",
+            "auth_type": null,
+            "priority": 5,
+            "request_count": 0,
+            "status": "ok",
+            "error_code": null,
+            "failure_reason": null,
+            "exhausted_until": null,
+            "expires_at": null,
+            "owner_profile": "default",
+            "valid": true,
+            "stale": false
+          }
+        ],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": {
+          "id": "a",
+          "provider": "openai",
+          "token_prefix": "",
+          "auth_type": null,
+          "priority": 0,
+          "request_count": 0,
+          "status": "ok",
+          "error_code": null,
+          "failure_reason": null,
+          "exhausted_until": null,
+          "expires_at": null,
+          "owner_profile": "default",
+          "valid": true,
+          "stale": false
+        },
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "selected",
+          "selected_id": "a",
+          "auth_type": "api_key",
+          "strategy": "fill_first",
+          "considered": [
+            "a",
+            "b"
+          ],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "healthy",
+          "eligible": false,
+          "ttl_seconds": 3600
+        },
+        "binding": "own",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "round_robin_uses_priority_order",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": {
+          "credential_pool_strategies": {
+            "openai": "round_robin"
+          }
+        },
+        "candidates": [
+          {
+            "id": "a",
+            "provider": "openai",
+            "token_prefix": "",
+            "auth_type": null,
+            "priority": 0,
+            "request_count": 0,
+            "status": "ok",
+            "error_code": null,
+            "failure_reason": null,
+            "exhausted_until": null,
+            "expires_at": null,
+            "owner_profile": "default",
+            "valid": true,
+            "stale": false
+          },
+          {
+            "id": "b",
+            "provider": "openai",
+            "token_prefix": "",
+            "auth_type": null,
+            "priority": 5,
+            "request_count": 0,
+            "status": "ok",
+            "error_code": null,
+            "failure_reason": null,
+            "exhausted_until": null,
+            "expires_at": null,
+            "owner_profile": "default",
+            "valid": true,
+            "stale": false
+          }
+        ],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": {
+          "id": "a",
+          "provider": "openai",
+          "token_prefix": "",
+          "auth_type": null,
+          "priority": 0,
+          "request_count": 0,
+          "status": "ok",
+          "error_code": null,
+          "failure_reason": null,
+          "exhausted_until": null,
+          "expires_at": null,
+          "owner_profile": "default",
+          "valid": true,
+          "stale": false
+        },
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "selected",
+          "selected_id": "a",
+          "auth_type": "api_key",
+          "strategy": "round_robin",
+          "considered": [
+            "a",
+            "b"
+          ],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "healthy",
+          "eligible": false,
+          "ttl_seconds": 3600
+        },
+        "binding": "own",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "least_used_pick",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": {
+          "credential_pool_strategies": {
+            "openai": "least_used"
+          }
+        },
+        "candidates": [
+          {
+            "id": "a",
+            "provider": "openai",
+            "token_prefix": "",
+            "auth_type": null,
+            "priority": 0,
+            "request_count": 9,
+            "status": "ok",
+            "error_code": null,
+            "failure_reason": null,
+            "exhausted_until": null,
+            "expires_at": null,
+            "owner_profile": "default",
+            "valid": true,
+            "stale": false
+          },
+          {
+            "id": "b",
+            "provider": "openai",
+            "token_prefix": "",
+            "auth_type": null,
+            "priority": 5,
+            "request_count": 1,
+            "status": "ok",
+            "error_code": null,
+            "failure_reason": null,
+            "exhausted_until": null,
+            "expires_at": null,
+            "owner_profile": "default",
+            "valid": true,
+            "stale": false
+          }
+        ],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": {
+          "id": "b",
+          "provider": "openai",
+          "token_prefix": "",
+          "auth_type": null,
+          "priority": 0,
+          "request_count": 1,
+          "status": "ok",
+          "error_code": null,
+          "failure_reason": null,
+          "exhausted_until": null,
+          "expires_at": null,
+          "owner_profile": "default",
+          "valid": true,
+          "stale": false
+        },
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "selected",
+          "selected_id": "b",
+          "auth_type": "api_key",
+          "strategy": "least_used",
+          "considered": [
+            "a",
+            "b"
+          ],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "healthy",
+          "eligible": false,
+          "ttl_seconds": 3600
+        },
+        "binding": "own",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "random_index_pick",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": {
+          "credential_pool_strategies": {
+            "openai": "random"
+          }
+        },
+        "candidates": [
+          {
+            "id": "a",
+            "provider": "openai",
+            "token_prefix": "",
+            "auth_type": null,
+            "priority": 0,
+            "request_count": 0,
+            "status": "ok",
+            "error_code": null,
+            "failure_reason": null,
+            "exhausted_until": null,
+            "expires_at": null,
+            "owner_profile": "default",
+            "valid": true,
+            "stale": false
+          },
+          {
+            "id": "b",
+            "provider": "openai",
+            "token_prefix": "",
+            "auth_type": null,
+            "priority": 5,
+            "request_count": 0,
+            "status": "ok",
+            "error_code": null,
+            "failure_reason": null,
+            "exhausted_until": null,
+            "expires_at": null,
+            "owner_profile": "default",
+            "valid": true,
+            "stale": false
+          }
+        ],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": 1,
+        "sole_credential": false,
+        "target": {
+          "id": "b",
+          "provider": "openai",
+          "token_prefix": "",
+          "auth_type": null,
+          "priority": 5,
+          "request_count": 0,
+          "status": "ok",
+          "error_code": null,
+          "failure_reason": null,
+          "exhausted_until": null,
+          "expires_at": null,
+          "owner_profile": "default",
+          "valid": true,
+          "stale": false
+        },
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "selected",
+          "selected_id": "b",
+          "auth_type": "api_key",
+          "strategy": "random",
+          "considered": [
+            "a",
+            "b"
+          ],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "healthy",
+          "eligible": false,
+          "ttl_seconds": 3600
+        },
+        "binding": "own",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "unknown_strategy_falls_back",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": {
+          "credential_pool_strategies": {
+            "openai": "BOGUS"
+          }
+        },
+        "candidates": [
+          {
+            "id": "a",
+            "provider": "openai",
+            "token_prefix": "",
+            "auth_type": null,
+            "priority": 0,
+            "request_count": 0,
+            "status": "ok",
+            "error_code": null,
+            "failure_reason": null,
+            "exhausted_until": null,
+            "expires_at": null,
+            "owner_profile": "default",
+            "valid": true,
+            "stale": false
+          },
+          {
+            "id": "b",
+            "provider": "openai",
+            "token_prefix": "",
+            "auth_type": null,
+            "priority": 5,
+            "request_count": 0,
+            "status": "ok",
+            "error_code": null,
+            "failure_reason": null,
+            "exhausted_until": null,
+            "expires_at": null,
+            "owner_profile": "default",
+            "valid": true,
+            "stale": false
+          }
+        ],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": {
+          "id": "a",
+          "provider": "openai",
+          "token_prefix": "",
+          "auth_type": null,
+          "priority": 0,
+          "request_count": 0,
+          "status": "ok",
+          "error_code": null,
+          "failure_reason": null,
+          "exhausted_until": null,
+          "expires_at": null,
+          "owner_profile": "default",
+          "valid": true,
+          "stale": false
+        },
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "selected",
+          "selected_id": "a",
+          "auth_type": "api_key",
+          "strategy": "fill_first",
+          "considered": [
+            "a",
+            "b"
+          ],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "healthy",
+          "eligible": false,
+          "ttl_seconds": 3600
+        },
+        "binding": "own",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "anthropic_oat_is_oauth",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [
+          {
+            "id": "oat",
+            "provider": "anthropic",
+            "token_prefix": "sk-ant-oat",
+            "auth_type": null,
+            "priority": 0,
+            "request_count": 0,
+            "status": "ok",
+            "error_code": null,
+            "failure_reason": null,
+            "exhausted_until": null,
+            "expires_at": null,
+            "owner_profile": "default",
+            "valid": true,
+            "stale": false
+          }
+        ],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": {
+          "id": "oat",
+          "provider": "anthropic",
+          "token_prefix": "sk-ant-oat",
+          "auth_type": null,
+          "priority": 0,
+          "request_count": 0,
+          "status": "ok",
+          "error_code": null,
+          "failure_reason": null,
+          "exhausted_until": null,
+          "expires_at": null,
+          "owner_profile": "default",
+          "valid": true,
+          "stale": false
+        },
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "selected",
+          "selected_id": "oat",
+          "auth_type": "oauth",
+          "strategy": "fill_first",
+          "considered": [
+            "oat"
+          ],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "healthy",
+          "eligible": false,
+          "ttl_seconds": 3600
+        },
+        "binding": "own",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "explicit_auth_type_kept",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [
+          {
+            "id": "oauth-row",
+            "provider": "openai",
+            "token_prefix": "",
+            "auth_type": "oauth-device",
+            "priority": 0,
+            "request_count": 0,
+            "status": "ok",
+            "error_code": null,
+            "failure_reason": null,
+            "exhausted_until": null,
+            "expires_at": null,
+            "owner_profile": "default",
+            "valid": true,
+            "stale": false
+          }
+        ],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": {
+          "id": "oauth-row",
+          "provider": "openai",
+          "token_prefix": "",
+          "auth_type": "oauth-device",
+          "priority": 0,
+          "request_count": 0,
+          "status": "ok",
+          "error_code": null,
+          "failure_reason": null,
+          "exhausted_until": null,
+          "expires_at": null,
+          "owner_profile": "default",
+          "valid": true,
+          "stale": false
+        },
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "selected",
+          "selected_id": "oauth-row",
+          "auth_type": "oauth-device",
+          "strategy": "fill_first",
+          "considered": [
+            "oauth-row"
+          ],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "healthy",
+          "eligible": false,
+          "ttl_seconds": 3600
+        },
+        "binding": "own",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "cooling_down_excluded",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [
+          {
+            "id": "bench",
+            "provider": "openai",
+            "token_prefix": "",
+            "auth_type": null,
+            "priority": 0,
+            "request_count": 0,
+            "status": "exhausted",
+            "error_code": 429,
+            "failure_reason": null,
+            "exhausted_until": 1800000600,
+            "expires_at": null,
+            "owner_profile": "default",
+            "valid": true,
+            "stale": false
+          }
+        ],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": {
+          "id": "bench",
+          "provider": "openai",
+          "token_prefix": "",
+          "auth_type": null,
+          "priority": 0,
+          "request_count": 0,
+          "status": "exhausted",
+          "error_code": 429,
+          "failure_reason": null,
+          "exhausted_until": 1800000600,
+          "expires_at": null,
+          "owner_profile": "default",
+          "valid": true,
+          "stale": false
+        },
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "no_usable_credential",
+          "selected_id": null,
+          "auth_type": "",
+          "strategy": "fill_first",
+          "considered": [],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "cooling_down",
+          "eligible": false,
+          "ttl_seconds": 3600
+        },
+        "binding": "own",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "cooldown_elapsed_selectable",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [
+          {
+            "id": "back",
+            "provider": "openai",
+            "token_prefix": "",
+            "auth_type": null,
+            "priority": 0,
+            "request_count": 0,
+            "status": "exhausted",
+            "error_code": 401,
+            "failure_reason": null,
+            "exhausted_until": 1799999999,
+            "expires_at": null,
+            "owner_profile": "default",
+            "valid": true,
+            "stale": false
+          }
+        ],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": {
+          "id": "back",
+          "provider": "openai",
+          "token_prefix": "",
+          "auth_type": null,
+          "priority": 0,
+          "request_count": 0,
+          "status": "exhausted",
+          "error_code": 401,
+          "failure_reason": null,
+          "exhausted_until": 1799999999,
+          "expires_at": null,
+          "owner_profile": "default",
+          "valid": true,
+          "stale": false
+        },
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "no_usable_credential",
+          "selected_id": null,
+          "auth_type": "",
+          "strategy": "fill_first",
+          "considered": [],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "expired",
+          "eligible": true,
+          "ttl_seconds": 300
+        },
+        "binding": "own",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "expired_token_not_selected",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [
+          {
+            "id": "stale-jwt",
+            "provider": "openai",
+            "token_prefix": "",
+            "auth_type": null,
+            "priority": 0,
+            "request_count": 0,
+            "status": "ok",
+            "error_code": null,
+            "failure_reason": null,
+            "exhausted_until": null,
+            "expires_at": 1799999999,
+            "owner_profile": "default",
+            "valid": true,
+            "stale": false
+          }
+        ],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": {
+          "id": "stale-jwt",
+          "provider": "openai",
+          "token_prefix": "",
+          "auth_type": null,
+          "priority": 0,
+          "request_count": 0,
+          "status": "ok",
+          "error_code": null,
+          "failure_reason": null,
+          "exhausted_until": null,
+          "expires_at": 1799999999,
+          "owner_profile": "default",
+          "valid": true,
+          "stale": false
+        },
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "no_usable_credential",
+          "selected_id": null,
+          "auth_type": "",
+          "strategy": "fill_first",
+          "considered": [],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "expired",
+          "eligible": true,
+          "ttl_seconds": 3600
+        },
+        "binding": "own",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "stale_refresh_due_selectable",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [
+          {
+            "id": "stale",
+            "provider": "openai",
+            "token_prefix": "",
+            "auth_type": null,
+            "priority": 0,
+            "request_count": 0,
+            "status": "ok",
+            "error_code": null,
+            "failure_reason": null,
+            "exhausted_until": null,
+            "expires_at": null,
+            "owner_profile": "default",
+            "valid": true,
+            "stale": true
+          }
+        ],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": {
+          "id": "stale",
+          "provider": "openai",
+          "token_prefix": "",
+          "auth_type": null,
+          "priority": 0,
+          "request_count": 0,
+          "status": "ok",
+          "error_code": null,
+          "failure_reason": null,
+          "exhausted_until": null,
+          "expires_at": null,
+          "owner_profile": "default",
+          "valid": true,
+          "stale": true
+        },
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "selected",
+          "selected_id": "stale",
+          "auth_type": "api_key",
+          "strategy": "fill_first",
+          "considered": [
+            "stale"
+          ],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "refresh_due",
+          "eligible": true,
+          "ttl_seconds": 3600
+        },
+        "binding": "own",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "dead_and_terminal_filtered",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [
+          {
+            "id": "dead",
+            "provider": "openai",
+            "token_prefix": "",
+            "auth_type": null,
+            "priority": 0,
+            "request_count": 0,
+            "status": "dead",
+            "error_code": null,
+            "failure_reason": null,
+            "exhausted_until": null,
+            "expires_at": null,
+            "owner_profile": "default",
+            "valid": true,
+            "stale": false
+          },
+          {
+            "id": "revoked",
+            "provider": "openai",
+            "token_prefix": "",
+            "auth_type": null,
+            "priority": 0,
+            "request_count": 0,
+            "status": "ok",
+            "error_code": null,
+            "failure_reason": "token_revoked",
+            "exhausted_until": null,
+            "expires_at": null,
+            "owner_profile": "default",
+            "valid": true,
+            "stale": false
+          }
+        ],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": {
+          "id": "dead",
+          "provider": "openai",
+          "token_prefix": "",
+          "auth_type": null,
+          "priority": 0,
+          "request_count": 0,
+          "status": "dead",
+          "error_code": null,
+          "failure_reason": null,
+          "exhausted_until": null,
+          "expires_at": null,
+          "owner_profile": "default",
+          "valid": true,
+          "stale": false
+        },
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "no_usable_credential",
+          "selected_id": null,
+          "auth_type": "",
+          "strategy": "fill_first",
+          "considered": [],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "dead_terminal",
+          "eligible": false,
+          "ttl_seconds": 3600
+        },
+        "binding": "own",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "invalid_only_fail_closed",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [
+          {
+            "id": "bad",
+            "provider": "openai",
+            "token_prefix": "",
+            "auth_type": null,
+            "priority": 0,
+            "request_count": 0,
+            "status": "ok",
+            "error_code": null,
+            "failure_reason": null,
+            "exhausted_until": null,
+            "expires_at": null,
+            "owner_profile": "default",
+            "valid": false,
+            "stale": false
+          }
+        ],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": {
+          "id": "bad",
+          "provider": "openai",
+          "token_prefix": "",
+          "auth_type": null,
+          "priority": 0,
+          "request_count": 0,
+          "status": "ok",
+          "error_code": null,
+          "failure_reason": null,
+          "exhausted_until": null,
+          "expires_at": null,
+          "owner_profile": "default",
+          "valid": false,
+          "stale": false
+        },
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "invalid_credential",
+          "selected_id": null,
+          "auth_type": "",
+          "strategy": "fill_first",
+          "considered": [],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "invalid",
+          "eligible": false,
+          "ttl_seconds": 3600
+        },
+        "binding": "own",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "launch_profile_leak_denied",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [
+          {
+            "id": "launch",
+            "provider": "openai",
+            "token_prefix": "",
+            "auth_type": null,
+            "priority": 0,
+            "request_count": 0,
+            "status": "ok",
+            "error_code": null,
+            "failure_reason": null,
+            "exhausted_until": null,
+            "expires_at": null,
+            "owner_profile": "default",
+            "valid": true,
+            "stale": false
+          }
+        ],
+        "scope": {
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": true,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": {
+          "id": "launch",
+          "provider": "openai",
+          "token_prefix": "",
+          "auth_type": null,
+          "priority": 0,
+          "request_count": 0,
+          "status": "ok",
+          "error_code": null,
+          "failure_reason": null,
+          "exhausted_until": null,
+          "expires_at": null,
+          "owner_profile": "default",
+          "valid": true,
+          "stale": false
+        },
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "scope_denied",
+          "selected_id": null,
+          "auth_type": "",
+          "strategy": "fill_first",
+          "considered": [],
+          "denied": [
+            "launch"
+          ]
+        },
+        "rotation": {
+          "verdict": "healthy",
+          "eligible": false,
+          "ttl_seconds": 3600
+        },
+        "binding": "launch_profile_leak",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "routed_secondary_own_credential",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [
+          {
+            "id": "own",
+            "provider": "openai",
+            "token_prefix": "",
+            "auth_type": null,
+            "priority": 0,
+            "request_count": 0,
+            "status": "ok",
+            "error_code": null,
+            "failure_reason": null,
+            "exhausted_until": null,
+            "expires_at": null,
+            "owner_profile": "alpha",
+            "valid": true,
+            "stale": false
+          }
+        ],
+        "scope": {
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": true,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": {
+          "id": "own",
+          "provider": "openai",
+          "token_prefix": "",
+          "auth_type": null,
+          "priority": 0,
+          "request_count": 0,
+          "status": "ok",
+          "error_code": null,
+          "failure_reason": null,
+          "exhausted_until": null,
+          "expires_at": null,
+          "owner_profile": "alpha",
+          "valid": true,
+          "stale": false
+        },
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "selected",
+          "selected_id": "own",
+          "auth_type": "api_key",
+          "strategy": "fill_first",
+          "considered": [
+            "own"
+          ],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "healthy",
+          "eligible": false,
+          "ttl_seconds": 3600
+        },
+        "binding": "own",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "inherited_child_selected",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [
+          {
+            "id": "inherited",
+            "provider": "openai",
+            "token_prefix": "",
+            "auth_type": null,
+            "priority": 0,
+            "request_count": 0,
+            "status": "ok",
+            "error_code": null,
+            "failure_reason": null,
+            "exhausted_until": null,
+            "expires_at": null,
+            "owner_profile": "parent",
+            "valid": true,
+            "stale": false
+          }
+        ],
+        "scope": {
+          "served_profile": "child",
+          "launch_profile": "default",
+          "routed": true,
+          "inherited_profiles": [
+            "parent"
+          ]
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": {
+          "id": "inherited",
+          "provider": "openai",
+          "token_prefix": "",
+          "auth_type": null,
+          "priority": 0,
+          "request_count": 0,
+          "status": "ok",
+          "error_code": null,
+          "failure_reason": null,
+          "exhausted_until": null,
+          "expires_at": null,
+          "owner_profile": "parent",
+          "valid": true,
+          "stale": false
+        },
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "selected",
+          "selected_id": "inherited",
+          "auth_type": "api_key",
+          "strategy": "fill_first",
+          "considered": [
+            "inherited"
+          ],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "healthy",
+          "eligible": false,
+          "ttl_seconds": 3600
+        },
+        "binding": "inherited",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "cross_profile_denied",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [
+          {
+            "id": "foreign",
+            "provider": "openai",
+            "token_prefix": "",
+            "auth_type": null,
+            "priority": 0,
+            "request_count": 0,
+            "status": "ok",
+            "error_code": null,
+            "failure_reason": null,
+            "exhausted_until": null,
+            "expires_at": null,
+            "owner_profile": "beta",
+            "valid": true,
+            "stale": false
+          }
+        ],
+        "scope": {
+          "served_profile": "alpha",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": {
+          "id": "foreign",
+          "provider": "openai",
+          "token_prefix": "",
+          "auth_type": null,
+          "priority": 0,
+          "request_count": 0,
+          "status": "ok",
+          "error_code": null,
+          "failure_reason": null,
+          "exhausted_until": null,
+          "expires_at": null,
+          "owner_profile": "beta",
+          "valid": true,
+          "stale": false
+        },
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "scope_denied",
+          "selected_id": null,
+          "auth_type": "",
+          "strategy": "fill_first",
+          "considered": [],
+          "denied": [
+            "foreign"
+          ]
+        },
+        "rotation": {
+          "verdict": "healthy",
+          "eligible": false,
+          "ttl_seconds": 3600
+        },
+        "binding": "cross_profile",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "unscoped_empty_owner",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [
+          {
+            "id": "nobody",
+            "provider": "openai",
+            "token_prefix": "",
+            "auth_type": null,
+            "priority": 0,
+            "request_count": 0,
+            "status": "ok",
+            "error_code": null,
+            "failure_reason": null,
+            "exhausted_until": null,
+            "expires_at": null,
+            "owner_profile": "",
+            "valid": true,
+            "stale": false
+          }
+        ],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": {
+          "id": "nobody",
+          "provider": "openai",
+          "token_prefix": "",
+          "auth_type": null,
+          "priority": 0,
+          "request_count": 0,
+          "status": "ok",
+          "error_code": null,
+          "failure_reason": null,
+          "exhausted_until": null,
+          "expires_at": null,
+          "owner_profile": "",
+          "valid": true,
+          "stale": false
+        },
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "scope_denied",
+          "selected_id": null,
+          "auth_type": "",
+          "strategy": "fill_first",
+          "considered": [],
+          "denied": [
+            "nobody"
+          ]
+        },
+        "rotation": {
+          "verdict": "healthy",
+          "eligible": false,
+          "ttl_seconds": 3600
+        },
+        "binding": "unscoped",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "terminal_reason_rotation",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": {
+          "id": "revoked",
+          "provider": "openai",
+          "token_prefix": "",
+          "auth_type": null,
+          "priority": 0,
+          "request_count": 0,
+          "status": "ok",
+          "error_code": null,
+          "failure_reason": "token_revoked",
+          "exhausted_until": null,
+          "expires_at": null,
+          "owner_profile": "default",
+          "valid": true,
+          "stale": false
+        },
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "no_usable_credential",
+          "selected_id": null,
+          "auth_type": "",
+          "strategy": "fill_first",
+          "considered": [],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "dead_terminal",
+          "eligible": false,
+          "ttl_seconds": 3600
+        },
+        "binding": "own",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "persist_failed_rotation",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": {
+          "id": "spent",
+          "provider": "openai",
+          "token_prefix": "",
+          "auth_type": null,
+          "priority": 0,
+          "request_count": 0,
+          "status": "ok",
+          "error_code": null,
+          "failure_reason": "credential_persist_failed",
+          "exhausted_until": null,
+          "expires_at": null,
+          "owner_profile": "default",
+          "valid": true,
+          "stale": false
+        },
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "no_usable_credential",
+          "selected_id": null,
+          "auth_type": "",
+          "strategy": "fill_first",
+          "considered": [],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "dead_terminal",
+          "eligible": false,
+          "ttl_seconds": 3600
+        },
+        "binding": "own",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "healthy_rotation",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": {
+          "id": "good",
+          "provider": "openai",
+          "token_prefix": "",
+          "auth_type": null,
+          "priority": 0,
+          "request_count": 0,
+          "status": "ok",
+          "error_code": null,
+          "failure_reason": null,
+          "exhausted_until": null,
+          "expires_at": null,
+          "owner_profile": "default",
+          "valid": true,
+          "stale": false
+        },
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "no_usable_credential",
+          "selected_id": null,
+          "auth_type": "",
+          "strategy": "fill_first",
+          "considered": [],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "healthy",
+          "eligible": false,
+          "ttl_seconds": 3600
+        },
+        "binding": "own",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "billing_ttl_full_bench",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": true,
+        "target": {
+          "id": "billed",
+          "provider": "openai",
+          "token_prefix": "",
+          "auth_type": null,
+          "priority": 0,
+          "request_count": 0,
+          "status": "ok",
+          "error_code": 402,
+          "failure_reason": "billing",
+          "exhausted_until": null,
+          "expires_at": null,
+          "owner_profile": "default",
+          "valid": true,
+          "stale": false
+        },
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "no_usable_credential",
+          "selected_id": null,
+          "auth_type": "",
+          "strategy": "fill_first",
+          "considered": [],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "healthy",
+          "eligible": false,
+          "ttl_seconds": 3600
+        },
+        "binding": "own",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "secret_with_explicit_env_name",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": null,
+        "env": {
+          "key": "client_secret",
+          "is_secret": true,
+          "env_name": "ANTHROPIC_CLIENT_SECRET"
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "no_usable_credential",
+          "selected_id": null,
+          "auth_type": "",
+          "strategy": "fill_first",
+          "considered": [],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "absent",
+          "eligible": false,
+          "ttl_seconds": 0
+        },
+        "binding": "unscoped",
+        "env_route": {
+          "destination": "dotenv",
+          "reason": "secret_only",
+          "env_name": "ANTHROPIC_CLIENT_SECRET"
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "secret_without_env_name_refused",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": null,
+        "env": {
+          "key": "client_secret",
+          "is_secret": true,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "no_usable_credential",
+          "selected_id": null,
+          "auth_type": "",
+          "strategy": "fill_first",
+          "considered": [],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "absent",
+          "eligible": false,
+          "ttl_seconds": 0
+        },
+        "binding": "unscoped",
+        "env_route": {
+          "destination": "refused",
+          "reason": "missing_env_name",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "secret_shape_uses_key_as_env_name",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": null,
+        "env": {
+          "key": "OPENAI_API_KEY",
+          "is_secret": true,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "no_usable_credential",
+          "selected_id": null,
+          "auth_type": "",
+          "strategy": "fill_first",
+          "considered": [],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "absent",
+          "eligible": false,
+          "ttl_seconds": 0
+        },
+        "binding": "unscoped",
+        "env_route": {
+          "destination": "dotenv",
+          "reason": "secret_only",
+          "env_name": "OPENAI_API_KEY"
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "non_secret_upper_snake",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": null,
+        "env": {
+          "key": "HERMES_TIMEZONE",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "no_usable_credential",
+          "selected_id": null,
+          "auth_type": "",
+          "strategy": "fill_first",
+          "considered": [],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "absent",
+          "eligible": false,
+          "ttl_seconds": 0
+        },
+        "binding": "unscoped",
+        "env_route": {
+          "destination": "dotenv",
+          "reason": "env_setting_shape",
+          "env_name": "HERMES_TIMEZONE"
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "non_secret_dotted",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": null,
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "request failed for model m",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "no_usable_credential",
+          "selected_id": null,
+          "auth_type": "",
+          "strategy": "fill_first",
+          "considered": [],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "absent",
+          "eligible": false,
+          "ttl_seconds": 0
+        },
+        "binding": "unscoped",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "request failed for model m",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "redacts_known_secret",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": null,
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "Invalid API key sk-ant-OPAQUE12345",
+          "known_secrets": [
+            "sk-ant-OPAQUE12345"
+          ]
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "no_usable_credential",
+          "selected_id": null,
+          "auth_type": "",
+          "strategy": "fill_first",
+          "considered": [],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "absent",
+          "eligible": false,
+          "ttl_seconds": 0
+        },
+        "binding": "unscoped",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "redacted",
+          "redacted_diagnostic": "Invalid API key ***",
+          "replaced_count": 1
+        }
+      }
+    },
+    {
+      "id": "pattern_prefix_without_known_secret",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": null,
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "Bearer abcdabcdabcd",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "no_usable_credential",
+          "selected_id": null,
+          "auth_type": "",
+          "strategy": "fill_first",
+          "considered": [],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "absent",
+          "eligible": false,
+          "ttl_seconds": 0
+        },
+        "binding": "unscoped",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "pattern_pass_required",
+          "redacted_diagnostic": "Bearer abcdabcdabcd",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "clean_diagnostic",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": null,
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "retry the request",
+          "known_secrets": []
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "no_usable_credential",
+          "selected_id": null,
+          "auth_type": "",
+          "strategy": "fill_first",
+          "considered": [],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "absent",
+          "eligible": false,
+          "ttl_seconds": 0
+        },
+        "binding": "unscoped",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "retry the request",
+          "replaced_count": 0
+        }
+      }
+    },
+    {
+      "id": "short_secret_not_replaced",
+      "facts": {
+        "provider": "openai",
+        "strategy_config": null,
+        "candidates": [],
+        "scope": {
+          "served_profile": "default",
+          "launch_profile": "default",
+          "routed": false,
+          "inherited_profiles": []
+        },
+        "now_seconds": 1800000000,
+        "random_pick_index": null,
+        "sole_credential": false,
+        "target": null,
+        "env": {
+          "key": "display.skin",
+          "is_secret": false,
+          "env_name": null
+        },
+        "diagnostic": {
+          "diagnostic": "retry the request",
+          "known_secrets": [
+            "short"
+          ]
+        }
+      },
+      "expected": {
+        "selection": {
+          "verdict": "no_usable_credential",
+          "selected_id": null,
+          "auth_type": "",
+          "strategy": "fill_first",
+          "considered": [],
+          "denied": []
+        },
+        "rotation": {
+          "verdict": "absent",
+          "eligible": false,
+          "ttl_seconds": 0
+        },
+        "binding": "unscoped",
+        "env_route": {
+          "destination": "config_yaml",
+          "reason": "config_setting",
+          "env_name": null
+        },
+        "redaction": {
+          "verdict": "clean",
+          "redacted_diagnostic": "retry the request",
+          "replaced_count": 0
+        }
+      }
+    }
+  ]
+}

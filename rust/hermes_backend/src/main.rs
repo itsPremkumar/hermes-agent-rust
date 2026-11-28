@@ -987,8 +987,11 @@ async fn run() -> Result<()> {
                 boot_facts,
                 desktop_facts,
                 rest_facts,
-                Some(turn),
-                store,
+                hermes_backend::gateway_server::ServeExtras {
+                    turn: Some(turn),
+                    store,
+                    approval: hermes_backend::gateway_approval::ApprovalHub::new(),
+                },
             )
             .await?;
         }

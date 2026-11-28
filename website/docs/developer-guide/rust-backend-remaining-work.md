@@ -117,7 +117,17 @@ probes) with shell metacharacters rejected. Anything requiring approval is **den
 serverâ†’client request transport is not live â€” no silent bypass. Arbitrary command execution,
 terminal process registry, delegation, MCP, browser and vision executors remain stubbed.
 
-Wave 2 gates: clippy `-D warnings` clean, **1643 Rust tests**, Python fixture freshness 15/15.
+Wave 2 gates: clippy `-D warnings` clean, **1668 Rust tests**, Python fixture freshness 15/15.
+
+### Wave 3 (in flight)
+
+Three parallel agents delivered: a live `gateway_approval.rs` hub (server→client `srq-` requests using the P3 pure decisions), plus pure cores for MCP client/discovery (43 cases) and provider auth/rotation (32 cases). Parent wired the hub into `gateway_server.rs`:
+- `client.capabilities {server_requests:true}` records capability
+- `srq-<id>` answer frames are routed to the hub before RPC parsing
+- a 25 ms tick drains the hub outbox to the same WebSocket
+- `ServeExtras` bundles turn/store/hub to keep `serve` within the arity cap
+
+**Honest limitation:** `native_exec.rs` does **not** yet call the hub. The synchronous `Tool::execute` sink cannot block on a viewer reply while the async frame loop is awaiting the turn — doing so would deadlock until timeout. Wiring it requires making tool execution async (or moving the turn loop to a dedicated task with an answer pump). Until that refactor, arbitrary command execution remains fail-closed denied; the transport itself is live and unit-tested in memory.
 
 ## 5. First slice: P0 â€” session replay ring
 

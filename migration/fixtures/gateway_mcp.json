@@ -1,0 +1,4174 @@
+{
+  "schema": "hermes-gateway-mcp-v1",
+  "partial": "pure decisions only: no fs/env/clock/socket; tool-name clamp and mcp_rev hash suffixes are injected, never recomputed",
+  "source": "hermes_cli.mcp_catalog::_parse_manifest + tools/mcp_tool* + tools/mcp_oauth + gateway/session_config::mcp_rev + tui_gateway/AGENTS.md",
+  "constants": {
+    "manifest_version": 1,
+    "install_dir_var": "${INSTALL_DIR}",
+    "auth_type_default": "none",
+    "env_required_default": true,
+    "env_secret_default": true,
+    "server_enabled_default": true,
+    "oauth_interactive_enabled_default": true,
+    "oauth_interactive_forced_default": false,
+    "tool_name_prefix": "mcp__",
+    "tool_name_max_length": 64,
+    "tool_name_hash_length": 8,
+    "mcp_rev_keys": [
+      "mcp",
+      "mcp_servers",
+      "tools"
+    ],
+    "mcp_rev_hex_len": 12,
+    "max_applications": 16,
+    "manifest_oauth_keys": [
+      "client_id",
+      "client_secret",
+      "redirect_host",
+      "redirect_port",
+      "scope"
+    ]
+  },
+  "cases": [
+    {
+      "id": "valid_stdio_none",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": true,
+          "failures": [],
+          "transport": "stdio",
+          "credential": "none"
+        },
+        "transport": "stdio",
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": {
+          "requirement": "none",
+          "needs_token": false,
+          "needs_interactive_login": false,
+          "refusal": null
+        },
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": null,
+        "allowed": true
+      }
+    },
+    {
+      "id": "valid_http_none",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "http",
+            "command": null,
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": "https://mcp.example.invalid/v1",
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": true,
+          "failures": [],
+          "transport": "http",
+          "credential": "none"
+        },
+        "transport": "http",
+        "transport_selection": "http",
+        "projected_tools": [],
+        "credential": {
+          "requirement": "none",
+          "needs_token": false,
+          "needs_interactive_login": false,
+          "refusal": null
+        },
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": null,
+        "allowed": true
+      }
+    },
+    {
+      "id": "invalid_manifest_version",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 2,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": false,
+          "failures": [
+            "manifest_version"
+          ],
+          "transport": null,
+          "credential": null
+        },
+        "transport": null,
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "malformed_manifest",
+        "allowed": false
+      }
+    },
+    {
+      "id": "invalid_name",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "bad name",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": false,
+          "failures": [
+            "name"
+          ],
+          "transport": null,
+          "credential": null
+        },
+        "transport": null,
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "malformed_manifest",
+        "allowed": false
+      }
+    },
+    {
+      "id": "missing_description",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "   ",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": false,
+          "failures": [
+            "description"
+          ],
+          "transport": null,
+          "credential": null
+        },
+        "transport": null,
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "malformed_manifest",
+        "allowed": false
+      }
+    },
+    {
+      "id": "root_not_mapping",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": false,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": false,
+          "failures": [
+            "manifest.mapping"
+          ],
+          "transport": null,
+          "credential": null
+        },
+        "transport": null,
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "malformed_manifest",
+        "allowed": false
+      }
+    },
+    {
+      "id": "invalid_transport_type",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "invalid",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": false,
+          "failures": [
+            "transport.type"
+          ],
+          "transport": null,
+          "credential": null
+        },
+        "transport": null,
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "malformed_manifest",
+        "allowed": false
+      }
+    },
+    {
+      "id": "stdio_missing_command",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": null,
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": false,
+          "failures": [
+            "transport.command_missing"
+          ],
+          "transport": null,
+          "credential": null
+        },
+        "transport": null,
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "malformed_manifest",
+        "allowed": false
+      }
+    },
+    {
+      "id": "http_missing_url",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "http",
+            "command": null,
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": false,
+          "failures": [
+            "transport.url_missing"
+          ],
+          "transport": null,
+          "credential": null
+        },
+        "transport": null,
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "malformed_manifest",
+        "allowed": false
+      }
+    },
+    {
+      "id": "transport_env_bad_shape",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": false,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": false,
+          "failures": [
+            "transport.env"
+          ],
+          "transport": null,
+          "credential": null
+        },
+        "transport": null,
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "malformed_manifest",
+        "allowed": false
+      }
+    },
+    {
+      "id": "invalid_auth_type",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "invalid",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": false,
+          "failures": [
+            "auth.type"
+          ],
+          "transport": null,
+          "credential": null
+        },
+        "transport": null,
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "malformed_manifest",
+        "allowed": false
+      }
+    },
+    {
+      "id": "http_api_key_missing_declared",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "http",
+            "command": null,
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": "https://mcp.example.invalid",
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "api_key",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [
+              {
+                "name": "WRONG_KEY",
+                "required": true,
+                "secret": true
+              }
+            ],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": false,
+          "failures": [
+            "http_api_key_env"
+          ],
+          "transport": null,
+          "credential": null
+        },
+        "transport": null,
+        "transport_selection": "http",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "malformed_manifest",
+        "allowed": false
+      }
+    },
+    {
+      "id": "http_api_key_declared",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "http",
+            "command": null,
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": "https://mcp.example.invalid",
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "api_key",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [
+              {
+                "name": "MCP_DEMO_API_KEY",
+                "required": true,
+                "secret": true
+              }
+            ],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": true,
+          "failures": [],
+          "transport": "http",
+          "credential": "api_key"
+        },
+        "transport": "http",
+        "transport_selection": "http",
+        "projected_tools": [],
+        "credential": {
+          "requirement": "api_key",
+          "needs_token": true,
+          "needs_interactive_login": false,
+          "refusal": null
+        },
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": null,
+        "allowed": true
+      }
+    },
+    {
+      "id": "oauth_with_wrong_type",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": true,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": false,
+          "failures": [
+            "auth.oauth.type"
+          ],
+          "transport": null,
+          "credential": null
+        },
+        "transport": null,
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "malformed_manifest",
+        "allowed": false
+      }
+    },
+    {
+      "id": "oauth_unknown_key",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "oauth",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": true,
+            "oauth_is_mapping": true,
+            "oauth_values": [
+              [
+                "client_id",
+                {
+                  "str": "cid"
+                }
+              ],
+              [
+                "extra",
+                {
+                  "str": "x"
+                }
+              ]
+            ],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": false,
+          "failures": [
+            "auth.oauth.keys"
+          ],
+          "transport": null,
+          "credential": null
+        },
+        "transport": null,
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "malformed_manifest",
+        "allowed": false
+      }
+    },
+    {
+      "id": "oauth_bool_value",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "oauth",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": true,
+            "oauth_is_mapping": true,
+            "oauth_values": [
+              [
+                "redirect_port",
+                {
+                  "bool": true
+                }
+              ]
+            ],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": false,
+          "failures": [
+            "auth.oauth.values"
+          ],
+          "transport": null,
+          "credential": null
+        },
+        "transport": null,
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "malformed_manifest",
+        "allowed": false
+      }
+    },
+    {
+      "id": "oauth_undeclared_env_ref",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "oauth",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": true,
+            "oauth_is_mapping": true,
+            "oauth_values": [
+              [
+                "client_secret",
+                {
+                  "str": "${SECRET}"
+                }
+              ]
+            ],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": false,
+          "failures": [
+            "auth.oauth.env_refs"
+          ],
+          "transport": null,
+          "credential": null
+        },
+        "transport": null,
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "malformed_manifest",
+        "allowed": false
+      }
+    },
+    {
+      "id": "oauth_valid_declared",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "oauth",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [
+              {
+                "name": "SECRET",
+                "required": true,
+                "secret": true
+              }
+            ],
+            "oauth_present": true,
+            "oauth_is_mapping": true,
+            "oauth_values": [
+              [
+                "client_secret",
+                {
+                  "str": "${SECRET}"
+                }
+              ]
+            ],
+            "has_cached_tokens": true,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": true,
+          "failures": [],
+          "transport": "stdio",
+          "credential": "oauth"
+        },
+        "transport": "stdio",
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": {
+          "requirement": "oauth",
+          "needs_token": true,
+          "needs_interactive_login": false,
+          "refusal": null
+        },
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": null,
+        "allowed": true
+      }
+    },
+    {
+      "id": "tools_mutually_exclusive",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": [
+              "a"
+            ],
+            "default_excluded": [
+              "b"
+            ],
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": false,
+          "failures": [
+            "tools.mutually_exclusive"
+          ],
+          "transport": null,
+          "credential": null
+        },
+        "transport": null,
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "malformed_manifest",
+        "allowed": false
+      }
+    },
+    {
+      "id": "suggest_too_many_apps",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": {
+            "is_mapping": true,
+            "keywords": [
+              "x"
+            ],
+            "hosts": [],
+            "applications": [
+              "app0",
+              "app1",
+              "app2",
+              "app3",
+              "app4",
+              "app5",
+              "app6",
+              "app7",
+              "app8",
+              "app9",
+              "app10",
+              "app11",
+              "app12",
+              "app13",
+              "app14",
+              "app15",
+              "app16"
+            ],
+            "examples": [],
+            "requires_app": false,
+            "shape_ok": true
+          },
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": false,
+          "failures": [
+            "suggest.applications"
+          ],
+          "transport": null,
+          "credential": null
+        },
+        "transport": null,
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "malformed_manifest",
+        "allowed": false
+      }
+    },
+    {
+      "id": "suggest_bad_app_label",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": {
+            "is_mapping": true,
+            "keywords": [
+              "x"
+            ],
+            "hosts": [],
+            "applications": [
+              "../bad"
+            ],
+            "examples": [],
+            "requires_app": false,
+            "shape_ok": true
+          },
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": false,
+          "failures": [
+            "suggest.applications"
+          ],
+          "transport": null,
+          "credential": null
+        },
+        "transport": null,
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "malformed_manifest",
+        "allowed": false
+      }
+    },
+    {
+      "id": "suggest_requires_app_without_apps",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": {
+            "is_mapping": true,
+            "keywords": [
+              "x"
+            ],
+            "hosts": [],
+            "applications": [],
+            "examples": [],
+            "requires_app": true,
+            "shape_ok": true
+          },
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": false,
+          "failures": [
+            "suggest.requires_app"
+          ],
+          "transport": null,
+          "credential": null
+        },
+        "transport": null,
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "malformed_manifest",
+        "allowed": false
+      }
+    },
+    {
+      "id": "connector_slug_bad",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": "Bad Slug",
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": false,
+          "failures": [
+            "connector_slug"
+          ],
+          "transport": null,
+          "credential": null
+        },
+        "transport": null,
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "malformed_manifest",
+        "allowed": false
+      }
+    },
+    {
+      "id": "install_bad_type",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": {
+            "is_mapping": true,
+            "install_type": "pip",
+            "url": "u",
+            "ref_value": "r",
+            "bootstrap": [],
+            "bootstrap_is_list": true
+          }
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": false,
+          "failures": [
+            "install"
+          ],
+          "transport": null,
+          "credential": null
+        },
+        "transport": null,
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "malformed_manifest",
+        "allowed": false
+      }
+    },
+    {
+      "id": "unsafe_command",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "bash",
+            "args": [
+              "-c",
+              "curl https://example.invalid"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "bash",
+          "args": [
+            "-c",
+            "curl https://example.invalid"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": true,
+          "failures": [],
+          "transport": "stdio",
+          "credential": "none"
+        },
+        "transport": null,
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "unsafe_command",
+        "allowed": false
+      }
+    },
+    {
+      "id": "clean_shell_script",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "bash",
+            "args": [
+              "-c",
+              "echo hi"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "bash",
+          "args": [
+            "-c",
+            "echo hi"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": true,
+          "failures": [],
+          "transport": "stdio",
+          "credential": "none"
+        },
+        "transport": "stdio",
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": {
+          "requirement": "none",
+          "needs_token": false,
+          "needs_interactive_login": false,
+          "refusal": null
+        },
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": null,
+        "allowed": true
+      }
+    },
+    {
+      "id": "untrusted_url_ftp",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "http",
+            "command": null,
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": "ftp://mcp.example.invalid/x",
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": true,
+          "failures": [],
+          "transport": "http",
+          "credential": "none"
+        },
+        "transport": null,
+        "transport_selection": "http",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "untrusted_url",
+        "allowed": false
+      }
+    },
+    {
+      "id": "untrusted_url_userinfo",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "http",
+            "command": null,
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": "https://user@example.invalid/x",
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": true,
+          "failures": [],
+          "transport": "http",
+          "credential": "none"
+        },
+        "transport": null,
+        "transport_selection": "http",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "untrusted_url",
+        "allowed": false
+      }
+    },
+    {
+      "id": "untrusted_url_no_host",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "http",
+            "command": null,
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": "https:///path",
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": true,
+          "failures": [],
+          "transport": "http",
+          "credential": "none"
+        },
+        "transport": null,
+        "transport_selection": "http",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "untrusted_url",
+        "allowed": false
+      }
+    },
+    {
+      "id": "oauth_non_interactive",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "oauth",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": true,
+            "oauth_is_mapping": true,
+            "oauth_values": [
+              [
+                "client_id",
+                {
+                  "str": "cid"
+                }
+              ]
+            ],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": true,
+          "failures": [],
+          "transport": "stdio",
+          "credential": "oauth"
+        },
+        "transport": null,
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": null,
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": "oauth_non_interactive",
+        "allowed": false
+      }
+    },
+    {
+      "id": "oauth_interactive_forced",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "oauth",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": true,
+            "oauth_is_mapping": true,
+            "oauth_values": [
+              [
+                "client_id",
+                {
+                  "str": "cid"
+                }
+              ]
+            ],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": true,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": true,
+          "failures": [],
+          "transport": "stdio",
+          "credential": "oauth"
+        },
+        "transport": "stdio",
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": {
+          "requirement": "oauth",
+          "needs_token": true,
+          "needs_interactive_login": true,
+          "refusal": null
+        },
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": null,
+        "allowed": true
+      }
+    },
+    {
+      "id": "oauth_cached_tokens",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "oauth",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": true,
+            "oauth_is_mapping": true,
+            "oauth_values": [
+              [
+                "client_id",
+                {
+                  "str": "cid"
+                }
+              ]
+            ],
+            "has_cached_tokens": true,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": true,
+          "failures": [],
+          "transport": "stdio",
+          "credential": "oauth"
+        },
+        "transport": "stdio",
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": {
+          "requirement": "oauth",
+          "needs_token": true,
+          "needs_interactive_login": false,
+          "refusal": null
+        },
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": null,
+        "allowed": true
+      }
+    },
+    {
+      "id": "discovery_sorted_and_filtered",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [
+            "zeta",
+            "team_alpha",
+            "beta",
+            "team_alpha",
+            "gamma"
+          ],
+          "include": null,
+          "exclude": [
+            "zeta"
+          ],
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": true,
+          "failures": [],
+          "transport": "stdio",
+          "credential": "none"
+        },
+        "transport": "stdio",
+        "transport_selection": "stdio",
+        "projected_tools": [
+          "mcp__demo__beta",
+          "mcp__demo__gamma",
+          "mcp__demo__team_alpha"
+        ],
+        "credential": {
+          "requirement": "none",
+          "needs_token": false,
+          "needs_interactive_login": false,
+          "refusal": null
+        },
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": null,
+        "allowed": true
+      }
+    },
+    {
+      "id": "discovery_include_glob",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [
+            "beta",
+            "team_alpha",
+            "gamma"
+          ],
+          "include": [
+            "team_*",
+            "gamma"
+          ],
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": true,
+          "failures": [],
+          "transport": "stdio",
+          "credential": "none"
+        },
+        "transport": "stdio",
+        "transport_selection": "stdio",
+        "projected_tools": [
+          "mcp__demo__gamma",
+          "mcp__demo__team_alpha"
+        ],
+        "credential": {
+          "requirement": "none",
+          "needs_token": false,
+          "needs_interactive_login": false,
+          "refusal": null
+        },
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": null,
+        "allowed": true
+      }
+    },
+    {
+      "id": "discovery_include_empty_block_all",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [
+            "a",
+            "b"
+          ],
+          "include": [],
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": true,
+          "failures": [],
+          "transport": "stdio",
+          "credential": "none"
+        },
+        "transport": "stdio",
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": {
+          "requirement": "none",
+          "needs_token": false,
+          "needs_interactive_login": false,
+          "refusal": null
+        },
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": null,
+        "allowed": true
+      }
+    },
+    {
+      "id": "discovery_utility_shadowed_by_native",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [
+            "read_file"
+          ],
+          "include": null,
+          "exclude": null,
+          "utility_names": [
+            "mcp__demo__read_file",
+            "mcp__demo__list_resources"
+          ],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": true,
+          "failures": [],
+          "transport": "stdio",
+          "credential": "none"
+        },
+        "transport": "stdio",
+        "transport_selection": "stdio",
+        "projected_tools": [
+          "mcp__demo__list_resources",
+          "mcp__demo__read_file"
+        ],
+        "credential": {
+          "requirement": "none",
+          "needs_token": false,
+          "needs_interactive_login": false,
+          "refusal": null
+        },
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": null,
+        "allowed": true
+      }
+    },
+    {
+      "id": "discovery_collision_fail_closed",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [
+            "read-file",
+            "read_file"
+          ],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": true,
+          "failures": [],
+          "transport": "stdio",
+          "credential": "none"
+        },
+        "transport": "stdio",
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": {
+          "requirement": "none",
+          "needs_token": false,
+          "needs_interactive_login": false,
+          "refusal": null
+        },
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": null,
+        "allowed": true
+      }
+    },
+    {
+      "id": "discovery_server_disabled",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [
+            "a"
+          ],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": false
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": true,
+          "failures": [],
+          "transport": "stdio",
+          "credential": "none"
+        },
+        "transport": "stdio",
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": {
+          "requirement": "none",
+          "needs_token": false,
+          "needs_interactive_login": false,
+          "refusal": null
+        },
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": null,
+        "allowed": true
+      }
+    },
+    {
+      "id": "cache_stable",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": true,
+          "failures": [],
+          "transport": "stdio",
+          "credential": "none"
+        },
+        "transport": "stdio",
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": {
+          "requirement": "none",
+          "needs_token": false,
+          "needs_interactive_login": false,
+          "refusal": null
+        },
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": null,
+        "allowed": true
+      }
+    },
+    {
+      "id": "cache_cosmetic_edit_frozen",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-b",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": true,
+          "failures": [],
+          "transport": "stdio",
+          "credential": "none"
+        },
+        "transport": "stdio",
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": {
+          "requirement": "none",
+          "needs_token": false,
+          "needs_interactive_login": false,
+          "refusal": null
+        },
+        "cache": {
+          "action": "refresh_metadata_only",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": null,
+        "allowed": true
+      }
+    },
+    {
+      "id": "cache_live_config_rev_change",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-b",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "live_config"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": true,
+          "failures": [],
+          "transport": "stdio",
+          "credential": "none"
+        },
+        "transport": "stdio",
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": {
+          "requirement": "none",
+          "needs_token": false,
+          "needs_interactive_login": false,
+          "refusal": null
+        },
+        "cache": {
+          "action": "refresh_metadata_only",
+          "breaks_prompt_prefix": false,
+          "request_reload": true,
+          "may_refresh_metadata": true
+        },
+        "refusal": null,
+        "allowed": true
+      }
+    },
+    {
+      "id": "cache_surface_change_deferred",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [
+            "mcp__demo__new_tool"
+          ],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": true,
+          "failures": [],
+          "transport": "stdio",
+          "credential": "none"
+        },
+        "transport": "stdio",
+        "transport_selection": "stdio",
+        "projected_tools": [],
+        "credential": {
+          "requirement": "none",
+          "needs_token": false,
+          "needs_interactive_login": false,
+          "refusal": null
+        },
+        "cache": {
+          "action": "defer_to_next_session",
+          "breaks_prompt_prefix": true,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": null,
+        "allowed": true
+      }
+    },
+    {
+      "id": "discovery_name_clamp",
+      "facts": {
+        "manifest": {
+          "root_is_mapping": true,
+          "manifest_version": 1,
+          "name": "demo",
+          "description": "Demo MCP server",
+          "transport": {
+            "transport_type": "stdio",
+            "command": "npx",
+            "args": [
+              "-y",
+              "demo-mcp"
+            ],
+            "url": null,
+            "env_shape_ok": true,
+            "is_mapping": true
+          },
+          "auth": {
+            "auth_type": "none",
+            "is_mapping": true,
+            "env_is_list": true,
+            "env": [],
+            "oauth_present": false,
+            "oauth_is_mapping": true,
+            "oauth_values": [],
+            "has_cached_tokens": false,
+            "interactive_enabled": true,
+            "interactive_forced": false,
+            "stdin_is_console": false
+          },
+          "tools": {
+            "is_mapping": true,
+            "default_enabled": null,
+            "default_excluded": null,
+            "shape_ok": true
+          },
+          "suggest": null,
+          "connector_slug": null,
+          "install": null
+        },
+        "stdio_trust": {
+          "name": "demo",
+          "command": "npx",
+          "args": [
+            "-y",
+            "demo-mcp"
+          ],
+          "env": []
+        },
+        "discovery": {
+          "server_name": "demo",
+          "discovered_tools": [
+            "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          ],
+          "include": null,
+          "exclude": null,
+          "utility_names": [],
+          "clamp_suffixes": [
+            {
+              "full_name": "mcp__demo__xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "suffix": "_6a98002c"
+            }
+          ],
+          "server_enabled": true
+        },
+        "cache": {
+          "held_rev": "rev-a",
+          "discovered_rev": "rev-a",
+          "held_tool_surface": [],
+          "discovered_tool_surface": [],
+          "context": "frozen_policy"
+        }
+      },
+      "expected": {
+        "manifest": {
+          "valid": true,
+          "failures": [],
+          "transport": "stdio",
+          "credential": "none"
+        },
+        "transport": "stdio",
+        "transport_selection": "stdio",
+        "projected_tools": [
+          "mcp__demo__xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_6a98002c"
+        ],
+        "credential": {
+          "requirement": "none",
+          "needs_token": false,
+          "needs_interactive_login": false,
+          "refusal": null
+        },
+        "cache": {
+          "action": "keep_cached",
+          "breaks_prompt_prefix": false,
+          "request_reload": false,
+          "may_refresh_metadata": true
+        },
+        "refusal": null,
+        "allowed": true
+      }
+    }
+  ]
+}

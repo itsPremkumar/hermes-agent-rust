@@ -9,6 +9,7 @@
 use std::collections::HashMap;
 use std::io;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use serde_json::Value;
 
@@ -16,6 +17,7 @@ use hermes_providers::ApiMode;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
+use crate::gateway_approval::ApprovalHub;
 use crate::gateway_boot::SessionCreateVerdict;
 use crate::gateway_boot::{BootFacts, boot_method_names, dispatch as boot_dispatch};
 use crate::gateway_desktop::{DesktopFacts, desktop_method_names, dispatch as desktop_dispatch};
@@ -66,6 +68,14 @@ struct BootExtras {
     desktop: DesktopFacts,
     rest: RestFacts,
     replay: ReplayRing,
+    approval: ApprovalHub,
+}
+
+/// Live resources shared by every connection. Bundled to keep `serve` within the arity cap.
+pub struct ServeExtras {
+    pub turn: Option<TurnRuntime>,
+    pub store: Arc<SessionStore>,
+    pub approval: ApprovalHub,
 }
 
 /// Serve forever on the plan's bind address. Each connection is independent.
@@ -75,9 +85,13 @@ pub async fn serve(
     boot_facts: BootFacts,
     desktop_facts: DesktopFacts,
     rest_facts: RestFacts,
-    turn: Option<TurnRuntime>,
-    store: Arc<SessionStore>,
+    extras: ServeExtras,
 ) -> io::Result<()> {
+    let ServeExtras {
+        turn,
+        store,
+        approval: hub,
+    } = extras;
     let listener = TcpListener::bind(&plan.bind_addr).await?;
     let replay: ReplayRing = Arc::new(Mutex::new(HashMap::new()));
     tracing::info!(bind = %plan.bind_addr, "rust gateway listening");
@@ -90,6 +104,7 @@ pub async fn serve(
             desktop: desktop_facts.clone(),
             rest: rest_facts.clone(),
             replay: replay.clone(),
+            approval: hub.clone(),
         };
         let turn = turn.clone();
         let store = store.clone();
@@ -139,6 +154,18 @@ async fn write_event(
     let text = serde_json::to_string(&wire)
         .unwrap_or_else(|_| "{\"jsonrpc\":\"2.0\",\"method\":\"event\",\"params\":{}}".to_string());
     socket.write_all(&server_text_frame(&text)).await
+}
+
+/// Write server-initiated JSON-RPC requests queued by the approval hub. These are real frames on
+/// the same socket — not replies to a client request — so they must be drained while a turn runs.
+async fn drain_hub_outbox(socket: &mut TcpStream, hub: &ApprovalHub) -> io::Result<()> {
+    for frame in hub.drain_outbox() {
+        let wire = serde_json::to_string(&frame).unwrap_or_else(|_| {
+            "{\"jsonrpc\":\"2.0\",\"method\":\"event\",\"params\":{}}".to_string()
+        });
+        socket.write_all(&server_text_frame(&wire)).await?;
+    }
+    Ok(())
 }
 
 async fn write_rpc(socket: &mut TcpStream, id: &Value, result: Value) -> io::Result<()> {
@@ -487,6 +514,7 @@ async fn handle(
         desktop: desktop_facts,
         rest: rest_facts,
         replay,
+        approval,
     } = extras;
     let mut pending: Vec<u8> = Vec::new();
     let mut chunk = [0u8; 4096];
@@ -581,9 +609,11 @@ async fn handle(
     let ready_wire = serde_json::to_string(&ready.to_wire())
         .unwrap_or_else(|_| "{\"jsonrpc\":\"2.0\",\"method\":\"event\",\"params\":{}}".to_string());
     socket.write_all(&server_text_frame(&ready_wire)).await?;
+    drain_hub_outbox(&mut socket, &approval).await?;
 
     // 2. Frame loop. `rest` holds any bytes read past the HTTP head.
     pending = rest;
+    let mut approval_tick = tokio::time::interval(Duration::from_millis(25));
     loop {
         while let Some(length) = frame_len(&pending) {
             let frame_bytes = pending.drain(..length).collect::<Vec<_>>();
@@ -596,6 +626,21 @@ async fn handle(
             };
             match frame {
                 ClientFrame::Text(text) => {
+                    // A server→client request answer has no `method`, so it never parses as a
+                    // client RPC. Route it to the approval hub before the normal dispatcher.
+                    if let Ok(value) = serde_json::from_str::<Value>(&text) {
+                        let is_answer = value.get("method").is_none()
+                            && value
+                                .get("id")
+                                .and_then(Value::as_str)
+                                .is_some_and(|id| id.starts_with("srq-"))
+                            && (value.get("result").is_some() || value.get("error").is_some());
+                        if is_answer {
+                            approval.answer(&value);
+                            drain_hub_outbox(&mut socket, &approval).await?;
+                            continue;
+                        }
+                    }
                     let request = match parse_rpc_request(&text) {
                         Ok(request) => request,
                         Err(error) => {
@@ -620,6 +665,15 @@ async fn handle(
                     if handle_events_since(&mut socket, &request, &replay).await? {
                         continue;
                     }
+                    if request.method == "client.capabilities"
+                        && request
+                            .params
+                            .get("server_requests")
+                            .and_then(Value::as_bool)
+                            == Some(true)
+                    {
+                        approval.set_client_capable(true);
+                    }
                     let response = if boot_method_names().contains(&request.method.as_str()) {
                         boot_dispatch(&boot_facts, &request).response
                     } else if desktop_method_names().contains(&request.method.as_str()) {
@@ -641,8 +695,17 @@ async fn handle(
                 }
             }
         }
+        drain_hub_outbox(&mut socket, &approval).await?;
 
-        let read = socket.read(&mut chunk).await?;
+        // A tick keeps server-initiated approval frames flowing even while no client frame
+        // arrives; otherwise a blocking read could strand a pending viewer question.
+        let read = tokio::select! {
+            n = socket.read(&mut chunk) => n?,
+            _ = approval_tick.tick() => {
+                drain_hub_outbox(&mut socket, &approval).await?;
+                continue;
+            }
+        };
         if read == 0 {
             return Ok(());
         }
