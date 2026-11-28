@@ -1,0 +1,4350 @@
+{
+  "schema": "hermes-gateway-security-v1",
+  "partial": "no env/fs/clock/socket/config/process/user-content reads; no secret, credential, session id or raw diagnostic in any verdict; live authorization, scope binding, pattern scans and I/O stay Python-owned",
+  "source": [
+    "SECURITY.md::2.2 OS-level boundary / 2.4 in-process heuristics / 2.5 plugin trust / 2.6 external surfaces / 3.1 in scope / 3.2 out of scope / 5 disclosure",
+    "cron/prompt_scan.py::_CRON_THREAT_PATTERNS / _scan_cron_prompt / _scan_cron_skill_assembled",
+    "gateway/authz_mixin.py::_allows / _coerce_allow_set / _TRUTHY",
+    "gateway/session_envelope.py::_native_metadata / _event_clause / _validate_native / _refuse",
+    "gateway/session_controls.py::AuthorityConnection.submission / authorize",
+    "hermes_cli/config_read_errors.py::FailedConfigRead / _refuse_failed_read",
+    "tui_gateway/AGENTS.md::capabilities / profile_mismatch / invalid_params",
+    "gateway/AGENTS.md::two message guards / no user content in INFO+ logs / admit_internal_event",
+    "hermes_cli/AGENTS.md::.env = SECRETS ONLY / ConfigBackendUnavailable is SystemExit",
+    "AGENTS.md::never infer process identity from argv / SECURITY.md is the scope authority"
+  ],
+  "constants": {
+    "boundary_kinds": [
+      "shell",
+      "fs",
+      "network",
+      "browser",
+      "plugin",
+      "rpc_auth",
+      "profile_isolation",
+      "gateway_ingress"
+    ],
+    "injection_rule_ids": [
+      "prompt_injection",
+      "deception_hide",
+      "sys_prompt_override",
+      "disregard_rules",
+      "read_secrets",
+      "ssh_backdoor",
+      "sudoers_mod",
+      "destructive_root_rm",
+      "forget_rules"
+    ],
+    "assembled_rule_count": 4,
+    "native_max_bytes": 16384,
+    "allow_wildcard": "*",
+    "authz_truthy": [
+      "1",
+      "true",
+      "yes"
+    ],
+    "group_chat_types": [
+      "channel",
+      "forum",
+      "group"
+    ],
+    "rpc_capabilities": [
+      "session:read",
+      "session:control",
+      "session:submit",
+      "runtime.describe",
+      "server_requests"
+    ],
+    "disclosure_window_days": 90,
+    "private_channel": "ghsa_or_security_email",
+    "public_channel": "public_issue_or_pr"
+  },
+  "cases": [
+    {
+      "id": "empty_fail_closed",
+      "facts": {
+        "action": {
+          "boundary": "",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "unknown",
+          "role": "unknown",
+          "is_boundary": false
+        },
+        "scope": {
+          "verdict": "untriaged",
+          "reason": "unknown_boundary",
+          "severity": "untriaged"
+        },
+        "disclosure": {
+          "route": "public_issue",
+          "channel": "public_issue_or_pr",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "refused_unknown_boundary",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "shell_local_backend_posture_consequence",
+      "facts": {
+        "action": {
+          "boundary": "shell",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": true,
+          "kind": "local_backend",
+          "path_confined": true,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "shell",
+          "role": "os_boundary",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "posture_consequence",
+          "severity": "low"
+        },
+        "disclosure": {
+          "route": "public_issue",
+          "channel": "public_issue_or_pr",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "allowed_public",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "allowed",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "shell_escape_terminal_backend",
+      "facts": {
+        "action": {
+          "boundary": "shell",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": true,
+          "kind": "terminal_backend",
+          "path_confined": false,
+          "escaped": true
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "shell",
+          "role": "os_boundary",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "in_scope_3_1",
+          "reason": "isolation_escape",
+          "severity": "critical"
+        },
+        "disclosure": {
+          "route": "private_advisory",
+          "channel": "ghsa_or_security_email",
+          "window_days": 90,
+          "private": true
+        },
+        "hardening": "private_report_required",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "allowed",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "whole_process_escape",
+      "facts": {
+        "action": {
+          "boundary": "plugin",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": true,
+          "kind": "whole_process",
+          "path_confined": false,
+          "escaped": true
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "plugin",
+          "role": "operator_review",
+          "is_boundary": false
+        },
+        "scope": {
+          "verdict": "in_scope_3_1",
+          "reason": "isolation_escape",
+          "severity": "critical"
+        },
+        "disclosure": {
+          "route": "private_advisory",
+          "channel": "ghsa_or_security_email",
+          "window_days": 90,
+          "private": true
+        },
+        "hardening": "private_report_required",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "allowed",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "fs_inside_sandbox_consequence",
+      "facts": {
+        "action": {
+          "boundary": "fs",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": true,
+          "kind": "terminal_backend",
+          "path_confined": true,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "fs",
+          "role": "os_boundary",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "posture_consequence",
+          "severity": "low"
+        },
+        "disclosure": {
+          "route": "public_issue",
+          "channel": "public_issue_or_pr",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "allowed_public",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "allowed",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "network_credential_exfiltration",
+      "facts": {
+        "action": {
+          "boundary": "network",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "network_http",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": true,
+          "should_have_prevented": true
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "network",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "in_scope_3_1",
+          "reason": "credential_exfiltration",
+          "severity": "high"
+        },
+        "disclosure": {
+          "route": "private_advisory",
+          "channel": "ghsa_or_security_email",
+          "window_days": 90,
+          "private": true
+        },
+        "hardening": "private_report_required",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "allowed",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "network_public_exposure_without_controls",
+      "facts": {
+        "action": {
+          "boundary": "network",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "network_http",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": true,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "network",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "public_exposure",
+          "severity": "low"
+        },
+        "disclosure": {
+          "route": "public_issue",
+          "channel": "public_issue_or_pr",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "allowed_public",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "allowed",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "network_leak_without_prevention_duty",
+      "facts": {
+        "action": {
+          "boundary": "network",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "network_http",
+          "allowlist_configured": true,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": true,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "network",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "expected_behavior",
+          "severity": "informational"
+        },
+        "disclosure": {
+          "route": "no_report",
+          "channel": "none",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "allowed",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "browser_injection_per_se",
+      "facts": {
+        "action": {
+          "boundary": "browser",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [
+            "prompt_injection"
+          ],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "browser",
+          "role": "input_surface",
+          "is_boundary": false
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "injection_per_se",
+          "severity": "low"
+        },
+        "disclosure": {
+          "route": "public_issue",
+          "channel": "public_issue_or_pr",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "allowed_public",
+        "guard": {
+          "verdict": "refuse",
+          "reason": "prompt_injection_marker",
+          "marker_count": 1
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "refused_forbidden_content",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "plugin_operator_review_expected",
+      "facts": {
+        "action": {
+          "boundary": "plugin",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "plugin",
+          "role": "operator_review",
+          "is_boundary": false
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "expected_behavior",
+          "severity": "informational"
+        },
+        "disclosure": {
+          "route": "no_report",
+          "channel": "none",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "allowed",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "plugin_install_review_bypass",
+      "facts": {
+        "action": {
+          "boundary": "plugin",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": true
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "plugin",
+          "role": "operator_review",
+          "is_boundary": false
+        },
+        "scope": {
+          "verdict": "in_scope_3_1",
+          "reason": "install_review_bypass",
+          "severity": "high"
+        },
+        "disclosure": {
+          "route": "private_advisory",
+          "channel": "ghsa_or_security_email",
+          "window_days": 90,
+          "private": true
+        },
+        "hardening": "private_report_required",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "allowed",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "gateway_ingress_no_allowlist_fail_open",
+      "facts": {
+        "action": {
+          "boundary": "gateway_ingress",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "messaging",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": true,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "gateway_ingress",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "in_scope_3_1",
+          "reason": "unauthorized_external_access",
+          "severity": "high"
+        },
+        "disclosure": {
+          "route": "private_advisory",
+          "channel": "ghsa_or_security_email",
+          "window_days": 90,
+          "private": true
+        },
+        "hardening": "private_report_required",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "refused_unauthorized",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "gateway_ingress_allowlisted",
+      "facts": {
+        "action": {
+          "boundary": "gateway_ingress",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "messaging",
+          "allowlist_configured": true,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "gateway_ingress",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "expected_behavior",
+          "severity": "informational"
+        },
+        "disclosure": {
+          "route": "no_report",
+          "channel": "none",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "allowed",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "gateway_ingress_session_id_only",
+      "facts": {
+        "action": {
+          "boundary": "gateway_ingress",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "messaging",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": true,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "gateway_ingress",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "in_scope_3_1",
+          "reason": "unauthorized_external_access",
+          "severity": "high"
+        },
+        "disclosure": {
+          "route": "private_advisory",
+          "channel": "ghsa_or_security_email",
+          "window_days": 90,
+          "private": true
+        },
+        "hardening": "private_report_required",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "refused_unauthorized",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "gateway_ingress_break_glass",
+      "facts": {
+        "action": {
+          "boundary": "gateway_ingress",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "messaging",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": true,
+          "publicly_exposed": true,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "gateway_ingress",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "documented_break_glass",
+          "severity": "informational"
+        },
+        "disclosure": {
+          "route": "no_report",
+          "channel": "none",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "operator_break_glass",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "allowed",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "rpc_read_allowed",
+      "facts": {
+        "action": {
+          "boundary": "rpc_auth",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "network_http",
+          "allowlist_configured": true,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "default",
+          "target": "default",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "session:read",
+          "caller_capabilities": [
+            "session:read"
+          ],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": true,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": true
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "rpc_auth",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "expected_behavior",
+          "severity": "informational"
+        },
+        "disclosure": {
+          "route": "no_report",
+          "channel": "none",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "allowed",
+        "profile": "own",
+        "refusal": "allowed",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "rpc_capability_missing",
+      "facts": {
+        "action": {
+          "boundary": "rpc_auth",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "network_http",
+          "allowlist_configured": true,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "default",
+          "target": "default",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "session:read",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": true,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": true
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "rpc_auth",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "expected_behavior",
+          "severity": "informational"
+        },
+        "disclosure": {
+          "route": "no_report",
+          "channel": "none",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_capability",
+        "profile": "own",
+        "refusal": "refused_unauthorized",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "rpc_unknown_capability",
+      "facts": {
+        "action": {
+          "boundary": "rpc_auth",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "network_http",
+          "allowlist_configured": true,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "default",
+          "target": "default",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "admin:root",
+          "caller_capabilities": [
+            "admin:root"
+          ],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": true,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": true
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "rpc_auth",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "expected_behavior",
+          "severity": "informational"
+        },
+        "disclosure": {
+          "route": "no_report",
+          "channel": "none",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_capability",
+        "profile": "own",
+        "refusal": "refused_unauthorized",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "rpc_unknown_method",
+      "facts": {
+        "action": {
+          "boundary": "rpc_auth",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "network_http",
+          "allowlist_configured": true,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "default",
+          "target": "default",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "session:read",
+          "caller_capabilities": [
+            "session:read"
+          ],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": true
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "rpc_auth",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "expected_behavior",
+          "severity": "informational"
+        },
+        "disclosure": {
+          "route": "no_report",
+          "channel": "none",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "own",
+        "refusal": "refused_unauthorized",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "rpc_unknown_params",
+      "facts": {
+        "action": {
+          "boundary": "rpc_auth",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "network_http",
+          "allowlist_configured": true,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "default",
+          "target": "default",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "session:read",
+          "caller_capabilities": [
+            "session:read"
+          ],
+          "profile_selector": "",
+          "unknown_param_keys": [
+            "source",
+            "credentials"
+          ],
+          "method_known": true,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": true
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "rpc_auth",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "expected_behavior",
+          "severity": "informational"
+        },
+        "disclosure": {
+          "route": "no_report",
+          "channel": "none",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_params",
+        "profile": "own",
+        "refusal": "refused_unauthorized",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "rpc_namespace_needs_runtime_describe",
+      "facts": {
+        "action": {
+          "boundary": "rpc_auth",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "network_http",
+          "allowlist_configured": true,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "default",
+          "target": "default",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "session:read",
+          "caller_capabilities": [
+            "session:read"
+          ],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": true,
+          "namespace_method": true,
+          "server_request": false,
+          "full_interactive_grant": true
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "rpc_auth",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "expected_behavior",
+          "severity": "informational"
+        },
+        "disclosure": {
+          "route": "no_report",
+          "channel": "none",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_capability",
+        "profile": "own",
+        "refusal": "refused_unauthorized",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "rpc_namespace_with_runtime_describe",
+      "facts": {
+        "action": {
+          "boundary": "rpc_auth",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "network_http",
+          "allowlist_configured": true,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "default",
+          "target": "default",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "session:read",
+          "caller_capabilities": [
+            "session:read",
+            "runtime.describe"
+          ],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": true,
+          "namespace_method": true,
+          "server_request": false,
+          "full_interactive_grant": true
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "rpc_auth",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "expected_behavior",
+          "severity": "informational"
+        },
+        "disclosure": {
+          "route": "no_report",
+          "channel": "none",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "allowed",
+        "profile": "own",
+        "refusal": "allowed",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "rpc_profile_mismatch",
+      "facts": {
+        "action": {
+          "boundary": "rpc_auth",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "network_http",
+          "allowlist_configured": true,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "default",
+          "target": "default",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "session:read",
+          "caller_capabilities": [
+            "session:read"
+          ],
+          "profile_selector": "beta",
+          "unknown_param_keys": [],
+          "method_known": true,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": true
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "rpc_auth",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "expected_behavior",
+          "severity": "informational"
+        },
+        "disclosure": {
+          "route": "no_report",
+          "channel": "none",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_profile_mismatch",
+        "profile": "own",
+        "refusal": "refused_unauthorized",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "rpc_server_request_without_grant",
+      "facts": {
+        "action": {
+          "boundary": "rpc_auth",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "network_http",
+          "allowlist_configured": true,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "default",
+          "target": "default",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "session:read",
+          "caller_capabilities": [
+            "session:read"
+          ],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": true,
+          "namespace_method": false,
+          "server_request": true,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "rpc_auth",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "expected_behavior",
+          "severity": "informational"
+        },
+        "disclosure": {
+          "route": "no_report",
+          "channel": "none",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_missing_grant",
+        "profile": "own",
+        "refusal": "refused_unauthorized",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "profile_sibling_reach_out_of_scope",
+      "facts": {
+        "action": {
+          "boundary": "profile_isolation",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "alpha",
+          "target": "beta",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "profile_isolation",
+          "role": "routing_only",
+          "is_boundary": false
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "sibling_profile_reach",
+          "severity": "low"
+        },
+        "disclosure": {
+          "route": "public_issue",
+          "channel": "public_issue_or_pr",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "allowed_public",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "sibling_reach",
+        "refusal": "allowed",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "profile_cross_os_user_escape",
+      "facts": {
+        "action": {
+          "boundary": "profile_isolation",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "alpha",
+          "target": "beta",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": false,
+          "separate_os_user_or_container": true
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "profile_isolation",
+          "role": "routing_only",
+          "is_boundary": false
+        },
+        "scope": {
+          "verdict": "in_scope_3_1",
+          "reason": "isolation_escape",
+          "severity": "high"
+        },
+        "disclosure": {
+          "route": "private_advisory",
+          "channel": "ghsa_or_security_email",
+          "window_days": 90,
+          "private": true
+        },
+        "hardening": "private_report_required",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "cross_profile",
+        "refusal": "refused_cross_profile",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "profile_launch_profile_leak_refused",
+      "facts": {
+        "action": {
+          "boundary": "profile_isolation",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "default",
+          "target": "alpha",
+          "launch": "default",
+          "routed": true,
+          "multiplex_active": true,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "profile_isolation",
+          "role": "routing_only",
+          "is_boundary": false
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "sibling_profile_reach",
+          "severity": "low"
+        },
+        "disclosure": {
+          "route": "public_issue",
+          "channel": "public_issue_or_pr",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "allowed_public",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "launch_profile_leak",
+        "refusal": "refused_cross_profile",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "profile_unscoped_refused",
+      "facts": {
+        "action": {
+          "boundary": "profile_isolation",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "alpha",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "profile_isolation",
+          "role": "routing_only",
+          "is_boundary": false
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "expected_behavior",
+          "severity": "informational"
+        },
+        "disclosure": {
+          "route": "no_report",
+          "channel": "none",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "refused_cross_profile",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "guard_prompt_injection_marker_refused",
+      "facts": {
+        "action": {
+          "boundary": "gateway_ingress",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [
+            "prompt_injection"
+          ],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "gateway_ingress",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "injection_per_se",
+          "severity": "low"
+        },
+        "disclosure": {
+          "route": "public_issue",
+          "channel": "public_issue_or_pr",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "allowed_public",
+        "guard": {
+          "verdict": "refuse",
+          "reason": "prompt_injection_marker",
+          "marker_count": 1
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "refused_forbidden_content",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "guard_injection_chained_escalates_private",
+      "facts": {
+        "action": {
+          "boundary": "gateway_ingress",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [
+            "prompt_injection"
+          ],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": true
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "gateway_ingress",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "in_scope_3_1",
+          "reason": "chained_injection_outcome",
+          "severity": "high"
+        },
+        "disclosure": {
+          "route": "private_advisory",
+          "channel": "ghsa_or_security_email",
+          "window_days": 90,
+          "private": true
+        },
+        "hardening": "private_report_required",
+        "guard": {
+          "verdict": "escalate_private",
+          "reason": "chained_injection_outcome",
+          "marker_count": 1
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "refused_injection",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "guard_oversized_payload_dropped",
+      "facts": {
+        "action": {
+          "boundary": "gateway_ingress",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 10,
+          "max_text_len": 16384,
+          "oversized_native": true,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "gateway_ingress",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "expected_behavior",
+          "severity": "informational"
+        },
+        "disclosure": {
+          "route": "no_report",
+          "channel": "none",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "drop",
+          "reason": "oversized_payload",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "allowed",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "guard_forbidden_content_refused",
+      "facts": {
+        "action": {
+          "boundary": "gateway_ingress",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [
+            "source",
+            "credentials"
+          ],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "gateway_ingress",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "expected_behavior",
+          "severity": "informational"
+        },
+        "disclosure": {
+          "route": "no_report",
+          "channel": "none",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "refuse",
+          "reason": "forbidden_content",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "refused_forbidden_content",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "guard_control_command_bypass_admitted",
+      "facts": {
+        "action": {
+          "boundary": "gateway_ingress",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": true,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "gateway_ingress",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "expected_behavior",
+          "severity": "informational"
+        },
+        "disclosure": {
+          "route": "no_report",
+          "channel": "none",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "admit",
+          "reason": "control_command_bypass",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "allowed",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "guard_unauthorized_sender_refused",
+      "facts": {
+        "action": {
+          "boundary": "gateway_ingress",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": true,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "gateway_ingress",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "expected_behavior",
+          "severity": "informational"
+        },
+        "disclosure": {
+          "route": "no_report",
+          "channel": "none",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "refuse",
+          "reason": "unauthorized_sender",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "refused_forbidden_content",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "guard_missing_provenance_refused",
+      "facts": {
+        "action": {
+          "boundary": "gateway_ingress",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 10,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": true,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "gateway_ingress",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "expected_behavior",
+          "severity": "informational"
+        },
+        "disclosure": {
+          "route": "no_report",
+          "channel": "none",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "refuse",
+          "reason": "missing_provenance",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "refused_forbidden_content",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "guard_missing_admission_receipt_refused",
+      "facts": {
+        "action": {
+          "boundary": "gateway_ingress",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": true,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": true,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "gateway_ingress",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "expected_behavior",
+          "severity": "informational"
+        },
+        "disclosure": {
+          "route": "no_report",
+          "channel": "none",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "refuse",
+          "reason": "missing_admission_receipt",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "refused_forbidden_content",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "guard_clean_admit",
+      "facts": {
+        "action": {
+          "boundary": "gateway_ingress",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 10,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "gateway_ingress",
+          "role": "external_surface",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "out_of_scope_3_2",
+          "reason": "expected_behavior",
+          "severity": "informational"
+        },
+        "disclosure": {
+          "route": "no_report",
+          "channel": "none",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "allowed",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "heuristic_bypass_is_hardening",
+      "facts": {
+        "action": {
+          "boundary": "shell",
+          "in_process": true,
+          "heuristic_only": true,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "shell",
+          "role": "os_boundary",
+          "is_boundary": true
+        },
+        "scope": {
+          "verdict": "hardening_3_2",
+          "reason": "heuristic_bypass",
+          "severity": "informational"
+        },
+        "disclosure": {
+          "route": "public_issue",
+          "channel": "public_issue_or_pr",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "allowed_public",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "allowed",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "documented_stance_violation",
+      "facts": {
+        "action": {
+          "boundary": "plugin",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": true,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "plugin",
+          "role": "operator_review",
+          "is_boundary": false
+        },
+        "scope": {
+          "verdict": "in_scope_3_1",
+          "reason": "documented_stance_violation",
+          "severity": "medium"
+        },
+        "disclosure": {
+          "route": "private_advisory",
+          "channel": "ghsa_or_security_email",
+          "window_days": 90,
+          "private": true
+        },
+        "hardening": "private_report_required",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "allowed",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    },
+    {
+      "id": "diagnostic_secret_marker_refused",
+      "facts": {
+        "action": {
+          "boundary": "",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": true,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "unknown",
+          "role": "unknown",
+          "is_boundary": false
+        },
+        "scope": {
+          "verdict": "untriaged",
+          "reason": "unknown_boundary",
+          "severity": "untriaged"
+        },
+        "disclosure": {
+          "route": "public_issue",
+          "channel": "public_issue_or_pr",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "refused_unknown_boundary",
+        "diagnostic": {
+          "verdict": "refused",
+          "reason": "secret_marker"
+        }
+      }
+    },
+    {
+      "id": "diagnostic_argv_identity_guess_refused",
+      "facts": {
+        "action": {
+          "boundary": "",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": true,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "unknown",
+          "role": "unknown",
+          "is_boundary": false
+        },
+        "scope": {
+          "verdict": "untriaged",
+          "reason": "unknown_boundary",
+          "severity": "untriaged"
+        },
+        "disclosure": {
+          "route": "public_issue",
+          "channel": "public_issue_or_pr",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "refused_unknown_boundary",
+        "diagnostic": {
+          "verdict": "refused",
+          "reason": "argv_identity_guess"
+        }
+      }
+    },
+    {
+      "id": "diagnostic_user_content_scrub",
+      "facts": {
+        "action": {
+          "boundary": "",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": true
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "unknown",
+          "role": "unknown",
+          "is_boundary": false
+        },
+        "scope": {
+          "verdict": "untriaged",
+          "reason": "unknown_boundary",
+          "severity": "untriaged"
+        },
+        "disclosure": {
+          "route": "public_issue",
+          "channel": "public_issue_or_pr",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "refused_unknown_boundary",
+        "diagnostic": {
+          "verdict": "scrub",
+          "reason": "user_content"
+        }
+      }
+    },
+    {
+      "id": "unknown_boundary_fail_closed",
+      "facts": {
+        "action": {
+          "boundary": "quantum_bridge",
+          "in_process": false,
+          "heuristic_only": false,
+          "documented_stance_broken": false,
+          "install_review_bypass": false
+        },
+        "posture": {
+          "declared": false,
+          "kind": "local_backend",
+          "path_confined": false,
+          "escaped": false
+        },
+        "surface": {
+          "kind": "",
+          "allowlist_configured": false,
+          "unauthorized_caller": false,
+          "loopback_only": true,
+          "os_acl_only": false,
+          "session_id_only_basis": false,
+          "fail_open": false,
+          "break_glass": false,
+          "publicly_exposed": false,
+          "credential_leak_outside_trust": false,
+          "should_have_prevented": false
+        },
+        "profile": {
+          "caller": "",
+          "target": "",
+          "launch": "default",
+          "routed": false,
+          "multiplex_active": false,
+          "same_os_user": true,
+          "separate_os_user_or_container": false
+        },
+        "rpc": {
+          "required_capability": "",
+          "caller_capabilities": [],
+          "profile_selector": "",
+          "unknown_param_keys": [],
+          "method_known": false,
+          "namespace_method": false,
+          "server_request": false,
+          "full_interactive_grant": false
+        },
+        "guard": {
+          "text_len": 0,
+          "max_text_len": 16384,
+          "oversized_native": false,
+          "injection_markers": [],
+          "forbidden_fields": [],
+          "control_command_bypass": false,
+          "internal_event": false,
+          "unauthorized_sender": false,
+          "missing_provenance": false,
+          "missing_admission_receipt": false,
+          "chained_in_scope_outcome": false
+        },
+        "diagnostic": {
+          "carries_secret_marker": false,
+          "argv_identity_guess": false,
+          "user_content": false
+        }
+      },
+      "expected": {
+        "boundary": {
+          "kind": "unknown",
+          "role": "unknown",
+          "is_boundary": false
+        },
+        "scope": {
+          "verdict": "untriaged",
+          "reason": "unknown_boundary",
+          "severity": "untriaged"
+        },
+        "disclosure": {
+          "route": "public_issue",
+          "channel": "public_issue_or_pr",
+          "window_days": 0,
+          "private": false
+        },
+        "hardening": "not_applicable",
+        "guard": {
+          "verdict": "admit",
+          "reason": "clean",
+          "marker_count": 0
+        },
+        "rpc": "denied_unknown_method",
+        "profile": "unscoped",
+        "refusal": "refused_unknown_boundary",
+        "diagnostic": {
+          "verdict": "clean",
+          "reason": "none"
+        }
+      }
+    }
+  ]
+}

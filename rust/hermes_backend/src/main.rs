@@ -614,9 +614,12 @@ async fn run() -> Result<()> {
         home: config.home.clone(),
         read_max_chars: 100_000,
     };
+    // One hub for the process: the CLI path has no viewer, so mutating commands fail closed; the
+    // gateway path advertises capability and binds a session before each turn.
+    let approval = hermes_backend::gateway_approval::ApprovalHub::new();
     let registry = Registry::builtin_with_sink(
         context.clone(),
-        hermes_backend::native_exec::executor(context.allowed_root.clone()),
+        hermes_backend::native_exec::executor(context.allowed_root.clone(), approval.clone()),
     );
     let tool_specs: Vec<(String, String)> = registry
         .specs()
@@ -900,7 +903,10 @@ async fn run() -> Result<()> {
                         home: config.home.clone(),
                         read_max_chars: 100_000,
                     },
-                    hermes_backend::native_exec::executor(std::env::current_dir()?),
+                    hermes_backend::native_exec::executor(
+                        std::env::current_dir()?,
+                        approval.clone(),
+                    ),
                 )),
             };
             let store =
@@ -990,7 +996,7 @@ async fn run() -> Result<()> {
                 hermes_backend::gateway_server::ServeExtras {
                     turn: Some(turn),
                     store,
-                    approval: hermes_backend::gateway_approval::ApprovalHub::new(),
+                    approval,
                 },
             )
             .await?;

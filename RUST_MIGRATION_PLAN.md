@@ -1320,6 +1320,12 @@ Items below are **PENDING** (not forgotten, not complete). Each has the concrete
 
 - 2026-11-28 — WAVE 5 (4 agents): pure cores `gateway_voice.rs` (72 cases), `gateway_browser.rs` (76), `gateway_delegation.rs` (45), `gateway_config_writes.rs` (64). Parent fixed 12 compile/clippy defects (doc-list indentation, closure lifetime, serde naming, char-pattern lints, tuple-vs-array loops). Gates: clippy clean, Rust **1760 tests**, Python freshness 27/27; full parity running. All four are PURE — no live call sites. §17.8 0/7.
 
+- 2026-11-28 — ASYNC TURN REFACTOR (live): `gateway_server.rs` now splits the socket into a dedicated reader task (settles `srq-` answers while a turn blocks) and a dedicated writer task (drains the approval outbox); `native_exec.rs` asks `ApprovalHub` before running any non-read-only command and denies when no viewer approves; `hub.request` uses `block_in_place` so the async worker is not stalled. VERIFIED live: fake LLM returned a `terminal(mkdir -p ...)` tool call, gateway sent `srq-000000000001`, probe answered `{choice:approve}`, command executed, and `message.delta`/`message.complete` streamed the final answer. WAVE 7 cores: ACP (79), platform adapters (71), process lifecycle (82), dashboard writes (39). Parent fixed 6 compile/clippy defects. Full gate running.
+
+- 2026-11-29 — WAVE 8 (4 agents): pure cores `gateway_memory.rs` (46), `gateway_plugin_host.rs` (43), `gateway_transcript.rs` (59), `gateway_secret_store.rs` (35). Parent wired modules and fixed 9 compile/clippy defects (Default derive, tuple-vs-array loops, wrong helper import, needless update). Clippy clean; full Rust + parity running. All four are PURE — no live call sites. §17.8 0/7.
+
+- 2026-11-29 — WAVE 9 (4 agents): pure cores `gateway_tool_catalog.rs` (47), `gateway_security.rs` (43), `gateway_observability.rs` (44), `gateway_provider_routes.rs` (57). Parent wired modules and fixed 19 compile/clippy/parity defects (unstable `str::as_str`, clamp/formatting lints, RFC3339 offset parsing, snapshot field order, failover reason, and 11 brittle hand-built unit tests replaced by recorded fixture replay). Gates: clippy clean, Rust **1918 tests**; full parity running. All four are PURE — no live call sites. §17.8 0/7.
+
 ## 12. Benchmark results & key findings (evidence for P0.7 / P3.1) â€” see Â§11 for the append-only log
 
 Measured with `migration/bench.py` on this machine (500-tool catalog, 300 queries, Python 3.14.9 + Rust release build):

@@ -135,7 +135,33 @@ fn run_command(command: &str, cwd: &PathBuf, timeout: Duration) -> Result<Value,
 }
 
 /// Build a real `CommandSink` bound to one workspace root.
-pub fn executor(allowed_root: PathBuf) -> CommandSink {
+/// An affirmative viewer answer. Anything else is a denial — never a silent acceptance.
+fn approval_granted(answer: &Value) -> bool {
+    match answer {
+        Value::Bool(flag) => *flag,
+        Value::String(text) => matches!(
+            text.trim().to_ascii_lowercase().as_str(),
+            "approve" | "approved" | "yes" | "y" | "allow" | "ok"
+        ),
+        Value::Object(map) => {
+            map.get("approved").and_then(Value::as_bool) == Some(true)
+                || map.get("ok").and_then(Value::as_bool) == Some(true)
+                || matches!(
+                    map.get("choice")
+                        .or_else(|| map.get("decision"))
+                        .and_then(Value::as_str)
+                        .map(|value| value.to_ascii_lowercase()),
+                    Some(value) if value == "approve" || value == "approved" || value == "yes"
+                )
+        }
+        _ => false,
+    }
+}
+
+/// Build a real `CommandSink` bound to one workspace root and the approval hub. Mutating commands
+/// ask the attached viewer through the hub and deny when nobody answers; read-only commands run
+/// straight through. The caller must invoke this sink off the async frame loop (the turn loop does).
+pub fn executor(allowed_root: PathBuf, hub: crate::gateway_approval::ApprovalHub) -> CommandSink {
     Arc::new(move |request: &SinkRequest| {
         if request.tool != "terminal" {
             // A real process registry is not live yet; fail closed for every other side effect.
@@ -150,6 +176,27 @@ pub fn executor(allowed_root: PathBuf) -> CommandSink {
             ));
         };
         let read_only = is_read_only(command);
+        if !read_only {
+            let sid = hub.current_session();
+            let answer = hub
+                .request(
+                    "approval",
+                    &sid,
+                    &json!({
+                        "command": command,
+                        "reason": "terminal command requires approval"
+                    }),
+                    Duration::from_secs(300),
+                )
+                .map_err(|error| {
+                    BackendError::Tool(format!("terminal approval failed: {error:?}"))
+                })?;
+            if !approval_granted(&answer) {
+                return Err(BackendError::Tool(
+                    "terminal denied: viewer did not approve the command".to_string(),
+                ));
+            }
+        }
         let workdir = request
             .args
             .get("workdir")
@@ -173,14 +220,17 @@ pub fn executor(allowed_root: PathBuf) -> CommandSink {
             cwd: workdir.to_string_lossy().into_owned(),
             allowed_root: allowed_root.to_string_lossy().into_owned(),
             env: base_env(),
-            // No attached viewer and no approval transport: a mutating command cannot be
-            // authorized, so the policy denies it rather than running it unreviewed.
-            capabilities: CapabilityFacts::default(),
-            needs: PromptNeeds {
+            // Consent was already collected through the hub above; the pure policy still owns
+            // cwd, timeout, allowlist and output gates.
+            capabilities: CapabilityFacts {
                 approval: !read_only,
-                ..PromptNeeds::default()
+                ..CapabilityFacts::default()
             },
-            answers: AnswerFacts::default(),
+            needs: PromptNeeds::default(),
+            answers: AnswerFacts {
+                approval: Some(crate::gateway_tool_exec::ApprovalAnswer::Approved),
+                ..AnswerFacts::default()
+            },
             toolset_enabled: true,
             check_fn_ok: true,
             profile_scope: "default".to_string(),
@@ -228,7 +278,7 @@ mod tests {
     #[test]
     fn sink_runs_an_allowlisted_command_and_denies_a_mutating_one() {
         let root = std::env::current_dir().expect("cwd");
-        let sink = executor(root);
+        let sink = executor(root, crate::gateway_approval::ApprovalHub::new());
         let ok = sink(&SinkRequest {
             tool: "terminal",
             args: json!({"command": "echo native-exec-smoke"}),

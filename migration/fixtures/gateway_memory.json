@@ -1,0 +1,1094 @@
+[
+  {
+    "name": "normalize_empty_file",
+    "kind": "normalize",
+    "facts": {
+      "section": "memory",
+      "raw": "",
+      "has_bom": false,
+      "char_limit": 0
+    },
+    "expected": {
+      "section": "memory",
+      "header": "MEMORY (your personal notes)",
+      "entries": [],
+      "duplicates_dropped": 0,
+      "chars": 0,
+      "limit": 2200,
+      "over_cap": false,
+      "empty": true
+    }
+  },
+  {
+    "name": "normalize_bare_section_sign_survives",
+    "kind": "normalize",
+    "facts": {
+      "section": "memory",
+      "raw": "a § b\n§\nc",
+      "has_bom": false,
+      "char_limit": 0
+    },
+    "expected": {
+      "section": "memory",
+      "header": "MEMORY (your personal notes)",
+      "entries": [
+        "a § b",
+        "c"
+      ],
+      "duplicates_dropped": 0,
+      "chars": 9,
+      "limit": 2200,
+      "over_cap": false,
+      "empty": false
+    }
+  },
+  {
+    "name": "normalize_dedupe_first_wins",
+    "kind": "normalize",
+    "facts": {
+      "section": "memory",
+      "raw": "alpha\n§\nalpha\n§\nbeta\n§\nalpha",
+      "has_bom": false,
+      "char_limit": 0
+    },
+    "expected": {
+      "section": "memory",
+      "header": "MEMORY (your personal notes)",
+      "entries": [
+        "alpha",
+        "beta"
+      ],
+      "duplicates_dropped": 2,
+      "chars": 12,
+      "limit": 2200,
+      "over_cap": false,
+      "empty": false
+    }
+  },
+  {
+    "name": "normalize_bom_is_stripped",
+    "kind": "normalize",
+    "facts": {
+      "section": "memory",
+      "raw": "﻿first\n§\nsecond",
+      "has_bom": true,
+      "char_limit": 0
+    },
+    "expected": {
+      "section": "memory",
+      "header": "MEMORY (your personal notes)",
+      "entries": [
+        "first",
+        "second"
+      ],
+      "duplicates_dropped": 0,
+      "chars": 14,
+      "limit": 2200,
+      "over_cap": false,
+      "empty": false
+    }
+  },
+  {
+    "name": "normalize_over_cap_warns_never_truncates",
+    "kind": "normalize",
+    "facts": {
+      "section": "memory",
+      "raw": "xxxxxxxxxxxx",
+      "has_bom": false,
+      "char_limit": 5
+    },
+    "expected": {
+      "section": "memory",
+      "header": "MEMORY (your personal notes)",
+      "entries": [
+        "xxxxxxxxxxxx"
+      ],
+      "duplicates_dropped": 0,
+      "chars": 12,
+      "limit": 5,
+      "over_cap": true,
+      "empty": false
+    }
+  },
+  {
+    "name": "normalize_user_default_cap",
+    "kind": "normalize",
+    "facts": {
+      "section": "user",
+      "raw": "u1\n§\nu2",
+      "has_bom": false,
+      "char_limit": 0
+    },
+    "expected": {
+      "section": "user",
+      "header": "USER PROFILE (who the user is)",
+      "entries": [
+        "u1",
+        "u2"
+      ],
+      "duplicates_dropped": 0,
+      "chars": 7,
+      "limit": 1375,
+      "over_cap": false,
+      "empty": false
+    }
+  },
+  {
+    "name": "normalize_blank_entries_dropped",
+    "kind": "normalize",
+    "facts": {
+      "section": "memory",
+      "raw": "\n§\n   \n§\n  keep  ",
+      "has_bom": false,
+      "char_limit": 0
+    },
+    "expected": {
+      "section": "memory",
+      "header": "MEMORY (your personal notes)",
+      "entries": [
+        "keep"
+      ],
+      "duplicates_dropped": 0,
+      "chars": 4,
+      "limit": 2200,
+      "over_cap": false,
+      "empty": false
+    }
+  },
+  {
+    "name": "read_hosted_denied",
+    "kind": "read",
+    "facts": {
+      "section": "memory",
+      "host_feature_enabled": false,
+      "target_enabled": true,
+      "profile_ok": true,
+      "scope_bound": true,
+      "multiplex_active": true,
+      "read_ok": true
+    },
+    "expected": {
+      "decision": "denied_hosted",
+      "reason": "hosted_memory_unavailable"
+    }
+  },
+  {
+    "name": "read_foreign_profile_denied",
+    "kind": "read",
+    "facts": {
+      "section": "memory",
+      "host_feature_enabled": true,
+      "target_enabled": true,
+      "profile_ok": false,
+      "scope_bound": true,
+      "multiplex_active": true,
+      "read_ok": true
+    },
+    "expected": {
+      "decision": "denied_foreign_profile",
+      "reason": "foreign_profile"
+    }
+  },
+  {
+    "name": "read_unscoped_multiplex_denied",
+    "kind": "read",
+    "facts": {
+      "section": "memory",
+      "host_feature_enabled": true,
+      "target_enabled": true,
+      "profile_ok": true,
+      "scope_bound": false,
+      "multiplex_active": true,
+      "read_ok": true
+    },
+    "expected": {
+      "decision": "denied_unscoped",
+      "reason": "unscoped_multiplex_read"
+    }
+  },
+  {
+    "name": "read_target_disabled",
+    "kind": "read",
+    "facts": {
+      "section": "memory",
+      "host_feature_enabled": true,
+      "target_enabled": false,
+      "profile_ok": true,
+      "scope_bound": true,
+      "multiplex_active": true,
+      "read_ok": true
+    },
+    "expected": {
+      "decision": "denied_target",
+      "reason": "target_disabled"
+    }
+  },
+  {
+    "name": "read_unreadable_is_empty_for_read_only",
+    "kind": "read",
+    "facts": {
+      "section": "memory",
+      "host_feature_enabled": true,
+      "target_enabled": true,
+      "profile_ok": true,
+      "scope_bound": true,
+      "multiplex_active": true,
+      "read_ok": false
+    },
+    "expected": {
+      "decision": "empty_fallback",
+      "reason": "read_failed_read_only"
+    }
+  },
+  {
+    "name": "read_loaded_from_owner_home",
+    "kind": "read",
+    "facts": {
+      "section": "user",
+      "host_feature_enabled": true,
+      "target_enabled": true,
+      "profile_ok": true,
+      "scope_bound": true,
+      "multiplex_active": true,
+      "read_ok": true
+    },
+    "expected": {
+      "decision": "loaded",
+      "reason": "loaded"
+    }
+  },
+  {
+    "name": "write_hosted_denied",
+    "kind": "write",
+    "facts": {
+      "section": "memory",
+      "host_feature_enabled": false,
+      "target_enabled": true,
+      "profile_ok": true,
+      "scope_bound": true,
+      "multiplex_active": true,
+      "read_ok": true,
+      "threat_hit": false,
+      "oversized_drift": false,
+      "grows": true,
+      "final_chars": 10,
+      "char_limit": 0,
+      "would_empty": false,
+      "single_remove": false,
+      "commit": true,
+      "consolidation_failures": 0
+    },
+    "expected": {
+      "decision": "denied_hosted",
+      "failure_class": "hosted",
+      "changed": false,
+      "terminal": false
+    }
+  },
+  {
+    "name": "write_foreign_profile_denied",
+    "kind": "write",
+    "facts": {
+      "section": "memory",
+      "host_feature_enabled": true,
+      "target_enabled": true,
+      "profile_ok": false,
+      "scope_bound": true,
+      "multiplex_active": true,
+      "read_ok": true,
+      "threat_hit": false,
+      "oversized_drift": false,
+      "grows": true,
+      "final_chars": 10,
+      "char_limit": 0,
+      "would_empty": false,
+      "single_remove": false,
+      "commit": true,
+      "consolidation_failures": 0
+    },
+    "expected": {
+      "decision": "denied_foreign_profile",
+      "failure_class": "foreign_profile",
+      "changed": false,
+      "terminal": false
+    }
+  },
+  {
+    "name": "write_unscoped_multiplex_denied",
+    "kind": "write",
+    "facts": {
+      "section": "memory",
+      "host_feature_enabled": true,
+      "target_enabled": true,
+      "profile_ok": true,
+      "scope_bound": false,
+      "multiplex_active": true,
+      "read_ok": true,
+      "threat_hit": false,
+      "oversized_drift": false,
+      "grows": true,
+      "final_chars": 10,
+      "char_limit": 0,
+      "would_empty": false,
+      "single_remove": false,
+      "commit": true,
+      "consolidation_failures": 0
+    },
+    "expected": {
+      "decision": "denied_unscoped",
+      "failure_class": "unscoped",
+      "changed": false,
+      "terminal": false
+    }
+  },
+  {
+    "name": "write_target_disabled",
+    "kind": "write",
+    "facts": {
+      "section": "memory",
+      "host_feature_enabled": true,
+      "target_enabled": false,
+      "profile_ok": true,
+      "scope_bound": true,
+      "multiplex_active": true,
+      "read_ok": true,
+      "threat_hit": false,
+      "oversized_drift": false,
+      "grows": true,
+      "final_chars": 10,
+      "char_limit": 0,
+      "would_empty": false,
+      "single_remove": false,
+      "commit": true,
+      "consolidation_failures": 0
+    },
+    "expected": {
+      "decision": "denied_target",
+      "failure_class": "target_disabled",
+      "changed": false,
+      "terminal": false
+    }
+  },
+  {
+    "name": "write_threat_blocked_before_disk",
+    "kind": "write",
+    "facts": {
+      "section": "memory",
+      "host_feature_enabled": true,
+      "target_enabled": true,
+      "profile_ok": true,
+      "scope_bound": true,
+      "multiplex_active": true,
+      "read_ok": true,
+      "threat_hit": true,
+      "oversized_drift": false,
+      "grows": true,
+      "final_chars": 10,
+      "char_limit": 0,
+      "would_empty": false,
+      "single_remove": false,
+      "commit": true,
+      "consolidation_failures": 0
+    },
+    "expected": {
+      "decision": "threat_blocked",
+      "failure_class": "scan_blocked",
+      "changed": false,
+      "terminal": false
+    }
+  },
+  {
+    "name": "write_unreadable_refused",
+    "kind": "write",
+    "facts": {
+      "section": "memory",
+      "host_feature_enabled": true,
+      "target_enabled": true,
+      "profile_ok": true,
+      "scope_bound": true,
+      "multiplex_active": true,
+      "read_ok": false,
+      "threat_hit": false,
+      "oversized_drift": false,
+      "grows": true,
+      "final_chars": 10,
+      "char_limit": 0,
+      "would_empty": false,
+      "single_remove": false,
+      "commit": true,
+      "consolidation_failures": 0
+    },
+    "expected": {
+      "decision": "denied_unreadable",
+      "failure_class": "read_failed",
+      "changed": false,
+      "terminal": false
+    }
+  },
+  {
+    "name": "write_drift_refused_when_batch_grows",
+    "kind": "write",
+    "facts": {
+      "section": "memory",
+      "host_feature_enabled": true,
+      "target_enabled": true,
+      "profile_ok": true,
+      "scope_bound": true,
+      "multiplex_active": true,
+      "read_ok": true,
+      "threat_hit": false,
+      "oversized_drift": true,
+      "grows": true,
+      "final_chars": 10,
+      "char_limit": 0,
+      "would_empty": false,
+      "single_remove": false,
+      "commit": true,
+      "consolidation_failures": 0
+    },
+    "expected": {
+      "decision": "drift_refused",
+      "failure_class": "drift",
+      "changed": false,
+      "terminal": false
+    }
+  },
+  {
+    "name": "write_would_empty_refused",
+    "kind": "write",
+    "facts": {
+      "section": "memory",
+      "host_feature_enabled": true,
+      "target_enabled": true,
+      "profile_ok": true,
+      "scope_bound": true,
+      "multiplex_active": true,
+      "read_ok": true,
+      "threat_hit": false,
+      "oversized_drift": false,
+      "grows": true,
+      "final_chars": 10,
+      "char_limit": 0,
+      "would_empty": true,
+      "single_remove": false,
+      "commit": true,
+      "consolidation_failures": 0
+    },
+    "expected": {
+      "decision": "would_empty",
+      "failure_class": "would_empty",
+      "changed": false,
+      "terminal": false
+    }
+  },
+  {
+    "name": "write_single_remove_of_last_entry_allowed",
+    "kind": "write",
+    "facts": {
+      "section": "memory",
+      "host_feature_enabled": true,
+      "target_enabled": true,
+      "profile_ok": true,
+      "scope_bound": true,
+      "multiplex_active": true,
+      "read_ok": true,
+      "threat_hit": false,
+      "oversized_drift": false,
+      "grows": false,
+      "final_chars": 10,
+      "char_limit": 0,
+      "would_empty": true,
+      "single_remove": true,
+      "commit": true,
+      "consolidation_failures": 0
+    },
+    "expected": {
+      "decision": "committed",
+      "failure_class": "none",
+      "changed": true,
+      "terminal": false
+    }
+  },
+  {
+    "name": "write_over_budget_checked_on_final_state",
+    "kind": "write",
+    "facts": {
+      "section": "memory",
+      "host_feature_enabled": true,
+      "target_enabled": true,
+      "profile_ok": true,
+      "scope_bound": true,
+      "multiplex_active": true,
+      "read_ok": true,
+      "threat_hit": false,
+      "oversized_drift": false,
+      "grows": true,
+      "final_chars": 2201,
+      "char_limit": 0,
+      "would_empty": false,
+      "single_remove": false,
+      "commit": true,
+      "consolidation_failures": 0
+    },
+    "expected": {
+      "decision": "over_budget",
+      "failure_class": "over_budget",
+      "changed": false,
+      "terminal": false
+    }
+  },
+  {
+    "name": "write_retry_cap_is_terminal",
+    "kind": "write",
+    "facts": {
+      "section": "memory",
+      "host_feature_enabled": true,
+      "target_enabled": true,
+      "profile_ok": true,
+      "scope_bound": true,
+      "multiplex_active": true,
+      "read_ok": true,
+      "threat_hit": false,
+      "oversized_drift": false,
+      "grows": true,
+      "final_chars": 2201,
+      "char_limit": 0,
+      "would_empty": false,
+      "single_remove": false,
+      "commit": true,
+      "consolidation_failures": 3
+    },
+    "expected": {
+      "decision": "terminal_retry_cap",
+      "failure_class": "retry_cap",
+      "changed": false,
+      "terminal": true
+    }
+  },
+  {
+    "name": "scope_owner_keeps_current",
+    "kind": "scope",
+    "facts": {
+      "multiplex_active": true,
+      "owner_profile": "alpha",
+      "caller_profile": "alpha",
+      "scope_bound": true,
+      "current_home_matches_owner": true,
+      "inherited_profiles": []
+    },
+    "expected": {
+      "decision": "keep_current",
+      "reason": "owner_scope_current",
+      "denied": false,
+      "may_serve": true
+    }
+  },
+  {
+    "name": "scope_foreign_caller_denied",
+    "kind": "scope",
+    "facts": {
+      "multiplex_active": true,
+      "owner_profile": "alpha",
+      "caller_profile": "beta",
+      "scope_bound": true,
+      "current_home_matches_owner": true,
+      "inherited_profiles": []
+    },
+    "expected": {
+      "decision": "denied_foreign_profile",
+      "reason": "foreign_profile",
+      "denied": true,
+      "may_serve": false
+    }
+  },
+  {
+    "name": "scope_inherited_child_allowed",
+    "kind": "scope",
+    "facts": {
+      "multiplex_active": true,
+      "owner_profile": "alpha",
+      "caller_profile": "child",
+      "scope_bound": true,
+      "current_home_matches_owner": true,
+      "inherited_profiles": [
+        "child"
+      ]
+    },
+    "expected": {
+      "decision": "keep_current",
+      "reason": "owner_scope_current",
+      "denied": false,
+      "may_serve": true
+    }
+  },
+  {
+    "name": "scope_unscoped_multiplex_denied",
+    "kind": "scope",
+    "facts": {
+      "multiplex_active": true,
+      "owner_profile": "alpha",
+      "caller_profile": "alpha",
+      "scope_bound": false,
+      "current_home_matches_owner": true,
+      "inherited_profiles": []
+    },
+    "expected": {
+      "decision": "denied_unscoped",
+      "reason": "unscoped_multiplex_caller",
+      "denied": true,
+      "may_serve": false
+    }
+  },
+  {
+    "name": "scope_home_mismatch_requires_rebind",
+    "kind": "scope",
+    "facts": {
+      "multiplex_active": true,
+      "owner_profile": "alpha",
+      "caller_profile": "alpha",
+      "scope_bound": true,
+      "current_home_matches_owner": false,
+      "inherited_profiles": []
+    },
+    "expected": {
+      "decision": "enter_owner",
+      "reason": "home_mismatch_rebind",
+      "denied": false,
+      "may_serve": false
+    }
+  },
+  {
+    "name": "scope_single_profile_keeps_current",
+    "kind": "scope",
+    "facts": {
+      "multiplex_active": false,
+      "owner_profile": "alpha",
+      "caller_profile": "alpha",
+      "scope_bound": false,
+      "current_home_matches_owner": true,
+      "inherited_profiles": []
+    },
+    "expected": {
+      "decision": "keep_current",
+      "reason": "owner_scope_current",
+      "denied": false,
+      "may_serve": true
+    }
+  },
+  {
+    "name": "boundary_unregistered_denied",
+    "kind": "boundary",
+    "facts": {
+      "profile_ok": true,
+      "boundary_registered": false,
+      "target_enabled": true,
+      "snapshot_frozen": true,
+      "snapshot_nonempty": true,
+      "mid_conversation": false,
+      "memory_revision_changed": false,
+      "builder_drift_pending": false,
+      "commit_admitted": false,
+      "compression": false,
+      "retain_seeded": false,
+      "has_cached_prompt": true,
+      "cached_fingerprint": "v1",
+      "rebuilt_fingerprint": "v1"
+    },
+    "expected": {
+      "action": "denied_unregistered_boundary",
+      "reason": "unregistered_boundary",
+      "injected": false,
+      "cache_break": false,
+      "preserve_identity": false
+    }
+  },
+  {
+    "name": "boundary_foreign_profile_denied",
+    "kind": "boundary",
+    "facts": {
+      "profile_ok": false,
+      "boundary_registered": true,
+      "target_enabled": true,
+      "snapshot_frozen": true,
+      "snapshot_nonempty": true,
+      "mid_conversation": false,
+      "memory_revision_changed": false,
+      "builder_drift_pending": false,
+      "commit_admitted": false,
+      "compression": false,
+      "retain_seeded": false,
+      "has_cached_prompt": true,
+      "cached_fingerprint": "v1",
+      "rebuilt_fingerprint": "v1"
+    },
+    "expected": {
+      "action": "denied_foreign_profile",
+      "reason": "foreign_profile",
+      "injected": false,
+      "cache_break": false,
+      "preserve_identity": false
+    }
+  },
+  {
+    "name": "boundary_no_frozen_block_skipped",
+    "kind": "boundary",
+    "facts": {
+      "profile_ok": true,
+      "boundary_registered": true,
+      "target_enabled": true,
+      "snapshot_frozen": true,
+      "snapshot_nonempty": false,
+      "mid_conversation": false,
+      "memory_revision_changed": false,
+      "builder_drift_pending": false,
+      "commit_admitted": false,
+      "compression": false,
+      "retain_seeded": false,
+      "has_cached_prompt": true,
+      "cached_fingerprint": "v1",
+      "rebuilt_fingerprint": "v1"
+    },
+    "expected": {
+      "action": "skipped",
+      "reason": "no_frozen_block",
+      "injected": false,
+      "cache_break": false,
+      "preserve_identity": false
+    }
+  },
+  {
+    "name": "boundary_live_write_keeps_frozen_snapshot",
+    "kind": "boundary",
+    "facts": {
+      "profile_ok": true,
+      "boundary_registered": true,
+      "target_enabled": true,
+      "snapshot_frozen": true,
+      "snapshot_nonempty": true,
+      "mid_conversation": true,
+      "memory_revision_changed": true,
+      "builder_drift_pending": false,
+      "commit_admitted": false,
+      "compression": false,
+      "retain_seeded": false,
+      "has_cached_prompt": true,
+      "cached_fingerprint": "v1",
+      "rebuilt_fingerprint": "v1"
+    },
+    "expected": {
+      "action": "frozen_snapshot",
+      "reason": "live_write_snapshot_frozen",
+      "injected": true,
+      "cache_break": false,
+      "preserve_identity": true
+    }
+  },
+  {
+    "name": "boundary_builder_drift_deferred",
+    "kind": "boundary",
+    "facts": {
+      "profile_ok": true,
+      "boundary_registered": true,
+      "target_enabled": true,
+      "snapshot_frozen": true,
+      "snapshot_nonempty": true,
+      "mid_conversation": true,
+      "memory_revision_changed": false,
+      "builder_drift_pending": true,
+      "commit_admitted": false,
+      "compression": false,
+      "retain_seeded": false,
+      "has_cached_prompt": true,
+      "cached_fingerprint": "v1",
+      "rebuilt_fingerprint": "v2"
+    },
+    "expected": {
+      "action": "deferred_to_compression",
+      "reason": "drift_deferred_to_compression",
+      "injected": true,
+      "cache_break": false,
+      "preserve_identity": true
+    }
+  },
+  {
+    "name": "boundary_compression_equal_keeps_identity",
+    "kind": "boundary",
+    "facts": {
+      "profile_ok": true,
+      "boundary_registered": true,
+      "target_enabled": true,
+      "snapshot_frozen": true,
+      "snapshot_nonempty": true,
+      "mid_conversation": false,
+      "memory_revision_changed": false,
+      "builder_drift_pending": false,
+      "commit_admitted": true,
+      "compression": true,
+      "retain_seeded": false,
+      "has_cached_prompt": true,
+      "cached_fingerprint": "v1",
+      "rebuilt_fingerprint": "v1"
+    },
+    "expected": {
+      "action": "rebuilt_at_compression",
+      "reason": "compression_keep_equal",
+      "injected": true,
+      "cache_break": false,
+      "preserve_identity": true
+    }
+  },
+  {
+    "name": "boundary_compression_drift_is_the_sanctioned_break",
+    "kind": "boundary",
+    "facts": {
+      "profile_ok": true,
+      "boundary_registered": true,
+      "target_enabled": true,
+      "snapshot_frozen": true,
+      "snapshot_nonempty": true,
+      "mid_conversation": false,
+      "memory_revision_changed": true,
+      "builder_drift_pending": false,
+      "commit_admitted": true,
+      "compression": true,
+      "retain_seeded": false,
+      "has_cached_prompt": true,
+      "cached_fingerprint": "v1",
+      "rebuilt_fingerprint": "v7"
+    },
+    "expected": {
+      "action": "rebuilt_at_compression",
+      "reason": "compression_rebuild",
+      "injected": true,
+      "cache_break": true,
+      "preserve_identity": false
+    }
+  },
+  {
+    "name": "boundary_retained_seeded_prompt_keeps_prefix",
+    "kind": "boundary",
+    "facts": {
+      "profile_ok": true,
+      "boundary_registered": true,
+      "target_enabled": true,
+      "snapshot_frozen": true,
+      "snapshot_nonempty": true,
+      "mid_conversation": false,
+      "memory_revision_changed": false,
+      "builder_drift_pending": false,
+      "commit_admitted": true,
+      "compression": true,
+      "retain_seeded": true,
+      "has_cached_prompt": true,
+      "cached_fingerprint": "v1",
+      "rebuilt_fingerprint": "v2"
+    },
+    "expected": {
+      "action": "rebuilt_at_compression",
+      "reason": "seeded_prompt_retained",
+      "injected": true,
+      "cache_break": false,
+      "preserve_identity": true
+    }
+  },
+  {
+    "name": "commit_unadmitted_deferred",
+    "kind": "commit",
+    "facts": {
+      "profile_ok": true,
+      "boundary_registered": true,
+      "admitted": false,
+      "refusal_gate_open": true,
+      "checkpoint_required": false,
+      "checkpoint_ready": false,
+      "snapshot_immutable": true,
+      "memory_flush_ready": true,
+      "transcript_ready": true,
+      "session_rebind_ready": true,
+      "compression": true
+    },
+    "expected": {
+      "decision": "deferred",
+      "reason": "unadmitted",
+      "order": [],
+      "memory_publish": false
+    }
+  },
+  {
+    "name": "commit_foreign_profile_denied",
+    "kind": "commit",
+    "facts": {
+      "profile_ok": false,
+      "boundary_registered": true,
+      "admitted": true,
+      "refusal_gate_open": true,
+      "checkpoint_required": false,
+      "checkpoint_ready": false,
+      "snapshot_immutable": true,
+      "memory_flush_ready": true,
+      "transcript_ready": true,
+      "session_rebind_ready": true,
+      "compression": true
+    },
+    "expected": {
+      "decision": "denied",
+      "reason": "foreign_profile",
+      "order": [],
+      "memory_publish": false
+    }
+  },
+  {
+    "name": "commit_unregistered_boundary_denied",
+    "kind": "commit",
+    "facts": {
+      "profile_ok": true,
+      "boundary_registered": false,
+      "admitted": true,
+      "refusal_gate_open": true,
+      "checkpoint_required": false,
+      "checkpoint_ready": false,
+      "snapshot_immutable": true,
+      "memory_flush_ready": true,
+      "transcript_ready": true,
+      "session_rebind_ready": true,
+      "compression": true
+    },
+    "expected": {
+      "decision": "denied",
+      "reason": "unregistered_boundary",
+      "order": [],
+      "memory_publish": false
+    }
+  },
+  {
+    "name": "commit_refusal_gate_refused",
+    "kind": "commit",
+    "facts": {
+      "profile_ok": true,
+      "boundary_registered": true,
+      "admitted": true,
+      "refusal_gate_open": false,
+      "checkpoint_required": false,
+      "checkpoint_ready": false,
+      "snapshot_immutable": true,
+      "memory_flush_ready": true,
+      "transcript_ready": true,
+      "session_rebind_ready": true,
+      "compression": true
+    },
+    "expected": {
+      "decision": "refused",
+      "reason": "refusal_gate",
+      "order": [],
+      "memory_publish": false
+    }
+  },
+  {
+    "name": "commit_checkpoint_unavailable_refused",
+    "kind": "commit",
+    "facts": {
+      "profile_ok": true,
+      "boundary_registered": true,
+      "admitted": true,
+      "refusal_gate_open": true,
+      "checkpoint_required": true,
+      "checkpoint_ready": false,
+      "snapshot_immutable": true,
+      "memory_flush_ready": true,
+      "transcript_ready": true,
+      "session_rebind_ready": true,
+      "compression": true
+    },
+    "expected": {
+      "decision": "refused",
+      "reason": "checkpoint_unavailable",
+      "order": [],
+      "memory_publish": false
+    }
+  },
+  {
+    "name": "commit_full_ordered_sequence",
+    "kind": "commit",
+    "facts": {
+      "profile_ok": true,
+      "boundary_registered": true,
+      "admitted": true,
+      "refusal_gate_open": true,
+      "checkpoint_required": false,
+      "checkpoint_ready": false,
+      "snapshot_immutable": true,
+      "memory_flush_ready": true,
+      "transcript_ready": true,
+      "session_rebind_ready": true,
+      "compression": true
+    },
+    "expected": {
+      "decision": "ordered",
+      "reason": "compression_commit_order",
+      "order": [
+        "refusal_gates",
+        "memory_publish",
+        "transcript_commit",
+        "session_rebind",
+        "cache_boundary"
+      ],
+      "memory_publish": true
+    }
+  },
+  {
+    "name": "commit_no_memory_flush_skips_publish",
+    "kind": "commit",
+    "facts": {
+      "profile_ok": true,
+      "boundary_registered": true,
+      "admitted": true,
+      "refusal_gate_open": true,
+      "checkpoint_required": false,
+      "checkpoint_ready": false,
+      "snapshot_immutable": true,
+      "memory_flush_ready": false,
+      "transcript_ready": true,
+      "session_rebind_ready": true,
+      "compression": true
+    },
+    "expected": {
+      "decision": "ordered",
+      "reason": "compression_commit_order",
+      "order": [
+        "refusal_gates",
+        "transcript_commit",
+        "session_rebind",
+        "cache_boundary"
+      ],
+      "memory_publish": false
+    }
+  },
+  {
+    "name": "commit_no_rebind_still_ends_at_cache_boundary",
+    "kind": "commit",
+    "facts": {
+      "profile_ok": true,
+      "boundary_registered": true,
+      "admitted": true,
+      "refusal_gate_open": true,
+      "checkpoint_required": false,
+      "checkpoint_ready": false,
+      "snapshot_immutable": true,
+      "memory_flush_ready": true,
+      "transcript_ready": true,
+      "session_rebind_ready": false,
+      "compression": true
+    },
+    "expected": {
+      "decision": "ordered",
+      "reason": "compression_commit_order",
+      "order": [
+        "refusal_gates",
+        "memory_publish",
+        "transcript_commit",
+        "cache_boundary"
+      ],
+      "memory_publish": true
+    }
+  }
+]

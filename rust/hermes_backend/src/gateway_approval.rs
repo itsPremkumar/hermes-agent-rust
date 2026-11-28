@@ -1,16 +1,16 @@
-//! Live server→client REQUEST hub for the Rust gateway.
+﻿//! Live serverâ†’client REQUEST hub for the Rust gateway.
 //!
 //! `gateway_server_requests` is the pure decision core (no socket, clock, env, config or store).
 //! This module is its live half: it owns the in-flight requests, the one-shot answer channels,
 //! the frames the async listener must write, and the blocking wait that a synchronous tool sink
-//! needs. Every rule — id shape, capability gate, frame bytes, correlation, cancel and deadline —
+//! needs. Every rule â€” id shape, capability gate, frame bytes, correlation, cancel and deadline â€”
 //! is delegated to the pure core; there is no second implementation of those rules here.
 //!
 //! Wire contract (`apps/shared/src/json-rpc-channel.ts:396-443`,
 //! `website/docs/developer-guide/rust-gateway-wiring.md:104`):
 //!
 //! * outbound `{"jsonrpc":"2.0","id":"srq-<12 hex>","method":...,"params":{session_id first,
-//!   rest sorted}}` — built by `may_send` → `request_frame`;
+//!   rest sorted}}` â€” built by `may_send` â†’ `request_frame`;
 //! * inbound `{"jsonrpc":"2.0","id":"srq-<12 hex>","result":...}` or an `error` object;
 //! * withdraw event `{"jsonrpc":"2.0","method":"request.cancel","params":{id, method, reason}}`.
 //!
@@ -44,7 +44,7 @@ fn next_request_id() -> String {
     format!("{}{:012x}", SRQ_PREFIX, seq)
 }
 
-/// Why a server→client request could not be settled with a value.
+/// Why a serverâ†’client request could not be settled with a value.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ApprovalError {
     /// The generated id failed the pure core's shape check (never expected in practice).
@@ -85,7 +85,7 @@ impl std::fmt::Display for ApprovalError {
 impl std::error::Error for ApprovalError {}
 
 // One waiter. `answered` is the committed settlement read by `timeout_verdict` after the wait;
-// `delivered` keeps the envelope so a response arriving in the deadline→cleanup gap is returned
+// `delivered` keeps the envelope so a response arriving in the deadlineâ†’cleanup gap is returned
 // rather than double-settled (the #112548 invariant in the pure core).
 #[derive(Debug)]
 struct Pending {
@@ -113,6 +113,9 @@ pub struct ApprovalHub {
     answer_tx: mpsc::Sender<(String, Value)>,
     /// Frames the async listener must write on its socket, in insertion order.
     outbox: Arc<Mutex<VecDeque<Value>>>,
+    /// Session owning the turn currently executing. A synchronous tool sink has no session id
+    /// of its own; the listener binds it before spawning the turn and clears it afterwards.
+    current_session: Arc<Mutex<String>>,
 }
 
 impl Default for ApprovalHub {
@@ -129,7 +132,22 @@ impl ApprovalHub {
             answers: Arc::new(Mutex::new(answer_rx)),
             answer_tx,
             outbox: Arc::new(Mutex::new(VecDeque::new())),
+            current_session: Arc::new(Mutex::new(String::new())),
         }
+    }
+
+    /// Bind the session whose turn is executing. The tool sink reads this when it needs consent.
+    pub fn set_current_session(&self, session_id: &str) {
+        if let Ok(mut current) = self.current_session.lock() {
+            *current = session_id.to_string();
+        }
+    }
+
+    pub fn current_session(&self) -> String {
+        self.current_session
+            .lock()
+            .map(|current| current.clone())
+            .unwrap_or_default()
     }
 
     /// The client sent `client.capabilities {server_requests:true}` on this connection. Until
@@ -189,7 +207,8 @@ impl ApprovalHub {
                 declined_clients: Vec::new(),
             }
         };
-        let envelope = match match_reply(&facts).outcome {
+        let outcome = match_reply(&facts).outcome;
+        let envelope = match outcome {
             ReplyOutcome::Dropped { .. } | ReplyOutcome::DeclineRecorded => return,
             ReplyOutcome::Answered { result } => answered_envelope(&result),
             ReplyOutcome::Errored { code, message } => error_envelope(code, &message),
@@ -289,7 +308,9 @@ impl ApprovalHub {
             .map_err(|_| ApprovalError::StatePoisoned)?
             .push_back(frame);
 
-        let received = rx.recv_timeout(timeout);
+        // The tool sink is synchronous, but this wait must not stall the async worker that runs
+        // the writer task; `block_in_place` hands the worker to other tasks while we wait.
+        let received = tokio::task::block_in_place(|| rx.recv_timeout(timeout));
         let settled = {
             let state = self
                 .state
@@ -395,7 +416,7 @@ impl ApprovalHub {
         for (id, request_method, sender) in deliveries {
             let _ = sender.send(cancelled_envelope(reason));
             // The pure `cancel` already calls `request_cancel_payload`; the hub builds the wire
-            // frame from the same helper (no request is in the publish→write gap here, so every
+            // frame from the same helper (no request is in the publishâ†’write gap here, so every
             // withdrawn request is announced).
             events.push(cancel_notification(&id, &request_method, reason));
         }

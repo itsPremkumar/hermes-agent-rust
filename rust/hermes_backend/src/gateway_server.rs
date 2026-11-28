@@ -1,10 +1,10 @@
-//! Minimal live gateway listener (Phase 1).
+﻿//! Minimal live gateway listener (Phase 1).
 //!
 //! Wraps the pure `gateway_transport` decisions in a real tokio TCP server:
 //! HTTP upgrade on `/api/ws`, then RFC 6455 text frames carrying JSON-RPC.
 //! Only the read-only boot methods are served; unknown methods fail closed
 //! with `MethodNotFound`. No TLS, origin check, ticket redemption, events,
-//! fragmentation or streaming — see `website/docs/developer-guide/rust-gateway-wiring.md`.
+//! fragmentation or streaming Ã¢â‚¬â€ see `website/docs/developer-guide/rust-gateway-wiring.md`.
 
 use std::collections::HashMap;
 use std::io;
@@ -16,6 +16,25 @@ use serde_json::Value;
 use hermes_providers::ApiMode;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
+
+/// A writer handle that queues whole frames for a dedicated socket-writing task. The turn loop may
+/// block on a synchronous tool sink while this channel keeps both normal replies and
+/// server-initiated approval requests flowing to the client.
+struct ChannelWriter(tokio::sync::mpsc::UnboundedSender<Vec<u8>>);
+
+impl ChannelWriter {
+    async fn write_all(&mut self, bytes: &[u8]) -> io::Result<()> {
+        self.0
+            .send(bytes.to_vec())
+            .map_err(|_| io::Error::other("socket writer closed"))
+    }
+
+    async fn shutdown(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+type Writer = ChannelWriter;
 
 use crate::gateway_approval::ApprovalHub;
 use crate::gateway_boot::SessionCreateVerdict;
@@ -44,7 +63,7 @@ use crate::{
 };
 
 /// Everything a live turn needs. No credentials means `prompt.submit` fails
-/// closed with a typed error — never a fabricated assistant answer.
+/// closed with a typed error Ã¢â‚¬â€ never a fabricated assistant answer.
 #[derive(Clone)]
 pub struct TurnRuntime {
     pub base_url: String,
@@ -137,7 +156,7 @@ fn record_replay_event(ring: &ReplayRing, session_id: &str, frame: Value) {
 }
 
 async fn write_event(
-    socket: &mut TcpStream,
+    socket: &mut Writer,
     event: crate::gateway_events::GatewayEvent,
     ring: &ReplayRing,
 ) -> io::Result<()> {
@@ -156,19 +175,7 @@ async fn write_event(
     socket.write_all(&server_text_frame(&text)).await
 }
 
-/// Write server-initiated JSON-RPC requests queued by the approval hub. These are real frames on
-/// the same socket — not replies to a client request — so they must be drained while a turn runs.
-async fn drain_hub_outbox(socket: &mut TcpStream, hub: &ApprovalHub) -> io::Result<()> {
-    for frame in hub.drain_outbox() {
-        let wire = serde_json::to_string(&frame).unwrap_or_else(|_| {
-            "{\"jsonrpc\":\"2.0\",\"method\":\"event\",\"params\":{}}".to_string()
-        });
-        socket.write_all(&server_text_frame(&wire)).await?;
-    }
-    Ok(())
-}
-
-async fn write_rpc(socket: &mut TcpStream, id: &Value, result: Value) -> io::Result<()> {
+async fn write_rpc(socket: &mut Writer, id: &Value, result: Value) -> io::Result<()> {
     let wire = serde_json::to_string(&success_envelope(id, result))
         .unwrap_or_else(|_| "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32603,\"message\":\"serialization failed\"}}".to_string());
     socket.write_all(&server_text_frame(&wire)).await
@@ -176,7 +183,7 @@ async fn write_rpc(socket: &mut TcpStream, id: &Value, result: Value) -> io::Res
 
 /// `session.create` / `session.list` backed by the real JSON session store.
 async fn handle_session_method(
-    socket: &mut TcpStream,
+    socket: &mut Writer,
     request: &GatewayRpcRequest,
     store: &SessionStore,
 ) -> io::Result<bool> {
@@ -252,11 +259,11 @@ async fn handle_session_method(
     }
 }
 
-/// Replay the frames a reconnecting client missed. Only event **params** are replayed — the
+/// Replay the frames a reconnecting client missed. Only event **params** are replayed Ã¢â‚¬â€ the
 /// client re-wraps them in its own envelope, matching `tui_gateway/event_replay.py:189`.
 /// Returns `true` when the method was handled.
 async fn handle_events_since(
-    socket: &mut TcpStream,
+    socket: &mut Writer,
     request: &GatewayRpcRequest,
     ring: &ReplayRing,
 ) -> io::Result<bool> {
@@ -295,11 +302,12 @@ async fn handle_events_since(
 /// One `prompt.submit`: typed receipt, real turn through `run_turn`, then events.
 /// Returns `true` when the method was handled (including typed refusals).
 async fn handle_prompt_submit(
-    socket: &mut TcpStream,
+    socket: &mut Writer,
     request: &GatewayRpcRequest,
     turn: Option<&TurnRuntime>,
     store: &SessionStore,
     ring: &ReplayRing,
+    approval: &ApprovalHub,
 ) -> io::Result<bool> {
     if request.method != METHOD_PROMPT_SUBMIT {
         return Ok(false);
@@ -363,6 +371,10 @@ async fn handle_prompt_submit(
     let wire = serde_json::to_string(&reply)
         .unwrap_or_else(|_| "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32603,\"message\":\"serialization failed\"}}".to_string());
     socket.write_all(&server_text_frame(&wire)).await?;
+
+    // Bind the session for any synchronous tool sink that asks the viewer for consent during
+    // this turn. The dedicated reader task keeps servicing the answer frame while we wait.
+    approval.set_current_session(&session_id);
 
     // Run the real native turn.
     let client = LlmClient::with_mode(&runtime.base_url, &runtime.api_key, runtime.api_mode)
@@ -608,11 +620,82 @@ async fn handle(
     });
     let ready_wire = serde_json::to_string(&ready.to_wire())
         .unwrap_or_else(|_| "{\"jsonrpc\":\"2.0\",\"method\":\"event\",\"params\":{}}".to_string());
+    let (mut reader, mut raw_writer) = socket.into_split();
+    let (frame_tx, mut frame_rx) = tokio::sync::mpsc::unbounded_channel::<Vec<u8>>();
+    let mut socket = ChannelWriter(frame_tx.clone());
+    {
+        let approval_for_writer = approval.clone();
+        tokio::spawn(async move {
+            let mut tick = tokio::time::interval(Duration::from_millis(25));
+            loop {
+                tokio::select! {
+                    bytes = frame_rx.recv() => match bytes {
+                        Some(bytes) => {
+                            if raw_writer.write_all(&bytes).await.is_err() {
+                                break;
+                            }
+                        }
+                        None => break,
+                    },
+                    _ = tick.tick() => {
+                        let frames = approval_for_writer.drain_outbox();
+                        for frame in frames {
+                            let wire = serde_json::to_string(&frame).unwrap_or_default();
+                            if raw_writer.write_all(&server_text_frame(&wire)).await.is_err() {
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
     socket.write_all(&server_text_frame(&ready_wire)).await?;
-    drain_hub_outbox(&mut socket, &approval).await?;
 
-    // 2. Frame loop. `rest` holds any bytes read past the HTTP head.
+    // 2. Frame loop. A dedicated reader task keeps servicing client frames â€” including srq
+    // answers â€” while a turn executes on this task; otherwise a blocking approval request would
+    // deadlock the only thread that can read the answer.
     pending = rest;
+    let (reader_tx, mut reader_rx) = tokio::sync::mpsc::unbounded_channel::<Vec<u8>>();
+    let approval_for_reader = approval.clone();
+    tokio::spawn(async move {
+        let mut buffer = [0u8; 4096];
+        let mut incoming: Vec<u8> = Vec::new();
+        loop {
+            match reader.read(&mut buffer).await {
+                Ok(0) => {
+                    let _ = reader_tx.send(Vec::new());
+                    break;
+                }
+                Ok(count) => incoming.extend_from_slice(&buffer[..count]),
+                Err(_) => {
+                    let _ = reader_tx.send(Vec::new());
+                    break;
+                }
+            }
+            // Complete frames only: a TCP read may split or coalesce JSON-RPC messages.
+            while let Some(length) = frame_len(&incoming) {
+                let bytes = incoming.drain(..length).collect::<Vec<_>>();
+                if let Ok(ClientFrame::Text(text)) = parse_client_frame(&bytes) {
+                    if let Ok(value) = serde_json::from_str::<Value>(&text) {
+                        let is_answer = value.get("method").is_none()
+                            && value
+                                .get("id")
+                                .and_then(Value::as_str)
+                                .is_some_and(|id| id.starts_with("srq-"))
+                            && (value.get("result").is_some() || value.get("error").is_some());
+                        if is_answer {
+                            approval_for_reader.answer(&value);
+                            continue;
+                        }
+                    }
+                }
+                if reader_tx.send(bytes).is_err() {
+                    return;
+                }
+            }
+        }
+    });
     let mut approval_tick = tokio::time::interval(Duration::from_millis(25));
     loop {
         while let Some(length) = frame_len(&pending) {
@@ -626,7 +709,7 @@ async fn handle(
             };
             match frame {
                 ClientFrame::Text(text) => {
-                    // A server→client request answer has no `method`, so it never parses as a
+                    // A serverâ†’client request answer has no `method`, so it never parses as a
                     // client RPC. Route it to the approval hub before the normal dispatcher.
                     if let Ok(value) = serde_json::from_str::<Value>(&text) {
                         let is_answer = value.get("method").is_none()
@@ -637,7 +720,6 @@ async fn handle(
                             && (value.get("result").is_some() || value.get("error").is_some());
                         if is_answer {
                             approval.answer(&value);
-                            drain_hub_outbox(&mut socket, &approval).await?;
                             continue;
                         }
                     }
@@ -648,23 +730,6 @@ async fn handle(
                             continue;
                         }
                     };
-                    if handle_session_method(&mut socket, &request, store.as_ref()).await? {
-                        continue;
-                    }
-                    if handle_prompt_submit(
-                        &mut socket,
-                        &request,
-                        turn.as_ref(),
-                        store.as_ref(),
-                        &replay,
-                    )
-                    .await?
-                    {
-                        continue;
-                    }
-                    if handle_events_since(&mut socket, &request, &replay).await? {
-                        continue;
-                    }
                     if request.method == "client.capabilities"
                         && request
                             .params
@@ -674,6 +739,24 @@ async fn handle(
                     {
                         approval.set_client_capable(true);
                     }
+                    if handle_session_method(&mut socket, &request, store.as_ref()).await? {
+                        continue;
+                    }
+                    if handle_prompt_submit(
+                        &mut socket,
+                        &request,
+                        turn.as_ref(),
+                        store.as_ref(),
+                        &replay,
+                        &approval,
+                    )
+                    .await?
+                    {
+                        continue;
+                    }
+                    if handle_events_since(&mut socket, &request, &replay).await? {
+                        continue;
+                    }
                     let response = if boot_method_names().contains(&request.method.as_str()) {
                         boot_dispatch(&boot_facts, &request).response
                     } else if desktop_method_names().contains(&request.method.as_str()) {
@@ -681,8 +764,9 @@ async fn handle(
                     } else {
                         dispatch(&facts, &request).response
                     };
-                    let wire = serde_json::to_string(&response)
-                        .unwrap_or_else(|_| "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32603,\"message\":\"serialization failed\"}}".to_string());
+                    let wire = serde_json::to_string(&response).unwrap_or_else(|_| {
+                        "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32603,\"message\":\"serialization failed\"}}".to_string()
+                    });
                     socket.write_all(&server_text_frame(&wire)).await?;
                 }
                 ClientFrame::Ping(_) | ClientFrame::Close { .. } => {
@@ -695,20 +779,17 @@ async fn handle(
                 }
             }
         }
-        drain_hub_outbox(&mut socket, &approval).await?;
 
-        // A tick keeps server-initiated approval frames flowing even while no client frame
-        // arrives; otherwise a blocking read could strand a pending viewer question.
-        let read = tokio::select! {
-            n = socket.read(&mut chunk) => n?,
+        // The tick keeps server-initiated approval frames flowing while a turn is in flight.
+        let received = tokio::select! {
+            chunk = reader_rx.recv() => chunk,
             _ = approval_tick.tick() => {
-                drain_hub_outbox(&mut socket, &approval).await?;
-                continue;
+                        continue;
             }
         };
-        if read == 0 {
-            return Ok(());
+        match received {
+            Some(chunk) if !chunk.is_empty() => pending.extend_from_slice(&chunk),
+            _ => return Ok(()),
         }
-        pending.extend_from_slice(&chunk[..read]);
     }
 }

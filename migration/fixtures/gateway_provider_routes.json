@@ -1,0 +1,6923 @@
+{
+  "schema": "hermes-gateway-provider-routes-v1",
+  "partial": "no env/fs/clock/catalog/store/socket/network/config/secret reads; credentials are opaque presence/auth-type facts; catalog/credential-pool I/O, real TLS handshake, proxy setup, HTTP redirects and the full error-regex classifier stay host-side",
+  "source": [
+    "providers/base.py::ProviderProfile (api_mode/auth_type/vision defaults)",
+    "hermes_cli/providers.py::is_aggregator / is_routing_aggregator / host_mandated_api_mode / determine_api_mode",
+    "hermes_cli/runtime_provider.py::_VERTEX_NAMES / api-mode / auth ladder",
+    "agent/model_metadata.py::_strip_provider_prefix / _OLLAMA_TAG_PATTERN",
+    "agent/error_classifier.py::FailoverReason / TRANSIENT_REASONS / POLICY_REFUSAL_REASONS",
+    "hermes_cli/urllib_security.py::url_origin / _CROSS_ORIGIN_SAFE_HEADERS",
+    "agent/image_eviction_policy.py / agent/image_gen_provider.py / agent/video_gen_provider.py",
+    "gateway/config_env.py::relay-exclusive rule",
+    "hermes_cli/AGENTS.md::.env = SECRETS ONLY",
+    "rust/hermes_providers/src/{model_meta,endpoint_resolve,media,relay}.rs (existing pure cores; reused, not duplicated)"
+  ],
+  "constants": {
+    "default_api_mode": "chat_completions",
+    "default_auth_type": "api_key",
+    "flat_resellers": [
+      "opencode",
+      "opencode-go"
+    ],
+    "responses_hosts": [
+      "api.meta.ai",
+      "api.router.com"
+    ],
+    "vertex_names": [
+      "vertex",
+      "google-vertex",
+      "vertex-ai",
+      "gcp-vertex",
+      "vertexai"
+    ],
+    "cross_origin_safe_headers": [
+      "accept",
+      "user-agent"
+    ],
+    "outbound_image_limit": 20,
+    "outbound_image_hard_limit": 100,
+    "outbound_image_budget_bytes": 24000000,
+    "image_save_cap_bytes": 26214400,
+    "video_save_cap_bytes": 209715200,
+    "max_save_url_redirects": 5,
+    "redirect_status_codes": [
+      301,
+      302,
+      303,
+      307,
+      308
+    ],
+    "relay_ops": {
+      "chat_completions": "openai.chat_completions",
+      "codex_responses": "openai.responses",
+      "anthropic_messages": "anthropic.messages"
+    }
+  },
+  "cases": [
+    {
+      "id": "route_bare_model_default_api_mode",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "route_provider_prefix_stripped",
+      "facts": {
+        "model": "anthropic:claude-opus-5",
+        "requested_provider": "",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "anthropic",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "anthropic",
+        "api_mode": "anthropic_messages",
+        "model": "claude-opus-5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "anthropic.messages"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "route_ollama_tag_preserved",
+      "facts": {
+        "model": "qwen:0.5b",
+        "requested_provider": "",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex",
+          "qwen"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "https://local.example/v1",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "custom",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "custom",
+        "api_mode": "chat_completions",
+        "model": "qwen:0.5b",
+        "base_url": "https://local.example/v1",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "local.example",
+          "tls": "verify",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "route_vendor_slug_aggregator",
+      "facts": {
+        "model": "openai/gpt-5.5",
+        "requested_provider": "",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "route_requested_provider_wins",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "anthropic",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "anthropic",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "anthropic",
+        "api_mode": "anthropic_messages",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "anthropic.messages"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "route_custom_from_base_url",
+      "facts": {
+        "model": "local-model",
+        "requested_provider": "",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "https://proxy.example/v1",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "custom",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "custom",
+        "api_mode": "chat_completions",
+        "model": "local-model",
+        "base_url": "https://proxy.example/v1",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "proxy.example",
+          "tls": "verify",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "route_host_mandated_openai_responses",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "https://api.openai.com/v1",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "custom",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "custom",
+        "api_mode": "codex_responses",
+        "model": "gpt-5.5",
+        "base_url": "https://api.openai.com/v1",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.responses"
+        },
+        "endpoint": {
+          "host": "api.openai.com",
+          "tls": "verify",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "route_host_mandated_openai_subdomain",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "https://us.api.openai.com/v1",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "custom",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "custom",
+        "api_mode": "codex_responses",
+        "model": "gpt-5.5",
+        "base_url": "https://us.api.openai.com/v1",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.responses"
+        },
+        "endpoint": {
+          "host": "us.api.openai.com",
+          "tls": "verify",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "route_host_mandated_anthropic",
+      "facts": {
+        "model": "claude-opus-5",
+        "requested_provider": "custom",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "https://api.anthropic.com/v1",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "custom",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "custom",
+        "api_mode": "anthropic_messages",
+        "model": "claude-opus-5",
+        "base_url": "https://api.anthropic.com/v1",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "anthropic.messages"
+        },
+        "endpoint": {
+          "host": "api.anthropic.com",
+          "tls": "verify",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "route_host_mandated_kimi_coding",
+      "facts": {
+        "model": "kimi-k2",
+        "requested_provider": "custom",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "https://api.kimi.com/coding/v1",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "custom",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "custom",
+        "api_mode": "anthropic_messages",
+        "model": "kimi-k2",
+        "base_url": "https://api.kimi.com/coding/v1",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "anthropic.messages"
+        },
+        "endpoint": {
+          "host": "api.kimi.com",
+          "tls": "verify",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "route_host_mandated_bedrock",
+      "facts": {
+        "model": "meta.llama3",
+        "requested_provider": "custom",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "https://bedrock-runtime.us-east-1.amazonaws.com",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "custom",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "custom",
+        "api_mode": "bedrock_converse",
+        "model": "meta.llama3",
+        "base_url": "https://bedrock-runtime.us-east-1.amazonaws.com",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": ""
+        },
+        "endpoint": {
+          "host": "bedrock-runtime.us-east-1.amazonaws.com",
+          "tls": "verify",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "route_lookalike_host_not_mandated",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "https://api.openai.com.attacker.test/v1",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "custom",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "custom",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "https://api.openai.com.attacker.test/v1",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "api.openai.com.attacker.test",
+          "tls": "verify",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "route_configured_api_mode",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "custom",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "custom_wire",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "custom",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "custom",
+        "api_mode": "custom_wire",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": ""
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "route_configured_mode_rejected_for_actual",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "actual",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex",
+          "actual"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "codex_responses",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "actual",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "actual",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "route_nous_chat_default",
+      "facts": {
+        "model": "anthropic/claude-opus-5",
+        "requested_provider": "nous",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "nous",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "nous",
+        "api_mode": "chat_completions",
+        "model": "anthropic/claude-opus-5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "route_nous_native_wire",
+      "facts": {
+        "model": "anthropic/claude-opus-5",
+        "requested_provider": "nous",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": true,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "nous",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "nous",
+        "api_mode": "anthropic_messages",
+        "model": "anthropic/claude-opus-5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "anthropic.messages"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "route_flat_reseller_stays_chat",
+      "facts": {
+        "model": "deepseek-v4-flash",
+        "requested_provider": "opencode",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "opencode",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "opencode",
+        "api_mode": "chat_completions",
+        "model": "deepseek-v4-flash",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "route_bedrock_static_mode",
+      "facts": {
+        "model": "meta.llama3",
+        "requested_provider": "bedrock",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "bedrock",
+            "auth_type": "aws_sdk",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "bedrock",
+        "api_mode": "bedrock_converse",
+        "model": "meta.llama3",
+        "base_url": "",
+        "auth_mode": "aws",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": ""
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "route_empty_model_refused",
+      "facts": {
+        "model": "",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "refused",
+        "reason": "unknown_model",
+        "provider": "",
+        "api_mode": "",
+        "model": "",
+        "base_url": "",
+        "auth_mode": "none",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": ""
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "route_unknown_provider_refused",
+      "facts": {
+        "model": "m",
+        "requested_provider": "mystery",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "mystery",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "refused",
+        "reason": "unknown_provider",
+        "provider": "",
+        "api_mode": "",
+        "model": "",
+        "base_url": "",
+        "auth_mode": "none",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": ""
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "auth_api_key_default",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "auth_oauth_external",
+      "facts": {
+        "model": "claude-opus-5",
+        "requested_provider": "anthropic",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "anthropic",
+            "auth_type": "oauth_external",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "anthropic",
+        "api_mode": "anthropic_messages",
+        "model": "claude-opus-5",
+        "base_url": "",
+        "auth_mode": "oauth",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "anthropic.messages"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "auth_aws_sdk",
+      "facts": {
+        "model": "meta.llama3",
+        "requested_provider": "bedrock",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "bedrock",
+            "auth_type": "aws_sdk",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "bedrock",
+        "api_mode": "bedrock_converse",
+        "model": "meta.llama3",
+        "base_url": "",
+        "auth_mode": "aws",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": ""
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "auth_vertex_alias",
+      "facts": {
+        "model": "gemini-2.5-pro",
+        "requested_provider": "vertex",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "vertex",
+            "auth_type": "vertex",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "vertex",
+        "api_mode": "chat_completions",
+        "model": "gemini-2.5-pro",
+        "base_url": "",
+        "auth_mode": "vertex",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "auth_external_process",
+      "facts": {
+        "model": "cli-model",
+        "requested_provider": "custom",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "custom",
+            "auth_type": "external_process",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "custom",
+        "api_mode": "chat_completions",
+        "model": "cli-model",
+        "base_url": "",
+        "auth_mode": "external_process",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "auth_missing_credentials_refused",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "refused",
+        "reason": "missing_credentials",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "none",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "auth_invalid_credential_refused",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": false,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "refused",
+        "reason": "missing_credentials",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "none",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "failover_timeout_transient",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": "timeout"
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "timeout",
+          "class": "transient",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "failover_429_rotates",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": 429,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "rate_limit",
+          "class": "rotate",
+          "retryable": true,
+          "rotate_credential": true,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "failover_billing_rotates",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": 402,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "billing",
+          "class": "rotate",
+          "retryable": false,
+          "rotate_credential": true,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "failover_500_transient",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": 500,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "server_error",
+          "class": "transient",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "failover_context_overflow_compresses",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": "context_overflow"
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "context_overflow",
+          "class": "compress",
+          "retryable": false,
+          "rotate_credential": false,
+          "fallback": false,
+          "compress": true
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "failover_policy_refusal_no_fallback",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": "content_policy_blocked"
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "content_policy_blocked",
+          "class": "policy",
+          "retryable": false,
+          "rotate_credential": false,
+          "fallback": false,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "failover_model_not_found_falls_back",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [
+          {
+            "provider": "anthropic",
+            "model": "claude-opus-5",
+            "order": 1,
+            "available": true,
+            "cooling_down": false
+          }
+        ],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": 404,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "fallback",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [
+          "anthropic/claude-opus-5"
+        ],
+        "failover": {
+          "reason": "model_not_found",
+          "class": "deterministic",
+          "retryable": false,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "failover_auth_skips_same_provider",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [
+          {
+            "provider": "openai",
+            "model": "gpt-5.4",
+            "order": 0,
+            "available": true,
+            "cooling_down": false
+          },
+          {
+            "provider": "anthropic",
+            "model": "claude-opus-5",
+            "order": 1,
+            "available": true,
+            "cooling_down": false
+          }
+        ],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": 401,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "fallback",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [
+          "anthropic/claude-opus-5"
+        ],
+        "failover": {
+          "reason": "auth",
+          "class": "rotate",
+          "retryable": true,
+          "rotate_credential": true,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "failover_ordering_deterministic",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [
+          {
+            "provider": "gemini",
+            "model": "gemini-2.5-pro",
+            "order": 2,
+            "available": true,
+            "cooling_down": false
+          },
+          {
+            "provider": "anthropic",
+            "model": "claude-opus-5",
+            "order": 0,
+            "available": true,
+            "cooling_down": false
+          },
+          {
+            "provider": "openai",
+            "model": "gpt-5.4",
+            "order": 0,
+            "available": true,
+            "cooling_down": false
+          },
+          {
+            "provider": "openai",
+            "model": "gpt-5.4",
+            "order": 5,
+            "available": true,
+            "cooling_down": false
+          }
+        ],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "fallback",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [
+          "anthropic/claude-opus-5",
+          "openai/gpt-5.4",
+          "gemini/gemini-2.5-pro"
+        ],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "failover_skips_unavailable_and_cooling",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [
+          {
+            "provider": "anthropic",
+            "model": "claude-opus-5",
+            "order": 0,
+            "available": false,
+            "cooling_down": false
+          },
+          {
+            "provider": "gemini",
+            "model": "gemini-2.5-pro",
+            "order": 1,
+            "available": true,
+            "cooling_down": true
+          },
+          {
+            "provider": "openai",
+            "model": "gpt-5.4",
+            "order": 2,
+            "available": true,
+            "cooling_down": false
+          }
+        ],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "fallback",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [
+          "openai/gpt-5.4"
+        ],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "media_image_allowed",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 1024,
+          "image_parts": 2,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 2
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "media_image_count_capped",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 25,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "downgraded",
+          "reason": "image_count_capped",
+          "cap_bytes": 26214400,
+          "effective_count": 20
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "media_image_hard_limit_refused",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 101,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "refused",
+        "reason": "media_hard_image_limit",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "refused",
+          "reason": "hard_image_limit",
+          "cap_bytes": 26214400,
+          "effective_count": 101
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "media_image_over_save_cap",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 26214401,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "refused",
+        "reason": "media_over_cap",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "refused",
+          "reason": "over_cap",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "media_image_over_outbound_budget",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 24000001,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "downgraded",
+          "reason": "over_outbound_budget",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "media_image_no_vision_refused",
+      "facts": {
+        "model": "mystery-model",
+        "requested_provider": "custom",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "custom",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": false,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "refused",
+        "reason": "media_provider_no_vision",
+        "provider": "custom",
+        "api_mode": "chat_completions",
+        "model": "mystery-model",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "refused",
+          "reason": "provider_no_vision",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "media_tool_content_unsupported",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": false,
+          "tool_message_list_content": true
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "refused",
+        "reason": "media_tool_content_unsupported",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "refused",
+          "reason": "tool_content_unsupported",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "media_video_allowed",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "video",
+          "byte_len": 1024,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 209715200,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "media_video_over_cap",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "video",
+          "byte_len": 209715201,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "refused",
+        "reason": "media_over_cap",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "refused",
+          "reason": "over_cap",
+          "cap_bytes": 209715200,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "media_unknown_kind_refused",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "audio",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "refused",
+        "reason": "media_unknown_kind",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "refused",
+          "reason": "unknown_kind",
+          "cap_bytes": 0,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "relay_owns_default_platform",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": true,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "relay_owns_platform",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "relay_optout_direct_allowed",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": true,
+          "allow_direct_platforms": true,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "relay_fronted_platform_owned",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": true,
+          "allow_direct_platforms": true,
+          "platform": "slack",
+          "fronted_platforms": [
+            "slack"
+          ]
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "relay_owns_platform",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "relay_local_platform_never_fronted",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": true,
+          "allow_direct_platforms": false,
+          "platform": "local",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "",
+          "tls": "no_endpoint",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "relay_operation_unavailable",
+      "facts": {
+        "model": "mystery-wire",
+        "requested_provider": "custom",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "https://proxy.example/v1",
+        "api_mode_configured": "custom_wire",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "custom",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": true,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "custom",
+        "api_mode": "custom_wire",
+        "model": "mystery-wire",
+        "base_url": "https://proxy.example/v1",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "relay_operation_unavailable",
+          "operation": ""
+        },
+        "endpoint": {
+          "host": "proxy.example",
+          "tls": "verify",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "endpoint_tls_verify",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "https://api.example/v1",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "api.example",
+          "tls": "verify",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "endpoint_tls_custom_ca",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "https://api.example/v1",
+          "ssl_verify": true,
+          "custom_ca": true,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "api.example",
+          "tls": "custom_ca",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "endpoint_tls_no_verify",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "https://api.example/v1",
+          "ssl_verify": false,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "api.example",
+          "tls": "no_verify",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "endpoint_plaintext",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "http://localhost:11434/v1",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": false,
+          "cross_origin": false
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "localhost",
+          "tls": "plaintext",
+          "proxy": "direct",
+          "origin": "preserve_same_origin",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    },
+    {
+      "id": "endpoint_proxy_and_cross_origin",
+      "facts": {
+        "model": "gpt-5.5",
+        "requested_provider": "openai",
+        "known_providers": [
+          "openai",
+          "anthropic",
+          "gemini",
+          "nous",
+          "nous-portal",
+          "bedrock",
+          "opencode",
+          "custom",
+          "vertex"
+        ],
+        "provider_modes": [
+          {
+            "provider": "anthropic",
+            "api_mode": "anthropic_messages"
+          },
+          {
+            "provider": "gemini",
+            "api_mode": "chat_completions"
+          },
+          {
+            "provider": "bedrock",
+            "api_mode": "bedrock_converse"
+          },
+          {
+            "provider": "custom",
+            "api_mode": "chat_completions"
+          }
+        ],
+        "registered_api_modes": [
+          "chat_completions",
+          "codex_responses",
+          "anthropic_messages",
+          "bedrock_converse",
+          "custom_wire"
+        ],
+        "base_url": "",
+        "api_mode_configured": "",
+        "nous_native_wire": false,
+        "fallback_limit": 3,
+        "candidates": [],
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "media": {
+          "kind": "image",
+          "byte_len": 0,
+          "image_parts": 0,
+          "supports_vision": true,
+          "supports_vision_tool_messages": true,
+          "tool_message_list_content": false
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": []
+        },
+        "endpoint": {
+          "base_url": "https://api.example/v1",
+          "ssl_verify": true,
+          "custom_ca": false,
+          "proxy_configured": true,
+          "cross_origin": true
+        },
+        "failure": {
+          "status_code": null,
+          "reason": ""
+        }
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "provider": "openai",
+        "api_mode": "chat_completions",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "auth_mode": "api_key",
+        "fallback_order": [],
+        "failover": {
+          "reason": "",
+          "class": "unknown",
+          "retryable": true,
+          "rotate_credential": false,
+          "fallback": true,
+          "compress": false
+        },
+        "media": {
+          "eligibility": "allowed",
+          "reason": "",
+          "cap_bytes": 26214400,
+          "effective_count": 0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions"
+        },
+        "endpoint": {
+          "host": "api.example",
+          "tls": "verify",
+          "proxy": "preserve_installed",
+          "origin": "sanitize_cross_origin_headers",
+          "cross_origin_safe_headers": [
+            "accept",
+            "user-agent"
+          ]
+        }
+      }
+    }
+  ]
+}

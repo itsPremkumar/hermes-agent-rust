@@ -1,0 +1,2128 @@
+{
+  "schema": {
+    "note": "All values injected (no clock/env/config/db/fs/socket/thread/token grant). Route inventory, body shapes, details and redaction shapes read with ast from hermes_cli/web_routers/{config_env,sessions,cron,messaging,skills,dashboard_ui}.py, hermes_cli/{web_models,web_server,web_server_dashboard,web_server_profiles,web_server_sessions,web_server_cron,config_credential_values}.py, hermes_cli/web_routers/_common.py and hermes_cli/dashboard_auth/public_paths.py.",
+    "catalog": [
+      {
+        "id": "config_set",
+        "method": "PUT",
+        "path": "/api/config",
+        "body": "config_set",
+        "auth": "session",
+        "profile": "optional",
+        "secret_guard": true,
+        "idempotency": "none",
+        "error_body": "detail"
+      },
+      {
+        "id": "config_env_set",
+        "method": "PUT",
+        "path": "/api/env",
+        "body": "env_set",
+        "auth": "session",
+        "profile": "optional",
+        "secret_guard": true,
+        "idempotency": "none",
+        "error_body": "detail"
+      },
+      {
+        "id": "config_env_unset",
+        "method": "DELETE",
+        "path": "/api/env",
+        "body": "env_unset",
+        "auth": "session",
+        "profile": "optional",
+        "secret_guard": false,
+        "idempotency": "none",
+        "error_body": "detail"
+      },
+      {
+        "id": "config_env_reveal",
+        "method": "POST",
+        "path": "/api/env/reveal",
+        "body": "env_reveal",
+        "auth": "session_explicit",
+        "profile": "optional",
+        "secret_guard": false,
+        "idempotency": "none",
+        "error_body": "detail"
+      },
+      {
+        "id": "session_bulk_delete",
+        "method": "POST",
+        "path": "/api/sessions/bulk-delete",
+        "body": "session_bulk_delete",
+        "auth": "session",
+        "profile": "explicit",
+        "secret_guard": false,
+        "idempotency": "none",
+        "error_body": "detail"
+      },
+      {
+        "id": "session_prune",
+        "method": "POST",
+        "path": "/api/sessions/prune",
+        "body": "session_prune",
+        "auth": "session",
+        "profile": "explicit",
+        "secret_guard": false,
+        "idempotency": "none",
+        "error_body": "detail"
+      },
+      {
+        "id": "session_delete",
+        "method": "DELETE",
+        "path": "/api/sessions/{session_id}",
+        "body": "session_mutate",
+        "auth": "session",
+        "profile": "optional",
+        "secret_guard": false,
+        "idempotency": "already_absent",
+        "error_body": "detail"
+      },
+      {
+        "id": "session_rename",
+        "method": "PATCH",
+        "path": "/api/sessions/{session_id}",
+        "body": "session_mutate",
+        "auth": "session",
+        "profile": "optional",
+        "secret_guard": false,
+        "idempotency": "mutation_identity",
+        "error_body": "detail"
+      },
+      {
+        "id": "cron_fire",
+        "method": "POST",
+        "path": "/api/cron/fire",
+        "body": "cron_fire",
+        "auth": "cron_fire_jwt",
+        "profile": "optional",
+        "secret_guard": false,
+        "idempotency": "gone_ok",
+        "error_body": "error"
+      },
+      {
+        "id": "cron_create",
+        "method": "POST",
+        "path": "/api/cron/jobs",
+        "body": "cron_create",
+        "auth": "session",
+        "profile": "optional",
+        "secret_guard": false,
+        "idempotency": "none",
+        "error_body": "detail"
+      },
+      {
+        "id": "cron_update",
+        "method": "PUT",
+        "path": "/api/cron/jobs/{job_id}",
+        "body": "cron_update",
+        "auth": "session",
+        "profile": "optional",
+        "secret_guard": false,
+        "idempotency": "none",
+        "error_body": "detail"
+      },
+      {
+        "id": "cron_delete",
+        "method": "DELETE",
+        "path": "/api/cron/jobs/{job_id}",
+        "body": "cron_target",
+        "auth": "session",
+        "profile": "optional",
+        "secret_guard": false,
+        "idempotency": "none",
+        "error_body": "detail"
+      },
+      {
+        "id": "cron_lifecycle",
+        "method": "POST",
+        "path": "/api/cron/jobs/{job_id}/{action}",
+        "body": "cron_target",
+        "auth": "session",
+        "profile": "optional",
+        "secret_guard": false,
+        "idempotency": "none",
+        "error_body": "detail"
+      },
+      {
+        "id": "plugin_install",
+        "method": "POST",
+        "path": "/api/dashboard/agent-plugins/install",
+        "body": "plugin_install",
+        "auth": "session_explicit",
+        "profile": "optional",
+        "secret_guard": false,
+        "idempotency": "none",
+        "error_body": "detail"
+      },
+      {
+        "id": "plugin_update_all",
+        "method": "POST",
+        "path": "/api/dashboard/agent-plugins/update-all",
+        "body": "plugin_named",
+        "auth": "session_explicit",
+        "profile": "optional",
+        "secret_guard": false,
+        "idempotency": "none",
+        "error_body": "detail"
+      },
+      {
+        "id": "plugin_activate",
+        "method": "POST",
+        "path": "/api/dashboard/agent-plugins/activate",
+        "body": "plugin_named",
+        "auth": "session_explicit",
+        "profile": "optional",
+        "secret_guard": false,
+        "idempotency": "none",
+        "error_body": "detail"
+      },
+      {
+        "id": "plugin_enable",
+        "method": "POST",
+        "path": "/api/dashboard/agent-plugins/{name:path}/enable",
+        "body": "plugin_named",
+        "auth": "session_explicit",
+        "profile": "optional",
+        "secret_guard": false,
+        "idempotency": "none",
+        "error_body": "detail"
+      },
+      {
+        "id": "plugin_disable",
+        "method": "POST",
+        "path": "/api/dashboard/agent-plugins/{name:path}/disable",
+        "body": "plugin_named",
+        "auth": "session_explicit",
+        "profile": "optional",
+        "secret_guard": false,
+        "idempotency": "none",
+        "error_body": "detail"
+      },
+      {
+        "id": "plugin_delete",
+        "method": "DELETE",
+        "path": "/api/dashboard/agent-plugins/{name:path}",
+        "body": "plugin_named",
+        "auth": "session_explicit",
+        "profile": "optional",
+        "secret_guard": false,
+        "idempotency": "none",
+        "error_body": "detail"
+      },
+      {
+        "id": "plugin_providers",
+        "method": "PUT",
+        "path": "/api/dashboard/plugin-providers",
+        "body": "plugin_providers",
+        "auth": "session_explicit",
+        "profile": "optional",
+        "secret_guard": false,
+        "idempotency": "none",
+        "error_body": "detail"
+      },
+      {
+        "id": "skill_create",
+        "method": "POST",
+        "path": "/api/skills",
+        "body": "skill_create",
+        "auth": "session",
+        "profile": "optional",
+        "secret_guard": false,
+        "idempotency": "none",
+        "error_body": "detail"
+      },
+      {
+        "id": "skill_install",
+        "method": "POST",
+        "path": "/api/skills/hub/install",
+        "body": "skill_install",
+        "auth": "session",
+        "profile": "optional",
+        "secret_guard": false,
+        "idempotency": "none",
+        "error_body": "detail"
+      },
+      {
+        "id": "skill_lock",
+        "method": "PUT",
+        "path": "/api/skills/lock",
+        "body": "skill_lock",
+        "auth": "session",
+        "profile": "optional",
+        "secret_guard": false,
+        "idempotency": "none",
+        "error_body": "detail"
+      },
+      {
+        "id": "messaging_platform_update",
+        "method": "PUT",
+        "path": "/api/messaging/platforms/{platform_id}",
+        "body": "messaging_platform",
+        "auth": "session",
+        "profile": "optional",
+        "secret_guard": false,
+        "idempotency": "none",
+        "error_body": "detail"
+      },
+      {
+        "id": "telegram_onboarding_start",
+        "method": "POST",
+        "path": "/api/messaging/telegram/onboarding/start",
+        "body": "telegram_start",
+        "auth": "session",
+        "profile": "optional",
+        "secret_guard": false,
+        "idempotency": "none",
+        "error_body": "detail"
+      }
+    ],
+    "fact_keys": [
+      "auth",
+      "profile",
+      "target"
+    ],
+    "error_kinds": [
+      "unauthorized",
+      "forbidden",
+      "not_found",
+      "bad_request",
+      "conflict",
+      "surface_disabled",
+      "fire_invalid",
+      "fire_missing"
+    ],
+    "status_by_kind": {
+      "unauthorized": 401,
+      "forbidden": 403,
+      "not_found": 404,
+      "bad_request": 400,
+      "conflict": 409,
+      "surface_disabled": 404,
+      "fire_invalid": 401,
+      "fire_missing": 400
+    },
+    "cron_updatable_fields": [
+      "name",
+      "prompt",
+      "schedule",
+      "deliver",
+      "failure_deliver",
+      "skills",
+      "skill",
+      "repeat",
+      "enabled",
+      "model",
+      "provider",
+      "base_url",
+      "reasoning_effort",
+      "pinned",
+      "script",
+      "monitor_script",
+      "monitor_url",
+      "interpreter",
+      "context_from",
+      "enabled_toolsets",
+      "attach_to_session",
+      "workdir",
+      "no_agent",
+      "timezone",
+      "grace_minutes",
+      "catch_up",
+      "wrap_response"
+    ],
+    "body_model_fields": {
+      "ConfigUpdate": [
+        "config",
+        "profile"
+      ],
+      "EnvVarUpdate": [
+        "key",
+        "value",
+        "profile",
+        "api_key",
+        "provider_setup"
+      ],
+      "EnvVarDelete": [
+        "key",
+        "profile"
+      ],
+      "BulkDeleteSessions": [
+        "ids",
+        "profile"
+      ],
+      "SessionRename": [
+        "request_id",
+        "expected_revision",
+        "expected_generation",
+        "title",
+        "archived",
+        "hidden",
+        "pinned",
+        "unread",
+        "profile"
+      ],
+      "CronJobCreate": [
+        "paused",
+        "paused_reason",
+        "prompt",
+        "schedule",
+        "name",
+        "deliver",
+        "repeat",
+        "skills",
+        "model",
+        "provider",
+        "base_url",
+        "script",
+        "context_from",
+        "enabled_toolsets",
+        "workdir",
+        "no_agent",
+        "timezone",
+        "grace_minutes",
+        "catch_up",
+        "wrap_response"
+      ],
+      "CronJobUpdate": [
+        "updates"
+      ],
+      "SkillInstallRequest": [
+        "identifier",
+        "profile"
+      ],
+      "SkillCreate": [
+        "name",
+        "content",
+        "category",
+        "profile"
+      ],
+      "SkillLock": [
+        "name",
+        "locked",
+        "profile"
+      ],
+      "_AgentPluginInstallBody": [
+        "identifier",
+        "force",
+        "enable",
+        "catalog_name",
+        "ref"
+      ],
+      "TelegramOnboardingStart": [
+        "bot_name"
+      ]
+    },
+    "public_api_write_paths": [
+      "/api/cron/fire"
+    ]
+  },
+  "cases": [
+    {
+      "kind": "ok",
+      "name": "auth_token_ok",
+      "request": {
+        "method": "PUT",
+        "path": "/api/config",
+        "body": {
+          "config": {}
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "kind": "unauthorized",
+      "name": "auth_missing_token_refused",
+      "request": {
+        "method": "PUT",
+        "path": "/api/config",
+        "body": {
+          "config": {}
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": false,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 401,
+        "body": {
+          "detail": "Unauthorized"
+        }
+      }
+    },
+    {
+      "kind": "unauthorized",
+      "name": "auth_gate_needs_session",
+      "request": {
+        "method": "PUT",
+        "path": "/api/config",
+        "body": {
+          "config": {}
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": false,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": true,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 401,
+        "body": {
+          "detail": "Unauthorized"
+        }
+      }
+    },
+    {
+      "kind": "ok",
+      "name": "auth_gate_session_ok",
+      "request": {
+        "method": "PUT",
+        "path": "/api/config",
+        "body": {
+          "config": {}
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": false,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": true,
+          "gate_session": true,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "kind": "ok",
+      "name": "auth_native_principal_ok",
+      "request": {
+        "method": "PUT",
+        "path": "/api/config",
+        "body": {
+          "config": {}
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": false,
+          "native_principal": true,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "kind": "unauthorized",
+      "name": "auth_explicit_token_route_refused",
+      "request": {
+        "method": "POST",
+        "path": "/api/env/reveal",
+        "body": {
+          "key": "OPENAI_API_KEY"
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": false,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 401,
+        "body": {
+          "detail": "Unauthorized"
+        }
+      }
+    },
+    {
+      "kind": "surface_disabled",
+      "name": "surface_disabled_404",
+      "request": {
+        "method": "PUT",
+        "path": "/api/config",
+        "body": {
+          "config": {}
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": false
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 404,
+        "body": {
+          "detail": "Route not available on this surface"
+        }
+      }
+    },
+    {
+      "kind": "not_found",
+      "name": "unknown_route_404",
+      "request": {
+        "method": "POST",
+        "path": "/api/nope",
+        "body": {}
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 404,
+        "body": {
+          "detail": "No such API endpoint: POST /api/nope"
+        }
+      }
+    },
+    {
+      "kind": "bad_request",
+      "name": "profile_unbound_multiplex_refused",
+      "request": {
+        "method": "POST",
+        "path": "/api/sessions/bulk-delete",
+        "body": {
+          "ids": [
+            "a"
+          ]
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": true,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 400,
+        "body": {
+          "detail": "/api/sessions/bulk-delete requires an explicit profile: this backend serves several profiles, so an unnamed target would act on the wrong profile's data."
+        }
+      }
+    },
+    {
+      "kind": "ok",
+      "name": "profile_bound_query_ok",
+      "request": {
+        "method": "POST",
+        "path": "/api/sessions/bulk-delete",
+        "body": {
+          "ids": [
+            "a"
+          ]
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "default",
+          "body": "",
+          "multiplex": true,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "deleted": 3,
+          "skipped_active": []
+        }
+      }
+    },
+    {
+      "kind": "ok",
+      "name": "profile_body_wins",
+      "request": {
+        "method": "POST",
+        "path": "/api/sessions/prune",
+        "body": {
+          "profile": "default"
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "other",
+          "body": "default",
+          "multiplex": true,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "kind": "not_found",
+      "name": "profile_unknown_404",
+      "request": {
+        "method": "PUT",
+        "path": "/api/config",
+        "body": {
+          "config": {}
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "ghost",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 404,
+        "body": {
+          "detail": "Profile 'ghost' does not exist."
+        }
+      }
+    },
+    {
+      "kind": "ok",
+      "name": "profile_optional_unbound_ok",
+      "request": {
+        "method": "PUT",
+        "path": "/api/config",
+        "body": {
+          "config": {}
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": true,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "kind": "forbidden",
+      "name": "config_locked_403",
+      "request": {
+        "method": "PUT",
+        "path": "/api/config",
+        "body": {
+          "config": {}
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": true,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 403,
+        "body": {
+          "detail": "config write locked by managed scope"
+        }
+      }
+    },
+    {
+      "kind": "bad_request",
+      "name": "config_bad_shape_400",
+      "request": {
+        "method": "PUT",
+        "path": "/api/config",
+        "body": {
+          "config": []
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 400,
+        "body": {
+          "detail": "config must be an object"
+        }
+      }
+    },
+    {
+      "kind": "bad_request",
+      "name": "config_redacted_secret_refused",
+      "request": {
+        "method": "PUT",
+        "path": "/api/config",
+        "body": {
+          "config": {
+            "api_key": "sk-pro...WXYZ"
+          }
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 400,
+        "body": {
+          "detail": "Refusing to save a redacted credential preview; re-enter the full secret to replace it."
+        }
+      }
+    },
+    {
+      "kind": "bad_request",
+      "name": "env_redacted_preview_refused",
+      "request": {
+        "method": "PUT",
+        "path": "/api/env",
+        "body": {
+          "key": "OPENAI_API_KEY",
+          "value": "sk-p...7890"
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 400,
+        "body": {
+          "detail": "Refusing to save a redacted credential preview; re-enter the full secret to replace it."
+        }
+      }
+    },
+    {
+      "kind": "ok",
+      "name": "env_set_ok",
+      "request": {
+        "method": "PUT",
+        "path": "/api/env",
+        "body": {
+          "key": "OPENAI_API_KEY",
+          "value": "sk-live-abcdefgh"
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "kind": "conflict",
+      "name": "session_mutation_identity_required",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/sessions/s-1",
+        "body": {
+          "title": "x"
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 409,
+        "body": {
+          "detail": "client_upgrade_required: this app is out of sync (different versions) with the Hermes backend; update the app to edit sessions"
+        }
+      }
+    },
+    {
+      "kind": "conflict",
+      "name": "session_revision_conflict",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/sessions/s-1",
+        "body": {
+          "request_id": "r1",
+          "expected_revision": 99,
+          "title": "x"
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 409,
+        "body": {
+          "detail": "revision_conflict"
+        }
+      }
+    },
+    {
+      "kind": "bad_request",
+      "name": "cron_create_missing_schedule",
+      "request": {
+        "method": "POST",
+        "path": "/api/cron/jobs",
+        "body": {
+          "prompt": "hi"
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 400,
+        "body": {
+          "detail": "schedule is required"
+        }
+      }
+    },
+    {
+      "kind": "bad_request",
+      "name": "cron_update_internal_field_refused",
+      "request": {
+        "method": "PUT",
+        "path": "/api/cron/jobs/j-1",
+        "body": {
+          "updates": {
+            "next_run_at": 1
+          }
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 400,
+        "body": {
+          "detail": "Cron job field(s) cannot be updated: next_run_at"
+        }
+      }
+    },
+    {
+      "kind": "bad_request",
+      "name": "plugin_install_needs_identifier",
+      "request": {
+        "method": "POST",
+        "path": "/api/dashboard/agent-plugins/install",
+        "body": {}
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 400,
+        "body": {
+          "detail": "Provide an identifier or a catalog_name."
+        }
+      }
+    },
+    {
+      "kind": "ok",
+      "name": "session_rename_ok",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/sessions/s-1",
+        "body": {
+          "request_id": "r1",
+          "expected_revision": 3,
+          "title": "new"
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "revision": 4,
+          "generation": 1
+        }
+      }
+    },
+    {
+      "kind": "ok",
+      "name": "session_delete_ok",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/sessions/s-1",
+        "body": {
+          "request_id": "r1",
+          "expected_revision": 3
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "kind": "ok",
+      "name": "bulk_delete_ok",
+      "request": {
+        "method": "POST",
+        "path": "/api/sessions/bulk-delete",
+        "body": {
+          "ids": [
+            "a",
+            "b"
+          ],
+          "skipped_active": [
+            "s"
+          ]
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "default",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "deleted": 3,
+          "skipped_active": [
+            "s"
+          ]
+        }
+      }
+    },
+    {
+      "kind": "ok",
+      "name": "cron_create_ok",
+      "request": {
+        "method": "POST",
+        "path": "/api/cron/jobs",
+        "body": {
+          "schedule": "0 9 * * *",
+          "prompt": "hi"
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "kind": "ok",
+      "name": "plugin_install_ok",
+      "request": {
+        "method": "POST",
+        "path": "/api/dashboard/agent-plugins/install",
+        "body": {
+          "identifier": "foo"
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "kind": "ok",
+      "name": "skill_create_ok",
+      "request": {
+        "method": "POST",
+        "path": "/api/skills",
+        "body": {
+          "name": "s",
+          "content": "x"
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "kind": "ok",
+      "name": "telegram_start_defaults_name",
+      "request": {
+        "method": "POST",
+        "path": "/api/messaging/telegram/onboarding/start",
+        "body": {}
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "bot_name": "Hermes Agent"
+        }
+      }
+    },
+    {
+      "kind": "ok",
+      "name": "session_delete_already_absent",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/sessions/s-1",
+        "body": {
+          "request_id": "r1",
+          "expected_revision": 3
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": false,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "already_absent": true
+        }
+      }
+    },
+    {
+      "kind": "not_found",
+      "name": "session_delete_absent_but_refused_404",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/sessions/s-1",
+        "body": {
+          "request_id": "r1",
+          "expected_revision": 3
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": "not_found"
+        }
+      },
+      "expected": {
+        "status": 404,
+        "body": {
+          "detail": "not_found"
+        }
+      }
+    },
+    {
+      "kind": "forbidden",
+      "name": "session_permission_denied_403",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/sessions/s-1",
+        "body": {
+          "request_id": "r1",
+          "expected_revision": 3
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": "permission_denied"
+        }
+      },
+      "expected": {
+        "status": 403,
+        "body": {
+          "detail": "permission_denied"
+        }
+      }
+    },
+    {
+      "kind": "forbidden",
+      "name": "session_profile_mismatch_403",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/sessions/s-1",
+        "body": {
+          "request_id": "r1",
+          "expected_revision": 3
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": "profile_mismatch"
+        }
+      },
+      "expected": {
+        "status": 403,
+        "body": {
+          "detail": "profile_mismatch"
+        }
+      }
+    },
+    {
+      "kind": "not_found",
+      "name": "cron_delete_missing_job_404",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/cron/jobs/j-1",
+        "body": {}
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": false,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 404,
+        "body": {
+          "detail": "Job not found"
+        }
+      }
+    },
+    {
+      "kind": "fire_invalid",
+      "name": "cron_fire_invalid_jwt",
+      "request": {
+        "method": "POST",
+        "path": "/api/cron/fire",
+        "body": {
+          "job_id": "j-1"
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": false,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 401,
+        "body": {
+          "error": "invalid fire token"
+        }
+      }
+    },
+    {
+      "kind": "fire_missing",
+      "name": "cron_fire_missing_job_id",
+      "request": {
+        "method": "POST",
+        "path": "/api/cron/fire",
+        "body": {}
+      },
+      "input": {
+        "auth": {
+          "session_token": true,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": true,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 400,
+        "body": {
+          "error": "missing job_id"
+        }
+      }
+    },
+    {
+      "kind": "ok",
+      "name": "cron_fire_gone_ok",
+      "request": {
+        "method": "POST",
+        "path": "/api/cron/fire",
+        "body": {
+          "job_id": "j-1"
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": false,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": true,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": false,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "status": "gone",
+          "job_id": "j-1"
+        }
+      }
+    },
+    {
+      "kind": "ok",
+      "name": "cron_fire_forward_ok",
+      "request": {
+        "method": "POST",
+        "path": "/api/cron/fire",
+        "body": {
+          "job_id": "j-1"
+        }
+      },
+      "input": {
+        "auth": {
+          "session_token": false,
+          "native_principal": false,
+          "hosted_authenticated": false,
+          "auth_gate": false,
+          "gate_session": false,
+          "fire_jwt_valid": true,
+          "surface_enabled": true
+        },
+        "profile": {
+          "query": "",
+          "body": "",
+          "multiplex": false,
+          "known": [
+            "default"
+          ]
+        },
+        "target": {
+          "exists": true,
+          "revision": 3,
+          "generation": 1,
+          "config_locked": false,
+          "refusal": ""
+        }
+      },
+      "expected": {
+        "status": 200,
+        "body": {
+          "ok": true
+        }
+      }
+    }
+  ]
+}

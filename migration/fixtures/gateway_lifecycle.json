@@ -1,0 +1,2427 @@
+{
+  "schema": {
+    "module": "gateway_lifecycle",
+    "sources": [
+      "gateway/status.py",
+      "hermes_cli/gateway_supervised_restart.py",
+      "tools/environments/local.py",
+      "gateway/run_shutdown.py",
+      "gateway/run_shutdown_session_end.py",
+      "hermes_cli/update_cmd.py",
+      "hermes_cli/update_cmd_zip.py",
+      "hermes_cli/gateway_runtime_service.py",
+      "hermes_cli/main_dashboard.py",
+      "hermes_platform/resolver/core.py",
+      "hermes_platform/resolver/app.py",
+      "agent/deadline.py",
+      "AGENTS.md",
+      "hermes_cli/AGENTS.md"
+    ],
+    "defaults": {
+      "supervised_replacement_verify_timeout_s": 15.0,
+      "zip_preserved_top_level": [
+        ".env",
+        ".git",
+        ".venv",
+        "node_modules",
+        "venv"
+      ],
+      "zip_preserved_nested": [
+        [
+          "apps",
+          [
+            "desktop/release",
+            "desktop/dist",
+            "desktop/dist-webapp",
+            "desktop/build"
+          ]
+        ],
+        [
+          "hermes_cli",
+          [
+            "web_dist"
+          ]
+        ],
+        [
+          "scripts",
+          [
+            "whatsapp-bridge/node_modules"
+          ]
+        ],
+        [
+          "ui-tui",
+          [
+            "dist",
+            "packages/hermes-ink/dist"
+          ]
+        ]
+      ],
+      "shutdown_phases": [
+        "_stop_begin_teardown",
+        "_stop_drain_active_work",
+        "_stop_interrupt_remaining_work",
+        "settle_gateway_runtime",
+        "_stop_finalize_agents_and_adapters",
+        "_stop_release_runtime_state",
+        "_stop_quiesce_and_close_session_dbs",
+        "_stop_persist_exit_state"
+      ],
+      "drain_work_kinds": [
+        "agents",
+        "cron",
+        "api",
+        "deferred",
+        "delegations"
+      ],
+      "service_platforms": [
+        [
+          "android",
+          "_no_supervisor"
+        ],
+        [
+          "darwin",
+          "_launchd"
+        ],
+        [
+          "linux",
+          "_systemd"
+        ],
+        [
+          "win32",
+          "_windows"
+        ]
+      ],
+      "identity_entrypoints": [
+        "desktop-gateway.py",
+        "gateway.run",
+        "gateway/run.py",
+        "hermes",
+        "hermes-gateway",
+        "hermes-gateway.exe",
+        "hermes.exe",
+        "hermes_cli.main"
+      ],
+      "profile_flags": [
+        "-p",
+        "--profile"
+      ],
+      "gateway_identity_verbs": [
+        "run",
+        "restart"
+      ],
+      "root_hx003": "HX003",
+      "scope_bind_phrase": "child spawns) binds the owning profile scope",
+      "service_home_phrase": "profile's `HERMES_HOME` (and `HOME` for the service user) explicitly"
+    },
+    "fact_keys": {
+      "identity": [
+        "text_present",
+        "subcommand",
+        "inline_source",
+        "inline_bootstrap",
+        "osascript_wrapper",
+        "gateway_dedicated_entrypoint",
+        "hermes_entrypoint",
+        "gateway_token",
+        "profile_flag_present",
+        "profile_flag_named",
+        "current_profile",
+        "help_flag",
+        "pid_start_time_verified",
+        "home_assignment_matches",
+        "profile_bound"
+      ],
+      "handoff": [
+        "pid_valid",
+        "externally_supervised",
+        "supervisor_self_declared",
+        "argv_marker",
+        "systemd_owned_any_unit",
+        "sigusr1_delivered",
+        "old_pid_exited",
+        "fresh_pid_registered",
+        "fresh_pid_is_old",
+        "still_working",
+        "force",
+        "detach",
+        "profile_bound"
+      ],
+      "child": [
+        "profile_bound",
+        "target_home_set",
+        "routed_home",
+        "multiplex_active",
+        "inherit_credentials",
+        "hermes_home_pinned",
+        "tmpdir_follows_home",
+        "launch_residue_stripped",
+        "secrets_scrubbed",
+        "bridge_markers_stripped",
+        "gate_env_stripped",
+        "target_secrets_overlaid",
+        "bootstrap_tokens_restored",
+        "base_is_launch_environ"
+      ],
+      "shutdown": [
+        "watchdog_armed",
+        "resume_pending_marked",
+        "drain_complete",
+        "drain_timed_out",
+        "remaining_interrupted",
+        "runtime_settled",
+        "transcripts_flushed",
+        "sessions_finalized",
+        "pending_messages_flushed",
+        "overflow_fifo_flushed",
+        "adapters_torn_down",
+        "session_dbs_closed",
+        "runtime_status_flushed",
+        "profile_scope_bound",
+        "restart_requested",
+        "signal_initiated"
+      ],
+      "update": [
+        "git_failed",
+        "dep_install_failed",
+        "windows",
+        "checkout_untouched",
+        "dirty_tree",
+        "snapshot_id_present",
+        "backup_mode_off",
+        "all_profiles_snapshotted",
+        "head_moved",
+        "unexpected_branch",
+        "syntax_error_in_pulled_code",
+        "rollback_succeeded",
+        "verify_fleet_ok",
+        "restart_pending",
+        "post_commit_failure"
+      ],
+      "service": [
+        "platform",
+        "s6_running",
+        "systemd_unit_present",
+        "systemd_main_pid_verified",
+        "user_scope",
+        "sudo_available",
+        "launchd_domain_resolved",
+        "launchd_plist_present",
+        "launchd_job_loaded",
+        "windows_task_present",
+        "windows_startup_entry",
+        "profile_home_pinned",
+        "service_user_resolvable",
+        "profile_bound"
+      ]
+    },
+    "verdict_fields": {
+      "identity": [
+        "decision",
+        "identity",
+        "reason",
+        "is_gateway",
+        "hosting_runtime"
+      ],
+      "handoff": [
+        "decision",
+        "handoff",
+        "spawn_foreground",
+        "signal",
+        "reason"
+      ],
+      "child": [
+        "decision",
+        "spawn",
+        "reason"
+      ],
+      "shutdown": [
+        "decision",
+        "next_phase",
+        "flush_required",
+        "may_exit",
+        "exit_code"
+      ],
+      "update": [
+        "decision",
+        "stage",
+        "may_proceed",
+        "rollback",
+        "reason"
+      ],
+      "service": [
+        "decision",
+        "backend",
+        "command",
+        "may_start",
+        "reason"
+      ]
+    }
+  },
+  "identity_cases": [
+    {
+      "name": "id_empty",
+      "input": {
+        "text_present": false,
+        "subcommand": "",
+        "inline_source": false,
+        "inline_bootstrap": false,
+        "osascript_wrapper": false,
+        "gateway_dedicated_entrypoint": false,
+        "hermes_entrypoint": false,
+        "gateway_token": false,
+        "profile_flag_present": false,
+        "profile_flag_named": "",
+        "current_profile": "",
+        "help_flag": false,
+        "pid_start_time_verified": false,
+        "home_assignment_matches": false,
+        "profile_bound": false
+      },
+      "expected": {
+        "decision": "non_gateway",
+        "identity": "other",
+        "reason": "no_command_line",
+        "is_gateway": false,
+        "hosting_runtime": false
+      }
+    },
+    {
+      "name": "id_bare_gateway_word",
+      "input": {
+        "text_present": false,
+        "subcommand": "",
+        "inline_source": false,
+        "inline_bootstrap": false,
+        "osascript_wrapper": false,
+        "gateway_dedicated_entrypoint": false,
+        "hermes_entrypoint": false,
+        "gateway_token": true,
+        "profile_flag_present": false,
+        "profile_flag_named": "",
+        "current_profile": "",
+        "help_flag": false,
+        "pid_start_time_verified": false,
+        "home_assignment_matches": false,
+        "profile_bound": false
+      },
+      "expected": {
+        "decision": "non_gateway",
+        "identity": "other",
+        "reason": "no_command_line",
+        "is_gateway": false,
+        "hosting_runtime": false
+      }
+    },
+    {
+      "name": "id_inline_source_argv_is_data",
+      "input": {
+        "text_present": true,
+        "subcommand": "run",
+        "inline_source": true,
+        "inline_bootstrap": false,
+        "osascript_wrapper": false,
+        "gateway_dedicated_entrypoint": true,
+        "hermes_entrypoint": false,
+        "gateway_token": false,
+        "profile_flag_present": false,
+        "profile_flag_named": "",
+        "current_profile": "",
+        "help_flag": false,
+        "pid_start_time_verified": false,
+        "home_assignment_matches": false,
+        "profile_bound": false
+      },
+      "expected": {
+        "decision": "refuse_ambiguous",
+        "identity": "ambiguous",
+        "reason": "inline_source_argv_is_data",
+        "is_gateway": false,
+        "hosting_runtime": false
+      }
+    },
+    {
+      "name": "id_inline_bootstrap_own_argv",
+      "input": {
+        "text_present": true,
+        "subcommand": "run",
+        "inline_source": true,
+        "inline_bootstrap": true,
+        "osascript_wrapper": false,
+        "gateway_dedicated_entrypoint": false,
+        "hermes_entrypoint": true,
+        "gateway_token": false,
+        "profile_flag_present": false,
+        "profile_flag_named": "",
+        "current_profile": "",
+        "help_flag": false,
+        "pid_start_time_verified": false,
+        "home_assignment_matches": false,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "run",
+        "identity": "gateway_run",
+        "reason": "canonical_run",
+        "is_gateway": true,
+        "hosting_runtime": true
+      }
+    },
+    {
+      "name": "id_osascript_wrapper_child",
+      "input": {
+        "text_present": true,
+        "subcommand": "",
+        "inline_source": false,
+        "inline_bootstrap": false,
+        "osascript_wrapper": true,
+        "gateway_dedicated_entrypoint": true,
+        "hermes_entrypoint": false,
+        "gateway_token": false,
+        "profile_flag_present": false,
+        "profile_flag_named": "",
+        "current_profile": "",
+        "help_flag": false,
+        "pid_start_time_verified": false,
+        "home_assignment_matches": false,
+        "profile_bound": false
+      },
+      "expected": {
+        "decision": "refuse_ambiguous",
+        "identity": "ambiguous",
+        "reason": "osascript_wrapper_child",
+        "is_gateway": false,
+        "hosting_runtime": false
+      }
+    },
+    {
+      "name": "id_profile_flag_unbound",
+      "input": {
+        "text_present": true,
+        "subcommand": "stop",
+        "inline_source": false,
+        "inline_bootstrap": false,
+        "osascript_wrapper": false,
+        "gateway_dedicated_entrypoint": false,
+        "hermes_entrypoint": true,
+        "gateway_token": false,
+        "profile_flag_present": true,
+        "profile_flag_named": "ops",
+        "current_profile": "",
+        "help_flag": false,
+        "pid_start_time_verified": false,
+        "home_assignment_matches": false,
+        "profile_bound": false
+      },
+      "expected": {
+        "decision": "refuse_ambiguous",
+        "identity": "ambiguous",
+        "reason": "profile_flag_unbound",
+        "is_gateway": false,
+        "hosting_runtime": false
+      }
+    },
+    {
+      "name": "id_profile_home_conflict",
+      "input": {
+        "text_present": true,
+        "subcommand": "run",
+        "inline_source": false,
+        "inline_bootstrap": false,
+        "osascript_wrapper": false,
+        "gateway_dedicated_entrypoint": false,
+        "hermes_entrypoint": true,
+        "gateway_token": false,
+        "profile_flag_present": true,
+        "profile_flag_named": "ops",
+        "current_profile": "default",
+        "help_flag": false,
+        "pid_start_time_verified": false,
+        "home_assignment_matches": true,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "refuse_ambiguous",
+        "identity": "ambiguous",
+        "reason": "profile_home_conflict",
+        "is_gateway": false,
+        "hosting_runtime": false
+      }
+    },
+    {
+      "name": "id_help_probe",
+      "input": {
+        "text_present": true,
+        "subcommand": "run",
+        "inline_source": false,
+        "inline_bootstrap": false,
+        "osascript_wrapper": false,
+        "gateway_dedicated_entrypoint": false,
+        "hermes_entrypoint": true,
+        "gateway_token": false,
+        "profile_flag_present": false,
+        "profile_flag_named": "",
+        "current_profile": "",
+        "help_flag": true,
+        "pid_start_time_verified": false,
+        "home_assignment_matches": false,
+        "profile_bound": false
+      },
+      "expected": {
+        "decision": "refuse_ambiguous",
+        "identity": "ambiguous",
+        "reason": "help_probe_not_identity",
+        "is_gateway": false,
+        "hosting_runtime": false
+      }
+    },
+    {
+      "name": "id_dedicated_entrypoint",
+      "input": {
+        "text_present": true,
+        "subcommand": "",
+        "inline_source": false,
+        "inline_bootstrap": false,
+        "osascript_wrapper": false,
+        "gateway_dedicated_entrypoint": true,
+        "hermes_entrypoint": false,
+        "gateway_token": true,
+        "profile_flag_present": false,
+        "profile_flag_named": "",
+        "current_profile": "",
+        "help_flag": false,
+        "pid_start_time_verified": false,
+        "home_assignment_matches": false,
+        "profile_bound": false
+      },
+      "expected": {
+        "decision": "run",
+        "identity": "gateway_run",
+        "reason": "dedicated_entrypoint",
+        "is_gateway": true,
+        "hosting_runtime": true
+      }
+    },
+    {
+      "name": "id_canonical_run",
+      "input": {
+        "text_present": true,
+        "subcommand": "run",
+        "inline_source": false,
+        "inline_bootstrap": false,
+        "osascript_wrapper": false,
+        "gateway_dedicated_entrypoint": false,
+        "hermes_entrypoint": true,
+        "gateway_token": false,
+        "profile_flag_present": false,
+        "profile_flag_named": "",
+        "current_profile": "",
+        "help_flag": false,
+        "pid_start_time_verified": true,
+        "home_assignment_matches": false,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "run",
+        "identity": "gateway_run",
+        "reason": "canonical_run",
+        "is_gateway": true,
+        "hosting_runtime": true
+      }
+    },
+    {
+      "name": "id_restart_hosts_runtime",
+      "input": {
+        "text_present": true,
+        "subcommand": "restart",
+        "inline_source": false,
+        "inline_bootstrap": false,
+        "osascript_wrapper": false,
+        "gateway_dedicated_entrypoint": false,
+        "hermes_entrypoint": true,
+        "gateway_token": false,
+        "profile_flag_present": false,
+        "profile_flag_named": "",
+        "current_profile": "",
+        "help_flag": false,
+        "pid_start_time_verified": false,
+        "home_assignment_matches": false,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "runtime",
+        "identity": "gateway_runtime",
+        "reason": "runtime_hosting_verb",
+        "is_gateway": false,
+        "hosting_runtime": true
+      }
+    },
+    {
+      "name": "id_status_command",
+      "input": {
+        "text_present": true,
+        "subcommand": "status",
+        "inline_source": false,
+        "inline_bootstrap": false,
+        "osascript_wrapper": false,
+        "gateway_dedicated_entrypoint": false,
+        "hermes_entrypoint": true,
+        "gateway_token": false,
+        "profile_flag_present": false,
+        "profile_flag_named": "",
+        "current_profile": "",
+        "help_flag": false,
+        "pid_start_time_verified": false,
+        "home_assignment_matches": false,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "non_gateway",
+        "identity": "other",
+        "reason": "no_gateway_identity",
+        "is_gateway": false,
+        "hosting_runtime": false
+      }
+    }
+  ],
+  "handoff_cases": [
+    {
+      "name": "rh_invalid_pid",
+      "input": {
+        "pid_valid": false,
+        "externally_supervised": false,
+        "supervisor_self_declared": false,
+        "argv_marker": false,
+        "systemd_owned_any_unit": false,
+        "sigusr1_delivered": false,
+        "old_pid_exited": false,
+        "fresh_pid_registered": false,
+        "fresh_pid_is_old": false,
+        "still_working": false,
+        "force": false,
+        "detach": false,
+        "profile_bound": false
+      },
+      "expected": {
+        "decision": "refuse_invalid_pid",
+        "handoff": false,
+        "spawn_foreground": false,
+        "signal": "",
+        "reason": "pid_not_checkable"
+      }
+    },
+    {
+      "name": "rh_unbound",
+      "input": {
+        "pid_valid": true,
+        "externally_supervised": false,
+        "supervisor_self_declared": false,
+        "argv_marker": false,
+        "systemd_owned_any_unit": false,
+        "sigusr1_delivered": false,
+        "old_pid_exited": false,
+        "fresh_pid_registered": false,
+        "fresh_pid_is_old": false,
+        "still_working": false,
+        "force": false,
+        "detach": false,
+        "profile_bound": false
+      },
+      "expected": {
+        "decision": "refuse_unbound",
+        "handoff": false,
+        "spawn_foreground": false,
+        "signal": "",
+        "reason": "restart_without_profile_scope"
+      }
+    },
+    {
+      "name": "rh_systemd_any_unit",
+      "input": {
+        "pid_valid": true,
+        "externally_supervised": true,
+        "supervisor_self_declared": false,
+        "argv_marker": false,
+        "systemd_owned_any_unit": true,
+        "sigusr1_delivered": false,
+        "old_pid_exited": false,
+        "fresh_pid_registered": false,
+        "fresh_pid_is_old": false,
+        "still_working": false,
+        "force": false,
+        "detach": false,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "refuse_service_managed",
+        "handoff": false,
+        "spawn_foreground": false,
+        "signal": "",
+        "reason": "restart_through_unit"
+      }
+    },
+    {
+      "name": "rh_sigusr1_not_delivered",
+      "input": {
+        "pid_valid": true,
+        "externally_supervised": true,
+        "supervisor_self_declared": false,
+        "argv_marker": false,
+        "systemd_owned_any_unit": false,
+        "sigusr1_delivered": false,
+        "old_pid_exited": false,
+        "fresh_pid_registered": false,
+        "fresh_pid_is_old": false,
+        "still_working": false,
+        "force": false,
+        "detach": false,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "refuse_handoff_failed",
+        "handoff": true,
+        "spawn_foreground": false,
+        "signal": "SIGUSR1",
+        "reason": "sigusr1_not_delivered"
+      }
+    },
+    {
+      "name": "rh_sigusr1_pending",
+      "input": {
+        "pid_valid": true,
+        "externally_supervised": true,
+        "supervisor_self_declared": false,
+        "argv_marker": false,
+        "systemd_owned_any_unit": false,
+        "sigusr1_delivered": false,
+        "old_pid_exited": false,
+        "fresh_pid_registered": false,
+        "fresh_pid_is_old": false,
+        "still_working": true,
+        "force": false,
+        "detach": false,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "handoff_pending",
+        "handoff": true,
+        "spawn_foreground": false,
+        "signal": "SIGUSR1",
+        "reason": "old_gateway_still_draining"
+      }
+    },
+    {
+      "name": "rh_fresh_pid_verified",
+      "input": {
+        "pid_valid": true,
+        "externally_supervised": true,
+        "supervisor_self_declared": true,
+        "argv_marker": false,
+        "systemd_owned_any_unit": false,
+        "sigusr1_delivered": true,
+        "old_pid_exited": true,
+        "fresh_pid_registered": true,
+        "fresh_pid_is_old": false,
+        "still_working": false,
+        "force": false,
+        "detach": false,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "handoff_verified",
+        "handoff": true,
+        "spawn_foreground": false,
+        "signal": "SIGUSR1",
+        "reason": "fresh_supervised_pid"
+      }
+    },
+    {
+      "name": "rh_stale_pid_pending",
+      "input": {
+        "pid_valid": true,
+        "externally_supervised": true,
+        "supervisor_self_declared": false,
+        "argv_marker": false,
+        "systemd_owned_any_unit": false,
+        "sigusr1_delivered": true,
+        "old_pid_exited": false,
+        "fresh_pid_registered": true,
+        "fresh_pid_is_old": true,
+        "still_working": true,
+        "force": false,
+        "detach": false,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "handoff_pending",
+        "handoff": true,
+        "spawn_foreground": false,
+        "signal": "SIGUSR1",
+        "reason": "supervisor_relaunch_pending"
+      }
+    },
+    {
+      "name": "rh_supervisor_dead",
+      "input": {
+        "pid_valid": true,
+        "externally_supervised": true,
+        "supervisor_self_declared": false,
+        "argv_marker": false,
+        "systemd_owned_any_unit": false,
+        "sigusr1_delivered": true,
+        "old_pid_exited": false,
+        "fresh_pid_registered": false,
+        "fresh_pid_is_old": false,
+        "still_working": false,
+        "force": false,
+        "detach": false,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "refuse_handoff_failed",
+        "handoff": true,
+        "spawn_foreground": false,
+        "signal": "SIGUSR1",
+        "reason": "supervisor_did_not_relaunch"
+      }
+    },
+    {
+      "name": "rh_argv_marker",
+      "input": {
+        "pid_valid": true,
+        "externally_supervised": true,
+        "supervisor_self_declared": false,
+        "argv_marker": true,
+        "systemd_owned_any_unit": false,
+        "sigusr1_delivered": true,
+        "old_pid_exited": false,
+        "fresh_pid_registered": true,
+        "fresh_pid_is_old": false,
+        "still_working": false,
+        "force": false,
+        "detach": false,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "handoff_verified",
+        "handoff": true,
+        "spawn_foreground": false,
+        "signal": "SIGUSR1",
+        "reason": "fresh_supervised_pid"
+      }
+    },
+    {
+      "name": "rh_manual_foreground",
+      "input": {
+        "pid_valid": true,
+        "externally_supervised": false,
+        "supervisor_self_declared": false,
+        "argv_marker": false,
+        "systemd_owned_any_unit": false,
+        "sigusr1_delivered": false,
+        "old_pid_exited": false,
+        "fresh_pid_registered": false,
+        "fresh_pid_is_old": false,
+        "still_working": false,
+        "force": false,
+        "detach": false,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "manual_stop_foreground",
+        "handoff": false,
+        "spawn_foreground": true,
+        "signal": "",
+        "reason": "manual_fallback"
+      }
+    },
+    {
+      "name": "rh_manual_detach",
+      "input": {
+        "pid_valid": true,
+        "externally_supervised": false,
+        "supervisor_self_declared": false,
+        "argv_marker": false,
+        "systemd_owned_any_unit": false,
+        "sigusr1_delivered": false,
+        "old_pid_exited": false,
+        "fresh_pid_registered": false,
+        "fresh_pid_is_old": false,
+        "still_working": false,
+        "force": false,
+        "detach": true,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "manual_stop_foreground",
+        "handoff": false,
+        "spawn_foreground": true,
+        "signal": "",
+        "reason": "manual_fallback"
+      }
+    }
+  ],
+  "child_cases": [
+    {
+      "name": "ce_unbound_multiplex",
+      "input": {
+        "profile_bound": false,
+        "target_home_set": false,
+        "routed_home": false,
+        "multiplex_active": true,
+        "inherit_credentials": true,
+        "hermes_home_pinned": false,
+        "tmpdir_follows_home": false,
+        "launch_residue_stripped": false,
+        "secrets_scrubbed": false,
+        "bridge_markers_stripped": false,
+        "gate_env_stripped": false,
+        "target_secrets_overlaid": false,
+        "bootstrap_tokens_restored": false,
+        "base_is_launch_environ": true
+      },
+      "expected": {
+        "decision": "refuse_unbound",
+        "spawn": false,
+        "reason": "no_target_no_scope_under_multiplex"
+      }
+    },
+    {
+      "name": "ce_no_home_pin",
+      "input": {
+        "profile_bound": true,
+        "target_home_set": true,
+        "routed_home": true,
+        "multiplex_active": false,
+        "inherit_credentials": false,
+        "hermes_home_pinned": false,
+        "tmpdir_follows_home": true,
+        "launch_residue_stripped": false,
+        "secrets_scrubbed": false,
+        "bridge_markers_stripped": false,
+        "gate_env_stripped": false,
+        "target_secrets_overlaid": false,
+        "bootstrap_tokens_restored": false,
+        "base_is_launch_environ": false
+      },
+      "expected": {
+        "decision": "refuse_home_pin",
+        "spawn": false,
+        "reason": "target_home_not_pinned"
+      }
+    },
+    {
+      "name": "ce_tmpdir_not_following",
+      "input": {
+        "profile_bound": true,
+        "target_home_set": true,
+        "routed_home": true,
+        "multiplex_active": false,
+        "inherit_credentials": false,
+        "hermes_home_pinned": true,
+        "tmpdir_follows_home": false,
+        "launch_residue_stripped": false,
+        "secrets_scrubbed": false,
+        "bridge_markers_stripped": false,
+        "gate_env_stripped": false,
+        "target_secrets_overlaid": false,
+        "bootstrap_tokens_restored": false,
+        "base_is_launch_environ": false
+      },
+      "expected": {
+        "decision": "refuse_home_pin",
+        "spawn": false,
+        "reason": "target_home_not_pinned"
+      }
+    },
+    {
+      "name": "ce_launch_residue",
+      "input": {
+        "profile_bound": true,
+        "target_home_set": true,
+        "routed_home": true,
+        "multiplex_active": false,
+        "inherit_credentials": false,
+        "hermes_home_pinned": true,
+        "tmpdir_follows_home": true,
+        "launch_residue_stripped": false,
+        "secrets_scrubbed": false,
+        "bridge_markers_stripped": false,
+        "gate_env_stripped": false,
+        "target_secrets_overlaid": false,
+        "bootstrap_tokens_restored": false,
+        "base_is_launch_environ": false
+      },
+      "expected": {
+        "decision": "refuse_launch_residue",
+        "spawn": false,
+        "reason": "launch_env_residue"
+      }
+    },
+    {
+      "name": "ce_unscrubbed_secrets",
+      "input": {
+        "profile_bound": true,
+        "target_home_set": true,
+        "routed_home": true,
+        "multiplex_active": false,
+        "inherit_credentials": false,
+        "hermes_home_pinned": true,
+        "tmpdir_follows_home": true,
+        "launch_residue_stripped": true,
+        "secrets_scrubbed": false,
+        "bridge_markers_stripped": false,
+        "gate_env_stripped": false,
+        "target_secrets_overlaid": false,
+        "bootstrap_tokens_restored": false,
+        "base_is_launch_environ": false
+      },
+      "expected": {
+        "decision": "refuse_secret_scrub",
+        "spawn": false,
+        "reason": "unprovenance_scrub_missing"
+      }
+    },
+    {
+      "name": "ce_inherited_gate_env",
+      "input": {
+        "profile_bound": true,
+        "target_home_set": true,
+        "routed_home": true,
+        "multiplex_active": false,
+        "inherit_credentials": false,
+        "hermes_home_pinned": true,
+        "tmpdir_follows_home": true,
+        "launch_residue_stripped": true,
+        "secrets_scrubbed": true,
+        "bridge_markers_stripped": true,
+        "gate_env_stripped": false,
+        "target_secrets_overlaid": false,
+        "bootstrap_tokens_restored": false,
+        "base_is_launch_environ": false
+      },
+      "expected": {
+        "decision": "refuse_gate_env",
+        "spawn": false,
+        "reason": "inherited_gate_or_bridge_marker"
+      }
+    },
+    {
+      "name": "ce_bridge_marker_leak",
+      "input": {
+        "profile_bound": true,
+        "target_home_set": true,
+        "routed_home": true,
+        "multiplex_active": false,
+        "inherit_credentials": false,
+        "hermes_home_pinned": true,
+        "tmpdir_follows_home": true,
+        "launch_residue_stripped": true,
+        "secrets_scrubbed": true,
+        "bridge_markers_stripped": false,
+        "gate_env_stripped": true,
+        "target_secrets_overlaid": false,
+        "bootstrap_tokens_restored": false,
+        "base_is_launch_environ": false
+      },
+      "expected": {
+        "decision": "refuse_gate_env",
+        "spawn": false,
+        "reason": "inherited_gate_or_bridge_marker"
+      }
+    },
+    {
+      "name": "ce_credential_source_missing",
+      "input": {
+        "profile_bound": true,
+        "target_home_set": true,
+        "routed_home": true,
+        "multiplex_active": false,
+        "inherit_credentials": true,
+        "hermes_home_pinned": true,
+        "tmpdir_follows_home": true,
+        "launch_residue_stripped": true,
+        "secrets_scrubbed": true,
+        "bridge_markers_stripped": true,
+        "gate_env_stripped": true,
+        "target_secrets_overlaid": false,
+        "bootstrap_tokens_restored": false,
+        "base_is_launch_environ": false
+      },
+      "expected": {
+        "decision": "refuse_credential_source",
+        "spawn": false,
+        "reason": "target_secrets_not_overlaid"
+      }
+    },
+    {
+      "name": "ce_routed_scoped_spawn",
+      "input": {
+        "profile_bound": true,
+        "target_home_set": true,
+        "routed_home": true,
+        "multiplex_active": true,
+        "inherit_credentials": true,
+        "hermes_home_pinned": true,
+        "tmpdir_follows_home": true,
+        "launch_residue_stripped": true,
+        "secrets_scrubbed": true,
+        "bridge_markers_stripped": true,
+        "gate_env_stripped": true,
+        "target_secrets_overlaid": true,
+        "bootstrap_tokens_restored": false,
+        "base_is_launch_environ": false
+      },
+      "expected": {
+        "decision": "spawn_scoped",
+        "spawn": true,
+        "reason": "routed_profile_env_scoped"
+      }
+    },
+    {
+      "name": "ce_routed_non_credentialed_spawn",
+      "input": {
+        "profile_bound": true,
+        "target_home_set": true,
+        "routed_home": true,
+        "multiplex_active": true,
+        "inherit_credentials": false,
+        "hermes_home_pinned": true,
+        "tmpdir_follows_home": true,
+        "launch_residue_stripped": true,
+        "secrets_scrubbed": true,
+        "bridge_markers_stripped": true,
+        "gate_env_stripped": true,
+        "target_secrets_overlaid": false,
+        "bootstrap_tokens_restored": false,
+        "base_is_launch_environ": false
+      },
+      "expected": {
+        "decision": "spawn_scoped",
+        "spawn": true,
+        "reason": "routed_profile_env_scoped"
+      }
+    },
+    {
+      "name": "ce_own_profile_bootstrap_token",
+      "input": {
+        "profile_bound": true,
+        "target_home_set": false,
+        "routed_home": false,
+        "multiplex_active": false,
+        "inherit_credentials": true,
+        "hermes_home_pinned": true,
+        "tmpdir_follows_home": true,
+        "launch_residue_stripped": false,
+        "secrets_scrubbed": false,
+        "bridge_markers_stripped": false,
+        "gate_env_stripped": false,
+        "target_secrets_overlaid": true,
+        "bootstrap_tokens_restored": false,
+        "base_is_launch_environ": true
+      },
+      "expected": {
+        "decision": "refuse_bootstrap_token",
+        "spawn": false,
+        "reason": "bootstrap_token_missing"
+      }
+    },
+    {
+      "name": "ce_own_profile_spawn",
+      "input": {
+        "profile_bound": true,
+        "target_home_set": false,
+        "routed_home": false,
+        "multiplex_active": false,
+        "inherit_credentials": true,
+        "hermes_home_pinned": true,
+        "tmpdir_follows_home": true,
+        "launch_residue_stripped": false,
+        "secrets_scrubbed": false,
+        "bridge_markers_stripped": false,
+        "gate_env_stripped": false,
+        "target_secrets_overlaid": true,
+        "bootstrap_tokens_restored": true,
+        "base_is_launch_environ": true
+      },
+      "expected": {
+        "decision": "spawn_own_profile",
+        "spawn": true,
+        "reason": "own_profile_env"
+      }
+    }
+  ],
+  "shutdown_cases": [
+    {
+      "name": "sd_unbound",
+      "input": {
+        "watchdog_armed": false,
+        "resume_pending_marked": false,
+        "drain_complete": false,
+        "drain_timed_out": false,
+        "remaining_interrupted": false,
+        "runtime_settled": false,
+        "transcripts_flushed": false,
+        "sessions_finalized": false,
+        "pending_messages_flushed": false,
+        "overflow_fifo_flushed": false,
+        "adapters_torn_down": false,
+        "session_dbs_closed": false,
+        "runtime_status_flushed": false,
+        "profile_scope_bound": false,
+        "restart_requested": false,
+        "signal_initiated": false
+      },
+      "expected": {
+        "decision": "refuse_unbound",
+        "next_phase": "none",
+        "flush_required": false,
+        "may_exit": false,
+        "exit_code": -1
+      }
+    },
+    {
+      "name": "sd_watchdog",
+      "input": {
+        "watchdog_armed": false,
+        "resume_pending_marked": false,
+        "drain_complete": false,
+        "drain_timed_out": false,
+        "remaining_interrupted": false,
+        "runtime_settled": false,
+        "transcripts_flushed": false,
+        "sessions_finalized": false,
+        "pending_messages_flushed": false,
+        "overflow_fifo_flushed": false,
+        "adapters_torn_down": false,
+        "session_dbs_closed": false,
+        "runtime_status_flushed": false,
+        "profile_scope_bound": true,
+        "restart_requested": false,
+        "signal_initiated": false
+      },
+      "expected": {
+        "decision": "arm_watchdog",
+        "next_phase": "_stop_impl",
+        "flush_required": false,
+        "may_exit": false,
+        "exit_code": -1
+      }
+    },
+    {
+      "name": "sd_resume_pending",
+      "input": {
+        "watchdog_armed": true,
+        "resume_pending_marked": false,
+        "drain_complete": false,
+        "drain_timed_out": false,
+        "remaining_interrupted": false,
+        "runtime_settled": false,
+        "transcripts_flushed": false,
+        "sessions_finalized": false,
+        "pending_messages_flushed": false,
+        "overflow_fifo_flushed": false,
+        "adapters_torn_down": false,
+        "session_dbs_closed": false,
+        "runtime_status_flushed": false,
+        "profile_scope_bound": true,
+        "restart_requested": false,
+        "signal_initiated": false
+      },
+      "expected": {
+        "decision": "mark_resume_pending",
+        "next_phase": "_stop_drain_active_work",
+        "flush_required": false,
+        "may_exit": false,
+        "exit_code": -1
+      }
+    },
+    {
+      "name": "sd_drain",
+      "input": {
+        "watchdog_armed": true,
+        "resume_pending_marked": true,
+        "drain_complete": false,
+        "drain_timed_out": false,
+        "remaining_interrupted": false,
+        "runtime_settled": false,
+        "transcripts_flushed": false,
+        "sessions_finalized": false,
+        "pending_messages_flushed": false,
+        "overflow_fifo_flushed": false,
+        "adapters_torn_down": false,
+        "session_dbs_closed": false,
+        "runtime_status_flushed": false,
+        "profile_scope_bound": true,
+        "restart_requested": false,
+        "signal_initiated": false
+      },
+      "expected": {
+        "decision": "drain_active_work",
+        "next_phase": "_stop_drain_active_work",
+        "flush_required": false,
+        "may_exit": false,
+        "exit_code": -1
+      }
+    },
+    {
+      "name": "sd_interrupt_remaining",
+      "input": {
+        "watchdog_armed": true,
+        "resume_pending_marked": true,
+        "drain_complete": true,
+        "drain_timed_out": true,
+        "remaining_interrupted": false,
+        "runtime_settled": false,
+        "transcripts_flushed": false,
+        "sessions_finalized": false,
+        "pending_messages_flushed": false,
+        "overflow_fifo_flushed": false,
+        "adapters_torn_down": false,
+        "session_dbs_closed": false,
+        "runtime_status_flushed": false,
+        "profile_scope_bound": true,
+        "restart_requested": false,
+        "signal_initiated": false
+      },
+      "expected": {
+        "decision": "interrupt_remaining_work",
+        "next_phase": "_stop_interrupt_remaining_work",
+        "flush_required": false,
+        "may_exit": false,
+        "exit_code": -1
+      }
+    },
+    {
+      "name": "sd_settle_runtime",
+      "input": {
+        "watchdog_armed": true,
+        "resume_pending_marked": true,
+        "drain_complete": true,
+        "drain_timed_out": false,
+        "remaining_interrupted": true,
+        "runtime_settled": false,
+        "transcripts_flushed": false,
+        "sessions_finalized": false,
+        "pending_messages_flushed": false,
+        "overflow_fifo_flushed": false,
+        "adapters_torn_down": false,
+        "session_dbs_closed": false,
+        "runtime_status_flushed": false,
+        "profile_scope_bound": true,
+        "restart_requested": false,
+        "signal_initiated": false
+      },
+      "expected": {
+        "decision": "settle_runtime",
+        "next_phase": "settle_gateway_runtime",
+        "flush_required": false,
+        "may_exit": false,
+        "exit_code": -1
+      }
+    },
+    {
+      "name": "sd_finalize_transcripts",
+      "input": {
+        "watchdog_armed": true,
+        "resume_pending_marked": true,
+        "drain_complete": true,
+        "drain_timed_out": false,
+        "remaining_interrupted": true,
+        "runtime_settled": true,
+        "transcripts_flushed": false,
+        "sessions_finalized": false,
+        "pending_messages_flushed": false,
+        "overflow_fifo_flushed": false,
+        "adapters_torn_down": false,
+        "session_dbs_closed": false,
+        "runtime_status_flushed": false,
+        "profile_scope_bound": true,
+        "restart_requested": false,
+        "signal_initiated": false
+      },
+      "expected": {
+        "decision": "finalize_agents",
+        "next_phase": "_stop_finalize_agents_and_adapters",
+        "flush_required": true,
+        "may_exit": false,
+        "exit_code": -1
+      }
+    },
+    {
+      "name": "sd_finalize_sessions",
+      "input": {
+        "watchdog_armed": true,
+        "resume_pending_marked": true,
+        "drain_complete": true,
+        "drain_timed_out": false,
+        "remaining_interrupted": true,
+        "runtime_settled": true,
+        "transcripts_flushed": true,
+        "sessions_finalized": false,
+        "pending_messages_flushed": false,
+        "overflow_fifo_flushed": false,
+        "adapters_torn_down": false,
+        "session_dbs_closed": false,
+        "runtime_status_flushed": false,
+        "profile_scope_bound": true,
+        "restart_requested": false,
+        "signal_initiated": false
+      },
+      "expected": {
+        "decision": "finalize_agents",
+        "next_phase": "_stop_finalize_agents_and_adapters",
+        "flush_required": true,
+        "may_exit": false,
+        "exit_code": -1
+      }
+    },
+    {
+      "name": "sd_release_pending",
+      "input": {
+        "watchdog_armed": true,
+        "resume_pending_marked": true,
+        "drain_complete": true,
+        "drain_timed_out": false,
+        "remaining_interrupted": true,
+        "runtime_settled": true,
+        "transcripts_flushed": true,
+        "sessions_finalized": true,
+        "pending_messages_flushed": false,
+        "overflow_fifo_flushed": false,
+        "adapters_torn_down": false,
+        "session_dbs_closed": false,
+        "runtime_status_flushed": false,
+        "profile_scope_bound": true,
+        "restart_requested": false,
+        "signal_initiated": false
+      },
+      "expected": {
+        "decision": "release_runtime_state",
+        "next_phase": "_stop_release_runtime_state",
+        "flush_required": true,
+        "may_exit": false,
+        "exit_code": -1
+      }
+    },
+    {
+      "name": "sd_release_overflow",
+      "input": {
+        "watchdog_armed": true,
+        "resume_pending_marked": true,
+        "drain_complete": true,
+        "drain_timed_out": false,
+        "remaining_interrupted": true,
+        "runtime_settled": true,
+        "transcripts_flushed": true,
+        "sessions_finalized": true,
+        "pending_messages_flushed": true,
+        "overflow_fifo_flushed": false,
+        "adapters_torn_down": false,
+        "session_dbs_closed": false,
+        "runtime_status_flushed": false,
+        "profile_scope_bound": true,
+        "restart_requested": false,
+        "signal_initiated": false
+      },
+      "expected": {
+        "decision": "release_runtime_state",
+        "next_phase": "_stop_release_runtime_state",
+        "flush_required": true,
+        "may_exit": false,
+        "exit_code": -1
+      }
+    },
+    {
+      "name": "sd_release_adapters",
+      "input": {
+        "watchdog_armed": true,
+        "resume_pending_marked": true,
+        "drain_complete": true,
+        "drain_timed_out": false,
+        "remaining_interrupted": true,
+        "runtime_settled": true,
+        "transcripts_flushed": true,
+        "sessions_finalized": true,
+        "pending_messages_flushed": true,
+        "overflow_fifo_flushed": true,
+        "adapters_torn_down": false,
+        "session_dbs_closed": false,
+        "runtime_status_flushed": false,
+        "profile_scope_bound": true,
+        "restart_requested": false,
+        "signal_initiated": false
+      },
+      "expected": {
+        "decision": "release_runtime_state",
+        "next_phase": "_stop_release_runtime_state",
+        "flush_required": true,
+        "may_exit": false,
+        "exit_code": -1
+      }
+    },
+    {
+      "name": "sd_close_session_dbs",
+      "input": {
+        "watchdog_armed": true,
+        "resume_pending_marked": true,
+        "drain_complete": true,
+        "drain_timed_out": false,
+        "remaining_interrupted": true,
+        "runtime_settled": true,
+        "transcripts_flushed": true,
+        "sessions_finalized": true,
+        "pending_messages_flushed": true,
+        "overflow_fifo_flushed": true,
+        "adapters_torn_down": true,
+        "session_dbs_closed": false,
+        "runtime_status_flushed": false,
+        "profile_scope_bound": true,
+        "restart_requested": false,
+        "signal_initiated": false
+      },
+      "expected": {
+        "decision": "close_session_dbs",
+        "next_phase": "_stop_quiesce_and_close_session_dbs",
+        "flush_required": true,
+        "may_exit": false,
+        "exit_code": -1
+      }
+    },
+    {
+      "name": "sd_persist_status",
+      "input": {
+        "watchdog_armed": true,
+        "resume_pending_marked": true,
+        "drain_complete": true,
+        "drain_timed_out": false,
+        "remaining_interrupted": true,
+        "runtime_settled": true,
+        "transcripts_flushed": true,
+        "sessions_finalized": true,
+        "pending_messages_flushed": true,
+        "overflow_fifo_flushed": true,
+        "adapters_torn_down": true,
+        "session_dbs_closed": true,
+        "runtime_status_flushed": false,
+        "profile_scope_bound": true,
+        "restart_requested": false,
+        "signal_initiated": false
+      },
+      "expected": {
+        "decision": "persist_exit_state",
+        "next_phase": "_stop_persist_exit_state",
+        "flush_required": true,
+        "may_exit": false,
+        "exit_code": -1
+      }
+    },
+    {
+      "name": "sd_signal_exit_code_one",
+      "input": {
+        "watchdog_armed": true,
+        "resume_pending_marked": true,
+        "drain_complete": true,
+        "drain_timed_out": false,
+        "remaining_interrupted": true,
+        "runtime_settled": true,
+        "transcripts_flushed": true,
+        "sessions_finalized": true,
+        "pending_messages_flushed": true,
+        "overflow_fifo_flushed": true,
+        "adapters_torn_down": true,
+        "session_dbs_closed": true,
+        "runtime_status_flushed": true,
+        "profile_scope_bound": true,
+        "restart_requested": false,
+        "signal_initiated": true
+      },
+      "expected": {
+        "decision": "exit_ready",
+        "next_phase": "stop_return",
+        "flush_required": false,
+        "may_exit": true,
+        "exit_code": 1
+      }
+    },
+    {
+      "name": "sd_restart_exit_code_zero",
+      "input": {
+        "watchdog_armed": true,
+        "resume_pending_marked": true,
+        "drain_complete": true,
+        "drain_timed_out": false,
+        "remaining_interrupted": true,
+        "runtime_settled": true,
+        "transcripts_flushed": true,
+        "sessions_finalized": true,
+        "pending_messages_flushed": true,
+        "overflow_fifo_flushed": true,
+        "adapters_torn_down": true,
+        "session_dbs_closed": true,
+        "runtime_status_flushed": true,
+        "profile_scope_bound": true,
+        "restart_requested": true,
+        "signal_initiated": true
+      },
+      "expected": {
+        "decision": "exit_ready",
+        "next_phase": "stop_return",
+        "flush_required": false,
+        "may_exit": true,
+        "exit_code": 0
+      }
+    }
+  ],
+  "update_cases": [
+    {
+      "name": "up_dirty_tree",
+      "input": {
+        "git_failed": false,
+        "dep_install_failed": false,
+        "windows": false,
+        "checkout_untouched": false,
+        "dirty_tree": true,
+        "snapshot_id_present": false,
+        "backup_mode_off": false,
+        "all_profiles_snapshotted": false,
+        "head_moved": false,
+        "unexpected_branch": false,
+        "syntax_error_in_pulled_code": false,
+        "rollback_succeeded": false,
+        "verify_fleet_ok": false,
+        "restart_pending": false,
+        "post_commit_failure": false
+      },
+      "expected": {
+        "decision": "refuse_dirty_tree",
+        "stage": "snapshot",
+        "may_proceed": false,
+        "rollback": false,
+        "reason": "unknown_dirtiness"
+      }
+    },
+    {
+      "name": "up_zip_fallback",
+      "input": {
+        "git_failed": true,
+        "dep_install_failed": false,
+        "windows": true,
+        "checkout_untouched": true,
+        "dirty_tree": false,
+        "snapshot_id_present": false,
+        "backup_mode_off": false,
+        "all_profiles_snapshotted": false,
+        "head_moved": false,
+        "unexpected_branch": false,
+        "syntax_error_in_pulled_code": false,
+        "rollback_succeeded": false,
+        "verify_fleet_ok": false,
+        "restart_pending": false,
+        "post_commit_failure": false
+      },
+      "expected": {
+        "decision": "zip_fallback",
+        "stage": "apply",
+        "may_proceed": true,
+        "rollback": false,
+        "reason": "windows_git_file_io_broken"
+      }
+    },
+    {
+      "name": "up_zip_requires_windows",
+      "input": {
+        "git_failed": true,
+        "dep_install_failed": false,
+        "windows": false,
+        "checkout_untouched": true,
+        "dirty_tree": false,
+        "snapshot_id_present": false,
+        "backup_mode_off": false,
+        "all_profiles_snapshotted": false,
+        "head_moved": false,
+        "unexpected_branch": false,
+        "syntax_error_in_pulled_code": false,
+        "rollback_succeeded": false,
+        "verify_fleet_ok": false,
+        "restart_pending": false,
+        "post_commit_failure": false
+      },
+      "expected": {
+        "decision": "refuse_zip_fallback",
+        "stage": "apply",
+        "may_proceed": false,
+        "rollback": false,
+        "reason": "zip_preconditions_unmet"
+      }
+    },
+    {
+      "name": "up_zip_requires_clean_tree",
+      "input": {
+        "git_failed": true,
+        "dep_install_failed": false,
+        "windows": true,
+        "checkout_untouched": false,
+        "dirty_tree": false,
+        "snapshot_id_present": false,
+        "backup_mode_off": false,
+        "all_profiles_snapshotted": false,
+        "head_moved": false,
+        "unexpected_branch": false,
+        "syntax_error_in_pulled_code": false,
+        "rollback_succeeded": false,
+        "verify_fleet_ok": false,
+        "restart_pending": false,
+        "post_commit_failure": false
+      },
+      "expected": {
+        "decision": "refuse_zip_fallback",
+        "stage": "apply",
+        "may_proceed": false,
+        "rollback": false,
+        "reason": "zip_preconditions_unmet"
+      }
+    },
+    {
+      "name": "up_dependency_install_no_zip",
+      "input": {
+        "git_failed": false,
+        "dep_install_failed": true,
+        "windows": true,
+        "checkout_untouched": true,
+        "dirty_tree": false,
+        "snapshot_id_present": false,
+        "backup_mode_off": false,
+        "all_profiles_snapshotted": false,
+        "head_moved": false,
+        "unexpected_branch": false,
+        "syntax_error_in_pulled_code": false,
+        "rollback_succeeded": false,
+        "verify_fleet_ok": false,
+        "restart_pending": false,
+        "post_commit_failure": false
+      },
+      "expected": {
+        "decision": "refuse_zip_fallback",
+        "stage": "apply",
+        "may_proceed": false,
+        "rollback": false,
+        "reason": "zip_preconditions_unmet"
+      }
+    },
+    {
+      "name": "up_snapshot_missing",
+      "input": {
+        "git_failed": false,
+        "dep_install_failed": false,
+        "windows": false,
+        "checkout_untouched": false,
+        "dirty_tree": false,
+        "snapshot_id_present": false,
+        "backup_mode_off": false,
+        "all_profiles_snapshotted": false,
+        "head_moved": true,
+        "unexpected_branch": false,
+        "syntax_error_in_pulled_code": false,
+        "rollback_succeeded": false,
+        "verify_fleet_ok": false,
+        "restart_pending": false,
+        "post_commit_failure": false
+      },
+      "expected": {
+        "decision": "refuse_snapshot",
+        "stage": "snapshot",
+        "may_proceed": false,
+        "rollback": false,
+        "reason": "requested_backup_missing"
+      }
+    },
+    {
+      "name": "up_backup_off_skipped",
+      "input": {
+        "git_failed": false,
+        "dep_install_failed": false,
+        "windows": false,
+        "checkout_untouched": false,
+        "dirty_tree": false,
+        "snapshot_id_present": false,
+        "backup_mode_off": true,
+        "all_profiles_snapshotted": false,
+        "head_moved": true,
+        "unexpected_branch": false,
+        "syntax_error_in_pulled_code": false,
+        "rollback_succeeded": false,
+        "verify_fleet_ok": true,
+        "restart_pending": false,
+        "post_commit_failure": false
+      },
+      "expected": {
+        "decision": "update_verified",
+        "stage": "report",
+        "may_proceed": true,
+        "rollback": false,
+        "reason": "verified"
+      }
+    },
+    {
+      "name": "up_partial_snapshot",
+      "input": {
+        "git_failed": false,
+        "dep_install_failed": false,
+        "windows": false,
+        "checkout_untouched": false,
+        "dirty_tree": false,
+        "snapshot_id_present": true,
+        "backup_mode_off": false,
+        "all_profiles_snapshotted": false,
+        "head_moved": true,
+        "unexpected_branch": false,
+        "syntax_error_in_pulled_code": false,
+        "rollback_succeeded": false,
+        "verify_fleet_ok": true,
+        "restart_pending": false,
+        "post_commit_failure": false
+      },
+      "expected": {
+        "decision": "refuse_partial_snapshot",
+        "stage": "snapshot",
+        "may_proceed": false,
+        "rollback": false,
+        "reason": "partial_snapshot"
+      }
+    },
+    {
+      "name": "up_unexpected_branch",
+      "input": {
+        "git_failed": false,
+        "dep_install_failed": false,
+        "windows": false,
+        "checkout_untouched": false,
+        "dirty_tree": false,
+        "snapshot_id_present": true,
+        "backup_mode_off": false,
+        "all_profiles_snapshotted": true,
+        "head_moved": true,
+        "unexpected_branch": true,
+        "syntax_error_in_pulled_code": false,
+        "rollback_succeeded": false,
+        "verify_fleet_ok": true,
+        "restart_pending": false,
+        "post_commit_failure": false
+      },
+      "expected": {
+        "decision": "refuse_unexpected_branch",
+        "stage": "apply",
+        "may_proceed": false,
+        "rollback": false,
+        "reason": "branch_not_pinned"
+      }
+    },
+    {
+      "name": "up_head_unchanged",
+      "input": {
+        "git_failed": false,
+        "dep_install_failed": false,
+        "windows": false,
+        "checkout_untouched": false,
+        "dirty_tree": false,
+        "snapshot_id_present": true,
+        "backup_mode_off": false,
+        "all_profiles_snapshotted": true,
+        "head_moved": false,
+        "unexpected_branch": false,
+        "syntax_error_in_pulled_code": false,
+        "rollback_succeeded": false,
+        "verify_fleet_ok": true,
+        "restart_pending": false,
+        "post_commit_failure": false
+      },
+      "expected": {
+        "decision": "refuse_head_unchanged",
+        "stage": "apply",
+        "may_proceed": false,
+        "rollback": false,
+        "reason": "code_did_not_move"
+      }
+    },
+    {
+      "name": "up_syntax_rollback_ok",
+      "input": {
+        "git_failed": false,
+        "dep_install_failed": false,
+        "windows": false,
+        "checkout_untouched": false,
+        "dirty_tree": false,
+        "snapshot_id_present": true,
+        "backup_mode_off": false,
+        "all_profiles_snapshotted": true,
+        "head_moved": true,
+        "unexpected_branch": false,
+        "syntax_error_in_pulled_code": true,
+        "rollback_succeeded": true,
+        "verify_fleet_ok": true,
+        "restart_pending": false,
+        "post_commit_failure": false
+      },
+      "expected": {
+        "decision": "rolled_back",
+        "stage": "rollback",
+        "may_proceed": false,
+        "rollback": true,
+        "reason": "pre_pull_sha_restored"
+      }
+    },
+    {
+      "name": "up_syntax_rollback_failed",
+      "input": {
+        "git_failed": false,
+        "dep_install_failed": false,
+        "windows": false,
+        "checkout_untouched": false,
+        "dirty_tree": false,
+        "snapshot_id_present": true,
+        "backup_mode_off": false,
+        "all_profiles_snapshotted": true,
+        "head_moved": true,
+        "unexpected_branch": false,
+        "syntax_error_in_pulled_code": true,
+        "rollback_succeeded": false,
+        "verify_fleet_ok": true,
+        "restart_pending": false,
+        "post_commit_failure": false
+      },
+      "expected": {
+        "decision": "refuse_rollback_failed",
+        "stage": "rollback",
+        "may_proceed": false,
+        "rollback": true,
+        "reason": "broken_tree_not_restored"
+      }
+    },
+    {
+      "name": "up_verify_failed",
+      "input": {
+        "git_failed": false,
+        "dep_install_failed": false,
+        "windows": false,
+        "checkout_untouched": false,
+        "dirty_tree": false,
+        "snapshot_id_present": true,
+        "backup_mode_off": false,
+        "all_profiles_snapshotted": true,
+        "head_moved": true,
+        "unexpected_branch": false,
+        "syntax_error_in_pulled_code": false,
+        "rollback_succeeded": false,
+        "verify_fleet_ok": false,
+        "restart_pending": false,
+        "post_commit_failure": false
+      },
+      "expected": {
+        "decision": "verify_failed",
+        "stage": "verify",
+        "may_proceed": true,
+        "rollback": false,
+        "reason": "post_commit_followup_owed"
+      }
+    },
+    {
+      "name": "up_restart_pending",
+      "input": {
+        "git_failed": false,
+        "dep_install_failed": false,
+        "windows": false,
+        "checkout_untouched": false,
+        "dirty_tree": false,
+        "snapshot_id_present": true,
+        "backup_mode_off": false,
+        "all_profiles_snapshotted": true,
+        "head_moved": true,
+        "unexpected_branch": false,
+        "syntax_error_in_pulled_code": false,
+        "rollback_succeeded": false,
+        "verify_fleet_ok": true,
+        "restart_pending": true,
+        "post_commit_failure": false
+      },
+      "expected": {
+        "decision": "restart_pending",
+        "stage": "verify",
+        "may_proceed": true,
+        "rollback": false,
+        "reason": "fleet_restart_followup_owed"
+      }
+    },
+    {
+      "name": "up_post_commit_failure",
+      "input": {
+        "git_failed": false,
+        "dep_install_failed": false,
+        "windows": false,
+        "checkout_untouched": false,
+        "dirty_tree": false,
+        "snapshot_id_present": true,
+        "backup_mode_off": false,
+        "all_profiles_snapshotted": true,
+        "head_moved": true,
+        "unexpected_branch": false,
+        "syntax_error_in_pulled_code": false,
+        "rollback_succeeded": false,
+        "verify_fleet_ok": true,
+        "restart_pending": false,
+        "post_commit_failure": true
+      },
+      "expected": {
+        "decision": "verify_failed",
+        "stage": "report",
+        "may_proceed": true,
+        "rollback": false,
+        "reason": "post_commit_followup_owed"
+      }
+    },
+    {
+      "name": "up_verified",
+      "input": {
+        "git_failed": false,
+        "dep_install_failed": false,
+        "windows": false,
+        "checkout_untouched": false,
+        "dirty_tree": false,
+        "snapshot_id_present": true,
+        "backup_mode_off": false,
+        "all_profiles_snapshotted": true,
+        "head_moved": true,
+        "unexpected_branch": false,
+        "syntax_error_in_pulled_code": false,
+        "rollback_succeeded": false,
+        "verify_fleet_ok": true,
+        "restart_pending": false,
+        "post_commit_failure": false
+      },
+      "expected": {
+        "decision": "update_verified",
+        "stage": "report",
+        "may_proceed": true,
+        "rollback": false,
+        "reason": "verified"
+      }
+    }
+  ],
+  "service_cases": [
+    {
+      "name": "sv_unbound",
+      "input": {
+        "platform": "linux",
+        "s6_running": false,
+        "systemd_unit_present": false,
+        "systemd_main_pid_verified": false,
+        "user_scope": false,
+        "sudo_available": false,
+        "launchd_domain_resolved": false,
+        "launchd_plist_present": false,
+        "launchd_job_loaded": false,
+        "windows_task_present": false,
+        "windows_startup_entry": false,
+        "profile_home_pinned": false,
+        "service_user_resolvable": false,
+        "profile_bound": false
+      },
+      "expected": {
+        "decision": "refuse_unbound",
+        "backend": "none",
+        "command": "",
+        "may_start": false,
+        "reason": "service_without_profile_scope"
+      }
+    },
+    {
+      "name": "sv_home_unpinned",
+      "input": {
+        "platform": "linux",
+        "s6_running": false,
+        "systemd_unit_present": false,
+        "systemd_main_pid_verified": false,
+        "user_scope": false,
+        "sudo_available": false,
+        "launchd_domain_resolved": false,
+        "launchd_plist_present": false,
+        "launchd_job_loaded": false,
+        "windows_task_present": false,
+        "windows_startup_entry": false,
+        "profile_home_pinned": false,
+        "service_user_resolvable": true,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "refuse_home_unpinned",
+        "backend": "none",
+        "command": "",
+        "may_start": false,
+        "reason": "empty_supervisor_environment"
+      }
+    },
+    {
+      "name": "sv_user_unresolvable",
+      "input": {
+        "platform": "linux",
+        "s6_running": false,
+        "systemd_unit_present": false,
+        "systemd_main_pid_verified": false,
+        "user_scope": false,
+        "sudo_available": false,
+        "launchd_domain_resolved": false,
+        "launchd_plist_present": false,
+        "launchd_job_loaded": false,
+        "windows_task_present": false,
+        "windows_startup_entry": false,
+        "profile_home_pinned": true,
+        "service_user_resolvable": false,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "refuse_home_unpinned",
+        "backend": "none",
+        "command": "",
+        "may_start": false,
+        "reason": "empty_supervisor_environment"
+      }
+    },
+    {
+      "name": "sv_s6_before_platform",
+      "input": {
+        "platform": "linux",
+        "s6_running": true,
+        "systemd_unit_present": true,
+        "systemd_main_pid_verified": true,
+        "user_scope": false,
+        "sudo_available": false,
+        "launchd_domain_resolved": false,
+        "launchd_plist_present": false,
+        "launchd_job_loaded": false,
+        "windows_task_present": false,
+        "windows_startup_entry": false,
+        "profile_home_pinned": true,
+        "service_user_resolvable": true,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "s6_start",
+        "backend": "s6",
+        "command": "s6 start",
+        "may_start": true,
+        "reason": "s6_supervisor"
+      }
+    },
+    {
+      "name": "sv_linux_no_unit",
+      "input": {
+        "platform": "linux",
+        "s6_running": false,
+        "systemd_unit_present": false,
+        "systemd_main_pid_verified": false,
+        "user_scope": false,
+        "sudo_available": false,
+        "launchd_domain_resolved": false,
+        "launchd_plist_present": false,
+        "launchd_job_loaded": false,
+        "windows_task_present": false,
+        "windows_startup_entry": false,
+        "profile_home_pinned": true,
+        "service_user_resolvable": true,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "no_supervisor",
+        "backend": "none",
+        "command": "",
+        "may_start": true,
+        "reason": "unmanaged_start"
+      }
+    },
+    {
+      "name": "sv_linux_unverified_owner",
+      "input": {
+        "platform": "linux",
+        "s6_running": false,
+        "systemd_unit_present": true,
+        "systemd_main_pid_verified": false,
+        "user_scope": false,
+        "sudo_available": false,
+        "launchd_domain_resolved": false,
+        "launchd_plist_present": false,
+        "launchd_job_loaded": false,
+        "windows_task_present": false,
+        "windows_startup_entry": false,
+        "profile_home_pinned": true,
+        "service_user_resolvable": true,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "refuse_unverified_owner",
+        "backend": "systemd",
+        "command": "",
+        "may_start": false,
+        "reason": "main_pid_not_verified"
+      }
+    },
+    {
+      "name": "sv_linux_user_scope",
+      "input": {
+        "platform": "linux",
+        "s6_running": false,
+        "systemd_unit_present": true,
+        "systemd_main_pid_verified": true,
+        "user_scope": true,
+        "sudo_available": false,
+        "launchd_domain_resolved": false,
+        "launchd_plist_present": false,
+        "launchd_job_loaded": false,
+        "windows_task_present": false,
+        "windows_startup_entry": false,
+        "profile_home_pinned": true,
+        "service_user_resolvable": true,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "systemd_restart",
+        "backend": "systemd",
+        "command": "systemctl --user restart",
+        "may_start": true,
+        "reason": "verified_unit_owner"
+      }
+    },
+    {
+      "name": "sv_linux_system_sudo",
+      "input": {
+        "platform": "linux",
+        "s6_running": false,
+        "systemd_unit_present": true,
+        "systemd_main_pid_verified": true,
+        "user_scope": false,
+        "sudo_available": true,
+        "launchd_domain_resolved": false,
+        "launchd_plist_present": false,
+        "launchd_job_loaded": false,
+        "windows_task_present": false,
+        "windows_startup_entry": false,
+        "profile_home_pinned": true,
+        "service_user_resolvable": true,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "systemd_restart",
+        "backend": "systemd",
+        "command": "sudo -n systemctl restart",
+        "may_start": true,
+        "reason": "verified_unit_owner"
+      }
+    },
+    {
+      "name": "sv_linux_system_no_sudo",
+      "input": {
+        "platform": "linux",
+        "s6_running": false,
+        "systemd_unit_present": true,
+        "systemd_main_pid_verified": true,
+        "user_scope": false,
+        "sudo_available": false,
+        "launchd_domain_resolved": false,
+        "launchd_plist_present": false,
+        "launchd_job_loaded": false,
+        "windows_task_present": false,
+        "windows_startup_entry": false,
+        "profile_home_pinned": true,
+        "service_user_resolvable": true,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "systemd_restart",
+        "backend": "systemd",
+        "command": "systemctl restart",
+        "may_start": true,
+        "reason": "verified_unit_owner"
+      }
+    },
+    {
+      "name": "sv_darwin_kickstart",
+      "input": {
+        "platform": "darwin",
+        "s6_running": false,
+        "systemd_unit_present": false,
+        "systemd_main_pid_verified": false,
+        "user_scope": false,
+        "sudo_available": false,
+        "launchd_domain_resolved": true,
+        "launchd_plist_present": false,
+        "launchd_job_loaded": true,
+        "windows_task_present": false,
+        "windows_startup_entry": false,
+        "profile_home_pinned": true,
+        "service_user_resolvable": true,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "launchctl_kickstart",
+        "backend": "launchd",
+        "command": "launchctl kickstart",
+        "may_start": true,
+        "reason": "resolved_domain"
+      }
+    },
+    {
+      "name": "sv_darwin_bootstrap",
+      "input": {
+        "platform": "darwin",
+        "s6_running": false,
+        "systemd_unit_present": false,
+        "systemd_main_pid_verified": false,
+        "user_scope": false,
+        "sudo_available": false,
+        "launchd_domain_resolved": true,
+        "launchd_plist_present": true,
+        "launchd_job_loaded": false,
+        "windows_task_present": false,
+        "windows_startup_entry": false,
+        "profile_home_pinned": true,
+        "service_user_resolvable": true,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "launchctl_bootstrap",
+        "backend": "launchd",
+        "command": "launchctl bootstrap",
+        "may_start": true,
+        "reason": "load_new_job"
+      }
+    },
+    {
+      "name": "sv_darwin_no_domain",
+      "input": {
+        "platform": "darwin",
+        "s6_running": false,
+        "systemd_unit_present": false,
+        "systemd_main_pid_verified": false,
+        "user_scope": false,
+        "sudo_available": false,
+        "launchd_domain_resolved": false,
+        "launchd_plist_present": true,
+        "launchd_job_loaded": false,
+        "windows_task_present": false,
+        "windows_startup_entry": false,
+        "profile_home_pinned": true,
+        "service_user_resolvable": true,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "no_supervisor",
+        "backend": "none",
+        "command": "",
+        "may_start": true,
+        "reason": "unmanaged_start"
+      }
+    },
+    {
+      "name": "sv_windows_task",
+      "input": {
+        "platform": "win32",
+        "s6_running": false,
+        "systemd_unit_present": false,
+        "systemd_main_pid_verified": false,
+        "user_scope": false,
+        "sudo_available": false,
+        "launchd_domain_resolved": false,
+        "launchd_plist_present": false,
+        "launchd_job_loaded": false,
+        "windows_task_present": true,
+        "windows_startup_entry": false,
+        "profile_home_pinned": true,
+        "service_user_resolvable": true,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "schtasks_run",
+        "backend": "windows",
+        "command": "schtasks.exe /Run /TN",
+        "may_start": true,
+        "reason": "scheduled_task"
+      }
+    },
+    {
+      "name": "sv_windows_startup",
+      "input": {
+        "platform": "win32",
+        "s6_running": false,
+        "systemd_unit_present": false,
+        "systemd_main_pid_verified": false,
+        "user_scope": false,
+        "sudo_available": false,
+        "launchd_domain_resolved": false,
+        "launchd_plist_present": false,
+        "launchd_job_loaded": false,
+        "windows_task_present": false,
+        "windows_startup_entry": true,
+        "profile_home_pinned": true,
+        "service_user_resolvable": true,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "no_supervisor",
+        "backend": "none",
+        "command": "",
+        "may_start": true,
+        "reason": "startup_folder_no_manager"
+      }
+    },
+    {
+      "name": "sv_android_no_supervisor",
+      "input": {
+        "platform": "android",
+        "s6_running": false,
+        "systemd_unit_present": false,
+        "systemd_main_pid_verified": false,
+        "user_scope": false,
+        "sudo_available": false,
+        "launchd_domain_resolved": false,
+        "launchd_plist_present": false,
+        "launchd_job_loaded": false,
+        "windows_task_present": false,
+        "windows_startup_entry": false,
+        "profile_home_pinned": true,
+        "service_user_resolvable": true,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "no_supervisor",
+        "backend": "none",
+        "command": "",
+        "may_start": true,
+        "reason": "no_supervisor_platform"
+      }
+    },
+    {
+      "name": "sv_unsupported_platform",
+      "input": {
+        "platform": "freebsd",
+        "s6_running": false,
+        "systemd_unit_present": false,
+        "systemd_main_pid_verified": false,
+        "user_scope": false,
+        "sudo_available": false,
+        "launchd_domain_resolved": false,
+        "launchd_plist_present": false,
+        "launchd_job_loaded": false,
+        "windows_task_present": false,
+        "windows_startup_entry": false,
+        "profile_home_pinned": true,
+        "service_user_resolvable": true,
+        "profile_bound": true
+      },
+      "expected": {
+        "decision": "refuse_unsupported_platform",
+        "backend": "none",
+        "command": "",
+        "may_start": false,
+        "reason": "platform_not_in_table"
+      }
+    }
+  ]
+}
