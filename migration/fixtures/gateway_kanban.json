@@ -1,0 +1,1811 @@
+[
+  {
+    "kind": "create",
+    "name": "create_clean_no_parents",
+    "facts": {
+      "title": "Ship the feature",
+      "model_override": null,
+      "provider_override": null,
+      "skills": [
+        "alpha",
+        "beta",
+        "alpha",
+        "  "
+      ],
+      "initial_status": "running",
+      "triage": false,
+      "parents": [],
+      "explicit_tenant": null,
+      "known_toolsets": [
+        "web",
+        "terminal"
+      ]
+    },
+    "expected": {
+      "outcome": "allowed",
+      "status": "ready",
+      "tenant": null,
+      "skills": [
+        "alpha",
+        "beta"
+      ],
+      "message": ""
+    }
+  },
+  {
+    "kind": "create",
+    "name": "create_todo_on_open_parent",
+    "facts": {
+      "title": "Child",
+      "model_override": null,
+      "provider_override": null,
+      "skills": [],
+      "initial_status": "running",
+      "triage": false,
+      "parents": [
+        {
+          "id": "t_parent",
+          "status": "running",
+          "tenant": "acme"
+        },
+        {
+          "id": "t_other",
+          "status": "done",
+          "tenant": null
+        }
+      ],
+      "explicit_tenant": null,
+      "known_toolsets": [
+        "web",
+        "terminal"
+      ]
+    },
+    "expected": {
+      "outcome": "allowed",
+      "status": "todo",
+      "tenant": "acme",
+      "skills": [],
+      "message": ""
+    }
+  },
+  {
+    "kind": "create",
+    "name": "create_triage_overrides_parent",
+    "facts": {
+      "title": "Triage me",
+      "model_override": null,
+      "provider_override": null,
+      "skills": [],
+      "initial_status": "running",
+      "triage": true,
+      "parents": [
+        {
+          "id": "t_parent",
+          "status": "running",
+          "tenant": null
+        }
+      ],
+      "explicit_tenant": null,
+      "known_toolsets": [
+        "web",
+        "terminal"
+      ]
+    },
+    "expected": {
+      "outcome": "allowed",
+      "status": "triage",
+      "tenant": null,
+      "skills": [],
+      "message": ""
+    }
+  },
+  {
+    "kind": "create",
+    "name": "create_blocked_initial_status_wins",
+    "facts": {
+      "title": "Parked",
+      "model_override": null,
+      "provider_override": null,
+      "skills": [],
+      "initial_status": "blocked",
+      "triage": true,
+      "parents": [],
+      "explicit_tenant": "internal",
+      "known_toolsets": [
+        "web",
+        "terminal"
+      ]
+    },
+    "expected": {
+      "outcome": "allowed",
+      "status": "blocked",
+      "tenant": "internal",
+      "skills": [],
+      "message": ""
+    }
+  },
+  {
+    "kind": "create",
+    "name": "create_provider_needs_model",
+    "facts": {
+      "title": "Bad override",
+      "model_override": null,
+      "provider_override": "openrouter",
+      "skills": [],
+      "initial_status": "running",
+      "triage": false,
+      "parents": [],
+      "explicit_tenant": null,
+      "known_toolsets": [
+        "web",
+        "terminal"
+      ]
+    },
+    "expected": {
+      "outcome": "provider_needs_model",
+      "status": "",
+      "tenant": null,
+      "skills": [],
+      "message": "provider_override requires a model_override"
+    }
+  },
+  {
+    "kind": "create",
+    "name": "create_comma_skill_refused",
+    "facts": {
+      "title": "Comma",
+      "model_override": null,
+      "provider_override": null,
+      "skills": [
+        "web,browser"
+      ],
+      "initial_status": "running",
+      "triage": false,
+      "parents": [],
+      "explicit_tenant": null,
+      "known_toolsets": [
+        "web",
+        "terminal"
+      ]
+    },
+    "expected": {
+      "outcome": "skill_has_comma",
+      "status": "",
+      "tenant": null,
+      "skills": [],
+      "message": "skill name cannot contain comma: 'web,browser' (pass a list of separate names instead of a comma-joined string)"
+    }
+  },
+  {
+    "kind": "create",
+    "name": "create_toolset_as_skill_refused",
+    "facts": {
+      "title": "Toolset",
+      "model_override": null,
+      "provider_override": null,
+      "skills": [
+        "web"
+      ],
+      "initial_status": "running",
+      "triage": false,
+      "parents": [],
+      "explicit_tenant": null,
+      "known_toolsets": [
+        "web",
+        "terminal"
+      ]
+    },
+    "expected": {
+      "outcome": "toolset_as_skill",
+      "status": "",
+      "tenant": null,
+      "skills": [],
+      "message": "'web' is a toolset name, not skill name(s). Put toolsets in the assignee profile's `toolsets:` config instead of per-task skills. Skills are named skill bundles (e.g. `blogwatcher`, `github-code-review`); toolsets are runtime capabilities (e.g. `web`, `browser`, `terminal`)."
+    }
+  },
+  {
+    "kind": "transition",
+    "name": "complete_running_with_evidence",
+    "facts": {
+      "action": "complete",
+      "current_status": "running",
+      "parents_satisfied": true,
+      "live_claim": false,
+      "expected_run_id": 7,
+      "force": false,
+      "goal_mode": false,
+      "has_evidence": true,
+      "resume_status": "ready"
+    },
+    "expected": {
+      "allowed": true,
+      "target_status": "done",
+      "event_kind": "completed",
+      "refusal": "",
+      "rekind_reason": ""
+    }
+  },
+  {
+    "kind": "transition",
+    "name": "complete_live_claim_without_proof",
+    "facts": {
+      "action": "complete",
+      "current_status": "running",
+      "parents_satisfied": true,
+      "live_claim": true,
+      "expected_run_id": null,
+      "force": false,
+      "goal_mode": false,
+      "has_evidence": true,
+      "resume_status": "ready"
+    },
+    "expected": {
+      "allowed": false,
+      "target_status": "",
+      "event_kind": "",
+      "refusal": "live_claim",
+      "rekind_reason": ""
+    }
+  },
+  {
+    "kind": "transition",
+    "name": "complete_live_claim_with_proof",
+    "facts": {
+      "action": "complete",
+      "current_status": "running",
+      "parents_satisfied": true,
+      "live_claim": true,
+      "expected_run_id": 7,
+      "force": false,
+      "goal_mode": false,
+      "has_evidence": true,
+      "resume_status": "ready"
+    },
+    "expected": {
+      "allowed": true,
+      "target_status": "done",
+      "event_kind": "completed",
+      "refusal": "",
+      "rekind_reason": ""
+    }
+  },
+  {
+    "kind": "transition",
+    "name": "complete_open_parent",
+    "facts": {
+      "action": "complete",
+      "current_status": "ready",
+      "parents_satisfied": false,
+      "live_claim": false,
+      "expected_run_id": null,
+      "force": false,
+      "goal_mode": false,
+      "has_evidence": true,
+      "resume_status": "ready"
+    },
+    "expected": {
+      "allowed": false,
+      "target_status": "",
+      "event_kind": "",
+      "refusal": "parents_not_satisfied",
+      "rekind_reason": ""
+    }
+  },
+  {
+    "kind": "transition",
+    "name": "complete_empty_evidence",
+    "facts": {
+      "action": "complete",
+      "current_status": "running",
+      "parents_satisfied": true,
+      "live_claim": false,
+      "expected_run_id": null,
+      "force": false,
+      "goal_mode": false,
+      "has_evidence": false,
+      "resume_status": "ready"
+    },
+    "expected": {
+      "allowed": false,
+      "target_status": "",
+      "event_kind": "",
+      "refusal": "empty_completion",
+      "rekind_reason": ""
+    }
+  },
+  {
+    "kind": "transition",
+    "name": "block_dependency_no_open_parent_rekinds",
+    "facts": {
+      "action": "block",
+      "current_status": "running",
+      "parents_satisfied": true,
+      "live_claim": false,
+      "expected_run_id": null,
+      "force": false,
+      "block_kind": null,
+      "block_recurrences": 0,
+      "goal_mode": false,
+      "kind": "dependency",
+      "resume_status": "ready"
+    },
+    "expected": {
+      "allowed": true,
+      "target_status": "blocked",
+      "event_kind": "blocked",
+      "refusal": "",
+      "rekind_reason": "no_open_parent"
+    }
+  },
+  {
+    "kind": "transition",
+    "name": "block_dependency_waits_in_todo",
+    "facts": {
+      "action": "block",
+      "current_status": "ready",
+      "parents_satisfied": false,
+      "live_claim": false,
+      "expected_run_id": null,
+      "force": false,
+      "block_kind": null,
+      "block_recurrences": 0,
+      "goal_mode": false,
+      "kind": "dependency",
+      "resume_status": "ready"
+    },
+    "expected": {
+      "allowed": true,
+      "target_status": "todo",
+      "event_kind": "dependency_wait",
+      "refusal": "",
+      "rekind_reason": ""
+    }
+  },
+  {
+    "kind": "transition",
+    "name": "block_same_kind_loop_routes_triage",
+    "facts": {
+      "action": "block",
+      "current_status": "running",
+      "parents_satisfied": true,
+      "live_claim": false,
+      "expected_run_id": null,
+      "force": false,
+      "block_kind": "needs_input",
+      "block_recurrences": 1,
+      "goal_mode": false,
+      "kind": "needs_input",
+      "resume_status": "ready"
+    },
+    "expected": {
+      "allowed": true,
+      "target_status": "triage",
+      "event_kind": "block_loop_detected",
+      "refusal": "",
+      "rekind_reason": ""
+    }
+  },
+  {
+    "kind": "transition",
+    "name": "block_goal_mode_capability_refused",
+    "facts": {
+      "action": "block",
+      "current_status": "running",
+      "parents_satisfied": true,
+      "live_claim": false,
+      "expected_run_id": null,
+      "force": false,
+      "block_kind": null,
+      "block_recurrences": 0,
+      "goal_mode": true,
+      "kind": "capability",
+      "resume_status": "ready"
+    },
+    "expected": {
+      "allowed": false,
+      "target_status": "",
+      "event_kind": "",
+      "refusal": "goal_block_kind",
+      "rekind_reason": ""
+    }
+  },
+  {
+    "kind": "transition",
+    "name": "schedule_goal_mode_refused",
+    "facts": {
+      "action": "schedule",
+      "current_status": "running",
+      "parents_satisfied": true,
+      "live_claim": false,
+      "expected_run_id": null,
+      "force": false,
+      "goal_mode": true,
+      "resume_status": "ready"
+    },
+    "expected": {
+      "allowed": false,
+      "target_status": "",
+      "event_kind": "",
+      "refusal": "goal_schedule",
+      "rekind_reason": ""
+    }
+  },
+  {
+    "kind": "transition",
+    "name": "request_review_ok",
+    "facts": {
+      "action": "request_review",
+      "current_status": "running",
+      "parents_satisfied": true,
+      "live_claim": false,
+      "expected_run_id": 9,
+      "force": false,
+      "goal_mode": false,
+      "reviewer_valid": true,
+      "prior_reviewer_available": false,
+      "resume_status": "ready"
+    },
+    "expected": {
+      "allowed": true,
+      "target_status": "review",
+      "event_kind": "review_requested",
+      "refusal": "",
+      "rekind_reason": ""
+    }
+  },
+  {
+    "kind": "transition",
+    "name": "request_review_unknown_reviewer",
+    "facts": {
+      "action": "request_review",
+      "current_status": "running",
+      "parents_satisfied": true,
+      "live_claim": false,
+      "expected_run_id": 9,
+      "force": false,
+      "goal_mode": false,
+      "reviewer_valid": false,
+      "prior_reviewer_available": false,
+      "resume_status": "ready"
+    },
+    "expected": {
+      "allowed": false,
+      "target_status": "",
+      "event_kind": "",
+      "refusal": "reviewer",
+      "rekind_reason": ""
+    }
+  },
+  {
+    "kind": "transition",
+    "name": "request_changes_routes_to_implementer",
+    "facts": {
+      "action": "request_changes",
+      "current_status": "running",
+      "parents_satisfied": true,
+      "live_claim": false,
+      "expected_run_id": 11,
+      "current_run_id": 11,
+      "force": false,
+      "goal_mode": false,
+      "claim_source_status": "review",
+      "run_id_matches": true,
+      "prior_reviewer_available": true,
+      "has_evidence": true,
+      "resume_status": "ready"
+    },
+    "expected": {
+      "allowed": true,
+      "target_status": "ready",
+      "event_kind": "changes_requested",
+      "refusal": "",
+      "rekind_reason": ""
+    }
+  },
+  {
+    "kind": "transition",
+    "name": "unblock_restores_review",
+    "facts": {
+      "action": "unblock",
+      "current_status": "blocked",
+      "parents_satisfied": true,
+      "live_claim": false,
+      "expected_run_id": null,
+      "force": false,
+      "goal_mode": false,
+      "resume_status": "review"
+    },
+    "expected": {
+      "allowed": true,
+      "target_status": "review",
+      "event_kind": "unblocked",
+      "refusal": "",
+      "rekind_reason": ""
+    }
+  },
+  {
+    "kind": "transition",
+    "name": "claim_refuses_open_parent",
+    "facts": {
+      "action": "claim",
+      "current_status": "ready",
+      "parents_satisfied": false,
+      "live_claim": false,
+      "expected_run_id": null,
+      "force": false,
+      "goal_mode": false,
+      "assignee_matches": true,
+      "resume_status": "ready"
+    },
+    "expected": {
+      "allowed": false,
+      "target_status": "",
+      "event_kind": "",
+      "refusal": "parents_not_done",
+      "rekind_reason": ""
+    }
+  },
+  {
+    "kind": "transition",
+    "name": "promote_from_todo",
+    "facts": {
+      "action": "promote",
+      "current_status": "todo",
+      "parents_satisfied": true,
+      "live_claim": false,
+      "expected_run_id": null,
+      "force": false,
+      "goal_mode": false,
+      "resume_status": "ready"
+    },
+    "expected": {
+      "allowed": true,
+      "target_status": "ready",
+      "event_kind": "promoted_manual",
+      "refusal": "",
+      "rekind_reason": ""
+    }
+  },
+  {
+    "kind": "ownership",
+    "name": "worker_owns_own_task",
+    "facts": {
+      "tool": "kanban_complete",
+      "explicit_task_id": null,
+      "env_task_id": "t_1",
+      "owned_task_id": "t_1",
+      "delegated_child_context": false,
+      "delegated_child_process": false,
+      "dispatcher_owned": true,
+      "non_dispatcher_owned": false,
+      "toolset_enabled": true,
+      "run_id": 12,
+      "run_id_resolvable": true,
+      "board_fenced": false
+    },
+    "expected": {
+      "allowed": true,
+      "task_id": "t_1",
+      "refusal": "",
+      "visible_env_worker": true,
+      "visible_env_any": false,
+      "orchestrator_allowed": false,
+      "board_allowed": true
+    }
+  },
+  {
+    "kind": "ownership",
+    "name": "worker_foreign_task_refused",
+    "facts": {
+      "tool": "kanban_complete",
+      "explicit_task_id": "t_2",
+      "env_task_id": "t_1",
+      "owned_task_id": "t_1",
+      "delegated_child_context": false,
+      "delegated_child_process": false,
+      "dispatcher_owned": true,
+      "non_dispatcher_owned": false,
+      "toolset_enabled": true,
+      "run_id": 12,
+      "run_id_resolvable": true,
+      "board_fenced": false
+    },
+    "expected": {
+      "allowed": false,
+      "task_id": "",
+      "refusal": "foreign_task",
+      "visible_env_worker": true,
+      "visible_env_any": false,
+      "orchestrator_allowed": false,
+      "board_allowed": true
+    }
+  },
+  {
+    "kind": "ownership",
+    "name": "inherited_task_not_owned",
+    "facts": {
+      "tool": "kanban_complete",
+      "explicit_task_id": "t_1",
+      "env_task_id": "t_1",
+      "owned_task_id": "",
+      "delegated_child_context": false,
+      "delegated_child_process": false,
+      "dispatcher_owned": false,
+      "non_dispatcher_owned": true,
+      "toolset_enabled": true,
+      "run_id": 12,
+      "run_id_resolvable": true,
+      "board_fenced": false
+    },
+    "expected": {
+      "allowed": false,
+      "task_id": "",
+      "refusal": "inherited_not_owned",
+      "visible_env_worker": true,
+      "visible_env_any": true,
+      "orchestrator_allowed": false,
+      "board_allowed": true
+    }
+  },
+  {
+    "kind": "ownership",
+    "name": "delegate_child_mutation_refused",
+    "facts": {
+      "tool": "kanban_complete",
+      "explicit_task_id": "t_3",
+      "env_task_id": "t_1",
+      "owned_task_id": "",
+      "delegated_child_context": true,
+      "delegated_child_process": true,
+      "dispatcher_owned": false,
+      "non_dispatcher_owned": false,
+      "toolset_enabled": false,
+      "run_id": 12,
+      "run_id_resolvable": false,
+      "board_fenced": false
+    },
+    "expected": {
+      "allowed": false,
+      "task_id": "",
+      "refusal": "delegated_child",
+      "visible_env_worker": false,
+      "visible_env_any": false,
+      "orchestrator_allowed": false,
+      "board_allowed": false
+    }
+  },
+  {
+    "kind": "ownership",
+    "name": "fenced_board_mutation_refused",
+    "facts": {
+      "tool": "kanban_create",
+      "explicit_task_id": "t_4",
+      "env_task_id": null,
+      "owned_task_id": "",
+      "delegated_child_context": false,
+      "delegated_child_process": false,
+      "dispatcher_owned": false,
+      "non_dispatcher_owned": false,
+      "toolset_enabled": true,
+      "run_id": null,
+      "run_id_resolvable": false,
+      "board_fenced": true
+    },
+    "expected": {
+      "allowed": false,
+      "task_id": "t_4",
+      "refusal": "board_fenced",
+      "visible_env_worker": true,
+      "visible_env_any": true,
+      "orchestrator_allowed": true,
+      "board_allowed": false
+    }
+  },
+  {
+    "kind": "ownership",
+    "name": "inherited_task_id_required",
+    "facts": {
+      "tool": "kanban_block",
+      "explicit_task_id": null,
+      "env_task_id": "t_1",
+      "owned_task_id": "",
+      "delegated_child_context": false,
+      "delegated_child_process": false,
+      "dispatcher_owned": false,
+      "non_dispatcher_owned": true,
+      "toolset_enabled": true,
+      "run_id": 12,
+      "run_id_resolvable": true,
+      "board_fenced": false
+    },
+    "expected": {
+      "allowed": false,
+      "task_id": "",
+      "refusal": "inherited_task_required",
+      "visible_env_worker": true,
+      "visible_env_any": true,
+      "orchestrator_allowed": false,
+      "board_allowed": true
+    }
+  },
+  {
+    "kind": "ownership",
+    "name": "plain_task_id_required",
+    "facts": {
+      "tool": "kanban_block",
+      "explicit_task_id": null,
+      "env_task_id": null,
+      "owned_task_id": "",
+      "delegated_child_context": false,
+      "delegated_child_process": false,
+      "dispatcher_owned": false,
+      "non_dispatcher_owned": false,
+      "toolset_enabled": true,
+      "run_id": null,
+      "run_id_resolvable": false,
+      "board_fenced": false
+    },
+    "expected": {
+      "allowed": false,
+      "task_id": "",
+      "refusal": "task_required",
+      "visible_env_worker": true,
+      "visible_env_any": true,
+      "orchestrator_allowed": true,
+      "board_allowed": true
+    }
+  },
+  {
+    "kind": "ownership",
+    "name": "unbound_run_id_lifecycle_refused",
+    "facts": {
+      "tool": "kanban_complete",
+      "explicit_task_id": null,
+      "env_task_id": "t_1",
+      "owned_task_id": "t_1",
+      "delegated_child_context": false,
+      "delegated_child_process": false,
+      "dispatcher_owned": true,
+      "non_dispatcher_owned": false,
+      "toolset_enabled": true,
+      "run_id": null,
+      "run_id_resolvable": false,
+      "board_fenced": false
+    },
+    "expected": {
+      "allowed": false,
+      "task_id": "",
+      "refusal": "run_id_unproven",
+      "visible_env_worker": true,
+      "visible_env_any": false,
+      "orchestrator_allowed": false,
+      "board_allowed": true
+    }
+  },
+  {
+    "kind": "ownership",
+    "name": "heartbeat_not_gated_by_run_id",
+    "facts": {
+      "tool": "kanban_heartbeat",
+      "explicit_task_id": null,
+      "env_task_id": "t_1",
+      "owned_task_id": "t_1",
+      "delegated_child_context": false,
+      "delegated_child_process": false,
+      "dispatcher_owned": true,
+      "non_dispatcher_owned": false,
+      "toolset_enabled": true,
+      "run_id": null,
+      "run_id_resolvable": false,
+      "board_fenced": false
+    },
+    "expected": {
+      "allowed": true,
+      "task_id": "t_1",
+      "refusal": "",
+      "visible_env_worker": true,
+      "visible_env_any": false,
+      "orchestrator_allowed": false,
+      "board_allowed": true
+    }
+  },
+  {
+    "kind": "ownership",
+    "name": "orchestrator_tool_with_env_refused",
+    "facts": {
+      "tool": "kanban_list",
+      "explicit_task_id": null,
+      "env_task_id": "t_1",
+      "owned_task_id": "t_1",
+      "delegated_child_context": false,
+      "delegated_child_process": false,
+      "dispatcher_owned": true,
+      "non_dispatcher_owned": false,
+      "toolset_enabled": true,
+      "run_id": 12,
+      "run_id_resolvable": true,
+      "board_fenced": false
+    },
+    "expected": {
+      "allowed": true,
+      "task_id": "t_1",
+      "refusal": "",
+      "visible_env_worker": true,
+      "visible_env_any": false,
+      "orchestrator_allowed": false,
+      "board_allowed": true
+    }
+  },
+  {
+    "kind": "dispatch",
+    "name": "dispatch_priority_then_created",
+    "facts": {
+      "tasks": [
+        {
+          "id": "t_low",
+          "status": "ready",
+          "priority": 1,
+          "created_at": 1,
+          "parents_satisfied": true,
+          "claim_lock_free": true,
+          "assignee_matches": true
+        },
+        {
+          "id": "t_high_old",
+          "status": "ready",
+          "priority": 9,
+          "created_at": 1,
+          "parents_satisfied": true,
+          "claim_lock_free": true,
+          "assignee_matches": true
+        },
+        {
+          "id": "t_high_new",
+          "status": "ready",
+          "priority": 9,
+          "created_at": 5,
+          "parents_satisfied": true,
+          "claim_lock_free": true,
+          "assignee_matches": true
+        }
+      ],
+      "order_by": "priority",
+      "limit": 10
+    },
+    "expected": {
+      "ids": [
+        "t_high_old",
+        "t_high_new",
+        "t_low"
+      ]
+    }
+  },
+  {
+    "kind": "dispatch",
+    "name": "dispatch_skips_unready_and_open_parents",
+    "facts": {
+      "tasks": [
+        {
+          "id": "t_done",
+          "status": "done",
+          "priority": 99,
+          "created_at": 0,
+          "parents_satisfied": true,
+          "claim_lock_free": true,
+          "assignee_matches": true
+        },
+        {
+          "id": "t_blocked",
+          "status": "blocked",
+          "priority": 98,
+          "created_at": 0,
+          "parents_satisfied": true,
+          "claim_lock_free": true,
+          "assignee_matches": true
+        },
+        {
+          "id": "t_open_parent",
+          "status": "ready",
+          "priority": 50,
+          "created_at": 0,
+          "parents_satisfied": false,
+          "claim_lock_free": true,
+          "assignee_matches": true
+        },
+        {
+          "id": "t_ok",
+          "status": "ready",
+          "priority": 1,
+          "created_at": 0,
+          "parents_satisfied": true,
+          "claim_lock_free": true,
+          "assignee_matches": true
+        }
+      ],
+      "order_by": "priority",
+      "limit": 10
+    },
+    "expected": {
+      "ids": [
+        "t_ok"
+      ]
+    }
+  },
+  {
+    "kind": "dispatch",
+    "name": "dispatch_skips_claim_and_assignee",
+    "facts": {
+      "tasks": [
+        {
+          "id": "t_claimed",
+          "status": "ready",
+          "priority": 9,
+          "created_at": 0,
+          "parents_satisfied": true,
+          "claim_lock_free": false,
+          "assignee_matches": true
+        },
+        {
+          "id": "t_other",
+          "status": "ready",
+          "priority": 8,
+          "created_at": 0,
+          "parents_satisfied": true,
+          "claim_lock_free": true,
+          "assignee_matches": false
+        },
+        {
+          "id": "t_ok",
+          "status": "ready",
+          "priority": 1,
+          "created_at": 0,
+          "parents_satisfied": true,
+          "claim_lock_free": true,
+          "assignee_matches": true
+        }
+      ],
+      "order_by": "priority",
+      "limit": 10
+    },
+    "expected": {
+      "ids": [
+        "t_ok"
+      ]
+    }
+  },
+  {
+    "kind": "dispatch",
+    "name": "dispatch_created_order",
+    "facts": {
+      "tasks": [
+        {
+          "id": "t_b",
+          "status": "ready",
+          "priority": 9,
+          "created_at": 20,
+          "parents_satisfied": true,
+          "claim_lock_free": true,
+          "assignee_matches": true
+        },
+        {
+          "id": "t_a",
+          "status": "ready",
+          "priority": 1,
+          "created_at": 10,
+          "parents_satisfied": true,
+          "claim_lock_free": true,
+          "assignee_matches": true
+        }
+      ],
+      "order_by": "created",
+      "limit": 10
+    },
+    "expected": {
+      "ids": [
+        "t_a",
+        "t_b"
+      ]
+    }
+  },
+  {
+    "kind": "dispatch",
+    "name": "dispatch_limit_caps",
+    "facts": {
+      "tasks": [
+        {
+          "id": "t_1",
+          "status": "ready",
+          "priority": 3,
+          "created_at": 1,
+          "parents_satisfied": true,
+          "claim_lock_free": true,
+          "assignee_matches": true
+        },
+        {
+          "id": "t_2",
+          "status": "ready",
+          "priority": 2,
+          "created_at": 2,
+          "parents_satisfied": true,
+          "claim_lock_free": true,
+          "assignee_matches": true
+        },
+        {
+          "id": "t_3",
+          "status": "ready",
+          "priority": 1,
+          "created_at": 3,
+          "parents_satisfied": true,
+          "claim_lock_free": true,
+          "assignee_matches": true
+        }
+      ],
+      "order_by": "priority",
+      "limit": 2
+    },
+    "expected": {
+      "ids": [
+        "t_1",
+        "t_2"
+      ]
+    }
+  },
+  {
+    "kind": "subscription",
+    "name": "sub_api_server_defaults_notify_wake",
+    "facts": {
+      "task_id": "t_1",
+      "platform": "api_server",
+      "chat_id": "s1",
+      "notifier_profile": "default",
+      "owned_profiles": [
+        "default"
+      ],
+      "profile_filter_active": true,
+      "include_unowned": false,
+      "delivery_mode": null,
+      "chat_type": null,
+      "thread_id": null,
+      "event_kind": "completed",
+      "event_status": "done",
+      "event_block_kind": null,
+      "consecutive_send_failures": 0,
+      "archived": false
+    },
+    "expected": {
+      "selected": true,
+      "delivery_mode": "notify+wake",
+      "chat_type": "dm",
+      "terminal": true,
+      "wake": true,
+      "diagnostic": false,
+      "drop_sub": false,
+      "remove_on_archive": false,
+      "refusal": ""
+    }
+  },
+  {
+    "kind": "subscription",
+    "name": "sub_explicit_mode_wins",
+    "facts": {
+      "task_id": "t_2",
+      "platform": "api_server",
+      "chat_id": "s2",
+      "notifier_profile": "default",
+      "owned_profiles": [
+        "default"
+      ],
+      "profile_filter_active": true,
+      "include_unowned": false,
+      "delivery_mode": "notify",
+      "chat_type": "channel",
+      "thread_id": null,
+      "event_kind": "review_requested",
+      "event_status": "review",
+      "event_block_kind": null,
+      "consecutive_send_failures": 0,
+      "archived": false
+    },
+    "expected": {
+      "selected": true,
+      "delivery_mode": "notify",
+      "chat_type": "channel",
+      "terminal": true,
+      "wake": true,
+      "diagnostic": false,
+      "drop_sub": false,
+      "remove_on_archive": false,
+      "refusal": ""
+    }
+  },
+  {
+    "kind": "subscription",
+    "name": "sub_chat_type_defaults_dm",
+    "facts": {
+      "task_id": "t_3",
+      "platform": "telegram",
+      "chat_id": "42",
+      "notifier_profile": "default",
+      "owned_profiles": [
+        "default"
+      ],
+      "profile_filter_active": true,
+      "include_unowned": false,
+      "delivery_mode": null,
+      "chat_type": null,
+      "thread_id": null,
+      "event_kind": "blocked",
+      "event_status": "blocked",
+      "event_block_kind": "needs_input",
+      "consecutive_send_failures": 0,
+      "archived": false
+    },
+    "expected": {
+      "selected": true,
+      "delivery_mode": "notify",
+      "chat_type": "dm",
+      "terminal": true,
+      "wake": true,
+      "diagnostic": false,
+      "drop_sub": false,
+      "remove_on_archive": false,
+      "refusal": ""
+    }
+  },
+  {
+    "kind": "subscription",
+    "name": "sub_foreign_profile_not_selected",
+    "facts": {
+      "task_id": "t_4",
+      "platform": "telegram",
+      "chat_id": "43",
+      "notifier_profile": "other",
+      "owned_profiles": [
+        "default"
+      ],
+      "profile_filter_active": true,
+      "include_unowned": false,
+      "delivery_mode": null,
+      "chat_type": null,
+      "thread_id": null,
+      "event_kind": "completed",
+      "event_status": "done",
+      "event_block_kind": null,
+      "consecutive_send_failures": 0,
+      "archived": false
+    },
+    "expected": {
+      "selected": false,
+      "delivery_mode": "notify",
+      "chat_type": "dm",
+      "terminal": true,
+      "wake": true,
+      "diagnostic": false,
+      "drop_sub": false,
+      "remove_on_archive": false,
+      "refusal": "notifier_profile outside this gateway's ownership"
+    }
+  },
+  {
+    "kind": "subscription",
+    "name": "sub_unowned_included_for_dispatch_owner",
+    "facts": {
+      "task_id": "t_5",
+      "platform": "telegram",
+      "chat_id": "44",
+      "notifier_profile": null,
+      "owned_profiles": [
+        "default"
+      ],
+      "profile_filter_active": true,
+      "include_unowned": true,
+      "delivery_mode": null,
+      "chat_type": null,
+      "thread_id": null,
+      "event_kind": "completed",
+      "event_status": "done",
+      "event_block_kind": null,
+      "consecutive_send_failures": 0,
+      "archived": false
+    },
+    "expected": {
+      "selected": true,
+      "delivery_mode": "notify",
+      "chat_type": "dm",
+      "terminal": true,
+      "wake": true,
+      "diagnostic": false,
+      "drop_sub": false,
+      "remove_on_archive": false,
+      "refusal": ""
+    }
+  },
+  {
+    "kind": "subscription",
+    "name": "sub_completed_is_terminal_and_wake",
+    "facts": {
+      "task_id": "t_6",
+      "platform": "telegram",
+      "chat_id": "45",
+      "notifier_profile": "default",
+      "owned_profiles": [
+        "default"
+      ],
+      "profile_filter_active": true,
+      "include_unowned": false,
+      "delivery_mode": null,
+      "chat_type": null,
+      "thread_id": null,
+      "event_kind": "completed",
+      "event_status": "done",
+      "event_block_kind": null,
+      "consecutive_send_failures": 0,
+      "archived": false
+    },
+    "expected": {
+      "selected": true,
+      "delivery_mode": "notify",
+      "chat_type": "dm",
+      "terminal": true,
+      "wake": true,
+      "diagnostic": false,
+      "drop_sub": false,
+      "remove_on_archive": false,
+      "refusal": ""
+    }
+  },
+  {
+    "kind": "subscription",
+    "name": "sub_needs_input_block_not_diagnostic",
+    "facts": {
+      "task_id": "t_7",
+      "platform": "telegram",
+      "chat_id": "46",
+      "notifier_profile": "default",
+      "owned_profiles": [
+        "default"
+      ],
+      "profile_filter_active": true,
+      "include_unowned": false,
+      "delivery_mode": null,
+      "chat_type": null,
+      "thread_id": null,
+      "event_kind": "blocked",
+      "event_status": "blocked",
+      "event_block_kind": "needs_input",
+      "consecutive_send_failures": 0,
+      "archived": false
+    },
+    "expected": {
+      "selected": true,
+      "delivery_mode": "notify",
+      "chat_type": "dm",
+      "terminal": true,
+      "wake": true,
+      "diagnostic": false,
+      "drop_sub": false,
+      "remove_on_archive": false,
+      "refusal": ""
+    }
+  },
+  {
+    "kind": "subscription",
+    "name": "sub_twelve_failures_drops",
+    "facts": {
+      "task_id": "t_8",
+      "platform": "telegram",
+      "chat_id": "47",
+      "notifier_profile": "default",
+      "owned_profiles": [
+        "default"
+      ],
+      "profile_filter_active": true,
+      "include_unowned": false,
+      "delivery_mode": null,
+      "chat_type": null,
+      "thread_id": null,
+      "event_kind": "crashed",
+      "event_status": "ready",
+      "event_block_kind": null,
+      "consecutive_send_failures": 12,
+      "archived": false
+    },
+    "expected": {
+      "selected": true,
+      "delivery_mode": "notify",
+      "chat_type": "dm",
+      "terminal": true,
+      "wake": true,
+      "diagnostic": true,
+      "drop_sub": true,
+      "remove_on_archive": false,
+      "refusal": ""
+    }
+  },
+  {
+    "kind": "subscription",
+    "name": "sub_archive_removes",
+    "facts": {
+      "task_id": "t_9",
+      "platform": "telegram",
+      "chat_id": "48",
+      "notifier_profile": "default",
+      "owned_profiles": [
+        "default"
+      ],
+      "profile_filter_active": true,
+      "include_unowned": false,
+      "delivery_mode": null,
+      "chat_type": null,
+      "thread_id": null,
+      "event_kind": "archived",
+      "event_status": "archived",
+      "event_block_kind": null,
+      "consecutive_send_failures": 0,
+      "archived": true
+    },
+    "expected": {
+      "selected": true,
+      "delivery_mode": "notify",
+      "chat_type": "dm",
+      "terminal": true,
+      "wake": false,
+      "diagnostic": false,
+      "drop_sub": false,
+      "remove_on_archive": true,
+      "refusal": ""
+    }
+  },
+  {
+    "kind": "lineage",
+    "name": "lineage_ready_with_done_parents",
+    "facts": {
+      "parents": [
+        {
+          "id": "t_p",
+          "status": "done",
+          "tenant": null
+        }
+      ],
+      "explicit_tenant": null,
+      "initial_status": "running",
+      "triage": false,
+      "creator_session_id": "",
+      "child_session_id": "",
+      "child_max_event_id": 0,
+      "parent_id": "t_p",
+      "child_id": "t_c",
+      "child_status": "ready",
+      "parent_present": true,
+      "child_present": true
+    },
+    "expected": {
+      "status": "ready",
+      "tenant": null,
+      "inherited_session_id": "",
+      "subscription_cursor": 0,
+      "refusal": "",
+      "link_allowed": true,
+      "link_refusal": "",
+      "gated": false,
+      "link_target_status": "ready"
+    }
+  },
+  {
+    "kind": "lineage",
+    "name": "lineage_tenant_from_first_parent",
+    "facts": {
+      "parents": [
+        {
+          "id": "t_1",
+          "status": "done",
+          "tenant": null
+        },
+        {
+          "id": "t_2",
+          "status": "done",
+          "tenant": "acme"
+        }
+      ],
+      "explicit_tenant": null,
+      "initial_status": "running",
+      "triage": false,
+      "creator_session_id": "",
+      "child_session_id": "",
+      "child_max_event_id": 0,
+      "parent_id": "t_1",
+      "child_id": "t_c",
+      "child_status": "ready",
+      "parent_present": true,
+      "child_present": true
+    },
+    "expected": {
+      "status": "ready",
+      "tenant": "acme",
+      "inherited_session_id": "",
+      "subscription_cursor": 0,
+      "refusal": "",
+      "link_allowed": true,
+      "link_refusal": "",
+      "gated": false,
+      "link_target_status": "ready"
+    }
+  },
+  {
+    "kind": "lineage",
+    "name": "lineage_inherits_creator_session",
+    "facts": {
+      "parents": [],
+      "explicit_tenant": null,
+      "initial_status": "running",
+      "triage": false,
+      "creator_session_id": "sess-99",
+      "child_session_id": "",
+      "child_max_event_id": 14,
+      "parent_id": "t_p",
+      "child_id": "t_c",
+      "child_status": "ready",
+      "parent_present": true,
+      "child_present": true
+    },
+    "expected": {
+      "status": "ready",
+      "tenant": null,
+      "inherited_session_id": "sess-99",
+      "subscription_cursor": 14,
+      "refusal": "",
+      "link_allowed": true,
+      "link_refusal": "",
+      "gated": true,
+      "link_target_status": "todo"
+    }
+  },
+  {
+    "kind": "lineage",
+    "name": "lineage_explicit_session_wins",
+    "facts": {
+      "parents": [],
+      "explicit_tenant": null,
+      "initial_status": "running",
+      "triage": false,
+      "creator_session_id": "sess-99",
+      "child_session_id": "sess-explicit",
+      "child_max_event_id": 14,
+      "parent_id": "t_p",
+      "child_id": "t_c",
+      "child_status": "ready",
+      "parent_present": true,
+      "child_present": true
+    },
+    "expected": {
+      "status": "ready",
+      "tenant": null,
+      "inherited_session_id": "sess-explicit",
+      "subscription_cursor": 14,
+      "refusal": "",
+      "link_allowed": true,
+      "link_refusal": "",
+      "gated": true,
+      "link_target_status": "todo"
+    }
+  },
+  {
+    "kind": "lineage",
+    "name": "link_self_refused",
+    "facts": {
+      "parents": [],
+      "explicit_tenant": null,
+      "initial_status": "running",
+      "triage": false,
+      "creator_session_id": "",
+      "child_session_id": "",
+      "child_max_event_id": 0,
+      "parent_id": "t_x",
+      "child_id": "t_x",
+      "child_status": "ready",
+      "parent_present": true,
+      "child_present": true
+    },
+    "expected": {
+      "status": "ready",
+      "tenant": null,
+      "inherited_session_id": "",
+      "subscription_cursor": 0,
+      "refusal": "",
+      "link_allowed": false,
+      "link_refusal": "self_link",
+      "gated": false,
+      "link_target_status": "ready"
+    }
+  },
+  {
+    "kind": "lineage",
+    "name": "link_running_child_without_proof",
+    "facts": {
+      "parents": [],
+      "explicit_tenant": null,
+      "initial_status": "running",
+      "triage": false,
+      "creator_session_id": "",
+      "child_session_id": "",
+      "child_max_event_id": 0,
+      "parent_id": "t_p",
+      "child_id": "t_c",
+      "child_status": "running",
+      "child_current_run_id": 7,
+      "expected_child_run_id": null,
+      "parent_present": true,
+      "child_present": true
+    },
+    "expected": {
+      "status": "ready",
+      "tenant": null,
+      "inherited_session_id": "",
+      "subscription_cursor": 0,
+      "refusal": "",
+      "link_allowed": false,
+      "link_refusal": "running_child",
+      "gated": false,
+      "link_target_status": "running"
+    }
+  },
+  {
+    "kind": "lineage",
+    "name": "link_ready_child_demoted",
+    "facts": {
+      "parents": [
+        {
+          "id": "t_p",
+          "status": "running",
+          "tenant": null
+        }
+      ],
+      "explicit_tenant": null,
+      "initial_status": "running",
+      "triage": false,
+      "creator_session_id": "",
+      "child_session_id": "",
+      "child_max_event_id": 0,
+      "parent_id": "t_p",
+      "child_id": "t_c",
+      "child_status": "ready",
+      "parent_present": true,
+      "child_present": true
+    },
+    "expected": {
+      "status": "todo",
+      "tenant": null,
+      "inherited_session_id": "",
+      "subscription_cursor": 0,
+      "refusal": "",
+      "link_allowed": true,
+      "link_refusal": "",
+      "gated": true,
+      "link_target_status": "todo"
+    }
+  },
+  {
+    "kind": "redaction",
+    "name": "redact_review_masks_token",
+    "facts": {
+      "text": "reviewed with sk-abcdefgh1234 and ghp_1234567890",
+      "limit": 160,
+      "metadata": {},
+      "full_fields": false
+    },
+    "expected": {
+      "redacted_text": "reviewed with [redacted] and [redacted]",
+      "redacted_metadata": {},
+      "fields": [
+        "id",
+        "title",
+        "assignee",
+        "status",
+        "priority",
+        "tenant",
+        "workspace_kind",
+        "workspace_path",
+        "project_id",
+        "created_by",
+        "created_at",
+        "started_at",
+        "completed_at",
+        "current_run_id",
+        "model_override",
+        "provider_override"
+      ]
+    }
+  },
+  {
+    "kind": "redaction",
+    "name": "redact_review_masks_nested_metadata",
+    "facts": {
+      "text": "done",
+      "limit": 160,
+      "metadata": {
+        "token": "ghp_9876543210",
+        "nested": [
+          {
+            "apikey": "sk-12345678"
+          },
+          3,
+          null
+        ]
+      },
+      "full_fields": false
+    },
+    "expected": {
+      "redacted_text": "done",
+      "redacted_metadata": {
+        "token": "[redacted]",
+        "nested": [
+          {
+            "apikey": "[redacted]"
+          },
+          3,
+          null
+        ]
+      },
+      "fields": [
+        "id",
+        "title",
+        "assignee",
+        "status",
+        "priority",
+        "tenant",
+        "workspace_kind",
+        "workspace_path",
+        "project_id",
+        "created_by",
+        "created_at",
+        "started_at",
+        "completed_at",
+        "current_run_id",
+        "model_override",
+        "provider_override"
+      ]
+    }
+  },
+  {
+    "kind": "redaction",
+    "name": "redact_review_preserves_numbers",
+    "facts": {
+      "text": "plain reason",
+      "limit": 160,
+      "metadata": {
+        "count": 7,
+        "flag": true,
+        "empty": null
+      },
+      "full_fields": true
+    },
+    "expected": {
+      "redacted_text": "plain reason",
+      "redacted_metadata": {
+        "count": 7,
+        "flag": true,
+        "empty": null
+      },
+      "fields": [
+        "id",
+        "title",
+        "body",
+        "assignee",
+        "status",
+        "tenant",
+        "priority",
+        "workspace_kind",
+        "workspace_path",
+        "created_by",
+        "created_at",
+        "started_at",
+        "completed_at",
+        "result",
+        "current_run_id",
+        "model_override",
+        "provider_override",
+        "completion_contract",
+        "last_failure_error"
+      ]
+    }
+  },
+  {
+    "kind": "redaction",
+    "name": "safe_reason_scrubs_local_path",
+    "facts": {
+      "text": "see /home/alice/notes.txt for details",
+      "limit": 160,
+      "metadata": {},
+      "full_fields": false
+    },
+    "expected": {
+      "redacted_text": "see [local path] for details",
+      "redacted_metadata": {},
+      "fields": [
+        "id",
+        "title",
+        "assignee",
+        "status",
+        "priority",
+        "tenant",
+        "workspace_kind",
+        "workspace_path",
+        "project_id",
+        "created_by",
+        "created_at",
+        "started_at",
+        "completed_at",
+        "current_run_id",
+        "model_override",
+        "provider_override"
+      ]
+    }
+  },
+  {
+    "kind": "redaction",
+    "name": "safe_reason_clips",
+    "facts": {
+      "text": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ",
+      "limit": 40,
+      "metadata": {},
+      "full_fields": false
+    },
+    "expected": {
+      "redacted_text": "word word word word word word word word…",
+      "redacted_metadata": {},
+      "fields": [
+        "id",
+        "title",
+        "assignee",
+        "status",
+        "priority",
+        "tenant",
+        "workspace_kind",
+        "workspace_path",
+        "project_id",
+        "created_by",
+        "created_at",
+        "started_at",
+        "completed_at",
+        "current_run_id",
+        "model_override",
+        "provider_override"
+      ]
+    }
+  },
+  {
+    "kind": "redaction",
+    "name": "redact_field_sets",
+    "facts": {
+      "text": "done",
+      "limit": 160,
+      "metadata": {},
+      "full_fields": true
+    },
+    "expected": {
+      "redacted_text": "done",
+      "redacted_metadata": {},
+      "fields": [
+        "id",
+        "title",
+        "body",
+        "assignee",
+        "status",
+        "tenant",
+        "priority",
+        "workspace_kind",
+        "workspace_path",
+        "created_by",
+        "created_at",
+        "started_at",
+        "completed_at",
+        "result",
+        "current_run_id",
+        "model_override",
+        "provider_override",
+        "completion_contract",
+        "last_failure_error"
+      ]
+    }
+  }
+]

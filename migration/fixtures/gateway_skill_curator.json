@@ -1,0 +1,5236 @@
+{
+  "schema": "hermes-gateway-skill-curator-v1",
+  "partial": "Pure decisions only: hashing, file walks, ISO parsing, network and the live scheduler are injected facts; no filesystem, env, clock, network or secrets.",
+  "source": "agent/curator.py + agent/idle_schedule.py + agent/skill_bundles.py + agent/skill_utils.py + tools/skills_hub_*.py + tools/skills_guard.py; reuses hermes_core::skill_curator and gateway_skill_guard",
+  "seed_summary": "deferred first run — curator seeded, will run after one interval; use `hermes curator run --dry-run` to preview now",
+  "fact_keys": [
+    "interval",
+    "usages",
+    "config",
+    "now_ms",
+    "digest",
+    "bundles",
+    "skill_keys",
+    "commands",
+    "catalog",
+    "disabled",
+    "hub",
+    "merge_candidates",
+    "cache"
+  ],
+  "verdict_keys": [
+    "interval",
+    "config",
+    "staleness",
+    "curation",
+    "digest",
+    "hub_dedupe",
+    "bundles",
+    "catalog",
+    "disabled",
+    "hub",
+    "merge",
+    "cache",
+    "prefix_stable",
+    "system_prompt_cache_invalidated",
+    "toolsets_changed",
+    "injection_role"
+  ],
+  "cases": [
+    {
+      "name": "interval_enabled_due",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "interval_first_sight_seeded",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": null,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": false,
+          "reason": "first_sight_seeded",
+          "seeded": true,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 0.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "interval_paused",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": true,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": false,
+          "reason": "paused",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "interval_disabled",
+      "input": {
+        "interval": {
+          "enabled": false,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": false,
+          "reason": "disabled",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "interval_not_due",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 360000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": false,
+          "reason": "interval_not_due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 100.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "interval_idle_not_reached",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 1.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": false,
+          "reason": "idle_not_reached",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "interval_custom_threshold",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 25200000,
+          "idle_hours": 2.0
+        },
+        "usages": [],
+        "config": {
+          "interval_hours": 6,
+          "min_idle_hours": 1
+        },
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 6.0,
+          "min_idle_hours": 1.0,
+          "elapsed_hours": 7.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 1.0,
+          "interval_hours": 6.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "interval_bad_config_fallback",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 360000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {
+          "interval_hours": "bad"
+        },
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": false,
+          "reason": "interval_not_due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 100.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "staleness_defaults",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [
+          {
+            "name": "fresh",
+            "last_used_ms": 8553600000,
+            "use_count": 3,
+            "source": "agent"
+          },
+          {
+            "name": "stale-used",
+            "last_used_ms": 6912000000,
+            "use_count": 4,
+            "source": "agent"
+          },
+          {
+            "name": "zero-stale",
+            "last_used_ms": 6912000000,
+            "use_count": 0,
+            "source": "agent"
+          },
+          {
+            "name": "ancient",
+            "last_used_ms": 4752000000,
+            "use_count": 2,
+            "source": "agent"
+          },
+          {
+            "name": "bundled-old",
+            "last_used_ms": 3456000000,
+            "use_count": 2,
+            "source": "bundled"
+          }
+        ],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [
+          {
+            "name": "fresh",
+            "staleness": "active"
+          },
+          {
+            "name": "stale-used",
+            "staleness": "stale"
+          },
+          {
+            "name": "zero-stale",
+            "staleness": "stale"
+          },
+          {
+            "name": "ancient",
+            "staleness": "archived"
+          },
+          {
+            "name": "bundled-old",
+            "staleness": "archived"
+          }
+        ],
+        "curation": [
+          {
+            "name": "ancient",
+            "kind": "archive",
+            "staleness": "archived"
+          },
+          {
+            "name": "bundled-old",
+            "kind": "keep",
+            "staleness": "archived"
+          },
+          {
+            "name": "fresh",
+            "kind": "keep",
+            "staleness": "active"
+          },
+          {
+            "name": "stale-used",
+            "kind": "merge_suggest",
+            "staleness": "stale"
+          },
+          {
+            "name": "zero-stale",
+            "kind": "prune",
+            "staleness": "stale"
+          }
+        ],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "staleness_custom_thresholds",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [
+          {
+            "name": "mid",
+            "last_used_ms": 7948800000,
+            "use_count": 2,
+            "source": "agent"
+          },
+          {
+            "name": "old",
+            "last_used_ms": 7603200000,
+            "use_count": 2,
+            "source": "agent"
+          },
+          {
+            "name": "young-zero",
+            "last_used_ms": 8208000000,
+            "use_count": 0,
+            "source": "agent"
+          }
+        ],
+        "config": {
+          "stale_after_days": 7,
+          "archive_after_days": 10,
+          "min_idle_hours": 1
+        },
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 1.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 7.0,
+          "archive_after_days": 10.0,
+          "min_idle_hours": 1.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [
+          {
+            "name": "mid",
+            "staleness": "stale"
+          },
+          {
+            "name": "old",
+            "staleness": "archived"
+          },
+          {
+            "name": "young-zero",
+            "staleness": "active"
+          }
+        ],
+        "curation": [
+          {
+            "name": "mid",
+            "kind": "merge_suggest",
+            "staleness": "stale"
+          },
+          {
+            "name": "old",
+            "kind": "archive",
+            "staleness": "archived"
+          },
+          {
+            "name": "young-zero",
+            "kind": "keep",
+            "staleness": "active"
+          }
+        ],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "staleness_inverted_clamped",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [
+          {
+            "name": "mid",
+            "last_used_ms": 6480000000,
+            "use_count": 1,
+            "source": "agent"
+          },
+          {
+            "name": "old",
+            "last_used_ms": 5616000000,
+            "use_count": 1,
+            "source": "agent"
+          }
+        ],
+        "config": {
+          "stale_after_days": 30,
+          "archive_after_days": 10
+        },
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 30.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [
+          {
+            "name": "mid",
+            "staleness": "active"
+          },
+          {
+            "name": "old",
+            "staleness": "archived"
+          }
+        ],
+        "curation": [
+          {
+            "name": "mid",
+            "kind": "keep",
+            "staleness": "active"
+          },
+          {
+            "name": "old",
+            "kind": "archive",
+            "staleness": "archived"
+          }
+        ],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "staleness_unanchored_defers",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [
+          {
+            "name": "no-anchor",
+            "last_used_ms": 0,
+            "use_count": 0,
+            "source": "agent"
+          },
+          {
+            "name": "negative",
+            "last_used_ms": -5,
+            "use_count": 3,
+            "source": "agent"
+          }
+        ],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [
+          {
+            "name": "no-anchor",
+            "staleness": "active"
+          },
+          {
+            "name": "negative",
+            "staleness": "active"
+          }
+        ],
+        "curation": [
+          {
+            "name": "negative",
+            "kind": "keep",
+            "staleness": "active"
+          },
+          {
+            "name": "no-anchor",
+            "kind": "keep",
+            "staleness": "active"
+          }
+        ],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "digest_signature_change",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [
+            {
+              "path": "a.yaml",
+              "digest": "1"
+            },
+            {
+              "path": "b.yaml",
+              "digest": "2"
+            }
+          ],
+          "cached_signature": "old-signature"
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "a.yaml\u001f1\u001eb.yaml\u001f2",
+          "changed": true,
+          "count": 2
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": true,
+          "command_map_refreshed": true,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": [
+            "digest:changed"
+          ]
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "digest_reorder_is_stable",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [
+            {
+              "path": "b.yaml",
+              "digest": "2"
+            },
+            {
+              "path": "a.yaml",
+              "digest": "1"
+            }
+          ],
+          "cached_signature": "a.yaml\u001f1\u001eb.yaml\u001f2"
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "a.yaml\u001f1\u001eb.yaml\u001f2",
+          "changed": false,
+          "count": 2
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "digest_empty_unchanged",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "hub_dedupe_trust_precedence",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [
+          {
+            "name": "a",
+            "identifier": "x/skill",
+            "source": "clawhub",
+            "index_trust": "community",
+            "recorded_revision": null,
+            "current_revision": null,
+            "recorded_hash": "hash-a",
+            "upstream_hash": null,
+            "install_valid": true,
+            "orphaned": false,
+            "adapter_available": true,
+            "force": false,
+            "scan_verdict": "safe",
+            "finding_count": 0
+          },
+          {
+            "name": "b",
+            "identifier": "x/skill",
+            "source": "official",
+            "index_trust": "builtin",
+            "recorded_revision": null,
+            "current_revision": null,
+            "recorded_hash": "hash-a",
+            "upstream_hash": null,
+            "install_valid": true,
+            "orphaned": false,
+            "adapter_available": true,
+            "force": false,
+            "scan_verdict": "safe",
+            "finding_count": 0
+          },
+          {
+            "name": "c",
+            "identifier": "openai/skills/pdf",
+            "source": "github",
+            "index_trust": "trusted",
+            "recorded_revision": null,
+            "current_revision": null,
+            "recorded_hash": "hash-a",
+            "upstream_hash": null,
+            "install_valid": true,
+            "orphaned": false,
+            "adapter_available": true,
+            "force": false,
+            "scan_verdict": "safe",
+            "finding_count": 0
+          }
+        ],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [
+            {
+              "identifier": "x/skill",
+              "trust": "builtin",
+              "source": "official",
+              "rank": 2
+            },
+            {
+              "identifier": "openai/skills/pdf",
+              "trust": "trusted",
+              "source": "github",
+              "rank": 1
+            }
+          ],
+          "identifiers": [
+            "x/skill",
+            "openai/skills/pdf"
+          ],
+          "duplicates": [
+            "x/skill"
+          ]
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [
+            {
+              "name": "a",
+              "status": "unavailable"
+            },
+            {
+              "name": "b",
+              "status": "unavailable"
+            },
+            {
+              "name": "c",
+              "status": "unavailable"
+            }
+          ],
+          "installs": [
+            {
+              "name": "a",
+              "trust": "community",
+              "decision": "allow",
+              "reason": "Allowed (community source, safe verdict)"
+            },
+            {
+              "name": "b",
+              "trust": "builtin",
+              "decision": "allow",
+              "reason": "Allowed (builtin source, safe verdict)"
+            },
+            {
+              "name": "c",
+              "trust": "trusted",
+              "decision": "allow",
+              "reason": "Allowed (trusted source, safe verdict)"
+            }
+          ]
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "hub_dedupe_first_wins_ties",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [
+          {
+            "name": "first",
+            "identifier": "official/a",
+            "source": "official",
+            "index_trust": "trusted",
+            "recorded_revision": null,
+            "current_revision": null,
+            "recorded_hash": "hash-a",
+            "upstream_hash": null,
+            "install_valid": true,
+            "orphaned": false,
+            "adapter_available": true,
+            "force": false,
+            "scan_verdict": "safe",
+            "finding_count": 0
+          },
+          {
+            "name": "second",
+            "identifier": "official/a",
+            "source": "github",
+            "index_trust": "trusted",
+            "recorded_revision": null,
+            "current_revision": null,
+            "recorded_hash": "hash-a",
+            "upstream_hash": null,
+            "install_valid": true,
+            "orphaned": false,
+            "adapter_available": true,
+            "force": false,
+            "scan_verdict": "safe",
+            "finding_count": 0
+          }
+        ],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [
+            {
+              "identifier": "official/a",
+              "trust": "trusted",
+              "source": "official",
+              "rank": 1
+            }
+          ],
+          "identifiers": [
+            "official/a"
+          ],
+          "duplicates": [
+            "official/a"
+          ]
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [
+            {
+              "name": "first",
+              "status": "unavailable"
+            },
+            {
+              "name": "second",
+              "status": "unavailable"
+            }
+          ],
+          "installs": [
+            {
+              "name": "first",
+              "trust": "trusted",
+              "decision": "allow",
+              "reason": "Allowed (trusted source, safe verdict)"
+            },
+            {
+              "name": "second",
+              "trust": "community",
+              "decision": "allow",
+              "reason": "Allowed (community source, safe verdict)"
+            }
+          ]
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "hub_dedupe_stable_rank_sort",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [
+          {
+            "name": "c1",
+            "identifier": "c/1",
+            "source": "clawhub",
+            "index_trust": "community",
+            "recorded_revision": null,
+            "current_revision": null,
+            "recorded_hash": "hash-a",
+            "upstream_hash": null,
+            "install_valid": true,
+            "orphaned": false,
+            "adapter_available": true,
+            "force": false,
+            "scan_verdict": "safe",
+            "finding_count": 0
+          },
+          {
+            "name": "b1",
+            "identifier": "anthropics/skills/a",
+            "source": "github",
+            "index_trust": "trusted",
+            "recorded_revision": null,
+            "current_revision": null,
+            "recorded_hash": "hash-a",
+            "upstream_hash": null,
+            "install_valid": true,
+            "orphaned": false,
+            "adapter_available": true,
+            "force": false,
+            "scan_verdict": "safe",
+            "finding_count": 0
+          },
+          {
+            "name": "c2",
+            "identifier": "c/2",
+            "source": "url",
+            "index_trust": "community",
+            "recorded_revision": null,
+            "current_revision": null,
+            "recorded_hash": "hash-a",
+            "upstream_hash": null,
+            "install_valid": true,
+            "orphaned": false,
+            "adapter_available": true,
+            "force": false,
+            "scan_verdict": "safe",
+            "finding_count": 0
+          },
+          {
+            "name": "b2",
+            "identifier": "openai/skills/b",
+            "source": "github",
+            "index_trust": "trusted",
+            "recorded_revision": null,
+            "current_revision": null,
+            "recorded_hash": "hash-a",
+            "upstream_hash": null,
+            "install_valid": true,
+            "orphaned": false,
+            "adapter_available": true,
+            "force": false,
+            "scan_verdict": "safe",
+            "finding_count": 0
+          },
+          {
+            "name": "a1",
+            "identifier": "official/x",
+            "source": "official",
+            "index_trust": "builtin",
+            "recorded_revision": null,
+            "current_revision": null,
+            "recorded_hash": "hash-a",
+            "upstream_hash": null,
+            "install_valid": true,
+            "orphaned": false,
+            "adapter_available": true,
+            "force": false,
+            "scan_verdict": "safe",
+            "finding_count": 0
+          }
+        ],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [
+            {
+              "identifier": "official/x",
+              "trust": "builtin",
+              "source": "official",
+              "rank": 2
+            },
+            {
+              "identifier": "anthropics/skills/a",
+              "trust": "trusted",
+              "source": "github",
+              "rank": 1
+            },
+            {
+              "identifier": "openai/skills/b",
+              "trust": "trusted",
+              "source": "github",
+              "rank": 1
+            },
+            {
+              "identifier": "c/1",
+              "trust": "community",
+              "source": "clawhub",
+              "rank": 0
+            },
+            {
+              "identifier": "c/2",
+              "trust": "community",
+              "source": "url",
+              "rank": 0
+            }
+          ],
+          "identifiers": [
+            "official/x",
+            "anthropics/skills/a",
+            "openai/skills/b",
+            "c/1",
+            "c/2"
+          ],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [
+            {
+              "name": "c1",
+              "status": "unavailable"
+            },
+            {
+              "name": "b1",
+              "status": "unavailable"
+            },
+            {
+              "name": "c2",
+              "status": "unavailable"
+            },
+            {
+              "name": "b2",
+              "status": "unavailable"
+            },
+            {
+              "name": "a1",
+              "status": "unavailable"
+            }
+          ],
+          "installs": [
+            {
+              "name": "c1",
+              "trust": "community",
+              "decision": "allow",
+              "reason": "Allowed (community source, safe verdict)"
+            },
+            {
+              "name": "b1",
+              "trust": "trusted",
+              "decision": "allow",
+              "reason": "Allowed (trusted source, safe verdict)"
+            },
+            {
+              "name": "c2",
+              "trust": "community",
+              "decision": "allow",
+              "reason": "Allowed (community source, safe verdict)"
+            },
+            {
+              "name": "b2",
+              "trust": "trusted",
+              "decision": "allow",
+              "reason": "Allowed (trusted source, safe verdict)"
+            },
+            {
+              "name": "a1",
+              "trust": "builtin",
+              "decision": "allow",
+              "reason": "Allowed (builtin source, safe verdict)"
+            }
+          ]
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "bundle_wins_over_skill",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [
+          {
+            "name": "Deploy",
+            "slug": "deploy",
+            "path": "/bundles/deploy.yaml",
+            "valid": true,
+            "members": [
+              {
+                "identifier": "deploy-skill",
+                "canonical_name": "deploy-skill",
+                "available": true
+              }
+            ]
+          }
+        ],
+        "skill_keys": [
+          "deploy"
+        ],
+        "commands": [
+          "deploy"
+        ],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [
+            {
+              "command": "deploy",
+              "resolved_key": "/deploy",
+              "source": "bundle",
+              "loaded": [
+                "deploy-skill"
+              ],
+              "disabled": [],
+              "missing": []
+            }
+          ],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "bundle_duplicate_slug_first_wins",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [
+          {
+            "name": "First",
+            "slug": "alpha",
+            "path": "/bundles/a.yaml",
+            "valid": true,
+            "members": [
+              {
+                "identifier": "one",
+                "canonical_name": "one",
+                "available": true
+              }
+            ]
+          },
+          {
+            "name": "Second",
+            "slug": "alpha",
+            "path": "/bundles/b.yaml",
+            "valid": true,
+            "members": [
+              {
+                "identifier": "two",
+                "canonical_name": "two",
+                "available": true
+              }
+            ]
+          }
+        ],
+        "skill_keys": [],
+        "commands": [
+          "alpha"
+        ],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [
+            {
+              "command": "alpha",
+              "resolved_key": "/alpha",
+              "source": "bundle",
+              "loaded": [
+                "one"
+              ],
+              "disabled": [],
+              "missing": []
+            }
+          ],
+          "duplicate_slugs": [
+            "alpha"
+          ]
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "bundle_underscore_alias",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [
+          {
+            "name": "My Bundle",
+            "slug": "my-bundle",
+            "path": "/bundles/my-bundle.yaml",
+            "valid": true,
+            "members": [
+              {
+                "identifier": "m",
+                "canonical_name": "m",
+                "available": true
+              }
+            ]
+          }
+        ],
+        "skill_keys": [],
+        "commands": [
+          "my_bundle",
+          "missing"
+        ],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [
+            {
+              "command": "my_bundle",
+              "resolved_key": "/my-bundle",
+              "source": "bundle",
+              "loaded": [
+                "m"
+              ],
+              "disabled": [],
+              "missing": []
+            },
+            {
+              "command": "missing",
+              "resolved_key": null,
+              "source": "none",
+              "loaded": [],
+              "disabled": [],
+              "missing": []
+            }
+          ],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "bundle_disabled_and_missing_members",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [
+          {
+            "name": "Ops",
+            "slug": "ops",
+            "path": "/bundles/ops.yaml",
+            "valid": true,
+            "members": [
+              {
+                "identifier": "good",
+                "canonical_name": "good",
+                "available": true
+              },
+              {
+                "identifier": "bad",
+                "canonical_name": "bad",
+                "available": true
+              },
+              {
+                "identifier": "gone",
+                "canonical_name": "gone",
+                "available": false
+              },
+              {
+                "identifier": "good",
+                "canonical_name": "good",
+                "available": true
+              },
+              {
+                "identifier": "ns:tool",
+                "canonical_name": "ns:tool",
+                "available": true
+              }
+            ]
+          }
+        ],
+        "skill_keys": [],
+        "commands": [
+          "ops"
+        ],
+        "catalog": [],
+        "disabled": {
+          "global": [
+            "bad",
+            "tool"
+          ],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [
+            {
+              "command": "ops",
+              "resolved_key": "/ops",
+              "source": "bundle",
+              "loaded": [
+                "good"
+              ],
+              "disabled": [
+                "bad",
+                "ns:tool"
+              ],
+              "missing": [
+                "gone"
+              ]
+            }
+          ],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": [
+            "bad",
+            "tool"
+          ]
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "catalog_shadowed_by_higher_tier",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [
+          {
+            "name": "alpha",
+            "tier": 0,
+            "root": "/project",
+            "identity": "id-a",
+            "is_skill_md": true,
+            "depth": 1,
+            "path": "/project/.hermes/skills/alpha/SKILL.md",
+            "load_name": null
+          },
+          {
+            "name": "alpha",
+            "tier": 1,
+            "root": "/home",
+            "identity": "id-b",
+            "is_skill_md": true,
+            "depth": 1,
+            "path": "/home/.hermes/skills/alpha/SKILL.md",
+            "load_name": null
+          }
+        ],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": [
+            {
+              "name": "alpha",
+              "path": "/home/.hermes/skills/alpha/SKILL.md",
+              "status": "shadowed",
+              "load_name": null
+            },
+            {
+              "name": "alpha",
+              "path": "/project/.hermes/skills/alpha/SKILL.md",
+              "status": "unique",
+              "load_name": "alpha"
+            }
+          ]
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "catalog_ambiguous_same_tier",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [
+          {
+            "name": "alpha",
+            "tier": 1,
+            "root": "/home",
+            "identity": "id-a",
+            "is_skill_md": true,
+            "depth": 1,
+            "path": "/home/a/alpha/SKILL.md",
+            "load_name": "alpha"
+          },
+          {
+            "name": "alpha",
+            "tier": 1,
+            "root": "/home",
+            "identity": "id-b",
+            "is_skill_md": true,
+            "depth": 1,
+            "path": "/home/b/alpha/SKILL.md",
+            "load_name": "alpha"
+          }
+        ],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": [
+            {
+              "name": "alpha",
+              "path": "/home/a/alpha/SKILL.md",
+              "status": "ambiguous",
+              "load_name": "alpha"
+            },
+            {
+              "name": "alpha",
+              "path": "/home/b/alpha/SKILL.md",
+              "status": "ambiguous",
+              "load_name": "alpha"
+            }
+          ]
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "catalog_identical_copies_best_rank",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [
+          {
+            "name": "alpha",
+            "tier": 1,
+            "root": "/home",
+            "identity": "same",
+            "is_skill_md": false,
+            "depth": 1,
+            "path": "/home/alpha.md",
+            "load_name": "alpha"
+          },
+          {
+            "name": "alpha",
+            "tier": 1,
+            "root": "/home",
+            "identity": "same",
+            "is_skill_md": true,
+            "depth": 2,
+            "path": "/home/alpha/SKILL.md",
+            "load_name": "alpha"
+          }
+        ],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": [
+            {
+              "name": "alpha",
+              "path": "/home/alpha.md",
+              "status": "shadowed",
+              "load_name": null
+            },
+            {
+              "name": "alpha",
+              "path": "/home/alpha/SKILL.md",
+              "status": "unique",
+              "load_name": "alpha"
+            }
+          ]
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "disabled_global_platform_union",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [
+            "global-one",
+            "hermes-agent"
+          ],
+          "by_platform": {
+            "win32": [
+              "platform-one"
+            ],
+            "linux": [
+              "other"
+            ]
+          },
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": [
+            "global-one",
+            "platform-one"
+          ]
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "disabled_entry_matches_alias",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [
+          {
+            "name": "Ops",
+            "slug": "ops",
+            "path": "/bundles/ops.yaml",
+            "valid": true,
+            "members": [
+              {
+                "identifier": "ns:tool",
+                "canonical_name": "ns:tool",
+                "available": true
+              }
+            ]
+          }
+        ],
+        "skill_keys": [],
+        "commands": [
+          "ops"
+        ],
+        "catalog": [],
+        "disabled": {
+          "global": [
+            "tool"
+          ],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [
+            {
+              "command": "ops",
+              "resolved_key": "/ops",
+              "source": "bundle",
+              "loaded": [],
+              "disabled": [
+                "ns:tool"
+              ],
+              "missing": []
+            }
+          ],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": [
+            "tool"
+          ]
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "hub_update_up_to_date_revision",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [
+          {
+            "name": "pdf",
+            "identifier": "someone/repo/skill",
+            "source": "github",
+            "index_trust": "community",
+            "recorded_revision": "rev-1",
+            "current_revision": "rev-1",
+            "recorded_hash": "hash-a",
+            "upstream_hash": null,
+            "install_valid": true,
+            "orphaned": false,
+            "adapter_available": true,
+            "force": false,
+            "scan_verdict": "safe",
+            "finding_count": 0
+          }
+        ],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [
+            {
+              "identifier": "someone/repo/skill",
+              "trust": "community",
+              "source": "github",
+              "rank": 0
+            }
+          ],
+          "identifiers": [
+            "someone/repo/skill"
+          ],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [
+            {
+              "name": "pdf",
+              "status": "up_to_date"
+            }
+          ],
+          "installs": [
+            {
+              "name": "pdf",
+              "trust": "community",
+              "decision": "allow",
+              "reason": "Allowed (community source, safe verdict)"
+            }
+          ]
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "hub_update_available",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [
+          {
+            "name": "pdf",
+            "identifier": "someone/repo/skill",
+            "source": "github",
+            "index_trust": "community",
+            "recorded_revision": null,
+            "current_revision": null,
+            "recorded_hash": "hash-a",
+            "upstream_hash": "hash-b",
+            "install_valid": true,
+            "orphaned": false,
+            "adapter_available": true,
+            "force": false,
+            "scan_verdict": "safe",
+            "finding_count": 0
+          }
+        ],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [
+            {
+              "identifier": "someone/repo/skill",
+              "trust": "community",
+              "source": "github",
+              "rank": 0
+            }
+          ],
+          "identifiers": [
+            "someone/repo/skill"
+          ],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [
+            {
+              "name": "pdf",
+              "status": "update_available"
+            }
+          ],
+          "installs": [
+            {
+              "name": "pdf",
+              "trust": "community",
+              "decision": "allow",
+              "reason": "Allowed (community source, safe verdict)"
+            }
+          ]
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": true,
+          "command_map_refreshed": true,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": [
+            "hub:update_available"
+          ]
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "hub_update_orphaned",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [
+          {
+            "name": "gone",
+            "identifier": "someone/repo/skill",
+            "source": "github",
+            "index_trust": "community",
+            "recorded_revision": null,
+            "current_revision": null,
+            "recorded_hash": "hash-a",
+            "upstream_hash": null,
+            "install_valid": true,
+            "orphaned": true,
+            "adapter_available": true,
+            "force": false,
+            "scan_verdict": "safe",
+            "finding_count": 0
+          }
+        ],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [
+            {
+              "identifier": "someone/repo/skill",
+              "trust": "community",
+              "source": "github",
+              "rank": 0
+            }
+          ],
+          "identifiers": [
+            "someone/repo/skill"
+          ],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [
+            {
+              "name": "gone",
+              "status": "orphaned"
+            }
+          ],
+          "installs": [
+            {
+              "name": "gone",
+              "trust": "community",
+              "decision": "allow",
+              "reason": "Allowed (community source, safe verdict)"
+            }
+          ]
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "hub_update_invalid_install",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [
+          {
+            "name": "bad",
+            "identifier": "someone/repo/skill",
+            "source": "github",
+            "index_trust": "community",
+            "recorded_revision": null,
+            "current_revision": null,
+            "recorded_hash": "hash-a",
+            "upstream_hash": null,
+            "install_valid": false,
+            "orphaned": false,
+            "adapter_available": true,
+            "force": false,
+            "scan_verdict": "safe",
+            "finding_count": 0
+          }
+        ],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [
+            {
+              "identifier": "someone/repo/skill",
+              "trust": "community",
+              "source": "github",
+              "rank": 0
+            }
+          ],
+          "identifiers": [
+            "someone/repo/skill"
+          ],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [
+            {
+              "name": "bad",
+              "status": "invalid_install"
+            }
+          ],
+          "installs": [
+            {
+              "name": "bad",
+              "trust": "community",
+              "decision": "allow",
+              "reason": "Allowed (community source, safe verdict)"
+            }
+          ]
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "hub_update_unavailable",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [
+          {
+            "name": "missing",
+            "identifier": "someone/repo/skill",
+            "source": "github",
+            "index_trust": "community",
+            "recorded_revision": null,
+            "current_revision": null,
+            "recorded_hash": "hash-a",
+            "upstream_hash": null,
+            "install_valid": true,
+            "orphaned": false,
+            "adapter_available": false,
+            "force": false,
+            "scan_verdict": "safe",
+            "finding_count": 0
+          }
+        ],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [
+            {
+              "identifier": "someone/repo/skill",
+              "trust": "community",
+              "source": "github",
+              "rank": 0
+            }
+          ],
+          "identifiers": [
+            "someone/repo/skill"
+          ],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [
+            {
+              "name": "missing",
+              "status": "unavailable"
+            }
+          ],
+          "installs": [
+            {
+              "name": "missing",
+              "trust": "community",
+              "decision": "allow",
+              "reason": "Allowed (community source, safe verdict)"
+            }
+          ]
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "hub_install_trusted_allowed",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [
+          {
+            "name": "official-skill",
+            "identifier": "openai/skills/pdf",
+            "source": "github",
+            "index_trust": "community",
+            "recorded_revision": null,
+            "current_revision": null,
+            "recorded_hash": "hash-a",
+            "upstream_hash": null,
+            "install_valid": true,
+            "orphaned": false,
+            "adapter_available": true,
+            "force": false,
+            "scan_verdict": "safe",
+            "finding_count": 0
+          }
+        ],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [
+            {
+              "identifier": "openai/skills/pdf",
+              "trust": "trusted",
+              "source": "github",
+              "rank": 1
+            }
+          ],
+          "identifiers": [
+            "openai/skills/pdf"
+          ],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [
+            {
+              "name": "official-skill",
+              "status": "unavailable"
+            }
+          ],
+          "installs": [
+            {
+              "name": "official-skill",
+              "trust": "trusted",
+              "decision": "allow",
+              "reason": "Allowed (trusted source, safe verdict)"
+            }
+          ]
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "hub_install_community_dangerous_blocked",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [
+          {
+            "name": "risky",
+            "identifier": "someone/risky",
+            "source": "clawhub",
+            "index_trust": "community",
+            "recorded_revision": null,
+            "current_revision": null,
+            "recorded_hash": "hash-a",
+            "upstream_hash": null,
+            "install_valid": true,
+            "orphaned": false,
+            "adapter_available": true,
+            "force": false,
+            "scan_verdict": "dangerous",
+            "finding_count": 3
+          }
+        ],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [
+            {
+              "identifier": "someone/risky",
+              "trust": "community",
+              "source": "clawhub",
+              "rank": 0
+            }
+          ],
+          "identifiers": [
+            "someone/risky"
+          ],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [
+            {
+              "name": "risky",
+              "status": "unavailable"
+            }
+          ],
+          "installs": [
+            {
+              "name": "risky",
+              "trust": "community",
+              "decision": "block",
+              "reason": "Blocked (community source + dangerous verdict, 3 findings). --force does not override a dangerous verdict."
+            }
+          ]
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "hub_install_force_caution",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [
+          {
+            "name": "risky",
+            "identifier": "someone/risky",
+            "source": "clawhub",
+            "index_trust": "community",
+            "recorded_revision": null,
+            "current_revision": null,
+            "recorded_hash": "hash-a",
+            "upstream_hash": null,
+            "install_valid": true,
+            "orphaned": false,
+            "adapter_available": true,
+            "force": true,
+            "scan_verdict": "caution",
+            "finding_count": 2
+          }
+        ],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [
+            {
+              "identifier": "someone/risky",
+              "trust": "community",
+              "source": "clawhub",
+              "rank": 0
+            }
+          ],
+          "identifiers": [
+            "someone/risky"
+          ],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [
+            {
+              "name": "risky",
+              "status": "unavailable"
+            }
+          ],
+          "installs": [
+            {
+              "name": "risky",
+              "trust": "community",
+              "decision": "allow",
+              "reason": "Force-installed despite caution verdict (2 findings)"
+            }
+          ]
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "hub_install_official_builtin",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [
+          {
+            "name": "builtin-skill",
+            "identifier": "official/builtin-skill",
+            "source": "official",
+            "index_trust": "builtin",
+            "recorded_revision": null,
+            "current_revision": null,
+            "recorded_hash": "hash-a",
+            "upstream_hash": null,
+            "install_valid": true,
+            "orphaned": false,
+            "adapter_available": true,
+            "force": false,
+            "scan_verdict": "caution",
+            "finding_count": 0
+          }
+        ],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [
+            {
+              "identifier": "official/builtin-skill",
+              "trust": "builtin",
+              "source": "official",
+              "rank": 2
+            }
+          ],
+          "identifiers": [
+            "official/builtin-skill"
+          ],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [
+            {
+              "name": "builtin-skill",
+              "status": "unavailable"
+            }
+          ],
+          "installs": [
+            {
+              "name": "builtin-skill",
+              "trust": "builtin",
+              "decision": "allow",
+              "reason": "Allowed (builtin source, caution verdict)"
+            }
+          ]
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "merge_dedupe_threshold",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [
+          {
+            "source": "a",
+            "target": "umbrella",
+            "score_milli": 900
+          },
+          {
+            "source": "b",
+            "target": "umbrella",
+            "score_milli": 700
+          },
+          {
+            "source": "c",
+            "target": "umbrella",
+            "score_milli": 400
+          },
+          {
+            "source": "umbrella",
+            "target": "umbrella",
+            "score_milli": 950
+          }
+        ],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [
+            {
+              "source": "a",
+              "target": "umbrella",
+              "score_milli": 900
+            },
+            {
+              "source": "b",
+              "target": "umbrella",
+              "score_milli": 700
+            }
+          ],
+          "umbrellas": [
+            "umbrella"
+          ],
+          "rejected": [
+            "c",
+            "umbrella"
+          ]
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "cache_bundle_churn_refetch_only",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [
+            {
+              "path": "a.yaml",
+              "digest": "1"
+            }
+          ],
+          "cached_signature": "stale"
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "a.yaml\u001f1",
+          "changed": true,
+          "count": 1
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": true,
+          "command_map_refreshed": true,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": [
+            "digest:changed"
+          ]
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "cache_hub_update_refetch_only",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [
+          {
+            "name": "pdf",
+            "identifier": "someone/repo/skill",
+            "source": "github",
+            "index_trust": "community",
+            "recorded_revision": null,
+            "current_revision": null,
+            "recorded_hash": "hash-a",
+            "upstream_hash": "hash-b",
+            "install_valid": true,
+            "orphaned": false,
+            "adapter_available": true,
+            "force": false,
+            "scan_verdict": "safe",
+            "finding_count": 0
+          }
+        ],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [
+            {
+              "identifier": "someone/repo/skill",
+              "trust": "community",
+              "source": "github",
+              "rank": 0
+            }
+          ],
+          "identifiers": [
+            "someone/repo/skill"
+          ],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [
+            {
+              "name": "pdf",
+              "status": "update_available"
+            }
+          ],
+          "installs": [
+            {
+              "name": "pdf",
+              "trust": "community",
+              "decision": "allow",
+              "reason": "Allowed (community source, safe verdict)"
+            }
+          ]
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": true,
+          "command_map_refreshed": true,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": [
+            "hub:update_available"
+          ]
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "cache_stable_all",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": false
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": false,
+          "command_map_refreshed": false,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": []
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    },
+    {
+      "name": "cache_explicit_reload",
+      "input": {
+        "interval": {
+          "enabled": true,
+          "paused": false,
+          "last_run_ms": 0,
+          "now_ms": 720000000,
+          "idle_hours": 24.0
+        },
+        "usages": [],
+        "config": {},
+        "now_ms": 8640000000,
+        "digest": {
+          "entries": [],
+          "cached_signature": ""
+        },
+        "bundles": [],
+        "skill_keys": [],
+        "commands": [],
+        "catalog": [],
+        "disabled": {
+          "global": [],
+          "by_platform": {},
+          "platform": "win32",
+          "essential": []
+        },
+        "hub": [],
+        "merge_candidates": [],
+        "cache": {
+          "skill_catalog_changed": false,
+          "force_reload": true
+        }
+      },
+      "expected": {
+        "interval": {
+          "eligible": true,
+          "reason": "due",
+          "seeded": false,
+          "interval_hours": 168.0,
+          "min_idle_hours": 2.0,
+          "elapsed_hours": 200.0
+        },
+        "config": {
+          "stale_after_days": 14.0,
+          "archive_after_days": 30.0,
+          "min_idle_hours": 2.0,
+          "interval_hours": 168.0
+        },
+        "staleness": [],
+        "curation": [],
+        "digest": {
+          "signature": "",
+          "changed": false,
+          "count": 0
+        },
+        "hub_dedupe": {
+          "rows": [],
+          "identifiers": [],
+          "duplicates": []
+        },
+        "bundles": {
+          "resolutions": [],
+          "duplicate_slugs": []
+        },
+        "catalog": {
+          "rows": []
+        },
+        "disabled": {
+          "disabled": []
+        },
+        "hub": {
+          "updates": [],
+          "installs": []
+        },
+        "merge": {
+          "merges": [],
+          "umbrellas": [],
+          "rejected": []
+        },
+        "cache": {
+          "catalog_refetched": true,
+          "command_map_refreshed": true,
+          "system_prompt_cache_invalidated": false,
+          "toolsets_changed": false,
+          "prefix_stable": true,
+          "injection_role": "user",
+          "reasons": [
+            "reload:forced"
+          ]
+        },
+        "prefix_stable": true,
+        "system_prompt_cache_invalidated": false,
+        "toolsets_changed": false,
+        "injection_role": "user"
+      }
+    }
+  ]
+}

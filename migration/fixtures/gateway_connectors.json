@@ -1,0 +1,1605 @@
+{
+  "schema": {
+    "module": "gateway_connectors",
+    "connector_name_prefix": "connectors__",
+    "connector_batch_sentinel": "connectors__execute",
+    "connector_name_pattern": "^[a-z0-9][a-z0-9_-]*$",
+    "alias_pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
+    "env_shape_pattern": "^[A-Z][A-Z0-9_]*$",
+    "target_states": [
+      "pending",
+      "initiated",
+      "connected",
+      "skipped",
+      "failed",
+      "expired",
+      "not_connected"
+    ],
+    "resolved_states": [
+      "connected",
+      "skipped"
+    ],
+    "kinds": [
+      "connector",
+      "mcp",
+      "plugin",
+      "skill"
+    ],
+    "actors": [
+      "user",
+      "backend_watcher",
+      "clock"
+    ],
+    "settle_reasons": [
+      "all_resolved",
+      "continue",
+      "deadline",
+      "interrupt"
+    ],
+    "connector_actions": [
+      "display",
+      "status",
+      "connect",
+      "reconnect",
+      "rename"
+    ],
+    "mcp_actions": [
+      "install",
+      "enable",
+      "authorize"
+    ],
+    "connection_statuses": [
+      "pending",
+      "active",
+      "failed",
+      "expired",
+      "revoked",
+      "inactive"
+    ],
+    "connector_return_targets": [
+      "hermes-desktop",
+      "hermes-desktop-dev",
+      "portal"
+    ],
+    "connector_initiators": [
+      "agent_tool",
+      "desktop_page",
+      "card_retry"
+    ],
+    "redact_exact_keys": [
+      "authorization",
+      "cookie",
+      "credentials",
+      "proxy-authorization",
+      "set-cookie"
+    ],
+    "connector_rpc_methods": [
+      "connection.respond",
+      "connectors.connect",
+      "connectors.list"
+    ],
+    "account_creates_guest": {
+      "status": false,
+      "connect": true
+    },
+    "reissue_reasons": [
+      "unknown_target",
+      "mixed_kinds",
+      "link_still_valid",
+      "settled",
+      "not_allowed",
+      "refused"
+    ],
+    "error_reasons": {
+      "invalid_params": "INVALID_PARAMS",
+      "not_owner": "NOT_OWNER",
+      "unsupported_runtime": "UNSUPPORTED_RUNTIME",
+      "connector_request_failed": "CONNECTOR_REQUEST_FAILED",
+      "invalid_connector_response": "INVALID_CONNECTOR_RESPONSE",
+      "unknown_target": "UNKNOWN_TARGET",
+      "link_still_valid": "LINK_STILL_VALID",
+      "reissue_refused": "REISSUE_REFUSED",
+      "unknown_operation": "UNKNOWN_OPERATION",
+      "invalid_answer": "INVALID_ANSWER",
+      "needs_nous_auth": "NEEDS_NOUS_AUTH",
+      "connector_not_found": "CONNECTOR_NOT_FOUND",
+      "tools_unavailable": "TOOLS_UNAVAILABLE",
+      "connectors_unavailable": "CONNECTORS_UNAVAILABLE",
+      "catalog_unavailable": "CATALOG_UNAVAILABLE",
+      "accounts_unavailable": "ACCOUNTS_UNAVAILABLE",
+      "connection_not_found": "CONNECTION_NOT_FOUND",
+      "policy_unavailable": "POLICY_UNAVAILABLE",
+      "policy_conflict": "POLICY_CONFLICT",
+      "forbidden_scope": "FORBIDDEN_SCOPE",
+      "org_required": "ORG_REQUIRED",
+      "org_access_denied": "ORG_ACCESS_DENIED",
+      "invalid_policy": "INVALID_POLICY",
+      "alias_taken": "ALIAS_TAKEN"
+    },
+    "execute_error_codes": {
+      "TOOL_NOT_ALLOWED": [
+        "product",
+        403
+      ],
+      "CONNECTION_REQUIRED": [
+        "product",
+        409
+      ],
+      "CONNECTION_EXPIRED": [
+        "product",
+        409
+      ],
+      "ALIAS_REQUIRED": [
+        "product",
+        422
+      ],
+      "ALIAS_UNKNOWN": [
+        "product",
+        422
+      ],
+      "INVALID_ARGUMENTS": [
+        "product",
+        422
+      ],
+      "TOOL_NOT_FOUND": [
+        "product",
+        404
+      ],
+      "PROVIDER_ERROR": [
+        "backend",
+        502
+      ],
+      "PROVIDER_RATE_LIMITED": [
+        "backend",
+        429
+      ],
+      "PROVIDER_TIMEOUT": [
+        "backend",
+        504
+      ],
+      "POLICY_UNAVAILABLE": [
+        "backend",
+        503
+      ],
+      "GATEWAY_ERROR": [
+        "backend",
+        500
+      ]
+    },
+    "operation_deadline_seconds": 600,
+    "watch_interval_seconds": 5,
+    "max_calls_per_dispatch": 10,
+    "false_strings": [
+      "false",
+      "0",
+      "no",
+      "off",
+      ""
+    ],
+    "error_codes": {
+      "invalid_params": 4000,
+      "not_owner": 4001,
+      "invalid_answer": 4002,
+      "unknown_operation": 4004,
+      "connectors_unavailable": 4031,
+      "unsupported_runtime": 5033,
+      "request_failed": 5034
+    },
+    "fact_keys": {
+      "discovery": [
+        "available",
+        "requested",
+        "rows"
+      ],
+      "transition": [
+        "kind",
+        "from",
+        "to",
+        "actor",
+        "deadline_reached",
+        "targets"
+      ],
+      "frame": [
+        "action",
+        "current_op_id",
+        "current_seq",
+        "settled",
+        "frame_op_id",
+        "frame_seq",
+        "has_op_id",
+        "has_tool_call_id",
+        "deadline_at",
+        "target_count",
+        "has_display"
+      ],
+      "ownership": [
+        "connectors_available",
+        "compute_host",
+        "owner_finalized",
+        "owner_session_id",
+        "caller_session_id",
+        "origin_matches",
+        "owner_profile_key",
+        "caller_profile_key"
+      ],
+      "name": [
+        "names",
+        "connector",
+        "tool"
+      ],
+      "redaction": [
+        "fields",
+        "registered_env_names",
+        "env_keys"
+      ]
+    },
+    "verdict_fields": {
+      "discovery": [
+        "decision",
+        "code",
+        "connectors",
+        "count"
+      ],
+      "projection": [
+        "connector",
+        "enabled",
+        "credential_status",
+        "connected",
+        "available_tools",
+        "status_reason"
+      ],
+      "transition": [
+        "allowed_actor",
+        "permitted",
+        "from_resolved",
+        "to_resolved",
+        "all_resolved",
+        "settle"
+      ],
+      "frame": [
+        "decision",
+        "reason",
+        "effective_seq"
+      ],
+      "ownership": [
+        "decision",
+        "reason",
+        "code",
+        "bound_profile_key"
+      ],
+      "name": [
+        "classified",
+        "formatted",
+        "vendor_candidates",
+        "batch_sentinel"
+      ],
+      "redaction": [
+        "decisions",
+        "env_settings"
+      ]
+    },
+    "note": "Pure decisions; injected facts only, no env/clock/fs/store/socket. No value is ever carried."
+  },
+  "discovery_cases": [
+    {
+      "name": "all_rows_projected",
+      "input": {
+        "available": true,
+        "requested": [],
+        "rows": [
+          {
+            "connector": "gmail",
+            "enabled": true,
+            "connected": false,
+            "connection_status": "active",
+            "status_reason": null,
+            "gateway_disabled_tools": [
+              "read"
+            ],
+            "tools": [
+              "send_mail",
+              "read"
+            ]
+          },
+          {
+            "connector": "notion",
+            "enabled": true,
+            "connected": false,
+            "connection_status": "pending",
+            "status_reason": null,
+            "gateway_disabled_tools": [],
+            "tools": []
+          },
+          {
+            "connector": "linear",
+            "enabled": true,
+            "connected": false,
+            "connection_status": "expired",
+            "status_reason": "token expired",
+            "gateway_disabled_tools": [],
+            "tools": []
+          }
+        ]
+      },
+      "expected": {
+        "decision": "ok",
+        "code": 0,
+        "connectors": [
+          {
+            "connector": "gmail",
+            "enabled": true,
+            "credential_status": "active",
+            "connected": true,
+            "available_tools": [
+              "send_mail"
+            ],
+            "status_reason": null
+          },
+          {
+            "connector": "linear",
+            "enabled": true,
+            "credential_status": "expired",
+            "connected": false,
+            "available_tools": [],
+            "status_reason": "token expired"
+          },
+          {
+            "connector": "notion",
+            "enabled": true,
+            "credential_status": "pending",
+            "connected": false,
+            "available_tools": [],
+            "status_reason": null
+          }
+        ],
+        "count": 3
+      }
+    },
+    {
+      "name": "slug_filter_and_sort",
+      "input": {
+        "available": true,
+        "requested": [
+          "notion",
+          "gmail"
+        ],
+        "rows": [
+          {
+            "connector": "zebra",
+            "enabled": true,
+            "connected": false,
+            "connection_status": "active",
+            "status_reason": null,
+            "gateway_disabled_tools": [],
+            "tools": []
+          },
+          {
+            "connector": "gmail",
+            "enabled": true,
+            "connected": false,
+            "connection_status": "active",
+            "status_reason": null,
+            "gateway_disabled_tools": [],
+            "tools": []
+          },
+          {
+            "connector": "notion",
+            "enabled": true,
+            "connected": false,
+            "connection_status": "active",
+            "status_reason": null,
+            "gateway_disabled_tools": [],
+            "tools": []
+          }
+        ]
+      },
+      "expected": {
+        "decision": "ok",
+        "code": 0,
+        "connectors": [
+          {
+            "connector": "gmail",
+            "enabled": true,
+            "credential_status": "active",
+            "connected": true,
+            "available_tools": [],
+            "status_reason": null
+          },
+          {
+            "connector": "notion",
+            "enabled": true,
+            "credential_status": "active",
+            "connected": true,
+            "available_tools": [],
+            "status_reason": null
+          }
+        ],
+        "count": 2
+      }
+    },
+    {
+      "name": "unbound_account",
+      "input": {
+        "available": true,
+        "requested": [],
+        "rows": [
+          {
+            "connector": "gmail",
+            "enabled": true,
+            "connected": false,
+            "connection_status": null,
+            "status_reason": null,
+            "gateway_disabled_tools": [],
+            "tools": []
+          }
+        ]
+      },
+      "expected": {
+        "decision": "ok",
+        "code": 0,
+        "connectors": [
+          {
+            "connector": "gmail",
+            "enabled": true,
+            "credential_status": "unbound",
+            "connected": false,
+            "available_tools": [],
+            "status_reason": null
+          }
+        ],
+        "count": 1
+      }
+    },
+    {
+      "name": "connected_without_status_defaults_active",
+      "input": {
+        "available": true,
+        "requested": [],
+        "rows": [
+          {
+            "connector": "gmail",
+            "enabled": true,
+            "connected": true,
+            "connection_status": null,
+            "status_reason": null,
+            "gateway_disabled_tools": [],
+            "tools": []
+          }
+        ]
+      },
+      "expected": {
+        "decision": "ok",
+        "code": 0,
+        "connectors": [
+          {
+            "connector": "gmail",
+            "enabled": true,
+            "credential_status": "active",
+            "connected": true,
+            "available_tools": [],
+            "status_reason": null
+          }
+        ],
+        "count": 1
+      }
+    },
+    {
+      "name": "disabled_connector_is_not_connected",
+      "input": {
+        "available": true,
+        "requested": [],
+        "rows": [
+          {
+            "connector": "gmail",
+            "enabled": false,
+            "connected": false,
+            "connection_status": "active",
+            "status_reason": null,
+            "gateway_disabled_tools": [],
+            "tools": []
+          }
+        ]
+      },
+      "expected": {
+        "decision": "ok",
+        "code": 0,
+        "connectors": [
+          {
+            "connector": "gmail",
+            "enabled": false,
+            "credential_status": "active",
+            "connected": false,
+            "available_tools": [],
+            "status_reason": null
+          }
+        ],
+        "count": 1
+      }
+    },
+    {
+      "name": "surface_gate_closed",
+      "input": {
+        "available": false,
+        "requested": [],
+        "rows": [
+          {
+            "connector": "gmail",
+            "enabled": true,
+            "connected": false,
+            "connection_status": "active",
+            "status_reason": null,
+            "gateway_disabled_tools": [],
+            "tools": []
+          }
+        ]
+      },
+      "expected": {
+        "decision": "unavailable",
+        "code": 4031,
+        "connectors": [],
+        "count": 0
+      }
+    },
+    {
+      "name": "unknown_status_refused",
+      "input": {
+        "available": true,
+        "requested": [],
+        "rows": [
+          {
+            "connector": "gmail",
+            "enabled": true,
+            "connected": false,
+            "connection_status": "bogus",
+            "status_reason": null,
+            "gateway_disabled_tools": [],
+            "tools": []
+          }
+        ]
+      },
+      "expected": {
+        "decision": "invalid_response",
+        "code": 5034,
+        "connectors": [],
+        "count": 0
+      }
+    },
+    {
+      "name": "reason_only_on_unhealthy",
+      "input": {
+        "available": true,
+        "requested": [],
+        "rows": [
+          {
+            "connector": "gmail",
+            "enabled": true,
+            "connected": false,
+            "connection_status": "active",
+            "status_reason": "stale note",
+            "gateway_disabled_tools": [],
+            "tools": []
+          },
+          {
+            "connector": "notion",
+            "enabled": true,
+            "connected": false,
+            "connection_status": "failed",
+            "status_reason": "vendor 500",
+            "gateway_disabled_tools": [],
+            "tools": []
+          }
+        ]
+      },
+      "expected": {
+        "decision": "ok",
+        "code": 0,
+        "connectors": [
+          {
+            "connector": "gmail",
+            "enabled": true,
+            "credential_status": "active",
+            "connected": true,
+            "available_tools": [],
+            "status_reason": null
+          },
+          {
+            "connector": "notion",
+            "enabled": true,
+            "credential_status": "failed",
+            "connected": false,
+            "available_tools": [],
+            "status_reason": "vendor 500"
+          }
+        ],
+        "count": 2
+      }
+    }
+  ],
+  "transition_cases": [
+    {
+      "name": "user_skips_pending",
+      "input": {
+        "kind": "connector",
+        "from": "pending",
+        "to": "skipped",
+        "actor": "user",
+        "deadline_reached": false,
+        "targets": []
+      },
+      "expected": {
+        "allowed_actor": "user",
+        "permitted": true,
+        "from_resolved": false,
+        "to_resolved": true,
+        "all_resolved": false,
+        "settle": "none"
+      }
+    },
+    {
+      "name": "user_cannot_witness_connected",
+      "input": {
+        "kind": "connector",
+        "from": "initiated",
+        "to": "connected",
+        "actor": "user",
+        "deadline_reached": false,
+        "targets": []
+      },
+      "expected": {
+        "allowed_actor": "backend_watcher",
+        "permitted": false,
+        "from_resolved": false,
+        "to_resolved": true,
+        "all_resolved": false,
+        "settle": "none"
+      }
+    },
+    {
+      "name": "clock_expires_link",
+      "input": {
+        "kind": "connector",
+        "from": "initiated",
+        "to": "expired",
+        "actor": "clock",
+        "deadline_reached": false,
+        "targets": []
+      },
+      "expected": {
+        "allowed_actor": "clock",
+        "permitted": true,
+        "from_resolved": false,
+        "to_resolved": false,
+        "all_resolved": false,
+        "settle": "none"
+      }
+    },
+    {
+      "name": "user_retries_failed_connector",
+      "input": {
+        "kind": "connector",
+        "from": "failed",
+        "to": "initiated",
+        "actor": "user",
+        "deadline_reached": false,
+        "targets": []
+      },
+      "expected": {
+        "allowed_actor": "user",
+        "permitted": true,
+        "from_resolved": false,
+        "to_resolved": false,
+        "all_resolved": false,
+        "settle": "none"
+      }
+    },
+    {
+      "name": "unknown_edge_refused",
+      "input": {
+        "kind": "connector",
+        "from": "pending",
+        "to": "connected",
+        "actor": "user",
+        "deadline_reached": false,
+        "targets": []
+      },
+      "expected": {
+        "allowed_actor": "none",
+        "permitted": false,
+        "from_resolved": false,
+        "to_resolved": true,
+        "all_resolved": false,
+        "settle": "none"
+      }
+    },
+    {
+      "name": "plugin_failed_row_resolves",
+      "input": {
+        "kind": "plugin",
+        "from": "failed",
+        "to": "skipped",
+        "actor": "user",
+        "deadline_reached": false,
+        "targets": [
+          {
+            "name": "demo",
+            "kind": "plugin",
+            "state": "failed"
+          }
+        ]
+      },
+      "expected": {
+        "allowed_actor": "user",
+        "permitted": true,
+        "from_resolved": true,
+        "to_resolved": true,
+        "all_resolved": true,
+        "settle": "all_resolved"
+      }
+    },
+    {
+      "name": "mcp_failed_not_resolved",
+      "input": {
+        "kind": "mcp",
+        "from": "failed",
+        "to": "skipped",
+        "actor": "user",
+        "deadline_reached": false,
+        "targets": [
+          {
+            "name": "linear",
+            "kind": "mcp",
+            "state": "failed"
+          }
+        ]
+      },
+      "expected": {
+        "allowed_actor": "user",
+        "permitted": true,
+        "from_resolved": false,
+        "to_resolved": true,
+        "all_resolved": false,
+        "settle": "none"
+      }
+    },
+    {
+      "name": "all_resolved_settles",
+      "input": {
+        "kind": "connector",
+        "from": "initiated",
+        "to": "connected",
+        "actor": "backend_watcher",
+        "deadline_reached": false,
+        "targets": [
+          {
+            "name": "gmail",
+            "kind": "connector",
+            "state": "connected"
+          },
+          {
+            "name": "notion",
+            "kind": "connector",
+            "state": "skipped"
+          }
+        ]
+      },
+      "expected": {
+        "allowed_actor": "backend_watcher",
+        "permitted": true,
+        "from_resolved": false,
+        "to_resolved": true,
+        "all_resolved": true,
+        "settle": "all_resolved"
+      }
+    },
+    {
+      "name": "deadline_settles",
+      "input": {
+        "kind": "connector",
+        "from": "pending",
+        "to": "initiated",
+        "actor": "backend_watcher",
+        "deadline_reached": true,
+        "targets": [
+          {
+            "name": "gmail",
+            "kind": "connector",
+            "state": "pending"
+          }
+        ]
+      },
+      "expected": {
+        "allowed_actor": "backend_watcher",
+        "permitted": true,
+        "from_resolved": false,
+        "to_resolved": false,
+        "all_resolved": false,
+        "settle": "deadline"
+      }
+    }
+  ],
+  "frame_cases": [
+    {
+      "name": "request_valid",
+      "input": {
+        "action": "request",
+        "current_op_id": "op-one",
+        "current_seq": 0,
+        "settled": false,
+        "frame_op_id": "op-one",
+        "frame_seq": 1,
+        "has_op_id": true,
+        "has_tool_call_id": true,
+        "deadline_at": 600,
+        "target_count": 1,
+        "has_display": false
+      },
+      "expected": {
+        "decision": "accepted",
+        "reason": "ok",
+        "effective_seq": 1
+      }
+    },
+    {
+      "name": "request_missing_op_id",
+      "input": {
+        "action": "request",
+        "current_op_id": "op-one",
+        "current_seq": 0,
+        "settled": false,
+        "frame_op_id": "",
+        "frame_seq": 0,
+        "has_op_id": false,
+        "has_tool_call_id": true,
+        "deadline_at": 600,
+        "target_count": 1,
+        "has_display": false
+      },
+      "expected": {
+        "decision": "refused",
+        "reason": "missing_fields",
+        "effective_seq": 0
+      }
+    },
+    {
+      "name": "request_no_targets_no_display",
+      "input": {
+        "action": "request",
+        "current_op_id": "op-one",
+        "current_seq": 0,
+        "settled": false,
+        "frame_op_id": "",
+        "frame_seq": 0,
+        "has_op_id": true,
+        "has_tool_call_id": true,
+        "deadline_at": 600,
+        "target_count": 0,
+        "has_display": false
+      },
+      "expected": {
+        "decision": "refused",
+        "reason": "missing_fields",
+        "effective_seq": 0
+      }
+    },
+    {
+      "name": "display_request_valid",
+      "input": {
+        "action": "request",
+        "current_op_id": "op-one",
+        "current_seq": 0,
+        "settled": false,
+        "frame_op_id": "",
+        "frame_seq": 0,
+        "has_op_id": true,
+        "has_tool_call_id": true,
+        "deadline_at": 600,
+        "target_count": 0,
+        "has_display": true
+      },
+      "expected": {
+        "decision": "accepted",
+        "reason": "ok",
+        "effective_seq": 0
+      }
+    },
+    {
+      "name": "update_newer_seq",
+      "input": {
+        "action": "update",
+        "current_op_id": "op-one",
+        "current_seq": 4,
+        "settled": false,
+        "frame_op_id": "op-one",
+        "frame_seq": 5,
+        "has_op_id": true,
+        "has_tool_call_id": true,
+        "deadline_at": 600,
+        "target_count": 1,
+        "has_display": false
+      },
+      "expected": {
+        "decision": "accepted",
+        "reason": "ok",
+        "effective_seq": 5
+      }
+    },
+    {
+      "name": "update_foreign_op_ignored",
+      "input": {
+        "action": "update",
+        "current_op_id": "op-one",
+        "current_seq": 4,
+        "settled": false,
+        "frame_op_id": "op-two",
+        "frame_seq": 9,
+        "has_op_id": true,
+        "has_tool_call_id": true,
+        "deadline_at": 600,
+        "target_count": 1,
+        "has_display": false
+      },
+      "expected": {
+        "decision": "ignored",
+        "reason": "foreign_operation",
+        "effective_seq": 4
+      }
+    },
+    {
+      "name": "update_stale_seq_ignored",
+      "input": {
+        "action": "update",
+        "current_op_id": "op-one",
+        "current_seq": 4,
+        "settled": false,
+        "frame_op_id": "op-one",
+        "frame_seq": 3,
+        "has_op_id": true,
+        "has_tool_call_id": true,
+        "deadline_at": 600,
+        "target_count": 1,
+        "has_display": false
+      },
+      "expected": {
+        "decision": "ignored",
+        "reason": "stale_frame",
+        "effective_seq": 4
+      }
+    },
+    {
+      "name": "update_after_settled_ignored",
+      "input": {
+        "action": "update",
+        "current_op_id": "op-one",
+        "current_seq": 4,
+        "settled": true,
+        "frame_op_id": "op-one",
+        "frame_seq": 9,
+        "has_op_id": true,
+        "has_tool_call_id": true,
+        "deadline_at": 600,
+        "target_count": 1,
+        "has_display": false
+      },
+      "expected": {
+        "decision": "ignored",
+        "reason": "settled",
+        "effective_seq": 4
+      }
+    },
+    {
+      "name": "respond_foreign_op_refused",
+      "input": {
+        "action": "respond",
+        "current_op_id": "op-one",
+        "current_seq": 4,
+        "settled": false,
+        "frame_op_id": "op-two",
+        "frame_seq": 0,
+        "has_op_id": true,
+        "has_tool_call_id": true,
+        "deadline_at": 600,
+        "target_count": 1,
+        "has_display": false
+      },
+      "expected": {
+        "decision": "refused",
+        "reason": "foreign_operation",
+        "effective_seq": 4
+      }
+    },
+    {
+      "name": "respond_open_op",
+      "input": {
+        "action": "respond",
+        "current_op_id": "op-one",
+        "current_seq": 4,
+        "settled": false,
+        "frame_op_id": "op-one",
+        "frame_seq": 0,
+        "has_op_id": true,
+        "has_tool_call_id": true,
+        "deadline_at": 600,
+        "target_count": 1,
+        "has_display": false
+      },
+      "expected": {
+        "decision": "accepted",
+        "reason": "ok",
+        "effective_seq": 4
+      }
+    },
+    {
+      "name": "unknown_action",
+      "input": {
+        "action": "wake",
+        "current_op_id": "op-one",
+        "current_seq": 0,
+        "settled": false,
+        "frame_op_id": "",
+        "frame_seq": 0,
+        "has_op_id": true,
+        "has_tool_call_id": true,
+        "deadline_at": 600,
+        "target_count": 1,
+        "has_display": false
+      },
+      "expected": {
+        "decision": "refused",
+        "reason": "unknown_action",
+        "effective_seq": 0
+      }
+    }
+  ],
+  "ownership_cases": [
+    {
+      "name": "same_session_same_profile_bound",
+      "input": {
+        "connectors_available": true,
+        "compute_host": false,
+        "owner_finalized": false,
+        "owner_session_id": "s1",
+        "caller_session_id": "s1",
+        "origin_matches": true,
+        "owner_profile_key": "home-one",
+        "caller_profile_key": "home-one"
+      },
+      "expected": {
+        "decision": "bound",
+        "reason": "ok",
+        "code": 0,
+        "bound_profile_key": "home-one"
+      }
+    },
+    {
+      "name": "surface_gate_closed",
+      "input": {
+        "connectors_available": false,
+        "compute_host": false,
+        "owner_finalized": false,
+        "owner_session_id": "s1",
+        "caller_session_id": "s1",
+        "origin_matches": true,
+        "owner_profile_key": "home-one",
+        "caller_profile_key": "home-one"
+      },
+      "expected": {
+        "decision": "refused",
+        "reason": "unavailable",
+        "code": 4031,
+        "bound_profile_key": ""
+      }
+    },
+    {
+      "name": "compute_host_refused",
+      "input": {
+        "connectors_available": true,
+        "compute_host": true,
+        "owner_finalized": false,
+        "owner_session_id": "s1",
+        "caller_session_id": "s1",
+        "origin_matches": true,
+        "owner_profile_key": "home-one",
+        "caller_profile_key": "home-one"
+      },
+      "expected": {
+        "decision": "refused",
+        "reason": "unsupported_runtime",
+        "code": 5033,
+        "bound_profile_key": ""
+      }
+    },
+    {
+      "name": "finalized_owner_refused",
+      "input": {
+        "connectors_available": true,
+        "compute_host": false,
+        "owner_finalized": true,
+        "owner_session_id": "s1",
+        "caller_session_id": "s1",
+        "origin_matches": true,
+        "owner_profile_key": "home-one",
+        "caller_profile_key": "home-one"
+      },
+      "expected": {
+        "decision": "refused",
+        "reason": "not_owner",
+        "code": 4001,
+        "bound_profile_key": ""
+      }
+    },
+    {
+      "name": "different_session_refused",
+      "input": {
+        "connectors_available": true,
+        "compute_host": false,
+        "owner_finalized": false,
+        "owner_session_id": "s1",
+        "caller_session_id": "s2",
+        "origin_matches": true,
+        "owner_profile_key": "home-one",
+        "caller_profile_key": "home-one"
+      },
+      "expected": {
+        "decision": "refused",
+        "reason": "not_owner",
+        "code": 4001,
+        "bound_profile_key": ""
+      }
+    },
+    {
+      "name": "origin_changed_refused",
+      "input": {
+        "connectors_available": true,
+        "compute_host": false,
+        "owner_finalized": false,
+        "owner_session_id": "s1",
+        "caller_session_id": "s1",
+        "origin_matches": false,
+        "owner_profile_key": "home-one",
+        "caller_profile_key": "home-one"
+      },
+      "expected": {
+        "decision": "refused",
+        "reason": "not_owner",
+        "code": 4001,
+        "bound_profile_key": ""
+      }
+    },
+    {
+      "name": "unbound_profile_refused",
+      "input": {
+        "connectors_available": true,
+        "compute_host": false,
+        "owner_finalized": false,
+        "owner_session_id": "s1",
+        "caller_session_id": "s1",
+        "origin_matches": true,
+        "owner_profile_key": "home-one",
+        "caller_profile_key": null
+      },
+      "expected": {
+        "decision": "refused",
+        "reason": "unbound_profile",
+        "code": 4001,
+        "bound_profile_key": ""
+      }
+    },
+    {
+      "name": "foreign_profile_refused",
+      "input": {
+        "connectors_available": true,
+        "compute_host": false,
+        "owner_finalized": false,
+        "owner_session_id": "s1",
+        "caller_session_id": "s1",
+        "origin_matches": true,
+        "owner_profile_key": "home-one",
+        "caller_profile_key": "home-two"
+      },
+      "expected": {
+        "decision": "refused",
+        "reason": "foreign_profile",
+        "code": 4001,
+        "bound_profile_key": ""
+      }
+    }
+  ],
+  "name_cases": [
+    {
+      "name": "parse_simple",
+      "input": {
+        "names": [
+          "connectors__gmail__send_mail"
+        ],
+        "connector": "gmail",
+        "tool": "GMAIL_SEND_MAIL"
+      },
+      "expected": {
+        "classified": [
+          {
+            "name": "connectors__gmail__send_mail",
+            "is_connector": true,
+            "parsed_connector": "gmail",
+            "parsed_tool": "send_mail",
+            "valid": true
+          }
+        ],
+        "formatted": "connectors__gmail__SEND_MAIL",
+        "vendor_candidates": [
+          "GMAIL_GMAIL_SEND_MAIL",
+          "GMAIL_SEND_MAIL"
+        ],
+        "batch_sentinel": "connectors__execute"
+      }
+    },
+    {
+      "name": "parse_internal_underscores",
+      "input": {
+        "names": [
+          "connectors__gmail__send__mail"
+        ],
+        "connector": "gmail",
+        "tool": "GMAIL_SEND_MAIL"
+      },
+      "expected": {
+        "classified": [
+          {
+            "name": "connectors__gmail__send__mail",
+            "is_connector": true,
+            "parsed_connector": "gmail",
+            "parsed_tool": "send__mail",
+            "valid": true
+          }
+        ],
+        "formatted": "connectors__gmail__SEND_MAIL",
+        "vendor_candidates": [
+          "GMAIL_GMAIL_SEND_MAIL",
+          "GMAIL_SEND_MAIL"
+        ],
+        "batch_sentinel": "connectors__execute"
+      }
+    },
+    {
+      "name": "batch_sentinel_not_callable",
+      "input": {
+        "names": [
+          "connectors__execute"
+        ],
+        "connector": "gmail",
+        "tool": "GMAIL_SEND_MAIL"
+      },
+      "expected": {
+        "classified": [
+          {
+            "name": "connectors__execute",
+            "is_connector": true,
+            "parsed_connector": "",
+            "parsed_tool": "",
+            "valid": false
+          }
+        ],
+        "formatted": "connectors__gmail__SEND_MAIL",
+        "vendor_candidates": [
+          "GMAIL_GMAIL_SEND_MAIL",
+          "GMAIL_SEND_MAIL"
+        ],
+        "batch_sentinel": "connectors__execute"
+      }
+    },
+    {
+      "name": "foreign_tool_name",
+      "input": {
+        "names": [
+          "execute_code"
+        ],
+        "connector": "gmail",
+        "tool": "GMAIL_SEND_MAIL"
+      },
+      "expected": {
+        "classified": [
+          {
+            "name": "execute_code",
+            "is_connector": false,
+            "parsed_connector": "",
+            "parsed_tool": "",
+            "valid": false
+          }
+        ],
+        "formatted": "connectors__gmail__SEND_MAIL",
+        "vendor_candidates": [
+          "GMAIL_GMAIL_SEND_MAIL",
+          "GMAIL_SEND_MAIL"
+        ],
+        "batch_sentinel": "connectors__execute"
+      }
+    },
+    {
+      "name": "format_strips_vendor_prefix",
+      "input": {
+        "names": [],
+        "connector": "gmail",
+        "tool": "GMAIL_SEND_MAIL"
+      },
+      "expected": {
+        "classified": [],
+        "formatted": "connectors__gmail__SEND_MAIL",
+        "vendor_candidates": [
+          "GMAIL_GMAIL_SEND_MAIL",
+          "GMAIL_SEND_MAIL"
+        ],
+        "batch_sentinel": "connectors__execute"
+      }
+    },
+    {
+      "name": "format_keeps_unprefixed_tool",
+      "input": {
+        "names": [],
+        "connector": "gmail",
+        "tool": "send_mail"
+      },
+      "expected": {
+        "classified": [],
+        "formatted": "connectors__gmail__send_mail",
+        "vendor_candidates": [
+          "GMAIL_send_mail",
+          "send_mail"
+        ],
+        "batch_sentinel": "connectors__execute"
+      }
+    },
+    {
+      "name": "malformed_two_parts",
+      "input": {
+        "names": [
+          "connectors__gmail"
+        ],
+        "connector": "gmail",
+        "tool": "GMAIL_SEND_MAIL"
+      },
+      "expected": {
+        "classified": [
+          {
+            "name": "connectors__gmail",
+            "is_connector": true,
+            "parsed_connector": "",
+            "parsed_tool": "",
+            "valid": false
+          }
+        ],
+        "formatted": "connectors__gmail__SEND_MAIL",
+        "vendor_candidates": [
+          "GMAIL_GMAIL_SEND_MAIL",
+          "GMAIL_SEND_MAIL"
+        ],
+        "batch_sentinel": "connectors__execute"
+      }
+    },
+    {
+      "name": "empty_names",
+      "input": {
+        "names": [],
+        "connector": "gmail",
+        "tool": "GMAIL_SEND_MAIL"
+      },
+      "expected": {
+        "classified": [],
+        "formatted": "connectors__gmail__SEND_MAIL",
+        "vendor_candidates": [
+          "GMAIL_GMAIL_SEND_MAIL",
+          "GMAIL_SEND_MAIL"
+        ],
+        "batch_sentinel": "connectors__execute"
+      }
+    }
+  ],
+  "redaction_cases": [
+    {
+      "name": "secret_keyword_masked",
+      "input": {
+        "fields": [
+          {
+            "key": "access_token",
+            "is_bool": false,
+            "has_secret_keyword": true
+          },
+          {
+            "key": "api_key",
+            "is_bool": false,
+            "has_secret_keyword": true
+          }
+        ],
+        "registered_env_names": [],
+        "env_keys": []
+      },
+      "expected": {
+        "decisions": [
+          {
+            "key": "access_token",
+            "action": "redacted"
+          },
+          {
+            "key": "api_key",
+            "action": "redacted"
+          }
+        ],
+        "env_settings": []
+      }
+    },
+    {
+      "name": "auth_header_masked",
+      "input": {
+        "fields": [
+          {
+            "key": "Authorization",
+            "is_bool": false,
+            "has_secret_keyword": false
+          },
+          {
+            "key": "set-cookie",
+            "is_bool": false,
+            "has_secret_keyword": false
+          },
+          {
+            "key": "credentials",
+            "is_bool": false,
+            "has_secret_keyword": false
+          }
+        ],
+        "registered_env_names": [],
+        "env_keys": []
+      },
+      "expected": {
+        "decisions": [
+          {
+            "key": "Authorization",
+            "action": "redacted"
+          },
+          {
+            "key": "set-cookie",
+            "action": "redacted"
+          },
+          {
+            "key": "credentials",
+            "action": "redacted"
+          }
+        ],
+        "env_settings": []
+      }
+    },
+    {
+      "name": "connect_url_kept",
+      "input": {
+        "fields": [
+          {
+            "key": "connect_url",
+            "is_bool": false,
+            "has_secret_keyword": false
+          }
+        ],
+        "registered_env_names": [],
+        "env_keys": []
+      },
+      "expected": {
+        "decisions": [
+          {
+            "key": "connect_url",
+            "action": "kept_url"
+          }
+        ],
+        "env_settings": []
+      }
+    },
+    {
+      "name": "bool_kept",
+      "input": {
+        "fields": [
+          {
+            "key": "connected",
+            "is_bool": true,
+            "has_secret_keyword": true
+          }
+        ],
+        "registered_env_names": [],
+        "env_keys": []
+      },
+      "expected": {
+        "decisions": [
+          {
+            "key": "connected",
+            "action": "kept"
+          }
+        ],
+        "env_settings": []
+      }
+    },
+    {
+      "name": "ordinary_key_kept",
+      "input": {
+        "fields": [
+          {
+            "key": "description",
+            "is_bool": false,
+            "has_secret_keyword": false
+          },
+          {
+            "key": "connector",
+            "is_bool": false,
+            "has_secret_keyword": false
+          }
+        ],
+        "registered_env_names": [],
+        "env_keys": []
+      },
+      "expected": {
+        "decisions": [
+          {
+            "key": "description",
+            "action": "kept"
+          },
+          {
+            "key": "connector",
+            "action": "kept"
+          }
+        ],
+        "env_settings": []
+      }
+    },
+    {
+      "name": "no_secret_keyword_kept",
+      "input": {
+        "fields": [
+          {
+            "key": "api_key",
+            "is_bool": false,
+            "has_secret_keyword": false
+          }
+        ],
+        "registered_env_names": [],
+        "env_keys": []
+      },
+      "expected": {
+        "decisions": [
+          {
+            "key": "api_key",
+            "action": "kept"
+          }
+        ],
+        "env_settings": []
+      }
+    },
+    {
+      "name": "env_shape_projection",
+      "input": {
+        "fields": [],
+        "registered_env_names": [
+          "DISCORD_HOME_CHANNEL"
+        ],
+        "env_keys": [
+          "TELEGRAM_GROUP_ALLOWED_USERS",
+          "my_flag",
+          "tools.connectors",
+          "discord_home_channel"
+        ]
+      },
+      "expected": {
+        "decisions": [],
+        "env_settings": [
+          "TELEGRAM_GROUP_ALLOWED_USERS",
+          "discord_home_channel"
+        ]
+      }
+    },
+    {
+      "name": "no_fields_no_env",
+      "input": {
+        "fields": [],
+        "registered_env_names": [],
+        "env_keys": []
+      },
+      "expected": {
+        "decisions": [],
+        "env_settings": []
+      }
+    }
+  ]
+}

@@ -36,7 +36,7 @@ impl ChannelWriter {
 
 type Writer = ChannelWriter;
 
-use crate::config_write_service::ConfigWriteService;
+use crate::config_write_service::{ConfigWriteService, EnvWriteRequest};
 use crate::gateway_approval::ApprovalHub;
 use crate::gateway_boot::SessionCreateVerdict;
 use crate::gateway_boot::{BootFacts, boot_method_names, dispatch as boot_dispatch};
@@ -669,10 +669,11 @@ async fn handle(
                     let mut write_body = serde_json::Map::new();
                     let _ = write_body.insert("key".to_string(), Value::String(key.clone()));
                     let _ = write_body.insert("value".to_string(), value);
-                    match config_write.apply(&Value::Object(write_body), &profile) {
+                    let request = EnvWriteRequest::new(Value::Object(write_body), profile.clone());
+                    match config_write.apply_with_env(&request) {
                         Ok(result) => applied.push(result),
                         Err(reason) => {
-                            failure = Some(reason);
+                            failure = Some(reason.to_string());
                             break;
                         }
                     }

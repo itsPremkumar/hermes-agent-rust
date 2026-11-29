@@ -1,0 +1,1018 @@
+{
+  "schema": "hermes-gateway-backup-v1",
+  "partial": "pure decisions only: every size, header, schema version, lock holder, clock and row count is an injected fact; no clock/env/fs/DB/socket/thread read",
+  "source": "hermes_cli/backup_sqlite.py::_safe_copy_db + preflight_state_db; persistence/sqlite/admin/_backup.py::verify_sqlite_integrity + restore_from; persistence/sqlite/admin/_recovery.py::_verify_structure; persistence/sqlite/housekeeping/_portability.py::import_sessions; persistence/sqlite/conversation/_store/retirement.py::retired_in",
+  "constants": {
+    "default_timeout_seconds": 10.0,
+    "default_integrity_check_max_bytes": 2147483648,
+    "sqlite_min_bytes": 100,
+    "expected_schema_version": 33,
+    "rollback_max_restarts": 20,
+    "rollback_lock_hold_seconds": 0.25,
+    "retry_horizon_seconds": 604800,
+    "prune_keep_python": 2,
+    "prune_keep_port": 3,
+    "retired_prefix": "gateway.retired_session.v1.",
+    "import_max_sessions": 500,
+    "import_max_messages_per_session": 10000,
+    "import_max_total_messages": 50000,
+    "import_max_session_bytes": 5242880,
+    "import_max_total_bytes": 26214400
+  },
+  "kinds": [
+    "backup_eligibility",
+    "snapshot_name",
+    "prune",
+    "integrity",
+    "restore",
+    "import",
+    "tombstone",
+    "archive"
+  ],
+  "cases": [
+    {
+      "kind": "backup_eligibility",
+      "name": "be_allowed_wal",
+      "input": {
+        "source_exists": true,
+        "busy_seconds": 0.0,
+        "timeout_seconds": 10.0,
+        "journal_wal": true,
+        "rollback_restarts": 0,
+        "max_restarts": 20,
+        "expected_hold_seconds": 0.0,
+        "lock_hold_seconds": 0.25
+      },
+      "expected": {
+        "allowed": true,
+        "reason": "none"
+      }
+    },
+    {
+      "kind": "backup_eligibility",
+      "name": "be_no_source",
+      "input": {
+        "source_exists": false,
+        "busy_seconds": 0.0,
+        "timeout_seconds": 10.0,
+        "journal_wal": true,
+        "rollback_restarts": 0,
+        "max_restarts": 20,
+        "expected_hold_seconds": 0.0,
+        "lock_hold_seconds": 0.25
+      },
+      "expected": {
+        "allowed": false,
+        "reason": "no_source"
+      }
+    },
+    {
+      "kind": "backup_eligibility",
+      "name": "be_busy_deadline",
+      "input": {
+        "source_exists": true,
+        "busy_seconds": 10.0,
+        "timeout_seconds": 10.0,
+        "journal_wal": true,
+        "rollback_restarts": 0,
+        "max_restarts": 20,
+        "expected_hold_seconds": 0.0,
+        "lock_hold_seconds": 0.25
+      },
+      "expected": {
+        "allowed": false,
+        "reason": "busy_deadline"
+      }
+    },
+    {
+      "kind": "backup_eligibility",
+      "name": "be_rollback_writer",
+      "input": {
+        "source_exists": true,
+        "busy_seconds": 0.0,
+        "timeout_seconds": 10.0,
+        "journal_wal": false,
+        "rollback_restarts": 20,
+        "max_restarts": 20,
+        "expected_hold_seconds": 0.0,
+        "lock_hold_seconds": 0.25
+      },
+      "expected": {
+        "allowed": false,
+        "reason": "rollback_writer"
+      }
+    },
+    {
+      "kind": "backup_eligibility",
+      "name": "be_rollback_hold",
+      "input": {
+        "source_exists": true,
+        "busy_seconds": 0.0,
+        "timeout_seconds": 10.0,
+        "journal_wal": false,
+        "rollback_restarts": 0,
+        "max_restarts": 20,
+        "expected_hold_seconds": 0.5,
+        "lock_hold_seconds": 0.25
+      },
+      "expected": {
+        "allowed": false,
+        "reason": "rollback_hold"
+      }
+    },
+    {
+      "kind": "snapshot_name",
+      "name": "sn_state_db",
+      "input": {
+        "db_name": "state.db",
+        "stamp": "2026-01-01T00-00-00-000000Z",
+        "pid": 4242
+      },
+      "expected": {
+        "backup": "state.db.pre-update-emergency-2026-01-01T00-00-00-000000Z-4242.bak",
+        "staging": "state.db.pre-update-emergency-2026-01-01T00-00-00-000000Z-4242.partial"
+      }
+    },
+    {
+      "kind": "snapshot_name",
+      "name": "sn_other_db",
+      "input": {
+        "db_name": "sessions.db",
+        "stamp": "2026-06-30T12-34-56-000001Z",
+        "pid": 7
+      },
+      "expected": {
+        "backup": "sessions.db.pre-update-emergency-2026-06-30T12-34-56-000001Z-7.bak",
+        "staging": "sessions.db.pre-update-emergency-2026-06-30T12-34-56-000001Z-7.partial"
+      }
+    },
+    {
+      "kind": "prune",
+      "name": "pr_python_keep2",
+      "input": {
+        "names": [
+          "state.db.pre-update-emergency-s1.bak",
+          "state.db.pre-update-emergency-s2.bak",
+          "state.db.pre-update-emergency-s3.bak",
+          "state.db.pre-update-emergency-s4.bak"
+        ],
+        "keep": 2
+      },
+      "expected": {
+        "delete": [
+          "state.db.pre-update-emergency-s2.bak",
+          "state.db.pre-update-emergency-s1.bak"
+        ]
+      }
+    },
+    {
+      "kind": "prune",
+      "name": "pr_port_keep3",
+      "input": {
+        "names": [
+          "state.db.pre-update-emergency-s1.bak",
+          "state.db.pre-update-emergency-s2.bak",
+          "state.db.pre-update-emergency-s3.bak",
+          "state.db.pre-update-emergency-s4.bak"
+        ],
+        "keep": 3
+      },
+      "expected": {
+        "delete": [
+          "state.db.pre-update-emergency-s1.bak"
+        ]
+      }
+    },
+    {
+      "kind": "prune",
+      "name": "pr_nothing",
+      "input": {
+        "names": [
+          "state.db.pre-update-emergency-s1.bak",
+          "state.db.pre-update-emergency-s2.bak"
+        ],
+        "keep": 3
+      },
+      "expected": {
+        "delete": []
+      }
+    },
+    {
+      "kind": "integrity",
+      "name": "ig_missing",
+      "input": {
+        "found": false,
+        "stat_ok": true,
+        "size_bytes": 4096,
+        "check_header": true,
+        "header_readable": true,
+        "header_ok": true,
+        "run_pragma": true,
+        "max_bytes": 2147483648,
+        "pragma_rows": [
+          "ok"
+        ],
+        "probe_ok": true
+      },
+      "expected": {
+        "valid": false,
+        "gate": "missing",
+        "size": 4096
+      }
+    },
+    {
+      "kind": "integrity",
+      "name": "ig_stat_error",
+      "input": {
+        "found": true,
+        "stat_ok": false,
+        "size_bytes": 4096,
+        "check_header": true,
+        "header_readable": true,
+        "header_ok": true,
+        "run_pragma": true,
+        "max_bytes": 2147483648,
+        "pragma_rows": [
+          "ok"
+        ],
+        "probe_ok": true
+      },
+      "expected": {
+        "valid": false,
+        "gate": "stat_error",
+        "size": 4096
+      }
+    },
+    {
+      "kind": "integrity",
+      "name": "ig_too_small",
+      "input": {
+        "found": true,
+        "stat_ok": true,
+        "size_bytes": 99,
+        "check_header": true,
+        "header_readable": true,
+        "header_ok": true,
+        "run_pragma": true,
+        "max_bytes": 2147483648,
+        "pragma_rows": [
+          "ok"
+        ],
+        "probe_ok": true
+      },
+      "expected": {
+        "valid": false,
+        "gate": "too_small",
+        "size": 99
+      }
+    },
+    {
+      "kind": "integrity",
+      "name": "ig_bad_magic",
+      "input": {
+        "found": true,
+        "stat_ok": true,
+        "size_bytes": 4096,
+        "check_header": true,
+        "header_readable": true,
+        "header_ok": false,
+        "run_pragma": true,
+        "max_bytes": 2147483648,
+        "pragma_rows": [
+          "ok"
+        ],
+        "probe_ok": true
+      },
+      "expected": {
+        "valid": false,
+        "gate": "bad_magic",
+        "size": 4096
+      }
+    },
+    {
+      "kind": "integrity",
+      "name": "ig_oversize_probe_ok",
+      "input": {
+        "found": true,
+        "stat_ok": true,
+        "size_bytes": 2147483649,
+        "check_header": true,
+        "header_readable": true,
+        "header_ok": true,
+        "run_pragma": true,
+        "max_bytes": 2147483648,
+        "pragma_rows": [
+          "ok"
+        ],
+        "probe_ok": true
+      },
+      "expected": {
+        "valid": true,
+        "gate": "oversize_probe_ok",
+        "size": 2147483649
+      }
+    },
+    {
+      "kind": "integrity",
+      "name": "ig_oversize_probe_failed",
+      "input": {
+        "found": true,
+        "stat_ok": true,
+        "size_bytes": 2147483649,
+        "check_header": true,
+        "header_readable": true,
+        "header_ok": true,
+        "run_pragma": true,
+        "max_bytes": 2147483648,
+        "pragma_rows": [
+          "ok"
+        ],
+        "probe_ok": false
+      },
+      "expected": {
+        "valid": false,
+        "gate": "oversize_probe_failed",
+        "size": 2147483649
+      }
+    },
+    {
+      "kind": "integrity",
+      "name": "ig_pragma_ok",
+      "input": {
+        "found": true,
+        "stat_ok": true,
+        "size_bytes": 4096,
+        "check_header": true,
+        "header_readable": true,
+        "header_ok": true,
+        "run_pragma": true,
+        "max_bytes": 2147483648,
+        "pragma_rows": [
+          "ok"
+        ],
+        "probe_ok": true
+      },
+      "expected": {
+        "valid": true,
+        "gate": "pragma_ok",
+        "size": 4096
+      }
+    },
+    {
+      "kind": "integrity",
+      "name": "ig_pragma_failed",
+      "input": {
+        "found": true,
+        "stat_ok": true,
+        "size_bytes": 4096,
+        "check_header": true,
+        "header_readable": true,
+        "header_ok": true,
+        "run_pragma": true,
+        "max_bytes": 2147483648,
+        "pragma_rows": [
+          "database disk image is malformed"
+        ],
+        "probe_ok": true
+      },
+      "expected": {
+        "valid": false,
+        "gate": "pragma_failed",
+        "size": 4096
+      }
+    },
+    {
+      "kind": "integrity",
+      "name": "ig_header_only",
+      "input": {
+        "found": true,
+        "stat_ok": true,
+        "size_bytes": 4096,
+        "check_header": true,
+        "header_readable": true,
+        "header_ok": true,
+        "run_pragma": false,
+        "max_bytes": 2147483648,
+        "pragma_rows": [
+          "ok"
+        ],
+        "probe_ok": true
+      },
+      "expected": {
+        "valid": true,
+        "gate": "header_only_ok",
+        "size": 4096
+      }
+    },
+    {
+      "kind": "restore",
+      "name": "rs_allowed",
+      "input": {
+        "writable": true,
+        "integrity_valid": true,
+        "quick_check_ok": true,
+        "schema_version": 33,
+        "expected_schema_version": 33,
+        "ownership_conflict": false,
+        "concurrent_writer": false,
+        "is_state_db": true,
+        "epoch_readable": true
+      },
+      "expected": {
+        "allowed": true,
+        "reason": "none"
+      }
+    },
+    {
+      "kind": "restore",
+      "name": "rs_not_writable",
+      "input": {
+        "writable": false,
+        "integrity_valid": true,
+        "quick_check_ok": true,
+        "schema_version": 33,
+        "expected_schema_version": 33,
+        "ownership_conflict": false,
+        "concurrent_writer": false,
+        "is_state_db": true,
+        "epoch_readable": true
+      },
+      "expected": {
+        "allowed": false,
+        "reason": "not_writable"
+      }
+    },
+    {
+      "kind": "restore",
+      "name": "rs_integrity_failed",
+      "input": {
+        "writable": true,
+        "integrity_valid": false,
+        "quick_check_ok": true,
+        "schema_version": 33,
+        "expected_schema_version": 33,
+        "ownership_conflict": false,
+        "concurrent_writer": false,
+        "is_state_db": true,
+        "epoch_readable": true
+      },
+      "expected": {
+        "allowed": false,
+        "reason": "integrity_failed"
+      }
+    },
+    {
+      "kind": "restore",
+      "name": "rs_quick_check_failed",
+      "input": {
+        "writable": true,
+        "integrity_valid": true,
+        "quick_check_ok": false,
+        "schema_version": 33,
+        "expected_schema_version": 33,
+        "ownership_conflict": false,
+        "concurrent_writer": false,
+        "is_state_db": true,
+        "epoch_readable": true
+      },
+      "expected": {
+        "allowed": false,
+        "reason": "quick_check_failed"
+      }
+    },
+    {
+      "kind": "restore",
+      "name": "rs_version_incompatible",
+      "input": {
+        "writable": true,
+        "integrity_valid": true,
+        "quick_check_ok": true,
+        "schema_version": 32,
+        "expected_schema_version": 33,
+        "ownership_conflict": false,
+        "concurrent_writer": false,
+        "is_state_db": true,
+        "epoch_readable": true
+      },
+      "expected": {
+        "allowed": false,
+        "reason": "version_incompatible"
+      }
+    },
+    {
+      "kind": "restore",
+      "name": "rs_ownership_conflict",
+      "input": {
+        "writable": true,
+        "integrity_valid": true,
+        "quick_check_ok": true,
+        "schema_version": 33,
+        "expected_schema_version": 33,
+        "ownership_conflict": true,
+        "concurrent_writer": false,
+        "is_state_db": true,
+        "epoch_readable": true
+      },
+      "expected": {
+        "allowed": false,
+        "reason": "ownership_conflict"
+      }
+    },
+    {
+      "kind": "restore",
+      "name": "rs_concurrent_writer",
+      "input": {
+        "writable": true,
+        "integrity_valid": true,
+        "quick_check_ok": true,
+        "schema_version": 33,
+        "expected_schema_version": 33,
+        "ownership_conflict": false,
+        "concurrent_writer": true,
+        "is_state_db": true,
+        "epoch_readable": true
+      },
+      "expected": {
+        "allowed": false,
+        "reason": "concurrent_writer"
+      }
+    },
+    {
+      "kind": "restore",
+      "name": "rs_epoch_unreadable",
+      "input": {
+        "writable": true,
+        "integrity_valid": true,
+        "quick_check_ok": true,
+        "schema_version": 33,
+        "expected_schema_version": 33,
+        "ownership_conflict": false,
+        "concurrent_writer": false,
+        "is_state_db": true,
+        "epoch_readable": false
+      },
+      "expected": {
+        "allowed": false,
+        "reason": "epoch_unreadable"
+      }
+    },
+    {
+      "kind": "restore",
+      "name": "rs_sidecar_epoch_not_required",
+      "input": {
+        "writable": true,
+        "integrity_valid": true,
+        "quick_check_ok": true,
+        "schema_version": 33,
+        "expected_schema_version": 33,
+        "ownership_conflict": false,
+        "concurrent_writer": false,
+        "is_state_db": false,
+        "epoch_readable": false
+      },
+      "expected": {
+        "allowed": true,
+        "reason": "none"
+      }
+    },
+    {
+      "kind": "import",
+      "name": "im_clean_skips",
+      "input": {
+        "sessions": 3,
+        "message_counts": [
+          1,
+          2,
+          3
+        ],
+        "session_bytes": [
+          10,
+          20,
+          30
+        ],
+        "total_bytes": 60,
+        "total_messages": 6,
+        "duplicate_ids": 0,
+        "retired_ids": 0,
+        "existing_ids": 1,
+        "detached": 1
+      },
+      "expected": {
+        "ok": true,
+        "imported": 2,
+        "skipped": 1,
+        "detached": 1,
+        "errors": []
+      }
+    },
+    {
+      "kind": "import",
+      "name": "im_too_many_sessions",
+      "input": {
+        "sessions": 501,
+        "message_counts": [
+          1,
+          2,
+          3
+        ],
+        "session_bytes": [
+          10,
+          20,
+          30
+        ],
+        "total_bytes": 60,
+        "total_messages": 6,
+        "duplicate_ids": 0,
+        "retired_ids": 0,
+        "existing_ids": 1,
+        "detached": 1
+      },
+      "expected": {
+        "ok": false,
+        "imported": 0,
+        "skipped": 0,
+        "detached": 0,
+        "errors": [
+          "too_many_sessions"
+        ]
+      }
+    },
+    {
+      "kind": "import",
+      "name": "im_per_session_messages",
+      "input": {
+        "sessions": 3,
+        "message_counts": [
+          10001
+        ],
+        "session_bytes": [
+          10,
+          20,
+          30
+        ],
+        "total_bytes": 60,
+        "total_messages": 6,
+        "duplicate_ids": 0,
+        "retired_ids": 0,
+        "existing_ids": 1,
+        "detached": 1
+      },
+      "expected": {
+        "ok": false,
+        "imported": 0,
+        "skipped": 0,
+        "detached": 0,
+        "errors": [
+          "too_many_messages_per_session"
+        ]
+      }
+    },
+    {
+      "kind": "import",
+      "name": "im_session_too_large",
+      "input": {
+        "sessions": 3,
+        "message_counts": [
+          1,
+          2,
+          3
+        ],
+        "session_bytes": [
+          5242881
+        ],
+        "total_bytes": 60,
+        "total_messages": 6,
+        "duplicate_ids": 0,
+        "retired_ids": 0,
+        "existing_ids": 1,
+        "detached": 1
+      },
+      "expected": {
+        "ok": false,
+        "imported": 0,
+        "skipped": 0,
+        "detached": 0,
+        "errors": [
+          "session_too_large"
+        ]
+      }
+    },
+    {
+      "kind": "import",
+      "name": "im_total_too_large",
+      "input": {
+        "sessions": 3,
+        "message_counts": [
+          1,
+          2,
+          3
+        ],
+        "session_bytes": [
+          10,
+          20,
+          30
+        ],
+        "total_bytes": 26214401,
+        "total_messages": 6,
+        "duplicate_ids": 0,
+        "retired_ids": 0,
+        "existing_ids": 1,
+        "detached": 1
+      },
+      "expected": {
+        "ok": false,
+        "imported": 0,
+        "skipped": 0,
+        "detached": 0,
+        "errors": [
+          "total_too_large"
+        ]
+      }
+    },
+    {
+      "kind": "import",
+      "name": "im_total_messages",
+      "input": {
+        "sessions": 3,
+        "message_counts": [
+          1,
+          2,
+          3
+        ],
+        "session_bytes": [
+          10,
+          20,
+          30
+        ],
+        "total_bytes": 60,
+        "total_messages": 50001,
+        "duplicate_ids": 0,
+        "retired_ids": 0,
+        "existing_ids": 1,
+        "detached": 1
+      },
+      "expected": {
+        "ok": false,
+        "imported": 0,
+        "skipped": 0,
+        "detached": 0,
+        "errors": [
+          "too_many_total_messages"
+        ]
+      }
+    },
+    {
+      "kind": "import",
+      "name": "im_duplicate",
+      "input": {
+        "sessions": 3,
+        "message_counts": [
+          1,
+          2,
+          3
+        ],
+        "session_bytes": [
+          10,
+          20,
+          30
+        ],
+        "total_bytes": 60,
+        "total_messages": 6,
+        "duplicate_ids": 1,
+        "retired_ids": 0,
+        "existing_ids": 1,
+        "detached": 1
+      },
+      "expected": {
+        "ok": false,
+        "imported": 0,
+        "skipped": 0,
+        "detached": 0,
+        "errors": [
+          "duplicate_id"
+        ]
+      }
+    },
+    {
+      "kind": "import",
+      "name": "im_retired",
+      "input": {
+        "sessions": 3,
+        "message_counts": [
+          1,
+          2,
+          3
+        ],
+        "session_bytes": [
+          10,
+          20,
+          30
+        ],
+        "total_bytes": 60,
+        "total_messages": 6,
+        "duplicate_ids": 0,
+        "retired_ids": 1,
+        "existing_ids": 1,
+        "detached": 1
+      },
+      "expected": {
+        "ok": false,
+        "imported": 0,
+        "skipped": 0,
+        "detached": 0,
+        "errors": [
+          "retired_fence"
+        ]
+      }
+    },
+    {
+      "kind": "import",
+      "name": "im_multi_error",
+      "input": {
+        "sessions": 501,
+        "message_counts": [
+          1,
+          2,
+          3
+        ],
+        "session_bytes": [
+          10,
+          20,
+          30
+        ],
+        "total_bytes": 60,
+        "total_messages": 6,
+        "duplicate_ids": 1,
+        "retired_ids": 1,
+        "existing_ids": 1,
+        "detached": 1
+      },
+      "expected": {
+        "ok": false,
+        "imported": 0,
+        "skipped": 0,
+        "detached": 0,
+        "errors": [
+          "too_many_sessions",
+          "duplicate_id",
+          "retired_fence"
+        ]
+      }
+    },
+    {
+      "kind": "tombstone",
+      "name": "tb_fresh_sweep",
+      "input": {
+        "import_fence_present": false,
+        "sweep_marker_present": true,
+        "expires": true,
+        "retired_at": 1000.0,
+        "now": 303400.0,
+        "retry_horizon_seconds": 604800
+      },
+      "expected": {
+        "reclaim": false,
+        "import_fenced": false
+      }
+    },
+    {
+      "kind": "tombstone",
+      "name": "tb_expired_sweep",
+      "input": {
+        "import_fence_present": false,
+        "sweep_marker_present": true,
+        "expires": true,
+        "retired_at": 1000.0,
+        "now": 605801.0,
+        "retry_horizon_seconds": 604800
+      },
+      "expected": {
+        "reclaim": true,
+        "import_fenced": false
+      }
+    },
+    {
+      "kind": "tombstone",
+      "name": "tb_no_expiry",
+      "input": {
+        "import_fence_present": false,
+        "sweep_marker_present": true,
+        "expires": false,
+        "retired_at": 1000.0,
+        "now": 605801.0,
+        "retry_horizon_seconds": 604800
+      },
+      "expected": {
+        "reclaim": false,
+        "import_fenced": false
+      }
+    },
+    {
+      "kind": "tombstone",
+      "name": "tb_import_fence",
+      "input": {
+        "import_fence_present": true,
+        "sweep_marker_present": true,
+        "expires": true,
+        "retired_at": 1000.0,
+        "now": 303400.0,
+        "retry_horizon_seconds": 604800
+      },
+      "expected": {
+        "reclaim": false,
+        "import_fenced": true
+      }
+    },
+    {
+      "kind": "tombstone",
+      "name": "tb_permanent_fence_no_sweep",
+      "input": {
+        "import_fence_present": true,
+        "sweep_marker_present": false,
+        "expires": true,
+        "retired_at": 1000.0,
+        "now": 303400.0,
+        "retry_horizon_seconds": 604800
+      },
+      "expected": {
+        "reclaim": false,
+        "import_fenced": true
+      }
+    },
+    {
+      "kind": "archive",
+      "name": "ar_admitted",
+      "input": {
+        "readable": true,
+        "header_ok": true,
+        "integrity_valid": true,
+        "schema_version": 33,
+        "expected_schema_version": 33
+      },
+      "expected": {
+        "admitted": true,
+        "refusal": "none"
+      }
+    },
+    {
+      "kind": "archive",
+      "name": "ar_unreadable",
+      "input": {
+        "readable": false,
+        "header_ok": true,
+        "integrity_valid": true,
+        "schema_version": 33,
+        "expected_schema_version": 33
+      },
+      "expected": {
+        "admitted": false,
+        "refusal": "unreadable"
+      }
+    },
+    {
+      "kind": "archive",
+      "name": "ar_bad_magic",
+      "input": {
+        "readable": true,
+        "header_ok": false,
+        "integrity_valid": true,
+        "schema_version": 33,
+        "expected_schema_version": 33
+      },
+      "expected": {
+        "admitted": false,
+        "refusal": "bad_magic"
+      }
+    },
+    {
+      "kind": "archive",
+      "name": "ar_integrity_failed",
+      "input": {
+        "readable": true,
+        "header_ok": true,
+        "integrity_valid": false,
+        "schema_version": 33,
+        "expected_schema_version": 33
+      },
+      "expected": {
+        "admitted": false,
+        "refusal": "integrity_failed"
+      }
+    },
+    {
+      "kind": "archive",
+      "name": "ar_version_incompatible",
+      "input": {
+        "readable": true,
+        "header_ok": true,
+        "integrity_valid": true,
+        "schema_version": null,
+        "expected_schema_version": 33
+      },
+      "expected": {
+        "admitted": false,
+        "refusal": "version_incompatible"
+      }
+    }
+  ]
+}

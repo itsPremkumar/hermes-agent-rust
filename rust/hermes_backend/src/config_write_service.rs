@@ -7,7 +7,109 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value, json};
 
-use crate::gateway_config_writes::{ConfigWriteFacts, ConfigWriteVerdict, decide as decide_write};
+use crate::gateway_config_writes::{
+    ConfigWriteFacts, ConfigWriteVerdict, decide as decide_write, env_route_decision,
+    is_env_config_key, is_secret_config_key,
+};
+use crate::live_env_writer::{EnvError, EnvWriter, key_is_allowed, value_is_allowed};
+
+// Typed, value-free refusal for the secret-aware write seam. No variant carries a value, so a
+// response or a log line can render any of them without echoing a credential.
+#[derive(Debug, thiserror::Error, PartialEq, Eq)]
+pub enum ConfigWriteError {
+    #[error("config write refused: secret key is not allowed")]
+    SecretKeyRefused,
+    #[error("config write refused: secret value is not allowed")]
+    SecretValueRefused,
+    #[error("config write refused: secret-shaped key cannot be written to config.yaml")]
+    SecretMustUseEnv,
+    #[error("config write refused: invalid profile")]
+    ProfileRefused,
+    // Request-shape and pure-core refusals carry a fixed reason, never a value.
+    #[error("{0}")]
+    Refused(String),
+    // I/O failures are reported by class only; no path- or value-derived text is kept.
+    #[error("config write failed: {0}")]
+    Io(String),
+}
+
+// The injected `.env` write request for one config.update entry. The host binds the served
+// profile; this service never reads the process environment or resolves `~/.hermes` itself.
+#[derive(Debug, Clone)]
+pub struct EnvWriteRequest {
+    pub body: Value,
+    pub profile: String,
+}
+
+impl EnvWriteRequest {
+    // Bind one raw config.update entry and the profile that served it.
+    pub fn new(body: Value, profile: String) -> Self {
+        Self { body, profile }
+    }
+}
+
+struct ParsedWrite {
+    key: String,
+    value: Value,
+}
+
+// Validate the shared request shape once so the YAML path and the secret path cannot drift.
+fn parse_write_body(body: &Value) -> Result<ParsedWrite, ConfigWriteError> {
+    let key = body
+        .get("key")
+        .or_else(|| body.get("path"))
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    if key.is_empty() {
+        return Err(ConfigWriteError::Refused(
+            "config write requires a non-empty key".to_string(),
+        ));
+    }
+    if body.get("remove").and_then(Value::as_bool) == Some(true)
+        || body.get("unset").and_then(Value::as_bool) == Some(true)
+    {
+        return Err(ConfigWriteError::Refused(
+            "config unset is not supported by this slice; refusing".to_string(),
+        ));
+    }
+    let Some(value) = body.get("value") else {
+        return Err(ConfigWriteError::Refused(
+            "config write requires a value".to_string(),
+        ));
+    };
+    if value.is_null() {
+        return Err(ConfigWriteError::Refused(
+            "config write requires a non-null value".to_string(),
+        ));
+    }
+    Ok(ParsedWrite {
+        key,
+        value: value.clone(),
+    })
+}
+
+// Same last-segment password shape the YAML path refused, shared so the secret seam can never
+// fall through to config.yaml with a credential-shaped key.
+fn leaf_password_name(key: &str) -> bool {
+    let upper = key.rsplit('.').next().unwrap_or(key).to_ascii_uppercase();
+    upper.contains("PASSWORD")
+        || upper.contains("SECRET")
+        || upper.ends_with("_KEY")
+        || upper.ends_with("TOKEN")
+}
+
+// Map a writer failure to a typed refusal class; the underlying error text (and the value it
+// was given) is deliberately dropped.
+fn env_error_reason(error: &EnvError) -> ConfigWriteError {
+    match error {
+        EnvError::InvalidKey(_) => ConfigWriteError::SecretKeyRefused,
+        EnvError::InvalidValue(_) => ConfigWriteError::SecretValueRefused,
+        EnvError::InvalidProfile(_) => ConfigWriteError::ProfileRefused,
+        EnvError::Env(_) => ConfigWriteError::Io("secret .env write failed".to_string()),
+    }
+}
 
 /// Live writer bound to one Hermes home.
 #[derive(Debug, Clone)]
@@ -95,37 +197,13 @@ impl ConfigWriteService {
     /// Apply one dotted-path set. Returns a safe result object; never echoes a value for a
     /// secret-shaped key because those writes are refused before reaching the file.
     pub fn apply(&self, body: &Value, profile: &str) -> Result<Value, String> {
-        let key = body
-            .get("key")
-            .or_else(|| body.get("path"))
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .trim()
-            .to_string();
-        if key.is_empty() {
-            return Err("config write requires a non-empty key".to_string());
-        }
-        if body.get("remove").and_then(Value::as_bool) == Some(true)
-            || body.get("unset").and_then(Value::as_bool) == Some(true)
-        {
-            return Err("config unset is not supported by this slice; refusing".to_string());
-        }
-        let Some(value) = body.get("value") else {
-            return Err("config write requires a value".to_string());
-        };
-        if value.is_null() {
-            return Err("config write requires a non-null value".to_string());
-        }
+        let ParsedWrite { key, value } =
+            parse_write_body(body).map_err(|error| error.to_string())?;
 
         let path = self.config_path();
-        let leaf = key.rsplit('.').next().unwrap_or(&key).to_string();
-        let upper = leaf.to_ascii_uppercase();
-        let password_name = upper.contains("PASSWORD")
-            || upper.contains("SECRET")
-            || upper.ends_with("_KEY")
-            || upper.ends_with("TOKEN");
-        // This slice has no live .env writer. Refuse secret-shaped keys outright rather than
-        // letting a value land in config.yaml.
+        let password_name = leaf_password_name(&key);
+        // This YAML-only path always refuses secrets; callers that need the live .env seam must
+        // use `apply_with_env` rather than letting a value land in config.yaml.
         if password_name {
             return Err(
                 "config write refused: secret-shaped key must be written to .env, not config.yaml"
@@ -138,7 +216,7 @@ impl ConfigWriteService {
             dp_set: true,
             dp_via: "keyed".to_string(),
             dp_value: value.clone(),
-            er_key: leaf.clone(),
+            er_key: key.rsplit('.').next().unwrap_or(&key).to_string(),
             er_password_name: password_name,
             gr_state: Self::read_guard_state(&path),
             ps_path: path.to_string_lossy().into_owned(),
@@ -208,6 +286,65 @@ impl ConfigWriteService {
             "path": path.to_string_lossy(),
         }))
     }
+
+    // Apply one config.update entry with the live `.env` seam wired in. An allowed secret/env
+    // name is written atomically by `EnvWriter`; a disallowed key or value returns a typed,
+    // value-free refusal and never touches config.yaml. Non-secret keys keep the original
+    // comment-preserving YAML path and the original `apply` result shape.
+    pub fn apply_with_env(&self, request: &EnvWriteRequest) -> Result<Value, ConfigWriteError> {
+        let ParsedWrite { key, value } = parse_write_body(&request.body)?;
+
+        // Route with the pure core over classifications only: no value is fed into it and no
+        // verdict can carry one back out.
+        let facts = ConfigWriteFacts {
+            er_key: key.clone(),
+            er_registered: is_env_config_key(&key),
+            er_password_name: leaf_password_name(&key),
+            ..ConfigWriteFacts::default()
+        };
+        let route = env_route_decision(&facts);
+
+        if route.destination == "dotenv" {
+            // Secrets are scalar strings; a non-string JSON value is refused rather than
+            // stringified into a credential.
+            let Some(value_text) = value.as_str() else {
+                return Err(ConfigWriteError::SecretValueRefused);
+            };
+            if !key_is_allowed(&key) {
+                return Err(ConfigWriteError::SecretKeyRefused);
+            }
+            if !value_is_allowed(value_text) {
+                return Err(ConfigWriteError::SecretValueRefused);
+            }
+            // Empty profile means the injected launch home's `.env`; any other name is
+            // validated by `EnvWriter` before a path is built.
+            let profile_label = request.profile.clone();
+            let profile = if profile_label.is_empty() {
+                None
+            } else {
+                Some(profile_label.clone())
+            };
+            let writer = EnvWriter::new(self.home.clone(), profile);
+            writer
+                .set_secret(&key, value_text)
+                .map_err(|error| env_error_reason(&error))?;
+            return Ok(json!({
+                "ok": true,
+                "key": key,
+                "profile": profile_label,
+                "file": ".env",
+                "value": "<redacted>",
+            }));
+        }
+
+        // Belt and braces: even if a routing rule classified a credential-shaped key as YAML,
+        // it must never reach the comment-preserving writer.
+        if is_secret_config_key(&key) || leaf_password_name(&key) || !route.refusal.is_empty() {
+            return Err(ConfigWriteError::SecretMustUseEnv);
+        }
+        self.apply(&request.body, &request.profile)
+            .map_err(ConfigWriteError::Refused)
+    }
 }
 
 #[cfg(test)]
@@ -270,5 +407,152 @@ mod tests {
                 )
                 .is_err()
         );
+    }
+
+    fn secret_request(key: &str, value: &str, profile: &str) -> EnvWriteRequest {
+        EnvWriteRequest::new(json!({"key": key, "value": value}), profile.to_string())
+    }
+
+    #[test]
+    fn allowed_secret_writes_env_and_never_config_yaml() {
+        let home = temp_home("env-allowed");
+        let secret = "sk-prod-real-1234";
+        let service = ConfigWriteService::new(home.clone());
+        let result = service
+            .apply_with_env(&secret_request("OPENAI_API_KEY", secret, "default"))
+            .expect("allowed secret write");
+        assert_eq!(result["ok"], true);
+        assert_eq!(result["file"], ".env");
+
+        let env_text = std::fs::read_to_string(home.join(".env")).expect("env file");
+        assert!(
+            env_text.contains(secret),
+            "secret must land in .env: {env_text}"
+        );
+        assert!(
+            !home.join("config.yaml").exists(),
+            "a secret write must not create config.yaml"
+        );
+        let rendered = serde_json::to_string(&result).expect("serialize result");
+        assert!(
+            !rendered.contains(secret),
+            "response must not echo the secret: {rendered}"
+        );
+    }
+
+    #[test]
+    fn disallowed_secret_key_is_refused_without_any_write() {
+        let home = temp_home("env-bad-key");
+        let secret = "sk-secret-value-9f3c";
+        let service = ConfigWriteService::new(home.clone());
+        let refusal = service
+            .apply_with_env(&secret_request("api_key", secret, "default"))
+            .expect_err("lower-snake secret key must be refused");
+        assert_eq!(refusal, ConfigWriteError::SecretKeyRefused);
+        assert!(!home.join(".env").exists(), "no .env may be created");
+        assert!(
+            !home.join("config.yaml").exists(),
+            "no config.yaml may be created"
+        );
+    }
+
+    #[test]
+    fn disallowed_secret_value_leaves_the_env_file_byte_identical() {
+        let home = temp_home("env-bad-value");
+        let service = ConfigWriteService::new(home.clone());
+        service
+            .apply_with_env(&secret_request(
+                "OPENAI_API_KEY",
+                "sk-old-real-value",
+                "default",
+            ))
+            .expect("seed write");
+        let env_path = home.join(".env");
+        let before = std::fs::read_to_string(&env_path).expect("seeded env");
+
+        let refusal = service
+            .apply_with_env(&secret_request(
+                "OPENAI_API_KEY",
+                "sk-pro...WXYZ",
+                "default",
+            ))
+            .expect_err("display mask must be refused");
+        assert_eq!(refusal, ConfigWriteError::SecretValueRefused);
+
+        let after = std::fs::read_to_string(&env_path).expect("env after refusal");
+        assert_eq!(before, after, "a refused write must not rewrite .env");
+        let config = std::fs::read_to_string(home.join("config.yaml")).unwrap_or_default();
+        assert!(!config.contains("sk-old-real-value"));
+    }
+
+    #[test]
+    fn refusals_and_success_never_echo_the_submitted_value() {
+        let home = temp_home("env-no-echo");
+        let secret = "sk-OPAQUE-DO-NOT-ECHO-7731";
+        let service = ConfigWriteService::new(home);
+
+        let key_err = service
+            .apply_with_env(&secret_request("api_key", secret, "default"))
+            .expect_err("key refused");
+        assert!(!key_err.to_string().contains(secret));
+        assert!(!format!("{key_err:?}").contains(secret));
+
+        // A control character in the value is refused; the value still must not be echoed.
+        let bad_value = format!("{secret}\nleak");
+        let value_err = service
+            .apply_with_env(&secret_request("OPENAI_API_KEY", &bad_value, "default"))
+            .expect_err("value refused");
+        assert_eq!(value_err, ConfigWriteError::SecretValueRefused);
+        assert!(!value_err.to_string().contains(secret));
+        assert!(!format!("{value_err:?}").contains(secret));
+
+        let ok = service
+            .apply_with_env(&secret_request("OPENAI_API_KEY", secret, "default"))
+            .expect("allowed write");
+        assert!(
+            !serde_json::to_string(&ok)
+                .expect("serialize")
+                .contains(secret)
+        );
+    }
+
+    #[test]
+    fn named_profile_writes_its_own_env_and_refuses_bad_profile() {
+        let home = temp_home("env-profile");
+        let service = ConfigWriteService::new(home.clone());
+        service
+            .apply_with_env(&secret_request("OPENAI_API_KEY", "sk-work-value", "work"))
+            .expect("named profile write");
+        let scoped = home.join("profiles").join("work").join(".env");
+        let text = std::fs::read_to_string(&scoped).expect("scoped env file");
+        assert!(
+            text.contains("sk-work-value"),
+            "secret must land in profile env"
+        );
+        assert!(!home.join(".env").exists(), "no launch-home .env write");
+
+        let refusal = service
+            .apply_with_env(&secret_request(
+                "OPENAI_API_KEY",
+                "sk-any-value",
+                "../escape",
+            ))
+            .expect_err("invalid profile must be refused");
+        assert_eq!(refusal, ConfigWriteError::ProfileRefused);
+    }
+
+    #[test]
+    fn non_secret_keys_keep_the_comment_preserving_yaml_path() {
+        let home = temp_home("env-yaml-path");
+        let path = home.join("config.yaml");
+        std::fs::write(&path, "# keep me\nmodel: old\n").expect("seed config");
+        let service = ConfigWriteService::new(home);
+        let request =
+            EnvWriteRequest::new(json!({"key": "model", "value": "rust"}), "".to_string());
+        let result = service.apply_with_env(&request).expect("yaml write");
+        assert_eq!(result["file"], "config.yaml");
+        let text = std::fs::read_to_string(&path).expect("written config");
+        assert!(text.contains("# keep me"), "comment must survive: {text}");
+        assert!(text.contains("rust"), "value must land: {text}");
     }
 }

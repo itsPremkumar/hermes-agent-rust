@@ -1,0 +1,4703 @@
+{
+  "schema": "hermes-gateway-auxiliary-v1",
+  "partial": "no env/fs/clock/catalog/store/socket/network/config/secret reads; credentials are opaque presence/auth-type facts; key_env expansion, direct-api/moa alias unwrapping, client caching, semaphores, the real HTTP ladder and the profile-scope contextvar binding stay host-side",
+  "source": [
+    "agent/auxiliary_client.py::_resolve_task_provider_model / _get_aux_model_for_provider / _task_prefers_fast_model",
+    "agent/auxiliary_client.py::_try_configured_fallback_chain / _try_main_fallback_chain / _try_discovery_chain",
+    "agent/auxiliary_client.py::_effective_aux_timeout / _get_task_timeout / _get_task_no_progress_timeout",
+    "agent/auxiliary_client.py::_get_task_max_concurrency / _transient_retry_count / _aux_stream_total_ceiling",
+    "agent/auxiliary_client.py::_discovery_chain_allowed / _should_skip_same_provider_retry / _normalize_chain_label",
+    "agent/auxiliary_error_policy.py::fallback_label / same_provider_retry / auth_refresh / ladder_accepts",
+    "agent/auxiliary_health.py::fallback_candidate_quarantine_ttl / _custom_health_base_url",
+    "agent/auxiliary_task_config.py::_AUX_ROUTE_KEYS / _layer_over_inherited",
+    "hermes_cli/config_effective.py::load_user_config_effective (no DEFAULT_CONFIG merge; fail_closed)",
+    "hermes_cli/config_providers.py::_API_MODE_ALIASES (user-facing api-mode spellings)",
+    "agent/model_metadata.py::MINIMUM_CONTEXT_LENGTH",
+    "providers/README.md::profile.default_aux_model first",
+    "hermes_cli/AGENTS.md::.env = SECRETS ONLY / auxiliary = per-task side-LLM overrides",
+    "rust/hermes_providers/src/{relay,endpoint_resolve}.rs (existing pure codecs; reused, not duplicated)"
+  ],
+  "constants": {
+    "fast_model_tasks": [
+      "title_generation"
+    ],
+    "timeout_no_retry_tasks": [
+      "compression",
+      "title_generation",
+      "vision"
+    ],
+    "default_aux_timeout": 30.0,
+    "compression_timeout_floor": 300.0,
+    "no_progress_default": 60.0,
+    "ceiling_floor": 600.0,
+    "ceiling_multiplier": 4.0,
+    "default_transient_retries": 2,
+    "unhealthy_ttl_seconds": 600,
+    "minimum_context_length": 64000,
+    "quarantine_ttl_seconds": {
+      "rate limit": 60.0,
+      "connection error": 60.0,
+      "invalid provider response": 60.0,
+      "provider overloaded": 60.0,
+      "server error": 60.0
+    },
+    "relay_ops": {
+      "chat_completions": "openai.chat_completions",
+      "codex_responses": "openai.responses",
+      "anthropic_messages": "anthropic.messages"
+    },
+    "reason_labels": {
+      "auth": "auth error",
+      "auth_permanent": "auth error",
+      "billing": "payment error",
+      "rate_limit": "rate limit",
+      "upstream_rate_limit": "rate limit",
+      "model_not_found": "model not found",
+      "model_entitlement": "model incompatible with route",
+      "incomplete_response": "invalid provider response",
+      "overloaded": "provider overloaded",
+      "server_error": "server error",
+      "long_context_tier": "long context tier",
+      "timeout": "request timed out"
+    },
+    "special_relay_platforms": [
+      "api_server",
+      "local",
+      "relay",
+      "webhook"
+    ],
+    "local_server_aliases": [
+      "llama-cpp",
+      "llama.cpp",
+      "llamacpp",
+      "ollama",
+      "vllm"
+    ]
+  },
+  "cases": [
+    {
+      "id": "class_compression",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "class_vision",
+      "facts": {
+        "task": "vision",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "vision",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 30.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 600.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:vision"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "class_fast_title_opt_in",
+      "facts": {
+        "task": "title_generation",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": true,
+          "fast_model": "gpt-5.4-mini",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "fast",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 30.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 600.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:title_generation"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "class_fast_title_opt_out",
+      "facts": {
+        "task": "title_generation",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "critical",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 30.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 600.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:title_generation"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "class_moa",
+      "facts": {
+        "task": "moa_aggregator",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "moa",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 30.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 600.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:moa_aggregator"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "class_general",
+      "facts": {
+        "task": "summarize",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "general",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 30.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 600.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:summarize"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "route_explicit_wins",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "anthropic",
+        "requested_model": "claude-opus-5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "anthropic",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "anthropic",
+        "model": "claude-opus-5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "route_task_config_fallback",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "",
+        "requested_model": "",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "gemini",
+          "model": "gemini-3.6-flash",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "gemini",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "gemini",
+        "model": "gemini-3.6-flash",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "route_auto_sentinel_model",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "auto",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "gpt-5.4-mini",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "openai",
+        "model": "gpt-5.4-mini",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "route_base_url_becomes_custom",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "",
+        "requested_model": "local-model",
+        "requested_base_url": "https://proxy.example/v1",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "custom",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "custom",
+        "model": "local-model",
+        "base_url": "https://proxy.example/v1",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "route_local_alias_becomes_custom",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "ollama",
+        "requested_model": "llama3",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "http://localhost:11434/v1",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "custom",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "custom",
+        "model": "llama3",
+        "base_url": "http://localhost:11434/v1",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "route_explicit_adopts_task_base_url",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "anthropic",
+        "requested_model": "claude-opus-5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "https://proxy.example/v1",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "anthropic",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "anthropic",
+        "model": "claude-opus-5",
+        "base_url": "https://proxy.example/v1",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "route_anthropic_endpoint_mode",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "",
+        "requested_model": "minimax",
+        "requested_base_url": "https://api.example.com/anthropic/v1",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "custom",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "custom",
+        "model": "minimax",
+        "base_url": "https://api.example.com/anthropic/v1",
+        "api_mode": "anthropic_messages",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "anthropic.messages",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "route_api_mode_alias_responses",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "custom",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "https://proxy.example/v1",
+          "api_mode": "responses",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "custom",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "custom",
+        "model": "gpt-5.5",
+        "base_url": "https://proxy.example/v1",
+        "api_mode": "codex_responses",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.responses",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "auth_api_key_default",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "auth_oauth_external",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "anthropic",
+        "requested_model": "claude-opus-5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "anthropic",
+            "auth_type": "oauth_external",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "anthropic",
+        "model": "claude-opus-5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "oauth",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "auth_aws_sdk",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "bedrock",
+        "requested_model": "meta.llama3",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "bedrock",
+            "auth_type": "aws_sdk",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "bedrock",
+        "model": "meta.llama3",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "aws",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "auth_vertex_alias",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "vertex",
+        "requested_model": "gemini-2.5-pro",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "vertex",
+            "auth_type": "vertex",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "vertex",
+        "model": "gemini-2.5-pro",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "vertex",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "auth_external_process",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "custom",
+        "requested_model": "cli-model",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "https://proxy.example/v1",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "custom",
+            "auth_type": "external_process",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "custom",
+        "model": "cli-model",
+        "base_url": "https://proxy.example/v1",
+        "api_mode": "chat_completions",
+        "auth_mode": "external_process",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "auth_missing_credential_refused",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "refused",
+        "reason": "missing_credentials",
+        "task_class": "compression",
+        "provider": "",
+        "model": "",
+        "base_url": "",
+        "api_mode": "",
+        "auth_mode": "none",
+        "selected_label": "",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "unbound_context",
+          "operation": "",
+          "call_role": ""
+        },
+        "same_provider_retry": false,
+        "fail_closed": true
+      }
+    },
+    {
+      "id": "auth_invalid_credential_refused",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": false,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "refused",
+        "reason": "missing_credentials",
+        "task_class": "compression",
+        "provider": "",
+        "model": "",
+        "base_url": "",
+        "api_mode": "",
+        "auth_mode": "none",
+        "selected_label": "",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "unbound_context",
+          "operation": "",
+          "call_role": ""
+        },
+        "same_provider_retry": false,
+        "fail_closed": true
+      }
+    },
+    {
+      "id": "auth_unsupported_type_refused",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "mystery-auth",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "refused",
+        "reason": "unsupported_auth_type",
+        "task_class": "compression",
+        "provider": "",
+        "model": "",
+        "base_url": "",
+        "api_mode": "",
+        "auth_mode": "none",
+        "selected_label": "",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "unbound_context",
+          "operation": "",
+          "call_role": ""
+        },
+        "same_provider_retry": false,
+        "fail_closed": true
+      }
+    },
+    {
+      "id": "fallback_configured_chain",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": [
+            {
+              "provider": "anthropic",
+              "model": "claude-opus-5",
+              "base_url": "",
+              "api_mode": "",
+              "order": 1,
+              "available": true,
+              "cooling_down": false,
+              "unhealthy": false,
+              "credential_present": true,
+              "context_ok": true
+            },
+            {
+              "provider": "gemini",
+              "model": "gemini-3.6-flash",
+              "base_url": "",
+              "api_mode": "",
+              "order": 0,
+              "available": true,
+              "cooling_down": false,
+              "unhealthy": false,
+              "credential_present": true,
+              "context_ok": true
+            }
+          ]
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "rate_limit",
+          "retryable": true,
+          "should_fallback": true,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "fallback",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [
+          "gemini/gemini-3.6-flash",
+          "anthropic/claude-opus-5"
+        ],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": true,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "fallback_order_deterministic",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": [
+            {
+              "provider": "gemini",
+              "model": "gemini-3.6-flash",
+              "base_url": "",
+              "api_mode": "",
+              "order": 2,
+              "available": true,
+              "cooling_down": false,
+              "unhealthy": false,
+              "credential_present": true,
+              "context_ok": true
+            },
+            {
+              "provider": "anthropic",
+              "model": "claude-opus-5",
+              "base_url": "",
+              "api_mode": "",
+              "order": 0,
+              "available": true,
+              "cooling_down": false,
+              "unhealthy": false,
+              "credential_present": true,
+              "context_ok": true
+            },
+            {
+              "provider": "openai",
+              "model": "gpt-5.4",
+              "base_url": "",
+              "api_mode": "",
+              "order": 0,
+              "available": true,
+              "cooling_down": false,
+              "unhealthy": false,
+              "credential_present": true,
+              "context_ok": true
+            },
+            {
+              "provider": "anthropic",
+              "model": "claude-opus-5",
+              "base_url": "",
+              "api_mode": "",
+              "order": 5,
+              "available": true,
+              "cooling_down": false,
+              "unhealthy": false,
+              "credential_present": true,
+              "context_ok": true
+            }
+          ]
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "server_error",
+          "retryable": true,
+          "should_fallback": true,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "fallback",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [
+          "anthropic/claude-opus-5",
+          "openai/gpt-5.4",
+          "gemini/gemini-3.6-flash"
+        ],
+        "skips": [
+          {
+            "label": "fallback_chain[3](anthropic)",
+            "reason": "repeated_lane"
+          }
+        ],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": true,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "fallback_auth_skips_same_provider",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": [
+            {
+              "provider": "openai",
+              "model": "gpt-5.4",
+              "base_url": "",
+              "api_mode": "",
+              "order": 0,
+              "available": true,
+              "cooling_down": false,
+              "unhealthy": false,
+              "credential_present": true,
+              "context_ok": true
+            },
+            {
+              "provider": "anthropic",
+              "model": "claude-opus-5",
+              "base_url": "",
+              "api_mode": "",
+              "order": 1,
+              "available": true,
+              "cooling_down": false,
+              "unhealthy": false,
+              "credential_present": true,
+              "context_ok": true
+            }
+          ]
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "auth",
+          "retryable": false,
+          "should_fallback": true,
+          "should_rotate_credential": true,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "fallback",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [
+          "anthropic/claude-opus-5"
+        ],
+        "skips": [
+          {
+            "label": "fallback_chain[0](openai)",
+            "reason": "same_provider_auth"
+          }
+        ],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "fallback_skips_unhealthy_and_cooling",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": [
+            {
+              "provider": "anthropic",
+              "model": "claude-opus-5",
+              "base_url": "",
+              "api_mode": "",
+              "order": 0,
+              "available": true,
+              "cooling_down": false,
+              "unhealthy": true,
+              "credential_present": true,
+              "context_ok": true
+            },
+            {
+              "provider": "gemini",
+              "model": "gemini-3.6-flash",
+              "base_url": "",
+              "api_mode": "",
+              "order": 1,
+              "available": true,
+              "cooling_down": true,
+              "unhealthy": false,
+              "credential_present": true,
+              "context_ok": true
+            },
+            {
+              "provider": "openai",
+              "model": "gpt-5.4",
+              "base_url": "",
+              "api_mode": "",
+              "order": 2,
+              "available": true,
+              "cooling_down": false,
+              "unhealthy": false,
+              "credential_present": true,
+              "context_ok": true
+            }
+          ]
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "timeout",
+          "retryable": true,
+          "should_fallback": true,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "fallback",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [
+          "openai/gpt-5.4"
+        ],
+        "skips": [
+          {
+            "label": "fallback_chain[0](anthropic)",
+            "reason": "unhealthy"
+          },
+          {
+            "label": "fallback_chain[1](gemini)",
+            "reason": "cooling_down"
+          }
+        ],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "fallback_skips_missing_credentials",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": [
+            {
+              "provider": "anthropic",
+              "model": "claude-opus-5",
+              "base_url": "",
+              "api_mode": "",
+              "order": 0,
+              "available": true,
+              "cooling_down": false,
+              "unhealthy": false,
+              "credential_present": false,
+              "context_ok": true
+            },
+            {
+              "provider": "gemini",
+              "model": "gemini-3.6-flash",
+              "base_url": "",
+              "api_mode": "",
+              "order": 1,
+              "available": true,
+              "cooling_down": false,
+              "unhealthy": false,
+              "credential_present": true,
+              "context_ok": true
+            }
+          ]
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "billing",
+          "retryable": false,
+          "should_fallback": true,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "fallback",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [
+          "gemini/gemini-3.6-flash"
+        ],
+        "skips": [
+          {
+            "label": "fallback_chain[0](anthropic)",
+            "reason": "missing_credentials"
+          }
+        ],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "fallback_compression_context_floor",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": [
+            {
+              "provider": "anthropic",
+              "model": "claude-opus-5",
+              "base_url": "",
+              "api_mode": "",
+              "order": 0,
+              "available": true,
+              "cooling_down": false,
+              "unhealthy": false,
+              "credential_present": true,
+              "context_ok": false
+            },
+            {
+              "provider": "gemini",
+              "model": "gemini-3.6-flash",
+              "base_url": "",
+              "api_mode": "",
+              "order": 1,
+              "available": true,
+              "cooling_down": false,
+              "unhealthy": false,
+              "credential_present": true,
+              "context_ok": true
+            }
+          ]
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "context_overflow",
+          "retryable": false,
+          "should_fallback": true,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "fallback",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [
+          "gemini/gemini-3.6-flash"
+        ],
+        "skips": [
+          {
+            "label": "fallback_chain[0](anthropic) (context_too_small)",
+            "reason": "context_too_small"
+          }
+        ],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "fallback_terminal_reason_no_fallback",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": [
+            {
+              "provider": "anthropic",
+              "model": "claude-opus-5",
+              "base_url": "",
+              "api_mode": "",
+              "order": 0,
+              "available": true,
+              "cooling_down": false,
+              "unhealthy": false,
+              "credential_present": true,
+              "context_ok": true
+            }
+          ]
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "content_policy_blocked",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [
+          "anthropic/claude-opus-5"
+        ],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "fallback_main_chain",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [
+          {
+            "provider": "gemini",
+            "model": "gemini-3.6-flash",
+            "base_url": "",
+            "api_mode": "",
+            "order": 0,
+            "available": true,
+            "cooling_down": false,
+            "unhealthy": false,
+            "credential_present": true,
+            "context_ok": true
+          }
+        ],
+        "candidates": [],
+        "failure": {
+          "reason": "overloaded",
+          "retryable": true,
+          "should_fallback": true,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "fallback",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [
+          "gemini/gemini-3.6-flash"
+        ],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": true,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "fallback_repeated_lane",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": [
+            {
+              "provider": "anthropic",
+              "model": "claude-opus-5",
+              "base_url": "",
+              "api_mode": "",
+              "order": 0,
+              "available": true,
+              "cooling_down": false,
+              "unhealthy": false,
+              "credential_present": true,
+              "context_ok": true
+            },
+            {
+              "provider": "anthropic",
+              "model": "claude-opus-5",
+              "base_url": "",
+              "api_mode": "",
+              "order": 1,
+              "available": true,
+              "cooling_down": false,
+              "unhealthy": false,
+              "credential_present": true,
+              "context_ok": true
+            }
+          ]
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "server_error",
+          "retryable": false,
+          "should_fallback": true,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "fallback",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [
+          "anthropic/claude-opus-5"
+        ],
+        "skips": [
+          {
+            "label": "fallback_chain[1](anthropic)",
+            "reason": "repeated_lane"
+          }
+        ],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "fallback_limit_caps_order",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": [
+            {
+              "provider": "gemini",
+              "model": "gemini-3.6-flash",
+              "base_url": "",
+              "api_mode": "",
+              "order": 0,
+              "available": true,
+              "cooling_down": false,
+              "unhealthy": false,
+              "credential_present": true,
+              "context_ok": true
+            },
+            {
+              "provider": "anthropic",
+              "model": "claude-opus-5",
+              "base_url": "",
+              "api_mode": "",
+              "order": 1,
+              "available": true,
+              "cooling_down": false,
+              "unhealthy": false,
+              "credential_present": true,
+              "context_ok": true
+            }
+          ]
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "rate_limit",
+          "retryable": false,
+          "should_fallback": true,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 1
+      },
+      "expected": {
+        "verdict": "fallback",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [
+          "gemini/gemini-3.6-flash"
+        ],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "discovery_first_available",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "auto",
+        "requested_model": "",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openrouter",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [
+          {
+            "provider": "openrouter",
+            "model": "nvidia/nemotron:free",
+            "base_url": "",
+            "api_mode": "",
+            "order": 0,
+            "available": true,
+            "cooling_down": false,
+            "unhealthy": false,
+            "credential_present": true,
+            "context_ok": true
+          }
+        ],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "openrouter",
+        "model": "nvidia/nemotron:free",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "discovery(openrouter)",
+        "fallback_order": [
+          "openrouter/nvidia/nemotron:free"
+        ],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "discovery_skips_unhealthy",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "auto",
+        "requested_model": "",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "nous",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [
+          {
+            "provider": "openrouter",
+            "model": "nvidia/nemotron:free",
+            "base_url": "",
+            "api_mode": "",
+            "order": 0,
+            "available": true,
+            "cooling_down": false,
+            "unhealthy": true,
+            "credential_present": true,
+            "context_ok": true
+          },
+          {
+            "provider": "nous",
+            "model": "google/gemini-3.6-flash",
+            "base_url": "",
+            "api_mode": "",
+            "order": 1,
+            "available": true,
+            "cooling_down": false,
+            "unhealthy": false,
+            "credential_present": true,
+            "context_ok": true
+          }
+        ],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "nous",
+        "model": "google/gemini-3.6-flash",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "discovery(nous)",
+        "fallback_order": [
+          "nous/google/gemini-3.6-flash"
+        ],
+        "skips": [
+          {
+            "label": "discovery(openrouter)",
+            "reason": "unhealthy"
+          }
+        ],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "discovery_not_allowed_with_main_provider",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "auto",
+        "requested_model": "",
+        "requested_base_url": "",
+        "main_provider": "anthropic",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [],
+        "main_chain": [],
+        "candidates": [
+          {
+            "provider": "openrouter",
+            "model": "nvidia/nemotron:free",
+            "base_url": "",
+            "api_mode": "",
+            "order": 0,
+            "available": true,
+            "cooling_down": false,
+            "unhealthy": false,
+            "credential_present": true,
+            "context_ok": true
+          }
+        ],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "refused",
+        "reason": "discovery_not_allowed",
+        "task_class": "compression",
+        "provider": "",
+        "model": "",
+        "base_url": "",
+        "api_mode": "",
+        "auth_mode": "none",
+        "selected_label": "",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "unbound_context",
+          "operation": "",
+          "call_role": ""
+        },
+        "same_provider_retry": false,
+        "fail_closed": true
+      }
+    },
+    {
+      "id": "discovery_exhausted_refused",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "auto",
+        "requested_model": "",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "refused",
+        "reason": "no_provider_available",
+        "task_class": "compression",
+        "provider": "",
+        "model": "",
+        "base_url": "",
+        "api_mode": "",
+        "auth_mode": "none",
+        "selected_label": "",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "unbound_context",
+          "operation": "",
+          "call_role": ""
+        },
+        "same_provider_retry": false,
+        "fail_closed": true
+      }
+    },
+    {
+      "id": "relay_owns_default_platform",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": true,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "relay_owns_platform",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "relay_direct_optout",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": true,
+          "allow_direct_platforms": true,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "relay_fronted_platform",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": true,
+          "allow_direct_platforms": true,
+          "platform": "slack",
+          "fronted_platforms": [
+            "slack"
+          ],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "relay_owns_platform",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "relay_local_never_fronted",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": true,
+          "allow_direct_platforms": false,
+          "platform": "local",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "relay_operation_unavailable",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "custom",
+        "requested_model": "mystery-wire",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "https://proxy.example/v1",
+          "api_mode": "custom_wire",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "custom",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": true,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "custom",
+        "model": "mystery-wire",
+        "base_url": "https://proxy.example/v1",
+        "api_mode": "custom_wire",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "relay_operation_unavailable",
+          "operation": "custom",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "relay_unbound_context",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": true,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": false,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "unbound_context",
+          "operation": "openai.chat_completions",
+          "call_role": ""
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "caps_compression_floor",
+      "facts": {
+        "task": "compression",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": 15.0,
+          "no_progress_timeout": 120.0,
+          "max_concurrency": 4,
+          "transient_retries": 99,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": 30.0,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "compression",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 120.0,
+          "max_concurrency": 4,
+          "transient_retries": 6,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:compression"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "caps_explicit_timeout_wins",
+      "facts": {
+        "task": "summarize",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": 15.0,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": -2,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": 45.0,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "general",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 45.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 0,
+          "stream_ceiling": 600.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:summarize"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "caps_bool_timeout_rejected",
+      "facts": {
+        "task": "summarize",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": true,
+          "no_progress_timeout": true,
+          "max_concurrency": true,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "general",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 30.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 600.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:summarize"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "caps_vision_no_concurrency",
+      "facts": {
+        "task": "vision",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": 4,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "vision",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 30.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 600.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:vision"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "caps_retries_default",
+      "facts": {
+        "task": "summarize",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "general",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 30.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 600.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:summarize"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "fail_closed_unbound_profile",
+      "facts": {
+        "task": "compression",
+        "profile_bound": false,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "refused",
+        "reason": "unbound_profile",
+        "task_class": "compression",
+        "provider": "",
+        "model": "",
+        "base_url": "",
+        "api_mode": "",
+        "auth_mode": "none",
+        "selected_label": "",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 300.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 1200.0
+        },
+        "relay": {
+          "decision": "unbound_context",
+          "operation": "",
+          "call_role": ""
+        },
+        "same_provider_retry": false,
+        "fail_closed": true
+      }
+    },
+    {
+      "id": "fail_closed_unbound_profile_vision",
+      "facts": {
+        "task": "vision",
+        "profile_bound": false,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "",
+          "retryable": false,
+          "should_fallback": false,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "refused",
+        "reason": "unbound_profile",
+        "task_class": "vision",
+        "provider": "",
+        "model": "",
+        "base_url": "",
+        "api_mode": "",
+        "auth_mode": "none",
+        "selected_label": "",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 30.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 600.0
+        },
+        "relay": {
+          "decision": "unbound_context",
+          "operation": "",
+          "call_role": ""
+        },
+        "same_provider_retry": false,
+        "fail_closed": true
+      }
+    },
+    {
+      "id": "retry_transient_kept",
+      "facts": {
+        "task": "summarize",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "timeout",
+          "retryable": true,
+          "should_fallback": true,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "general",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 30.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 600.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:summarize"
+        },
+        "same_provider_retry": true,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "retry_critical_timeout_skipped",
+      "facts": {
+        "task": "vision",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "timeout",
+          "retryable": true,
+          "should_fallback": true,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": ""
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "vision",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 30.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 600.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:vision"
+        },
+        "same_provider_retry": false,
+        "fail_closed": false
+      }
+    },
+    {
+      "id": "retry_no_progress_carveout",
+      "facts": {
+        "task": "vision",
+        "profile_bound": true,
+        "requested_provider": "openai",
+        "requested_model": "gpt-5.5",
+        "requested_base_url": "",
+        "main_provider": "",
+        "task_config": {
+          "provider": "",
+          "model": "",
+          "base_url": "",
+          "api_mode": "",
+          "timeout": null,
+          "no_progress_timeout": null,
+          "max_concurrency": null,
+          "transient_retries": null,
+          "prefer_fast_model": false,
+          "fast_model": "",
+          "fallback_chain": []
+        },
+        "explicit_timeout": null,
+        "credentials": [
+          {
+            "provider": "openai",
+            "auth_type": "api_key",
+            "present": true,
+            "valid": true
+          }
+        ],
+        "main_chain": [],
+        "candidates": [],
+        "failure": {
+          "reason": "timeout",
+          "retryable": true,
+          "should_fallback": true,
+          "should_rotate_credential": false,
+          "transport": "",
+          "quota_exhausted": false,
+          "rung_spent": false,
+          "hook_declines_fallback": false,
+          "message": "no-progress timeout after 60s"
+        },
+        "relay": {
+          "relay_url_set": false,
+          "allow_direct_platforms": false,
+          "platform": "telegram",
+          "fronted_platforms": [],
+          "context_bound": true,
+          "attempt_count": 0
+        },
+        "fallback_limit": 3
+      },
+      "expected": {
+        "verdict": "routed",
+        "reason": "",
+        "task_class": "vision",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "base_url": "",
+        "api_mode": "chat_completions",
+        "auth_mode": "api_key",
+        "selected_label": "primary",
+        "fallback_order": [],
+        "skips": [],
+        "sequence": {
+          "effective_timeout": 30.0,
+          "no_progress_timeout": 60.0,
+          "max_concurrency": null,
+          "transient_retries": 2,
+          "stream_ceiling": 600.0
+        },
+        "relay": {
+          "decision": "direct_allowed",
+          "operation": "openai.chat_completions",
+          "call_role": "auxiliary:vision"
+        },
+        "same_provider_retry": true,
+        "fail_closed": false
+      }
+    }
+  ]
+}

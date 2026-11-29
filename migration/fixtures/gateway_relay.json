@@ -1,0 +1,2264 @@
+{
+  "schema": {
+    "sources": {
+      "ws_transport": "gateway/relay/ws_transport.py",
+      "auth": "gateway/relay/auth.py",
+      "descriptor": "gateway/relay/descriptor.py",
+      "adapter": "gateway/relay/adapter.py",
+      "egress": "gateway/relay/egress.py",
+      "methods_bot_relay": "tui_gateway/methods_bot_relay.py"
+    },
+    "constants": {
+      "unauthorized_close_code": 4401,
+      "expired_close_reason": "expired",
+      "upgrade_ttl_seconds": 300,
+      "contract_version": 1,
+      "legacy_ops": [
+        "send",
+        "edit",
+        "typing",
+        "follow_up"
+      ],
+      "default_max_message_length": 4096,
+      "seen_inbound_max": 512,
+      "frame_handler_types": [
+        "descriptor",
+        "inbound",
+        "going_idle_ack",
+        "outbound_result",
+        "interrupt_inbound",
+        "passthrough_forward"
+      ],
+      "echoed_frame_types": [
+        "hello",
+        "outbound",
+        "interrupt",
+        "inbound_ack",
+        "going_idle"
+      ],
+      "permanent_refusals": [
+        "permission_denied",
+        "invalid_params",
+        "admission_conflict",
+        "profile_mismatch",
+        "not_found"
+      ],
+      "ambiguous_reader_exit_ops": [
+        "send_media"
+      ],
+      "bot_relay_methods": [
+        "bot_relay.roster.sync",
+        "bot_relay.outbox.drain",
+        "bot_relay.deliver",
+        "bot_relay.reply"
+      ],
+      "turn_max_attempts": 2,
+      "handle_regex": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$",
+      "handshake_timeout_s": 30,
+      "outbound_timeout_s": 30,
+      "teardown_await_timeout_s": 1,
+      "disconnect_drain_grace_s": 5,
+      "go_idle_on_disconnect_timeout_s": 2,
+      "redial_hold_max_s": 60
+    },
+    "note": "Pure relay/WS-bridge decisions; no I/O, no token/secret emission."
+  },
+  "cases": {
+    "frame": [
+      {
+        "name": "descriptor",
+        "input": {
+          "frame": {
+            "type": "descriptor",
+            "event": {}
+          }
+        },
+        "expected": {
+          "kind": "descriptor",
+          "handler": "_on_descriptor",
+          "routed": true
+        }
+      },
+      {
+        "name": "inbound",
+        "input": {
+          "frame": {
+            "type": "inbound",
+            "event": {}
+          }
+        },
+        "expected": {
+          "kind": "inbound",
+          "handler": "_on_inbound",
+          "routed": true
+        }
+      },
+      {
+        "name": "going_idle_ack",
+        "input": {
+          "frame": {
+            "type": "going_idle_ack",
+            "event": {}
+          }
+        },
+        "expected": {
+          "kind": "going_idle_ack",
+          "handler": "_on_going_idle_ack",
+          "routed": true
+        }
+      },
+      {
+        "name": "outbound_result",
+        "input": {
+          "frame": {
+            "type": "outbound_result",
+            "event": {}
+          }
+        },
+        "expected": {
+          "kind": "outbound_result",
+          "handler": "_on_outbound_result",
+          "routed": true
+        }
+      },
+      {
+        "name": "interrupt_inbound",
+        "input": {
+          "frame": {
+            "type": "interrupt_inbound",
+            "event": {}
+          }
+        },
+        "expected": {
+          "kind": "interrupt_inbound",
+          "handler": "_on_interrupt_inbound",
+          "routed": true
+        }
+      },
+      {
+        "name": "passthrough_forward",
+        "input": {
+          "frame": {
+            "type": "passthrough_forward",
+            "event": {}
+          }
+        },
+        "expected": {
+          "kind": "passthrough_forward",
+          "handler": "_on_passthrough_forward",
+          "routed": true
+        }
+      },
+      {
+        "name": "echo_hello",
+        "input": {
+          "frame": {
+            "type": "hello"
+          }
+        },
+        "expected": {
+          "kind": "ignored_echo",
+          "handler": "",
+          "routed": false
+        }
+      },
+      {
+        "name": "echo_outbound",
+        "input": {
+          "frame": {
+            "type": "outbound"
+          }
+        },
+        "expected": {
+          "kind": "ignored_echo",
+          "handler": "",
+          "routed": false
+        }
+      },
+      {
+        "name": "echo_interrupt",
+        "input": {
+          "frame": {
+            "type": "interrupt"
+          }
+        },
+        "expected": {
+          "kind": "ignored_echo",
+          "handler": "",
+          "routed": false
+        }
+      },
+      {
+        "name": "echo_inbound_ack",
+        "input": {
+          "frame": {
+            "type": "inbound_ack"
+          }
+        },
+        "expected": {
+          "kind": "ignored_echo",
+          "handler": "",
+          "routed": false
+        }
+      },
+      {
+        "name": "echo_going_idle",
+        "input": {
+          "frame": {
+            "type": "going_idle"
+          }
+        },
+        "expected": {
+          "kind": "ignored_echo",
+          "handler": "",
+          "routed": false
+        }
+      },
+      {
+        "name": "unknown_type",
+        "input": {
+          "frame": {
+            "type": "future_op"
+          }
+        },
+        "expected": {
+          "kind": "ignored_unknown",
+          "handler": "",
+          "routed": false
+        }
+      },
+      {
+        "name": "non_object",
+        "input": {
+          "frame": 7
+        },
+        "expected": {
+          "kind": "malformed",
+          "handler": "",
+          "routed": false
+        }
+      },
+      {
+        "name": "non_string_type",
+        "input": {
+          "frame": {
+            "type": 9
+          }
+        },
+        "expected": {
+          "kind": "malformed",
+          "handler": "",
+          "routed": false
+        }
+      }
+    ],
+    "token": [
+      {
+        "name": "valid",
+        "input": {
+          "token": "Bearer Z2F0ZXdheS03OjMwMDo5YWJkYzdkMDAzMTI3ZTg2MTgwOTBjOGM5YmQ2YjI3ZjRkY2U4Y2YzZDc5YjAyYjkzZmRmZWY1ZGFlYmQ3YTQ1",
+          "now": 10
+        },
+        "expected": {
+          "well_formed": true,
+          "payload": "gateway-7",
+          "exp": 300,
+          "expired": false,
+          "signature_shape_ok": true
+        }
+      },
+      {
+        "name": "expired_at_boundary",
+        "input": {
+          "token": "Bearer Z2F0ZXdheS03OjEwMDoyNTBjN2I5ZTA4Yzg3Mjk0Nzk5NThiNTI2ZTVjMDJkNjc0YWU3MmY4NTNiMTYyYjYxMjAwYTk4ZmNkZGE3Yjg1",
+          "now": 100
+        },
+        "expected": {
+          "well_formed": true,
+          "payload": "gateway-7",
+          "exp": 100,
+          "expired": true,
+          "signature_shape_ok": true
+        }
+      },
+      {
+        "name": "never_expires",
+        "input": {
+          "token": "Bearer Z2F0ZXdheS03OjA6ODk4ZWU1ZmU5MGEwODE5ZTRhMDViNjZlZDFhNjRmYWIwMDgzODQzMzZlYjJhODgwYTQyMDE3NzM3ZjgwNGZhNA",
+          "now": 999999
+        },
+        "expected": {
+          "well_formed": true,
+          "payload": "gateway-7",
+          "exp": 0,
+          "expired": false,
+          "signature_shape_ok": true
+        }
+      },
+      {
+        "name": "bare_token",
+        "input": {
+          "token": "Z2F0ZXdheS03OjMwMDo5YWJkYzdkMDAzMTI3ZTg2MTgwOTBjOGM5YmQ2YjI3ZjRkY2U4Y2YzZDc5YjAyYjkzZmRmZWY1ZGFlYmQ3YTQ1",
+          "now": 10
+        },
+        "expected": {
+          "well_formed": true,
+          "payload": "gateway-7",
+          "exp": 300,
+          "expired": false,
+          "signature_shape_ok": true
+        }
+      },
+      {
+        "name": "bad_base64",
+        "input": {
+          "token": "Bearer !!!not-base64!!!",
+          "now": 10
+        },
+        "expected": {
+          "well_formed": false,
+          "payload": "",
+          "exp": 0,
+          "expired": false,
+          "signature_shape_ok": false
+        }
+      },
+      {
+        "name": "missing_signature",
+        "input": {
+          "token": "Bearer Z2lkOjEwMA==",
+          "now": 10
+        },
+        "expected": {
+          "well_formed": false,
+          "payload": "",
+          "exp": 0,
+          "expired": false,
+          "signature_shape_ok": false
+        }
+      },
+      {
+        "name": "bad_exp",
+        "input": {
+          "token": "Bearer Z2lkOm5vdC1udW1iZXI6YWJj",
+          "now": 10
+        },
+        "expected": {
+          "well_formed": false,
+          "payload": "",
+          "exp": 0,
+          "expired": false,
+          "signature_shape_ok": false
+        }
+      }
+    ],
+    "auth_close": [
+      {
+        "name": "deliberate_close",
+        "input": {
+          "close_code": 4401,
+          "close_reason": "",
+          "handshake_succeeded": true,
+          "generation": 1,
+          "auth_retry_generation": null,
+          "auth_retry_pending": false,
+          "closing": true,
+          "dialer_running": false,
+          "reconnect": true,
+          "already_revoked": false
+        },
+        "expected": {
+          "action": "intentional_close",
+          "revoked": false,
+          "fresh_token_retry": false,
+          "supervisor": false,
+          "retry_pending": false
+        }
+      },
+      {
+        "name": "cold_start_4401",
+        "input": {
+          "close_code": 4401,
+          "close_reason": "",
+          "handshake_succeeded": false,
+          "generation": 1,
+          "auth_retry_generation": null,
+          "auth_retry_pending": false,
+          "closing": false,
+          "dialer_running": false,
+          "reconnect": true,
+          "already_revoked": false
+        },
+        "expected": {
+          "action": "cold_start_retryable",
+          "revoked": false,
+          "fresh_token_retry": false,
+          "supervisor": true,
+          "retry_pending": false
+        }
+      },
+      {
+        "name": "expired_reason",
+        "input": {
+          "close_code": 4401,
+          "close_reason": "expired",
+          "handshake_succeeded": true,
+          "generation": 1,
+          "auth_retry_generation": null,
+          "auth_retry_pending": false,
+          "closing": false,
+          "dialer_running": false,
+          "reconnect": true,
+          "already_revoked": false
+        },
+        "expected": {
+          "action": "expired_token",
+          "revoked": false,
+          "fresh_token_retry": false,
+          "supervisor": true,
+          "retry_pending": false
+        }
+      },
+      {
+        "name": "expired_reason_casefold",
+        "input": {
+          "close_code": 4401,
+          "close_reason": "Expired",
+          "handshake_succeeded": true,
+          "generation": 1,
+          "auth_retry_generation": null,
+          "auth_retry_pending": false,
+          "closing": false,
+          "dialer_running": false,
+          "reconnect": true,
+          "already_revoked": false
+        },
+        "expected": {
+          "action": "expired_token",
+          "revoked": false,
+          "fresh_token_retry": false,
+          "supervisor": true,
+          "retry_pending": false
+        }
+      },
+      {
+        "name": "provisional_4401",
+        "input": {
+          "close_code": 4401,
+          "close_reason": "",
+          "handshake_succeeded": true,
+          "generation": 1,
+          "auth_retry_generation": null,
+          "auth_retry_pending": false,
+          "closing": false,
+          "dialer_running": false,
+          "reconnect": true,
+          "already_revoked": false
+        },
+        "expected": {
+          "action": "provisional_fresh_token_retry",
+          "revoked": false,
+          "fresh_token_retry": true,
+          "supervisor": false,
+          "retry_pending": true
+        }
+      },
+      {
+        "name": "provisional_with_dialer",
+        "input": {
+          "close_code": 4401,
+          "close_reason": "",
+          "handshake_succeeded": true,
+          "generation": 1,
+          "auth_retry_generation": null,
+          "auth_retry_pending": false,
+          "closing": false,
+          "dialer_running": true,
+          "reconnect": true,
+          "already_revoked": false
+        },
+        "expected": {
+          "action": "provisional_fresh_token_retry",
+          "revoked": false,
+          "fresh_token_retry": false,
+          "supervisor": false,
+          "retry_pending": false
+        }
+      },
+      {
+        "name": "second_strike",
+        "input": {
+          "close_code": 4401,
+          "close_reason": "",
+          "handshake_succeeded": true,
+          "generation": 5,
+          "auth_retry_generation": 5,
+          "auth_retry_pending": false,
+          "closing": false,
+          "dialer_running": false,
+          "reconnect": true,
+          "already_revoked": false
+        },
+        "expected": {
+          "action": "fresh_token_refused",
+          "revoked": true,
+          "fresh_token_retry": false,
+          "supervisor": false,
+          "retry_pending": false
+        }
+      },
+      {
+        "name": "network_close_reconnect",
+        "input": {
+          "close_code": 1006,
+          "close_reason": "",
+          "handshake_succeeded": false,
+          "generation": 1,
+          "auth_retry_generation": null,
+          "auth_retry_pending": false,
+          "closing": false,
+          "dialer_running": false,
+          "reconnect": true,
+          "already_revoked": false
+        },
+        "expected": {
+          "action": "supervisor_reconnect",
+          "revoked": false,
+          "fresh_token_retry": false,
+          "supervisor": false,
+          "retry_pending": false
+        }
+      },
+      {
+        "name": "network_close_no_reconnect",
+        "input": {
+          "close_code": 1006,
+          "close_reason": "",
+          "handshake_succeeded": false,
+          "generation": 1,
+          "auth_retry_generation": null,
+          "auth_retry_pending": false,
+          "closing": false,
+          "dialer_running": false,
+          "reconnect": false,
+          "already_revoked": false
+        },
+        "expected": {
+          "action": "non_auth_close",
+          "revoked": false,
+          "fresh_token_retry": false,
+          "supervisor": false,
+          "retry_pending": false
+        }
+      },
+      {
+        "name": "already_revoked",
+        "input": {
+          "close_code": 1006,
+          "close_reason": "",
+          "handshake_succeeded": false,
+          "generation": 1,
+          "auth_retry_generation": null,
+          "auth_retry_pending": false,
+          "closing": false,
+          "dialer_running": false,
+          "reconnect": true,
+          "already_revoked": true
+        },
+        "expected": {
+          "action": "non_auth_close",
+          "revoked": true,
+          "fresh_token_retry": false,
+          "supervisor": false,
+          "retry_pending": false
+        }
+      }
+    ],
+    "auth_dial": [
+      {
+        "name": "stamp_fresh_generation",
+        "input": {
+          "generation": 4,
+          "retry_pending": true,
+          "auth_retry_generation": null
+        },
+        "expected": {
+          "auth_retry_generation": 4,
+          "retry_pending": false
+        }
+      },
+      {
+        "name": "no_marker_keeps_none",
+        "input": {
+          "generation": 4,
+          "retry_pending": false,
+          "auth_retry_generation": null
+        },
+        "expected": {
+          "auth_retry_generation": null,
+          "retry_pending": false
+        }
+      },
+      {
+        "name": "no_marker_keeps_previous",
+        "input": {
+          "generation": 4,
+          "retry_pending": false,
+          "auth_retry_generation": 2
+        },
+        "expected": {
+          "auth_retry_generation": 2,
+          "retry_pending": false
+        }
+      }
+    ],
+    "auth_upgrade": [
+      {
+        "name": "fresh_token_refused",
+        "input": {
+          "close_code": 4401,
+          "close_reason": "unauthorized",
+          "retry_pending": true
+        },
+        "expected": {
+          "latched": true,
+          "revoked": true,
+          "retry_pending": false
+        }
+      },
+      {
+        "name": "fresh_token_expired",
+        "input": {
+          "close_code": 4401,
+          "close_reason": "expired",
+          "retry_pending": true
+        },
+        "expected": {
+          "latched": false,
+          "revoked": false,
+          "retry_pending": false
+        }
+      },
+      {
+        "name": "non_auth_keeps_marker",
+        "input": {
+          "close_code": 1006,
+          "close_reason": "",
+          "retry_pending": true
+        },
+        "expected": {
+          "latched": false,
+          "revoked": false,
+          "retry_pending": true
+        }
+      },
+      {
+        "name": "no_marker",
+        "input": {
+          "close_code": 4401,
+          "close_reason": "",
+          "retry_pending": false
+        },
+        "expected": {
+          "latched": false,
+          "revoked": false,
+          "retry_pending": false
+        }
+      }
+    ],
+    "capability": [
+      {
+        "name": "legacy_ops",
+        "input": {
+          "descriptor": {},
+          "op": "send",
+          "first": true
+        },
+        "expected": {
+          "platform": "",
+          "contract_version": 1,
+          "len_unit": "chars",
+          "max_message_length": 4096,
+          "supports_op": true,
+          "supports_draft": false,
+          "supports_task_card": false,
+          "stream_is_message": false,
+          "becomes_default": true
+        }
+      },
+      {
+        "name": "legacy_follow_up",
+        "input": {
+          "descriptor": {},
+          "op": "follow_up",
+          "first": true
+        },
+        "expected": {
+          "platform": "",
+          "contract_version": 1,
+          "len_unit": "chars",
+          "max_message_length": 4096,
+          "supports_op": true,
+          "supports_draft": false,
+          "supports_task_card": false,
+          "stream_is_message": false,
+          "becomes_default": true
+        }
+      },
+      {
+        "name": "new_op_not_legacy",
+        "input": {
+          "descriptor": {},
+          "op": "draft",
+          "first": true
+        },
+        "expected": {
+          "platform": "",
+          "contract_version": 1,
+          "len_unit": "chars",
+          "max_message_length": 4096,
+          "supports_op": false,
+          "supports_draft": false,
+          "supports_task_card": false,
+          "stream_is_message": false,
+          "becomes_default": true
+        }
+      },
+      {
+        "name": "draft_explicit",
+        "input": {
+          "descriptor": {
+            "supported_ops": [
+              "draft"
+            ],
+            "supports_draft_streaming": true
+          },
+          "op": "send",
+          "first": true
+        },
+        "expected": {
+          "platform": "",
+          "contract_version": 1,
+          "len_unit": "chars",
+          "max_message_length": 4096,
+          "supports_op": false,
+          "supports_draft": true,
+          "supports_task_card": false,
+          "stream_is_message": false,
+          "becomes_default": true
+        }
+      },
+      {
+        "name": "draft_flag_without_op",
+        "input": {
+          "descriptor": {
+            "supports_draft_streaming": true
+          },
+          "op": "draft",
+          "first": true
+        },
+        "expected": {
+          "platform": "",
+          "contract_version": 1,
+          "len_unit": "chars",
+          "max_message_length": 4096,
+          "supports_op": false,
+          "supports_draft": false,
+          "supports_task_card": false,
+          "stream_is_message": false,
+          "becomes_default": true
+        }
+      },
+      {
+        "name": "task_card_explicit",
+        "input": {
+          "descriptor": {
+            "supported_ops": [
+              "task_card"
+            ]
+          },
+          "op": "send",
+          "first": false
+        },
+        "expected": {
+          "platform": "",
+          "contract_version": 1,
+          "len_unit": "chars",
+          "max_message_length": 4096,
+          "supports_op": false,
+          "supports_draft": false,
+          "supports_task_card": true,
+          "stream_is_message": false,
+          "becomes_default": false
+        }
+      },
+      {
+        "name": "length_clamped",
+        "input": {
+          "descriptor": {
+            "max_message_length": -1,
+            "len_unit": "utf16"
+          },
+          "op": "edit",
+          "first": false
+        },
+        "expected": {
+          "platform": "",
+          "contract_version": 1,
+          "len_unit": "utf16",
+          "max_message_length": 4096,
+          "supports_op": true,
+          "supports_draft": false,
+          "supports_task_card": false,
+          "stream_is_message": false,
+          "becomes_default": false
+        }
+      },
+      {
+        "name": "malformed_ops_dropped",
+        "input": {
+          "descriptor": {
+            "supported_ops": [
+              "send",
+              "",
+              7,
+              null
+            ]
+          },
+          "op": "edit",
+          "first": false
+        },
+        "expected": {
+          "platform": "",
+          "contract_version": 1,
+          "len_unit": "chars",
+          "max_message_length": 4096,
+          "supports_op": false,
+          "supports_draft": false,
+          "supports_task_card": false,
+          "stream_is_message": false,
+          "becomes_default": false
+        }
+      },
+      {
+        "name": "slack_stream_is_message",
+        "input": {
+          "descriptor": {
+            "platform": "Slack"
+          },
+          "op": "send",
+          "first": true
+        },
+        "expected": {
+          "platform": "Slack",
+          "contract_version": 1,
+          "len_unit": "chars",
+          "max_message_length": 4096,
+          "supports_op": true,
+          "supports_draft": false,
+          "supports_task_card": false,
+          "stream_is_message": true,
+          "becomes_default": true
+        }
+      },
+      {
+        "name": "telegram_not_stream",
+        "input": {
+          "descriptor": {
+            "platform": "telegram"
+          },
+          "op": "send",
+          "first": false
+        },
+        "expected": {
+          "platform": "telegram",
+          "contract_version": 1,
+          "len_unit": "chars",
+          "max_message_length": 4096,
+          "supports_op": true,
+          "supports_draft": false,
+          "supports_task_card": false,
+          "stream_is_message": false,
+          "becomes_default": false
+        }
+      }
+    ],
+    "hello": [
+      {
+        "name": "one_identity",
+        "input": {
+          "identities": [
+            {
+              "platform": "discord",
+              "bot_id": "bot-d"
+            }
+          ]
+        },
+        "expected": [
+          {
+            "type": "hello",
+            "platform": "discord",
+            "botId": "bot-d"
+          }
+        ]
+      },
+      {
+        "name": "two_identities",
+        "input": {
+          "identities": [
+            {
+              "platform": "discord",
+              "bot_id": "bot-d"
+            },
+            {
+              "platform": "telegram",
+              "bot_id": "bot-t"
+            }
+          ]
+        },
+        "expected": [
+          {
+            "type": "hello",
+            "platform": "discord",
+            "botId": "bot-d"
+          },
+          {
+            "type": "hello",
+            "platform": "telegram",
+            "botId": "bot-t"
+          }
+        ]
+      },
+      {
+        "name": "none",
+        "input": {
+          "identities": []
+        },
+        "expected": []
+      }
+    ],
+    "ingress": [
+      {
+        "name": "first_delivery",
+        "input": {
+          "message_id": "m1",
+          "chat_id": "c1",
+          "platform": "discord",
+          "native": false,
+          "seen": [],
+          "cap": 0,
+          "cancelled": false
+        },
+        "expected": {
+          "action": "admit",
+          "key": "discord:c1:m1",
+          "seen_after": [
+            "discord:c1:m1"
+          ],
+          "evicted": 0
+        }
+      },
+      {
+        "name": "replay",
+        "input": {
+          "message_id": "m1",
+          "chat_id": "c1",
+          "platform": "discord",
+          "native": false,
+          "seen": [
+            "discord:c1:m1"
+          ],
+          "cap": 0,
+          "cancelled": false
+        },
+        "expected": {
+          "action": "drop_replay",
+          "key": "discord:c1:m1",
+          "seen_after": [
+            "discord:c1:m1"
+          ],
+          "evicted": 0
+        }
+      },
+      {
+        "name": "no_message_id",
+        "input": {
+          "message_id": "",
+          "chat_id": "c1",
+          "platform": "discord",
+          "native": false,
+          "seen": [],
+          "cap": 0,
+          "cancelled": false
+        },
+        "expected": {
+          "action": "admit",
+          "key": "",
+          "seen_after": [],
+          "evicted": 0
+        }
+      },
+      {
+        "name": "no_chat_id",
+        "input": {
+          "message_id": "m1",
+          "chat_id": "",
+          "platform": "discord",
+          "native": false,
+          "seen": [],
+          "cap": 0,
+          "cancelled": false
+        },
+        "expected": {
+          "action": "admit",
+          "key": "",
+          "seen_after": [],
+          "evicted": 0
+        }
+      },
+      {
+        "name": "native_bypass",
+        "input": {
+          "message_id": "m1",
+          "chat_id": "c1",
+          "platform": "discord",
+          "native": true,
+          "seen": [
+            "discord:c1:m1"
+          ],
+          "cap": 0,
+          "cancelled": false
+        },
+        "expected": {
+          "action": "admit",
+          "key": "",
+          "seen_after": [
+            "discord:c1:m1"
+          ],
+          "evicted": 0
+        }
+      },
+      {
+        "name": "cancelled_rollback",
+        "input": {
+          "message_id": "m1",
+          "chat_id": "c1",
+          "platform": "discord",
+          "native": false,
+          "seen": [
+            "discord:c1:m1"
+          ],
+          "cap": 0,
+          "cancelled": true
+        },
+        "expected": {
+          "action": "admit",
+          "key": "discord:c1:m1",
+          "seen_after": [],
+          "evicted": 0
+        }
+      },
+      {
+        "name": "fifo_eviction",
+        "input": {
+          "message_id": "m4",
+          "chat_id": "c1",
+          "platform": "discord",
+          "native": false,
+          "seen": [
+            "discord:c1:m1",
+            "discord:c1:m2"
+          ],
+          "cap": 2,
+          "cancelled": false
+        },
+        "expected": {
+          "action": "admit",
+          "key": "discord:c1:m4",
+          "seen_after": [
+            "discord:c1:m2",
+            "discord:c1:m4"
+          ],
+          "evicted": 1
+        }
+      },
+      {
+        "name": "platform_enum_value",
+        "input": {
+          "message_id": "m1",
+          "chat_id": "c1",
+          "platform": "Slack",
+          "native": false,
+          "seen": [],
+          "cap": 0,
+          "cancelled": false
+        },
+        "expected": {
+          "action": "admit",
+          "key": "Slack:c1:m1",
+          "seen_after": [
+            "Slack:c1:m1"
+          ],
+          "evicted": 0
+        }
+      }
+    ],
+    "ack": [
+      {
+        "name": "live_frame",
+        "input": {
+          "buffer_id": "",
+          "admission": "committed",
+          "permanent_refusals": [
+            "permission_denied",
+            "invalid_params",
+            "admission_conflict",
+            "profile_mismatch",
+            "not_found"
+          ],
+          "refusal_reason": ""
+        },
+        "expected": {
+          "decision": "no_ack",
+          "cursor_advance": false
+        }
+      },
+      {
+        "name": "committed",
+        "input": {
+          "buffer_id": "b1",
+          "admission": "committed",
+          "permanent_refusals": [
+            "permission_denied",
+            "invalid_params",
+            "admission_conflict",
+            "profile_mismatch",
+            "not_found"
+          ],
+          "refusal_reason": ""
+        },
+        "expected": {
+          "decision": "send_ack",
+          "cursor_advance": true
+        }
+      },
+      {
+        "name": "parked",
+        "input": {
+          "buffer_id": "b2",
+          "admission": "parked",
+          "permanent_refusals": [
+            "permission_denied",
+            "invalid_params",
+            "admission_conflict",
+            "profile_mismatch",
+            "not_found"
+          ],
+          "refusal_reason": ""
+        },
+        "expected": {
+          "decision": "send_ack",
+          "cursor_advance": true
+        }
+      },
+      {
+        "name": "permanent_refusal",
+        "input": {
+          "buffer_id": "b3",
+          "admission": "permanent_refusal",
+          "permanent_refusals": [
+            "permission_denied",
+            "invalid_params",
+            "admission_conflict",
+            "profile_mismatch",
+            "not_found"
+          ],
+          "refusal_reason": "not_found"
+        },
+        "expected": {
+          "decision": "send_ack",
+          "cursor_advance": true
+        }
+      },
+      {
+        "name": "unknown_refusal",
+        "input": {
+          "buffer_id": "b4",
+          "admission": "permanent_refusal",
+          "permanent_refusals": [
+            "permission_denied",
+            "invalid_params",
+            "admission_conflict",
+            "profile_mismatch",
+            "not_found"
+          ],
+          "refusal_reason": "mystery"
+        },
+        "expected": {
+          "decision": "withhold_ack",
+          "cursor_advance": false
+        }
+      },
+      {
+        "name": "transient",
+        "input": {
+          "buffer_id": "b5",
+          "admission": "transient_failure",
+          "permanent_refusals": [
+            "permission_denied",
+            "invalid_params",
+            "admission_conflict",
+            "profile_mismatch",
+            "not_found"
+          ],
+          "refusal_reason": ""
+        },
+        "expected": {
+          "decision": "withhold_ack",
+          "cursor_advance": false
+        }
+      },
+      {
+        "name": "cancelled",
+        "input": {
+          "buffer_id": "b6",
+          "admission": "cancelled",
+          "permanent_refusals": [
+            "permission_denied",
+            "invalid_params",
+            "admission_conflict",
+            "profile_mismatch",
+            "not_found"
+          ],
+          "refusal_reason": ""
+        },
+        "expected": {
+          "decision": "withhold_ack",
+          "cursor_advance": false
+        }
+      }
+    ],
+    "cursor": [
+      {
+        "name": "empty",
+        "input": {
+          "last_acked_seq": 0,
+          "sequences": []
+        },
+        "expected": {
+          "ack_sequences": [],
+          "cursor": 0
+        }
+      },
+      {
+        "name": "dedupe_and_sort",
+        "input": {
+          "last_acked_seq": 0,
+          "sequences": [
+            3,
+            1,
+            3,
+            2
+          ]
+        },
+        "expected": {
+          "ack_sequences": [
+            1,
+            2,
+            3
+          ],
+          "cursor": 3
+        }
+      },
+      {
+        "name": "skip_stale",
+        "input": {
+          "last_acked_seq": 4,
+          "sequences": [
+            2,
+            4,
+            5,
+            6
+          ]
+        },
+        "expected": {
+          "ack_sequences": [
+            5,
+            6
+          ],
+          "cursor": 6
+        }
+      },
+      {
+        "name": "all_stale",
+        "input": {
+          "last_acked_seq": 9,
+          "sequences": [
+            1,
+            2,
+            9
+          ]
+        },
+        "expected": {
+          "ack_sequences": [],
+          "cursor": 9
+        }
+      },
+      {
+        "name": "single_replay",
+        "input": {
+          "last_acked_seq": 0,
+          "sequences": [
+            7
+          ]
+        },
+        "expected": {
+          "ack_sequences": [
+            7
+          ],
+          "cursor": 7
+        }
+      }
+    ],
+    "backoff": [
+      {
+        "name": "first_redial",
+        "input": {
+          "attempt": 0,
+          "base_ms": 0,
+          "max_ms": 0,
+          "dormant": false,
+          "dormant_ms": 0,
+          "held": false,
+          "hold_elapsed_ms": 0,
+          "hold_max_ms": 0
+        },
+        "expected": {
+          "delay_ms": 1000,
+          "next_attempt": 1,
+          "capped": false,
+          "hold": false
+        }
+      },
+      {
+        "name": "second_redial",
+        "input": {
+          "attempt": 1,
+          "base_ms": 0,
+          "max_ms": 0,
+          "dormant": false,
+          "dormant_ms": 0,
+          "held": false,
+          "hold_elapsed_ms": 0,
+          "hold_max_ms": 0
+        },
+        "expected": {
+          "delay_ms": 2000,
+          "next_attempt": 2,
+          "capped": false,
+          "hold": false
+        }
+      },
+      {
+        "name": "capped",
+        "input": {
+          "attempt": 6,
+          "base_ms": 0,
+          "max_ms": 0,
+          "dormant": false,
+          "dormant_ms": 0,
+          "held": false,
+          "hold_elapsed_ms": 0,
+          "hold_max_ms": 0
+        },
+        "expected": {
+          "delay_ms": 30000,
+          "next_attempt": 7,
+          "capped": true,
+          "hold": false
+        }
+      },
+      {
+        "name": "dormant",
+        "input": {
+          "attempt": 0,
+          "base_ms": 0,
+          "max_ms": 0,
+          "dormant": true,
+          "dormant_ms": 0,
+          "held": false,
+          "hold_elapsed_ms": 0,
+          "hold_max_ms": 0
+        },
+        "expected": {
+          "delay_ms": 1000,
+          "next_attempt": 1,
+          "capped": false,
+          "hold": false
+        }
+      },
+      {
+        "name": "held_inside_cap",
+        "input": {
+          "attempt": 1,
+          "base_ms": 0,
+          "max_ms": 0,
+          "dormant": false,
+          "dormant_ms": 0,
+          "held": true,
+          "hold_elapsed_ms": 1000,
+          "hold_max_ms": 0
+        },
+        "expected": {
+          "delay_ms": 2000,
+          "next_attempt": 2,
+          "capped": false,
+          "hold": true
+        }
+      },
+      {
+        "name": "held_past_cap",
+        "input": {
+          "attempt": 1,
+          "base_ms": 0,
+          "max_ms": 0,
+          "dormant": false,
+          "dormant_ms": 0,
+          "held": true,
+          "hold_elapsed_ms": 60000,
+          "hold_max_ms": 0
+        },
+        "expected": {
+          "delay_ms": 2000,
+          "next_attempt": 2,
+          "capped": false,
+          "hold": false
+        }
+      },
+      {
+        "name": "custom_bounds",
+        "input": {
+          "attempt": 2,
+          "base_ms": 500,
+          "max_ms": 1500,
+          "dormant": false,
+          "dormant_ms": 0,
+          "held": true,
+          "hold_elapsed_ms": 7000,
+          "hold_max_ms": 8000
+        },
+        "expected": {
+          "delay_ms": 1500,
+          "next_attempt": 3,
+          "capped": true,
+          "hold": true
+        }
+      }
+    ],
+    "target": [
+      {
+        "name": "relay_plane",
+        "input": {
+          "platform": "relay",
+          "chat_id": "chat-1",
+          "thread_id": "",
+          "identities": [
+            {
+              "platform": "relay",
+              "bot_id": "bot-r"
+            }
+          ],
+          "fronted": [],
+          "native_platforms": [],
+          "attested": [
+            "chat-1"
+          ],
+          "route_unknown": false,
+          "unresolved_telegram_handle": false
+        },
+        "expected": {
+          "decision": "send",
+          "reason": null,
+          "bot_id": "bot-r",
+          "routed": true
+        }
+      },
+      {
+        "name": "native_platform",
+        "input": {
+          "platform": "telegram",
+          "chat_id": "123",
+          "thread_id": "",
+          "identities": [
+            {
+              "platform": "telegram",
+              "bot_id": "bot-t"
+            }
+          ],
+          "fronted": [
+            "telegram"
+          ],
+          "native_platforms": [
+            "telegram"
+          ],
+          "attested": [
+            "123"
+          ],
+          "route_unknown": false,
+          "unresolved_telegram_handle": false
+        },
+        "expected": {
+          "decision": "send",
+          "reason": null,
+          "bot_id": "",
+          "routed": false
+        }
+      },
+      {
+        "name": "route_unknown",
+        "input": {
+          "platform": "discord",
+          "chat_id": "c1",
+          "thread_id": "",
+          "identities": [],
+          "fronted": [],
+          "native_platforms": [],
+          "attested": [],
+          "route_unknown": true,
+          "unresolved_telegram_handle": false
+        },
+        "expected": {
+          "decision": "refuse",
+          "reason": "route_unknown",
+          "bot_id": "",
+          "routed": false
+        }
+      },
+      {
+        "name": "empty_platform",
+        "input": {
+          "platform": "",
+          "chat_id": "c1",
+          "thread_id": "",
+          "identities": [],
+          "fronted": [],
+          "native_platforms": [],
+          "attested": [],
+          "route_unknown": false,
+          "unresolved_telegram_handle": false
+        },
+        "expected": {
+          "decision": "refuse",
+          "reason": "route_unknown",
+          "bot_id": "",
+          "routed": false
+        }
+      },
+      {
+        "name": "wrong_bot_refused",
+        "input": {
+          "platform": "discord",
+          "chat_id": "c1",
+          "thread_id": "",
+          "identities": [],
+          "fronted": [
+            "discord"
+          ],
+          "native_platforms": [],
+          "attested": [
+            "c1"
+          ],
+          "route_unknown": false,
+          "unresolved_telegram_handle": false
+        },
+        "expected": {
+          "decision": "refuse",
+          "reason": "route_unknown",
+          "bot_id": "",
+          "routed": false
+        }
+      },
+      {
+        "name": "unattested",
+        "input": {
+          "platform": "discord",
+          "chat_id": "c1",
+          "thread_id": "",
+          "identities": [
+            {
+              "platform": "discord",
+              "bot_id": "bot-d"
+            }
+          ],
+          "fronted": [
+            "discord"
+          ],
+          "native_platforms": [],
+          "attested": [
+            "other"
+          ],
+          "route_unknown": false,
+          "unresolved_telegram_handle": false
+        },
+        "expected": {
+          "decision": "refuse",
+          "reason": "unattested_target",
+          "bot_id": "",
+          "routed": false
+        }
+      },
+      {
+        "name": "telegram_handle",
+        "input": {
+          "platform": "telegram",
+          "chat_id": "@channel",
+          "thread_id": "",
+          "identities": [
+            {
+              "platform": "telegram",
+              "bot_id": "bot-t"
+            }
+          ],
+          "fronted": [
+            "telegram"
+          ],
+          "native_platforms": [],
+          "attested": [],
+          "route_unknown": false,
+          "unresolved_telegram_handle": true
+        },
+        "expected": {
+          "decision": "send",
+          "reason": null,
+          "bot_id": "bot-t",
+          "routed": true
+        }
+      },
+      {
+        "name": "unattested_thread",
+        "input": {
+          "platform": "discord",
+          "chat_id": "c1",
+          "thread_id": "t9",
+          "identities": [
+            {
+              "platform": "discord",
+              "bot_id": "bot-d"
+            }
+          ],
+          "fronted": [
+            "discord"
+          ],
+          "native_platforms": [],
+          "attested": [
+            "c1",
+            "other:t9"
+          ],
+          "route_unknown": false,
+          "unresolved_telegram_handle": false
+        },
+        "expected": {
+          "decision": "refuse",
+          "reason": "unattested_thread",
+          "bot_id": "",
+          "routed": false
+        }
+      },
+      {
+        "name": "attested_thread",
+        "input": {
+          "platform": "discord",
+          "chat_id": "c1",
+          "thread_id": "t9",
+          "identities": [
+            {
+              "platform": "discord",
+              "bot_id": "bot-d"
+            }
+          ],
+          "fronted": [
+            "discord"
+          ],
+          "native_platforms": [],
+          "attested": [
+            "c1",
+            "c1:t9"
+          ],
+          "route_unknown": false,
+          "unresolved_telegram_handle": false
+        },
+        "expected": {
+          "decision": "send",
+          "reason": null,
+          "bot_id": "bot-d",
+          "routed": true
+        }
+      }
+    ],
+    "delivery": [
+      {
+        "name": "receiving",
+        "input": {
+          "platform": "discord",
+          "intake_adapter": "relay@discord",
+          "owner_adapter": null,
+          "restored": false,
+          "fronting_relay_adapter": null,
+          "fronting_relay_platforms": []
+        },
+        "expected": {
+          "verdict": "receiving"
+        }
+      },
+      {
+        "name": "owner_after_restore",
+        "input": {
+          "platform": "discord",
+          "intake_adapter": null,
+          "owner_adapter": "relay@discord",
+          "restored": true,
+          "fronting_relay_adapter": null,
+          "fronting_relay_platforms": []
+        },
+        "expected": {
+          "verdict": "owner"
+        }
+      },
+      {
+        "name": "fronting_relay",
+        "input": {
+          "platform": "discord",
+          "intake_adapter": null,
+          "owner_adapter": null,
+          "restored": true,
+          "fronting_relay_adapter": "relay@default",
+          "fronting_relay_platforms": [
+            "discord"
+          ]
+        },
+        "expected": {
+          "verdict": "fronting_relay"
+        }
+      },
+      {
+        "name": "fronting_mismatch",
+        "input": {
+          "platform": "slack",
+          "intake_adapter": null,
+          "owner_adapter": null,
+          "restored": true,
+          "fronting_relay_adapter": "relay@default",
+          "fronting_relay_platforms": [
+            "discord"
+          ]
+        },
+        "expected": {
+          "verdict": "unavailable"
+        }
+      },
+      {
+        "name": "live_beats_owner",
+        "input": {
+          "platform": "discord",
+          "intake_adapter": "relay@discord",
+          "owner_adapter": "relay@other",
+          "restored": true,
+          "fronting_relay_adapter": null,
+          "fronting_relay_platforms": []
+        },
+        "expected": {
+          "verdict": "receiving"
+        }
+      },
+      {
+        "name": "no_provenance",
+        "input": {
+          "platform": "discord",
+          "intake_adapter": null,
+          "owner_adapter": null,
+          "restored": true,
+          "fronting_relay_adapter": null,
+          "fronting_relay_platforms": []
+        },
+        "expected": {
+          "verdict": "unavailable"
+        }
+      }
+    ],
+    "shutdown": [
+      {
+        "name": "full_budget",
+        "input": {
+          "budget_ms": 5000,
+          "elapsed_ms": 0,
+          "monitor_present": true,
+          "go_idle_available": true,
+          "go_idle_timeout_ms": 0
+        },
+        "expected": {
+          "drain_grace_ms": 1500,
+          "go_idle_attempt": true,
+          "steps": [
+            "cancel_revocation_monitor",
+            "go_idle",
+            "drain_pending",
+            "cancel_supervisor",
+            "cancel_reader",
+            "close_socket",
+            "fail_pending"
+          ],
+          "fail_pending": true
+        }
+      },
+      {
+        "name": "tight_budget",
+        "input": {
+          "budget_ms": 3000,
+          "elapsed_ms": 0,
+          "monitor_present": true,
+          "go_idle_available": true,
+          "go_idle_timeout_ms": 0
+        },
+        "expected": {
+          "drain_grace_ms": 0,
+          "go_idle_attempt": true,
+          "steps": [
+            "cancel_revocation_monitor",
+            "go_idle",
+            "cancel_supervisor",
+            "cancel_reader",
+            "close_socket",
+            "fail_pending"
+          ],
+          "fail_pending": true
+        }
+      },
+      {
+        "name": "no_monitor",
+        "input": {
+          "budget_ms": 5000,
+          "elapsed_ms": 0,
+          "monitor_present": false,
+          "go_idle_available": true,
+          "go_idle_timeout_ms": 0
+        },
+        "expected": {
+          "drain_grace_ms": 1500,
+          "go_idle_attempt": true,
+          "steps": [
+            "go_idle",
+            "drain_pending",
+            "cancel_supervisor",
+            "cancel_reader",
+            "close_socket",
+            "fail_pending"
+          ],
+          "fail_pending": true
+        }
+      },
+      {
+        "name": "no_go_idle",
+        "input": {
+          "budget_ms": 5000,
+          "elapsed_ms": 0,
+          "monitor_present": true,
+          "go_idle_available": false,
+          "go_idle_timeout_ms": 0
+        },
+        "expected": {
+          "drain_grace_ms": 1500,
+          "go_idle_attempt": false,
+          "steps": [
+            "cancel_revocation_monitor",
+            "drain_pending",
+            "cancel_supervisor",
+            "cancel_reader",
+            "close_socket",
+            "fail_pending"
+          ],
+          "fail_pending": true
+        }
+      },
+      {
+        "name": "elapsed_eats_budget",
+        "input": {
+          "budget_ms": 5000,
+          "elapsed_ms": 4000,
+          "monitor_present": true,
+          "go_idle_available": true,
+          "go_idle_timeout_ms": 0
+        },
+        "expected": {
+          "drain_grace_ms": 0,
+          "go_idle_attempt": true,
+          "steps": [
+            "cancel_revocation_monitor",
+            "go_idle",
+            "cancel_supervisor",
+            "cancel_reader",
+            "close_socket",
+            "fail_pending"
+          ],
+          "fail_pending": true
+        }
+      },
+      {
+        "name": "custom_idle_timeout",
+        "input": {
+          "budget_ms": 5000,
+          "elapsed_ms": 0,
+          "monitor_present": true,
+          "go_idle_available": true,
+          "go_idle_timeout_ms": 500
+        },
+        "expected": {
+          "drain_grace_ms": 1500,
+          "go_idle_attempt": true,
+          "steps": [
+            "cancel_revocation_monitor",
+            "go_idle",
+            "drain_pending",
+            "cancel_supervisor",
+            "cancel_reader",
+            "close_socket",
+            "fail_pending"
+          ],
+          "fail_pending": true
+        }
+      }
+    ],
+    "settle": [
+      {
+        "name": "timeout",
+        "input": {
+          "op": "send",
+          "frame_sent": true,
+          "timed_out": true,
+          "reader_exit": false,
+          "closed": false,
+          "not_connected": false
+        },
+        "expected": {
+          "success": false,
+          "error": "relay outbound timed out",
+          "ambiguous": true
+        }
+      },
+      {
+        "name": "reader_exit_send",
+        "input": {
+          "op": "send",
+          "frame_sent": true,
+          "timed_out": false,
+          "reader_exit": true,
+          "closed": false,
+          "not_connected": false
+        },
+        "expected": {
+          "success": false,
+          "error": "relay transport connection lost",
+          "ambiguous": false
+        }
+      },
+      {
+        "name": "reader_exit_media",
+        "input": {
+          "op": "send_media",
+          "frame_sent": true,
+          "timed_out": false,
+          "reader_exit": true,
+          "closed": false,
+          "not_connected": false
+        },
+        "expected": {
+          "success": false,
+          "error": "relay transport connection lost",
+          "ambiguous": true
+        }
+      },
+      {
+        "name": "closed",
+        "input": {
+          "op": "send_media",
+          "frame_sent": false,
+          "timed_out": false,
+          "reader_exit": true,
+          "closed": true,
+          "not_connected": false
+        },
+        "expected": {
+          "success": false,
+          "error": "relay transport closed",
+          "ambiguous": false
+        }
+      },
+      {
+        "name": "not_connected",
+        "input": {
+          "op": "send",
+          "frame_sent": false,
+          "timed_out": false,
+          "reader_exit": false,
+          "closed": false,
+          "not_connected": true
+        },
+        "expected": {
+          "success": false,
+          "error": "relay transport not connected",
+          "ambiguous": false
+        }
+      },
+      {
+        "name": "write_failed",
+        "input": {
+          "op": "send",
+          "frame_sent": false,
+          "timed_out": false,
+          "reader_exit": false,
+          "closed": false,
+          "not_connected": false
+        },
+        "expected": {
+          "success": false,
+          "error": "relay send failed",
+          "ambiguous": false
+        }
+      },
+      {
+        "name": "write_failed_after_send",
+        "input": {
+          "op": "send",
+          "frame_sent": true,
+          "timed_out": false,
+          "reader_exit": false,
+          "closed": false,
+          "not_connected": false
+        },
+        "expected": {
+          "success": false,
+          "error": "relay send failed",
+          "ambiguous": true
+        }
+      }
+    ],
+    "gate": [
+      {
+        "name": "admit",
+        "input": {
+          "profile": "alpha",
+          "bound_profile": "alpha",
+          "served_profiles": [
+            "alpha"
+          ],
+          "generation": 2,
+          "current_generation": 2,
+          "multiplex": true
+        },
+        "expected": {
+          "admitted": true,
+          "reason": null
+        }
+      },
+      {
+        "name": "unbound",
+        "input": {
+          "profile": "",
+          "bound_profile": "alpha",
+          "served_profiles": [
+            "alpha"
+          ],
+          "generation": 2,
+          "current_generation": 2,
+          "multiplex": true
+        },
+        "expected": {
+          "admitted": false,
+          "reason": "unbound_profile"
+        }
+      },
+      {
+        "name": "unbound_scope",
+        "input": {
+          "profile": "alpha",
+          "bound_profile": "",
+          "served_profiles": [
+            "alpha"
+          ],
+          "generation": 2,
+          "current_generation": 2,
+          "multiplex": true
+        },
+        "expected": {
+          "admitted": false,
+          "reason": "unbound_profile"
+        }
+      },
+      {
+        "name": "unknown_profile",
+        "input": {
+          "profile": "beta",
+          "bound_profile": "beta",
+          "served_profiles": [
+            "alpha"
+          ],
+          "generation": 2,
+          "current_generation": 2,
+          "multiplex": true
+        },
+        "expected": {
+          "admitted": false,
+          "reason": "unknown_profile"
+        }
+      },
+      {
+        "name": "mismatch",
+        "input": {
+          "profile": "beta",
+          "bound_profile": "alpha",
+          "served_profiles": [
+            "alpha",
+            "beta"
+          ],
+          "generation": 2,
+          "current_generation": 2,
+          "multiplex": true
+        },
+        "expected": {
+          "admitted": false,
+          "reason": "profile_mismatch"
+        }
+      },
+      {
+        "name": "stale_generation",
+        "input": {
+          "profile": "alpha",
+          "bound_profile": "alpha",
+          "served_profiles": [
+            "alpha"
+          ],
+          "generation": 1,
+          "current_generation": 2,
+          "multiplex": true
+        },
+        "expected": {
+          "admitted": false,
+          "reason": "stale_generation"
+        }
+      },
+      {
+        "name": "single_profile_empty",
+        "input": {
+          "profile": "",
+          "bound_profile": "",
+          "served_profiles": [],
+          "generation": 1,
+          "current_generation": 0,
+          "multiplex": false
+        },
+        "expected": {
+          "admitted": true,
+          "reason": null
+        }
+      },
+      {
+        "name": "transport_runtime_difference",
+        "input": {
+          "profile": "alpha",
+          "bound_profile": "alpha",
+          "served_profiles": [
+            "ALPHA"
+          ],
+          "generation": 3,
+          "current_generation": 3,
+          "multiplex": true
+        },
+        "expected": {
+          "admitted": true,
+          "reason": null
+        }
+      }
+    ],
+    "bot_relay": [
+      {
+        "name": "deliver",
+        "input": {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "profile": "alice",
+          "known_profiles": [
+            "alice"
+          ],
+          "runtime_available": true
+        },
+        "expected": {
+          "action": "deliver",
+          "error_code": 0,
+          "reason": ""
+        }
+      },
+      {
+        "name": "bad_id",
+        "input": {
+          "id": "short",
+          "profile": "alice",
+          "known_profiles": [
+            "alice"
+          ],
+          "runtime_available": true
+        },
+        "expected": {
+          "action": "invalid_params",
+          "error_code": 4090,
+          "reason": "invalid_params"
+        }
+      },
+      {
+        "name": "bad_handle",
+        "input": {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "profile": "-bad",
+          "known_profiles": [
+            "-bad"
+          ],
+          "runtime_available": true
+        },
+        "expected": {
+          "action": "invalid_params",
+          "error_code": 4090,
+          "reason": "invalid_params"
+        }
+      },
+      {
+        "name": "unknown_profile",
+        "input": {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "profile": "ghost",
+          "known_profiles": [
+            "alice"
+          ],
+          "runtime_available": true
+        },
+        "expected": {
+          "action": "unknown_profile",
+          "error_code": 4092,
+          "reason": "unknown_profile"
+        }
+      },
+      {
+        "name": "runtime_unavailable",
+        "input": {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "profile": "alice",
+          "known_profiles": [
+            "alice"
+          ],
+          "runtime_available": false
+        },
+        "expected": {
+          "action": "runtime_unavailable",
+          "error_code": 5094,
+          "reason": "runtime_unavailable"
+        }
+      }
+    ]
+  }
+}

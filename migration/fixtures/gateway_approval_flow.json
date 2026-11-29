@@ -1,0 +1,1107 @@
+{
+  "schema": "hermes-gateway-approval-flow-v1",
+  "sources": [
+    "gateway/approval_actor.py::_refusal/approval_commands/answerable_request_ids",
+    "gateway/slash_access.py::SlashAccessPolicy/policy_for_chat_type",
+    "tools/approval.py::canonical_approval_choice/prompt_dangerous_approval",
+    "tools/approval_context.py::_get_approval_timeout",
+    "gateway/session_sudo_prompt.py::SUDO_TIMEOUT_S",
+    "gateway/session_secret_prompt.py::SECRET_TIMEOUT_S",
+    "gateway/session_vault_prompt.py::UNLOCK/SAVE_LOGIN/CODE_TIMEOUT_S",
+    "tui_gateway/server_requests.py::clarify 300s deadline",
+    "gateway/run.py::_redact_approval_command",
+    "tools/terminal_tool.py::_run_approval_guards",
+    "tools/approval_provenance.py::preapproval_note/_SCOPE_PHRASES",
+    "tools/terminal_tool_result.py::approval_note interrupted suffix",
+    "rust/hermes_backend/src/gateway_approval_flow.rs"
+  ],
+  "case_kinds": [
+    "prompt",
+    "actor",
+    "commands",
+    "escalation",
+    "answer",
+    "redaction",
+    "audit"
+  ],
+  "cases": [
+    {
+      "kind": "prompt",
+      "name": "prompt_approval",
+      "input": {
+        "method": "approval"
+      },
+      "expected": {
+        "method": "approval",
+        "deadline_seconds": 300,
+        "secret_bearing": false
+      }
+    },
+    {
+      "kind": "prompt",
+      "name": "prompt_clarify",
+      "input": {
+        "method": "clarify"
+      },
+      "expected": {
+        "method": "clarify",
+        "deadline_seconds": 300,
+        "secret_bearing": false
+      }
+    },
+    {
+      "kind": "prompt",
+      "name": "prompt_secret",
+      "input": {
+        "method": "secret"
+      },
+      "expected": {
+        "method": "secret",
+        "deadline_seconds": 120,
+        "secret_bearing": true
+      }
+    },
+    {
+      "kind": "prompt",
+      "name": "prompt_sudo",
+      "input": {
+        "method": "sudo"
+      },
+      "expected": {
+        "method": "sudo",
+        "deadline_seconds": 120,
+        "secret_bearing": true
+      }
+    },
+    {
+      "kind": "prompt",
+      "name": "prompt_vault_code",
+      "input": {
+        "method": "vault.code"
+      },
+      "expected": {
+        "method": "vault.code",
+        "deadline_seconds": 180,
+        "secret_bearing": true
+      }
+    },
+    {
+      "kind": "prompt",
+      "name": "prompt_vault_save_login",
+      "input": {
+        "method": "vault.save_login"
+      },
+      "expected": {
+        "method": "vault.save_login",
+        "deadline_seconds": 180,
+        "secret_bearing": true
+      }
+    },
+    {
+      "kind": "prompt",
+      "name": "prompt_vault_unlock_prompt",
+      "input": {
+        "method": "vault.unlock_prompt"
+      },
+      "expected": {
+        "method": "vault.unlock_prompt",
+        "deadline_seconds": 120,
+        "secret_bearing": true
+      }
+    },
+    {
+      "kind": "prompt",
+      "name": "prompt_bogus_method",
+      "input": {
+        "method": "bogus.method"
+      },
+      "expected": {
+        "method": "bogus.method",
+        "deadline_seconds": 0,
+        "secret_bearing": false
+      }
+    },
+    {
+      "kind": "actor",
+      "name": "actor_wildcard_admitted",
+      "input": {
+        "actor_id": "bob",
+        "admitted": true,
+        "has_authority": true,
+        "requester_id": "alice",
+        "requester_name": "Alice",
+        "approvers": [
+          "*"
+        ],
+        "policy_enabled": false,
+        "admin_user_ids": [],
+        "user_allowed_commands": [],
+        "commands": [
+          "approve",
+          "deny"
+        ]
+      },
+      "expected": {
+        "allowed": true,
+        "refusal": null
+      }
+    },
+    {
+      "kind": "actor",
+      "name": "actor_wildcard_unadmitted_requester",
+      "input": {
+        "actor_id": "alice",
+        "admitted": false,
+        "has_authority": true,
+        "requester_id": "alice",
+        "requester_name": "Alice",
+        "approvers": [
+          "*"
+        ],
+        "policy_enabled": false,
+        "admin_user_ids": [],
+        "user_allowed_commands": [],
+        "commands": [
+          "approve",
+          "deny"
+        ]
+      },
+      "expected": {
+        "allowed": true,
+        "refusal": null
+      }
+    },
+    {
+      "kind": "actor",
+      "name": "actor_wildcard_unadmitted_stranger",
+      "input": {
+        "actor_id": "bob",
+        "admitted": false,
+        "has_authority": true,
+        "requester_id": "alice",
+        "requester_name": "Alice",
+        "approvers": [
+          "*"
+        ],
+        "policy_enabled": false,
+        "admin_user_ids": [],
+        "user_allowed_commands": [],
+        "commands": [
+          "approve",
+          "deny"
+        ]
+      },
+      "expected": {
+        "allowed": false,
+        "refusal": "Alice"
+      }
+    },
+    {
+      "kind": "actor",
+      "name": "actor_narrowed_stranger",
+      "input": {
+        "actor_id": "bob",
+        "admitted": true,
+        "has_authority": true,
+        "requester_id": "alice",
+        "requester_name": "Alice",
+        "approvers": [],
+        "policy_enabled": false,
+        "admin_user_ids": [],
+        "user_allowed_commands": [],
+        "commands": [
+          "approve",
+          "deny"
+        ]
+      },
+      "expected": {
+        "allowed": false,
+        "refusal": "Alice"
+      }
+    },
+    {
+      "kind": "actor",
+      "name": "actor_narrowed_requester",
+      "input": {
+        "actor_id": "alice",
+        "admitted": true,
+        "has_authority": true,
+        "requester_id": "alice",
+        "requester_name": "Alice",
+        "approvers": [],
+        "policy_enabled": false,
+        "admin_user_ids": [],
+        "user_allowed_commands": [],
+        "commands": [
+          "approve",
+          "deny"
+        ]
+      },
+      "expected": {
+        "allowed": true,
+        "refusal": null
+      }
+    },
+    {
+      "kind": "actor",
+      "name": "actor_narrowed_listed",
+      "input": {
+        "actor_id": "bob",
+        "admitted": true,
+        "has_authority": true,
+        "requester_id": "alice",
+        "requester_name": "Alice",
+        "approvers": [
+          "bob"
+        ],
+        "policy_enabled": false,
+        "admin_user_ids": [],
+        "user_allowed_commands": [],
+        "commands": [
+          "approve",
+          "deny"
+        ]
+      },
+      "expected": {
+        "allowed": true,
+        "refusal": null
+      }
+    },
+    {
+      "kind": "actor",
+      "name": "actor_narrowed_admin",
+      "input": {
+        "actor_id": "bob",
+        "admitted": true,
+        "has_authority": true,
+        "requester_id": "alice",
+        "requester_name": "Alice",
+        "approvers": [],
+        "policy_enabled": false,
+        "admin_user_ids": [
+          "bob"
+        ],
+        "user_allowed_commands": [],
+        "commands": [
+          "approve",
+          "deny"
+        ]
+      },
+      "expected": {
+        "allowed": true,
+        "refusal": null
+      }
+    },
+    {
+      "kind": "actor",
+      "name": "actor_slash_floor_refused",
+      "input": {
+        "actor_id": "bob",
+        "admitted": true,
+        "has_authority": true,
+        "requester_id": "alice",
+        "requester_name": "Alice",
+        "approvers": [
+          "*"
+        ],
+        "policy_enabled": true,
+        "admin_user_ids": [],
+        "user_allowed_commands": [],
+        "commands": [
+          "approve"
+        ]
+      },
+      "expected": {
+        "allowed": false,
+        "refusal": "\u0000admin-only:approve"
+      }
+    },
+    {
+      "kind": "actor",
+      "name": "actor_slash_floor_via_user_commands",
+      "input": {
+        "actor_id": "bob",
+        "admitted": true,
+        "has_authority": true,
+        "requester_id": "alice",
+        "requester_name": "Alice",
+        "approvers": [
+          "*"
+        ],
+        "policy_enabled": true,
+        "admin_user_ids": [],
+        "user_allowed_commands": [
+          "approve"
+        ],
+        "commands": [
+          "approve"
+        ]
+      },
+      "expected": {
+        "allowed": true,
+        "refusal": null
+      }
+    },
+    {
+      "kind": "actor",
+      "name": "actor_slash_floor_deny_by_approve_holder",
+      "input": {
+        "actor_id": "bob",
+        "admitted": true,
+        "has_authority": true,
+        "requester_id": "alice",
+        "requester_name": "Alice",
+        "approvers": [
+          "*"
+        ],
+        "policy_enabled": true,
+        "admin_user_ids": [],
+        "user_allowed_commands": [
+          "approve"
+        ],
+        "commands": [
+          "deny"
+        ]
+      },
+      "expected": {
+        "allowed": true,
+        "refusal": null
+      }
+    },
+    {
+      "kind": "actor",
+      "name": "actor_slash_floor_always_allowed",
+      "input": {
+        "actor_id": "bob",
+        "admitted": true,
+        "has_authority": true,
+        "requester_id": "alice",
+        "requester_name": "Alice",
+        "approvers": [
+          "*"
+        ],
+        "policy_enabled": true,
+        "admin_user_ids": [],
+        "user_allowed_commands": [],
+        "commands": [
+          "help"
+        ]
+      },
+      "expected": {
+        "allowed": true,
+        "refusal": null
+      }
+    },
+    {
+      "kind": "actor",
+      "name": "actor_empty_authority_admitted",
+      "input": {
+        "actor_id": "bob",
+        "admitted": true,
+        "has_authority": false,
+        "requester_id": "alice",
+        "requester_name": "Alice",
+        "approvers": [],
+        "policy_enabled": false,
+        "admin_user_ids": [],
+        "user_allowed_commands": [],
+        "commands": [
+          "approve",
+          "deny"
+        ]
+      },
+      "expected": {
+        "allowed": true,
+        "refusal": null
+      }
+    },
+    {
+      "kind": "actor",
+      "name": "actor_empty_authority_unadmitted",
+      "input": {
+        "actor_id": "bob",
+        "admitted": false,
+        "has_authority": false,
+        "requester_id": "alice",
+        "requester_name": "Alice",
+        "approvers": [],
+        "policy_enabled": false,
+        "admin_user_ids": [],
+        "user_allowed_commands": [],
+        "commands": [
+          "approve",
+          "deny"
+        ]
+      },
+      "expected": {
+        "allowed": false,
+        "refusal": "\u0000no-requester"
+      }
+    },
+    {
+      "kind": "actor",
+      "name": "actor_no_requester",
+      "input": {
+        "actor_id": "bob",
+        "admitted": true,
+        "has_authority": true,
+        "requester_id": "",
+        "requester_name": "",
+        "approvers": [],
+        "policy_enabled": false,
+        "admin_user_ids": [],
+        "user_allowed_commands": [],
+        "commands": [
+          "approve",
+          "deny"
+        ]
+      },
+      "expected": {
+        "allowed": false,
+        "refusal": "\u0000no-requester"
+      }
+    },
+    {
+      "kind": "commands",
+      "name": "commands_precheck",
+      "input": {
+        "choice": null
+      },
+      "expected": {
+        "commands": [
+          "approve",
+          "deny"
+        ]
+      }
+    },
+    {
+      "kind": "commands",
+      "name": "commands_deny",
+      "input": {
+        "choice": "deny"
+      },
+      "expected": {
+        "commands": [
+          "deny"
+        ]
+      }
+    },
+    {
+      "kind": "commands",
+      "name": "commands_approve",
+      "input": {
+        "choice": "approve"
+      },
+      "expected": {
+        "commands": [
+          "approve"
+        ]
+      }
+    },
+    {
+      "kind": "commands",
+      "name": "commands_empty",
+      "input": {
+        "choice": ""
+      },
+      "expected": {
+        "commands": [
+          "approve"
+        ]
+      }
+    },
+    {
+      "kind": "escalation",
+      "name": "selection_oldest_refused",
+      "input": {
+        "entries": [
+          {
+            "request_id": "r1",
+            "actor": {
+              "actor_id": "bob",
+              "admitted": true,
+              "has_authority": true,
+              "requester_id": "alice",
+              "requester_name": "Alice",
+              "approvers": [],
+              "policy_enabled": false,
+              "admin_user_ids": [],
+              "user_allowed_commands": [],
+              "commands": [
+                "approve",
+                "deny"
+              ]
+            }
+          },
+          {
+            "request_id": "r2",
+            "actor": {
+              "actor_id": "alice",
+              "admitted": true,
+              "has_authority": true,
+              "requester_id": "alice",
+              "requester_name": "Alice",
+              "approvers": [],
+              "policy_enabled": false,
+              "admin_user_ids": [],
+              "user_allowed_commands": [],
+              "commands": [
+                "approve",
+                "deny"
+              ]
+            }
+          }
+        ]
+      },
+      "expected": {
+        "request_ids": [],
+        "refusal": "Alice"
+      }
+    },
+    {
+      "kind": "escalation",
+      "name": "selection_explicit_ok",
+      "input": {
+        "entries": [
+          {
+            "request_id": "r1",
+            "actor": {
+              "actor_id": "bob",
+              "admitted": true,
+              "has_authority": true,
+              "requester_id": "alice",
+              "requester_name": "Alice",
+              "approvers": [],
+              "policy_enabled": false,
+              "admin_user_ids": [],
+              "user_allowed_commands": [],
+              "commands": [
+                "approve",
+                "deny"
+              ]
+            }
+          },
+          {
+            "request_id": "r2",
+            "actor": {
+              "actor_id": "alice",
+              "admitted": true,
+              "has_authority": true,
+              "requester_id": "alice",
+              "requester_name": "Alice",
+              "approvers": [],
+              "policy_enabled": false,
+              "admin_user_ids": [],
+              "user_allowed_commands": [],
+              "commands": [
+                "approve",
+                "deny"
+              ]
+            }
+          }
+        ],
+        "request_id": "r2"
+      },
+      "expected": {
+        "request_ids": [
+          "r2"
+        ],
+        "refusal": null
+      }
+    },
+    {
+      "kind": "escalation",
+      "name": "selection_explicit_refused",
+      "input": {
+        "entries": [
+          {
+            "request_id": "r1",
+            "actor": {
+              "actor_id": "bob",
+              "admitted": true,
+              "has_authority": true,
+              "requester_id": "alice",
+              "requester_name": "Alice",
+              "approvers": [],
+              "policy_enabled": false,
+              "admin_user_ids": [],
+              "user_allowed_commands": [],
+              "commands": [
+                "approve",
+                "deny"
+              ]
+            }
+          },
+          {
+            "request_id": "r2",
+            "actor": {
+              "actor_id": "alice",
+              "admitted": true,
+              "has_authority": true,
+              "requester_id": "alice",
+              "requester_name": "Alice",
+              "approvers": [],
+              "policy_enabled": false,
+              "admin_user_ids": [],
+              "user_allowed_commands": [],
+              "commands": [
+                "approve",
+                "deny"
+              ]
+            }
+          }
+        ],
+        "request_id": "r1"
+      },
+      "expected": {
+        "request_ids": [],
+        "refusal": "Alice"
+      }
+    },
+    {
+      "kind": "escalation",
+      "name": "selection_all_refused",
+      "input": {
+        "entries": [
+          {
+            "request_id": "r1",
+            "actor": {
+              "actor_id": "bob",
+              "admitted": true,
+              "has_authority": true,
+              "requester_id": "alice",
+              "requester_name": "Alice",
+              "approvers": [],
+              "policy_enabled": false,
+              "admin_user_ids": [],
+              "user_allowed_commands": [],
+              "commands": [
+                "approve",
+                "deny"
+              ]
+            }
+          },
+          {
+            "request_id": "r2",
+            "actor": {
+              "actor_id": "alice",
+              "admitted": true,
+              "has_authority": true,
+              "requester_id": "alice",
+              "requester_name": "Alice",
+              "approvers": [],
+              "policy_enabled": false,
+              "admin_user_ids": [],
+              "user_allowed_commands": [],
+              "commands": [
+                "approve",
+                "deny"
+              ]
+            }
+          }
+        ],
+        "resolve_all": true
+      },
+      "expected": {
+        "request_ids": [],
+        "refusal": "Alice"
+      }
+    },
+    {
+      "kind": "escalation",
+      "name": "selection_foreign_id",
+      "input": {
+        "entries": [
+          {
+            "request_id": "r1",
+            "actor": {
+              "actor_id": "bob",
+              "admitted": true,
+              "has_authority": true,
+              "requester_id": "alice",
+              "requester_name": "Alice",
+              "approvers": [],
+              "policy_enabled": false,
+              "admin_user_ids": [],
+              "user_allowed_commands": [],
+              "commands": [
+                "approve",
+                "deny"
+              ]
+            }
+          },
+          {
+            "request_id": "r2",
+            "actor": {
+              "actor_id": "alice",
+              "admitted": true,
+              "has_authority": true,
+              "requester_id": "alice",
+              "requester_name": "Alice",
+              "approvers": [],
+              "policy_enabled": false,
+              "admin_user_ids": [],
+              "user_allowed_commands": [],
+              "commands": [
+                "approve",
+                "deny"
+              ]
+            }
+          }
+        ],
+        "request_id": "r9"
+      },
+      "expected": {
+        "request_ids": [],
+        "refusal": null
+      }
+    },
+    {
+      "kind": "answer",
+      "name": "answer_approve",
+      "input": {
+        "choice": "approve"
+      },
+      "expected": {
+        "canonical": "once",
+        "outcome": "proceed",
+        "reason": "approved",
+        "approved_run": true,
+        "persist": "none"
+      }
+    },
+    {
+      "kind": "answer",
+      "name": "answer_approved",
+      "input": {
+        "choice": "approved"
+      },
+      "expected": {
+        "canonical": "once",
+        "outcome": "proceed",
+        "reason": "approved",
+        "approved_run": true,
+        "persist": "none"
+      }
+    },
+    {
+      "kind": "answer",
+      "name": "answer_allow",
+      "input": {
+        "choice": "allow"
+      },
+      "expected": {
+        "canonical": "once",
+        "outcome": "proceed",
+        "reason": "approved",
+        "approved_run": true,
+        "persist": "none"
+      }
+    },
+    {
+      "kind": "answer",
+      "name": "answer_once",
+      "input": {
+        "choice": "once"
+      },
+      "expected": {
+        "canonical": "once",
+        "outcome": "proceed",
+        "reason": "approved",
+        "approved_run": true,
+        "persist": "none"
+      }
+    },
+    {
+      "kind": "answer",
+      "name": "answer_session",
+      "input": {
+        "choice": "session"
+      },
+      "expected": {
+        "canonical": "session",
+        "outcome": "proceed",
+        "reason": "approved",
+        "approved_run": true,
+        "persist": "session"
+      }
+    },
+    {
+      "kind": "answer",
+      "name": "answer_always",
+      "input": {
+        "choice": "always"
+      },
+      "expected": {
+        "canonical": "always",
+        "outcome": "proceed",
+        "reason": "approved",
+        "approved_run": true,
+        "persist": "always"
+      }
+    },
+    {
+      "kind": "answer",
+      "name": "answer_deny",
+      "input": {
+        "choice": "deny"
+      },
+      "expected": {
+        "canonical": "deny",
+        "outcome": "deny",
+        "reason": "denied",
+        "approved_run": false,
+        "persist": "none"
+      }
+    },
+    {
+      "kind": "answer",
+      "name": "answer_timeout",
+      "input": {
+        "choice": "timeout"
+      },
+      "expected": {
+        "canonical": "timeout",
+        "outcome": "deny",
+        "reason": "timeout",
+        "approved_run": false,
+        "persist": "none"
+      }
+    },
+    {
+      "kind": "answer",
+      "name": "answer_cancelled",
+      "input": {
+        "choice": "cancelled"
+      },
+      "expected": {
+        "canonical": "cancelled",
+        "outcome": "deny",
+        "reason": "cancelled",
+        "approved_run": false,
+        "persist": "none"
+      }
+    },
+    {
+      "kind": "answer",
+      "name": "answer_bogus",
+      "input": {
+        "choice": "bogus"
+      },
+      "expected": {
+        "canonical": "bogus",
+        "outcome": "deny",
+        "reason": "unrecognized",
+        "approved_run": false,
+        "persist": "none"
+      }
+    },
+    {
+      "kind": "answer",
+      "name": "answer_non_string",
+      "input": {
+        "choice": [
+          "approve"
+        ]
+      },
+      "expected": {
+        "canonical": "",
+        "outcome": "deny",
+        "reason": "unrecognized",
+        "approved_run": false,
+        "persist": "none"
+      }
+    },
+    {
+      "kind": "redaction",
+      "name": "redaction_token_flag",
+      "input": {
+        "command": "curl --token abc123 -d @key",
+        "secret_spans": [
+          [
+            13,
+            19
+          ]
+        ],
+        "secret_values": [
+          "abc123"
+        ],
+        "mask": "***"
+      },
+      "expected": {
+        "display": "curl --token *** -d @key",
+        "leaked": false
+      }
+    },
+    {
+      "kind": "redaction",
+      "name": "redaction_env_assignment",
+      "input": {
+        "command": "API_KEY=supersecret run.sh",
+        "secret_spans": [
+          [
+            8,
+            19
+          ]
+        ],
+        "secret_values": [
+          "supersecret"
+        ],
+        "mask": "***"
+      },
+      "expected": {
+        "display": "API_KEY=*** run.sh",
+        "leaked": false
+      }
+    },
+    {
+      "kind": "redaction",
+      "name": "redaction_overlapping_spans",
+      "input": {
+        "command": "pw=abcdefgh",
+        "secret_spans": [
+          [
+            3,
+            10
+          ],
+          [
+            5,
+            9
+          ]
+        ],
+        "secret_values": [
+          "abcdefgh",
+          "cdef"
+        ],
+        "mask": "***"
+      },
+      "expected": {
+        "display": "pw=***h",
+        "leaked": false
+      }
+    },
+    {
+      "kind": "redaction",
+      "name": "redaction_no_secrets",
+      "input": {
+        "command": "git status",
+        "secret_spans": [],
+        "secret_values": []
+      },
+      "expected": {
+        "display": "git status",
+        "leaked": false
+      }
+    },
+    {
+      "kind": "audit",
+      "name": "audit_user",
+      "input": {
+        "kind": "user",
+        "description": "recursive delete"
+      },
+      "expected": {
+        "note": "Command required approval (recursive delete) and was approved by the user.",
+        "approved_run": true
+      }
+    },
+    {
+      "kind": "audit",
+      "name": "audit_smart",
+      "input": {
+        "kind": "smart",
+        "description": "force push"
+      },
+      "expected": {
+        "note": "Command was flagged (force push) and auto-approved by smart approval.",
+        "approved_run": false
+      }
+    },
+    {
+      "kind": "audit",
+      "name": "audit_preapproved_single",
+      "input": {
+        "kind": "pre_approved",
+        "entries": [
+          {
+            "description": "git push",
+            "scope": "allowlist",
+            "rule": "git push *"
+          }
+        ]
+      },
+      "expected": {
+        "note": "Command was flagged (git push) and auto-approved by the command_allowlist entry `git push *` in config.yaml.",
+        "approved_run": false
+      }
+    },
+    {
+      "kind": "audit",
+      "name": "audit_preapproved_multiple",
+      "input": {
+        "kind": "pre_approved",
+        "entries": [
+          {
+            "description": "git push",
+            "scope": "allowlist",
+            "rule": "git push *"
+          },
+          {
+            "description": "npm install",
+            "scope": "session",
+            "rule": ""
+          },
+          {
+            "description": "git push",
+            "scope": "permanent",
+            "rule": ""
+          }
+        ]
+      },
+      "expected": {
+        "note": "Command was flagged (git push; npm install; git push) and auto-approved by git push: the command_allowlist entry `git push *` in config.yaml; npm install: an approval the user gave earlier in this session; git push: an 'always' approval the user saved earlier.",
+        "approved_run": false
+      }
+    },
+    {
+      "kind": "audit",
+      "name": "audit_interrupted",
+      "input": {
+        "kind": "user",
+        "description": "shutdown",
+        "interrupted": true
+      },
+      "expected": {
+        "note": "Command required approval (shutdown) and was approved by the user, then interrupted.",
+        "approved_run": true
+      }
+    },
+    {
+      "kind": "audit",
+      "name": "audit_secret_scrubbed",
+      "input": {
+        "kind": "user",
+        "description": "send token abc123",
+        "secret_values": [
+          "abc123"
+        ]
+      },
+      "expected": {
+        "note": "Command required approval (send token ***) and was approved by the user.",
+        "approved_run": true
+      }
+    },
+    {
+      "kind": "audit",
+      "name": "audit_none",
+      "input": {
+        "kind": "none",
+        "description": "echo hello"
+      },
+      "expected": {
+        "note": null,
+        "approved_run": false
+      }
+    }
+  ]
+}
