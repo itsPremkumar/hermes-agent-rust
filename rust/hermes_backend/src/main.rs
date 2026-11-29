@@ -903,9 +903,10 @@ async fn run() -> Result<()> {
                         home: config.home.clone(),
                         read_max_chars: 100_000,
                     },
-                    hermes_backend::native_exec::executor(
+                    hermes_backend::native_exec::executor_with_approval(
                         std::env::current_dir()?,
                         approval.clone(),
+                        hermes_backend::native_exec::ApprovalExecConfig::enabled(),
                     ),
                 )),
             };

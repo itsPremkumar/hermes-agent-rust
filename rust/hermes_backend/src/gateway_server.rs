@@ -11,7 +11,7 @@ use std::io;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use hermes_providers::ApiMode;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -37,6 +37,10 @@ impl ChannelWriter {
 type Writer = ChannelWriter;
 
 use crate::config_write_service::{ConfigWriteService, EnvWriteRequest};
+use crate::gateway_api_server::{
+    ApiServerFacts, ApiServerVerdict, AuthFacts, ChatFacts, ModelFacts, RequestFacts,
+    ResponsesFacts, ResultFacts, ToolFacts, decide as api_server_decide,
+};
 use crate::gateway_approval::ApprovalHub;
 use crate::gateway_boot::SessionCreateVerdict;
 use crate::gateway_boot::{BootFacts, boot_method_names, dispatch as boot_dispatch};
@@ -538,6 +542,165 @@ fn dispatch_cron(runtime: Option<&CronRuntime>, request: &GatewayRpcRequest) -> 
     }
 }
 
+/// Read-only `/api/*` routes this listener can answer from a live store. The names are the
+/// ones the pure `gateway_api_server` route table decides; an admitted route without a live
+/// backing store stays a typed 501 rather than becoming an invented empty record.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ApiReadSource {
+    Session,
+    SessionMessages,
+    CronJobs,
+}
+
+/// Recognise one live-backed read route. Session ids use the store's own validator so a path
+/// that is not a session id can never be mistaken for a session record.
+fn api_read_source(method: &str, path: &str) -> Option<(ApiReadSource, String)> {
+    if method != "GET" {
+        return None;
+    }
+    let segments: Vec<&str> = path.split('/').filter(|part| !part.is_empty()).collect();
+    match segments.as_slice() {
+        ["api", "sessions", id] if valid_session_id(id) => {
+            Some((ApiReadSource::Session, (*id).to_string()))
+        }
+        ["api", "sessions", id, "messages"] if valid_session_id(id) => {
+            Some((ApiReadSource::SessionMessages, (*id).to_string()))
+        }
+        ["api", "jobs"] => Some((ApiReadSource::CronJobs, String::new())),
+        _ => None,
+    }
+}
+
+/// One HTTP header, or "". Used only for the new API-server gate; the preserved routes keep
+/// their existing parsing byte-for-byte.
+fn http_header<'a>(head: &'a str, name: &str) -> &'a str {
+    head.lines()
+        .find_map(|line| {
+            let (key, value) = line.split_once(':')?;
+            key.trim().eq_ignore_ascii_case(name).then(|| value.trim())
+        })
+        .unwrap_or("")
+}
+
+/// Build the pure core's injected facts from live listener data only. No env, home, config or
+/// clock read happens here: the profile roster comes from `RestFacts`, the credential gate
+/// from the serve plan and the presented token from the already-parsed query string.
+fn api_server_facts(
+    method: &str,
+    path: &str,
+    origin: &str,
+    token: &str,
+    require_ticket: bool,
+    rest: &RestFacts,
+) -> ApiServerFacts {
+    let profiles = &rest.profiles.profiles;
+    ApiServerFacts {
+        request: RequestFacts {
+            method: method.to_string(),
+            path: path.to_string(),
+            multiplex_profiles: profiles.len() > 1,
+            served_profiles: profiles.iter().map(|row| row.name.clone()).collect(),
+            prefix_matches_home: false,
+            default_matches_home: profiles.iter().any(|row| row.is_default),
+            handle_is_free: !profiles.iter().any(|row| row.name == "hermes"),
+            prefix_names_launch: false,
+            origin: origin.to_string(),
+            cors_origins: Vec::new(),
+            content_length: Value::Null,
+            response_id: String::new(),
+        },
+        auth: AuthFacts {
+            expected_key_present: require_ticket,
+            bearer_match: require_ticket && !token.is_empty(),
+            platform_verifier_ok: false,
+            platform_verifier_code: String::new(),
+        },
+        model: ModelFacts::default(),
+        chat: ChatFacts::default(),
+        responses: ResponsesFacts::default(),
+        result: ResultFacts::default(),
+        tool: ToolFacts::default(),
+    }
+}
+
+/// REST-shaped body for a refusal produced by the pure core. The message is the core's real
+/// decision output; the fallbacks are stable status phrases, never invented records.
+fn api_server_refusal_body(verdict: &ApiServerVerdict) -> Value {
+    let message = verdict.error.message.trim();
+    let detail = if message.is_empty() {
+        match verdict.status {
+            400 => "Bad Request",
+            401 => "Unauthorized",
+            403 => "Forbidden",
+            404 => "Not Found",
+            405 => "Method Not Allowed",
+            413 => "Request body too large",
+            _ => "Request refused",
+        }
+    } else {
+        message
+    };
+    json!({"detail": detail})
+}
+
+/// Serve one admitted read from a live store. A missing or disabled store is a typed 501,
+/// never an empty fabricated list, and a foreign `?profile=` is a fail-closed 403.
+fn api_read_response(
+    source: ApiReadSource,
+    key: &str,
+    query: &Map<String, Value>,
+    cron: Option<&CronRuntime>,
+    store: &SessionStore,
+) -> (u16, Value) {
+    match source {
+        ApiReadSource::Session => match store.load(key) {
+            Ok(messages) => (
+                200,
+                json!({
+                    "session_id": key,
+                    "messages": messages,
+                    "message_count": messages.len(),
+                }),
+            ),
+            Err(error) => (500, json!({"detail": format!("session read: {error}")})),
+        },
+        ApiReadSource::SessionMessages => match store.load(key) {
+            Ok(messages) => (200, json!({"session_id": key, "messages": messages})),
+            Err(error) => (500, json!({"detail": format!("session read: {error}")})),
+        },
+        ApiReadSource::CronJobs => {
+            let Some(runtime) = cron else {
+                return (
+                    501,
+                    json!({"detail": "cron read route not implemented by the Rust slice"}),
+                );
+            };
+            // The runtime owns one profile scope; never read a job list for another profile.
+            let bound = runtime.bound_profile();
+            let requested = query
+                .get("profile")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim();
+            if !requested.is_empty() && requested != bound {
+                return (
+                    403,
+                    json!({"detail": "profile mismatch: cron jobs are bound to one profile"}),
+                );
+            }
+            match runtime.list_jobs(bound) {
+                Ok(jobs) => (
+                    200,
+                    serde_json::to_value(jobs)
+                        .map(|jobs| json!({"jobs": jobs}))
+                        .unwrap_or_else(|_| json!({"detail": "serialization failed"})),
+                ),
+                Err(error) => (501, json!({"detail": error.message()})),
+            }
+        }
+    }
+}
+
 async fn handle(
     mut socket: TcpStream,
     plan: ServePlan,
@@ -599,20 +762,57 @@ async fn handle(
         let response_body: Value;
         let status: u16;
         if !is_write {
-            let rest_request = RestRequest {
-                method: http_method.clone(),
-                path: path.to_string(),
-                query: Value::Object(query_obj),
-            };
-            let mut live_rest_facts = rest_facts.clone();
-            if path == "/api/config" {
-                if let Ok(config) = config_write.read_config() {
-                    live_rest_facts.config.config = config;
+            if let Some((source, key)) = api_read_source(&http_method, path) {
+                // The read-only API-server routes are decided by the pure core first: unknown,
+                // wrong-method, cross-origin and unauthenticated requests are all refused there.
+                // REST uses `?token=` and the websocket gate uses `?ticket=`; both are already
+                // parsed from this query, and only their presence is asserted here.
+                let presented = if token.is_empty() {
+                    query_obj
+                        .get("ticket")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                } else {
+                    token.as_str()
+                };
+                let verdict = api_server_decide(&api_server_facts(
+                    &http_method,
+                    path,
+                    http_header(&head, "origin"),
+                    presented,
+                    plan.require_ticket,
+                    &rest_facts,
+                ));
+                if verdict.gate != "admitted" {
+                    status = verdict.status as u16;
+                    response_body = api_server_refusal_body(&verdict);
+                } else {
+                    let (read_status, read_body) = api_read_response(
+                        source,
+                        &key,
+                        &query_obj,
+                        cron.as_deref(),
+                        store.as_ref(),
+                    );
+                    status = read_status;
+                    response_body = read_body;
                 }
+            } else {
+                let rest_request = RestRequest {
+                    method: http_method.clone(),
+                    path: path.to_string(),
+                    query: Value::Object(query_obj),
+                };
+                let mut live_rest_facts = rest_facts.clone();
+                if path == "/api/config" {
+                    if let Ok(config) = config_write.read_config() {
+                        live_rest_facts.config.config = config;
+                    }
+                }
+                let response = rest_dispatch(&live_rest_facts, &rest_request);
+                status = response.status;
+                response_body = response.body;
             }
-            let response = rest_dispatch(&live_rest_facts, &rest_request);
-            status = response.status;
-            response_body = response.body;
         } else {
             // Read the declared request body (the head read may have stopped mid-body).
             let content_length = head
@@ -714,7 +914,9 @@ async fn handle(
             401 => "Unauthorized",
             403 => "Forbidden",
             404 => "Not Found",
+            405 => "Method Not Allowed",
             409 => "Conflict",
+            413 => "Request body too large",
             501 => "Not Implemented",
             _ => "Internal Server Error",
         };
@@ -1028,5 +1230,82 @@ mod tests {
             response.error.expect("typed error").code,
             JSONRPC_METHOD_NOT_FOUND
         );
+    }
+
+    #[test]
+    fn api_read_routes_are_recognised_only_for_backed_gets() {
+        assert_eq!(
+            api_read_source("GET", "/api/jobs"),
+            Some((ApiReadSource::CronJobs, String::new()))
+        );
+        assert_eq!(
+            api_read_source("GET", "/api/sessions/s-1"),
+            Some((ApiReadSource::Session, "s-1".to_string()))
+        );
+        assert_eq!(
+            api_read_source("GET", "/api/sessions/s-1/messages"),
+            Some((ApiReadSource::SessionMessages, "s-1".to_string()))
+        );
+        assert_eq!(api_read_source("POST", "/api/jobs"), None);
+        assert_eq!(api_read_source("GET", "/api/nope"), None);
+        // Encoded separators are never accepted as a session id by the store validator.
+        assert_eq!(api_read_source("GET", "/api/sessions/a%2Fb"), None);
+    }
+
+    #[test]
+    fn api_server_core_fails_closed_on_unknown_wrong_method_and_cross_origin() {
+        let unknown = api_server_decide(&api_server_facts(
+            "GET",
+            "/api/nope",
+            "",
+            "",
+            false,
+            &RestFacts::default(),
+        ));
+        assert_eq!(unknown.status, 404);
+        // `/api/sessions/{id}/messages` is GET-only in the core's route table.
+        let wrong_method = api_server_decide(&api_server_facts(
+            "POST",
+            "/api/sessions/s-1/messages",
+            "",
+            "",
+            false,
+            &RestFacts::default(),
+        ));
+        assert_eq!(wrong_method.status, 405);
+        let cross_origin = api_server_decide(&api_server_facts(
+            "GET",
+            "/api/jobs",
+            "https://example.invalid",
+            "",
+            false,
+            &RestFacts::default(),
+        ));
+        assert_eq!(cross_origin.status, 403);
+    }
+
+    #[test]
+    fn api_server_core_requires_a_credential_when_the_listener_requires_a_ticket() {
+        let refused = api_server_decide(&api_server_facts(
+            "GET",
+            "/api/jobs",
+            "",
+            "",
+            true,
+            &RestFacts::default(),
+        ));
+        assert_eq!(refused.gate, "refused");
+        assert_eq!(refused.status, 401);
+        assert!(api_server_refusal_body(&refused).get("detail").is_some());
+        let admitted = api_server_decide(&api_server_facts(
+            "GET",
+            "/api/jobs",
+            "",
+            "t-1",
+            true,
+            &RestFacts::default(),
+        ));
+        assert_eq!(admitted.gate, "admitted");
+        assert_eq!(admitted.route.name, "list_jobs");
     }
 }

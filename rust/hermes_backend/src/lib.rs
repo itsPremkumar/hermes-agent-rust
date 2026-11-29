@@ -111,6 +111,7 @@ pub mod live_web_tools;
 pub mod llm;
 pub mod mcp_security;
 pub mod mcp_tool_bridge;
+pub mod mcp_transport;
 pub mod native_exec;
 pub mod plugin_host;
 pub mod profile_distribution;

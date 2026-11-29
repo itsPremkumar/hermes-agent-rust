@@ -1,10 +1,12 @@
 //! Real native command executor for the Rust agent.
 //!
 //! This is the live half of `gateway_tool_exec`: it builds the injected facts from the
-//! request, asks the PURE policy to decide, and only then spawns a process. It deliberately
-//! runs a conservative read-only allowlist — arbitrary shell commands still require the
-//! approval transport, which is not live yet, and are denied with a typed reason instead of
-//! being executed without consent. No fake success, no ambient capability inference.
+//! request, asks the PURE policy to decide, and only then spawns a process. By default it runs
+//! a conservative read-only allowlist — every mutating command is denied with a typed reason
+//! instead of being executed without consent. A host that owns a live `ApprovalHub` viewer can
+//! opt in through [`executor_with_approval`]: that widens consent only for a fixed, bounded set
+//! of mutating command forms, and only after a positive answer from the hub. No fake success,
+//! no ambient capability inference, no environment switch can widen the terminal surface.
 //!
 //! Web tools (`web_search`, `web_extract`, and the `web_fetch` alias) are routed to the live
 //! [`crate::live_web_tools::WebExecutor`] before the terminal path. Those routes are
@@ -24,6 +26,7 @@ use reqwest::Url;
 use serde_json::{Value, json};
 
 use crate::error::BackendError;
+use crate::gateway_approval::{ApprovalError, ApprovalHub};
 use crate::gateway_tool_exec::{
     AnswerFacts, CapabilityFacts, EnvEntry, PromptNeeds, TeardownAction, ToolExecFacts,
     decide as decide_exec,
@@ -86,6 +89,120 @@ fn is_read_only(command: &str) -> bool {
             .all(|word| word == "--version" || word == "-V" || word == "-v");
     }
     true
+}
+
+// --------------------------------------------------------------------------- #
+// Bounded mutating commands (approval-gated, opt-in only)
+// --------------------------------------------------------------------------- #
+
+/// Verbs the approval-gated path may run. Approval widens consent, never the capability: a
+/// viewer saying yes cannot turn a command outside this set into an allowed one.
+const MUTATING_VERBS: &[&str] = &["touch", "mkdir"];
+/// Upper bound on path arguments in one bounded mutating command.
+const MAX_MUTATING_ARGS: usize = 4;
+
+/// A plain path segment: no separators, no traversal, no leading option marker and no shell
+/// syntax. Keeping arguments to bare names makes shell interpretation impossible on this path.
+fn is_simple_arg(token: &str) -> bool {
+    !token.is_empty()
+        && token != "."
+        && token != ".."
+        && !token.starts_with('-')
+        && !token.contains("..")
+        && token
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '.' | '-'))
+}
+
+/// True only for the exact bounded forms `touch <name>...` and `mkdir [-p] <name>...`.
+/// Every token is a bare name, so the shell the executor uses has nothing to interpret.
+fn is_bounded_mutating(command: &str) -> bool {
+    if command.chars().any(|ch| SHELL_METACHARACTERS.contains(&ch)) {
+        return false;
+    }
+    let mut words = command.split_whitespace();
+    let Some(verb) = words.next() else {
+        return false;
+    };
+    let verb = verb.to_ascii_lowercase();
+    if !MUTATING_VERBS.contains(&verb.as_str()) {
+        return false;
+    }
+    let args: Vec<&str> = words.collect();
+    if args.is_empty() || args.len() > MAX_MUTATING_ARGS {
+        return false;
+    }
+    match verb.as_str() {
+        "touch" => args.iter().all(|arg| is_simple_arg(arg)),
+        "mkdir" => {
+            let mut names: &[&str] = &args;
+            if names.first() == Some(&"-p") {
+                names = &names[1..];
+            }
+            !names.is_empty() && names.iter().all(|arg| is_simple_arg(arg))
+        }
+        _ => false,
+    }
+}
+
+/// Opt-in policy for approval-gated mutating terminal commands. Injected in code only: no
+/// environment variable can widen the terminal surface through this type.
+#[derive(Debug, Clone)]
+pub struct ApprovalExecConfig {
+    enabled: bool,
+    approval_timeout: Duration,
+}
+
+impl ApprovalExecConfig {
+    /// Fail-closed default: no mutating command may run through this configuration.
+    pub fn disabled() -> Self {
+        Self {
+            enabled: false,
+            approval_timeout: Duration::from_secs(300),
+        }
+    }
+
+    /// Opt in to the bounded verbs in `MUTATING_VERBS`. Callers cannot supply their own verb
+    /// list; approval only authorises one of those exact forms.
+    pub fn enabled() -> Self {
+        Self {
+            enabled: true,
+            ..Self::disabled()
+        }
+    }
+
+    pub fn is_enabled(&self) -> bool {
+        self.enabled
+    }
+
+    /// Bound the viewer round trip. A shorter window only makes denial faster, never grants
+    /// access.
+    pub fn with_approval_timeout(mut self, timeout: Duration) -> Self {
+        self.approval_timeout = timeout;
+        self
+    }
+
+    fn allows(&self, command: &str) -> bool {
+        self.enabled && is_bounded_mutating(command)
+    }
+}
+
+/// Closed vocabulary for hub failures. Remote message text is never echoed into model context
+/// or logs.
+fn approval_error_reason(error: &ApprovalError) -> &'static str {
+    match error {
+        ApprovalError::Incapable | ApprovalError::SessionUnanswerable => {
+            "terminal approval: no viewer transport is attached"
+        }
+        ApprovalError::TimedOut => "terminal approval: viewer did not answer in time",
+        ApprovalError::Remote { .. } => "terminal approval: viewer returned an error",
+        ApprovalError::Cancelled { .. } | ApprovalError::Withdrawn => {
+            "terminal approval: request was withdrawn"
+        }
+        ApprovalError::InvalidId | ApprovalError::StatePoisoned => {
+            "terminal approval: hub could not issue the request"
+        }
+    }
 }
 
 fn base_env() -> Vec<EnvEntry> {
@@ -425,20 +542,57 @@ fn approval_granted(answer: &Value) -> bool {
 
 /// Build a real `CommandSink` bound to one workspace root and the approval hub. The web opt-in
 /// is read from [`WEB_OPT_IN_ENV`] here; pass [`executor_with_web_config`] when the host owns
-/// a config object and wants to inject it explicitly instead. Mutating commands ask the
-/// attached viewer through the hub and deny when nobody answers; read-only commands run
-/// straight through. The caller must invoke this sink off the async frame loop (the turn loop
-/// does).
-pub fn executor(allowed_root: PathBuf, hub: crate::gateway_approval::ApprovalHub) -> CommandSink {
+/// a config object and wants to inject it explicitly instead. Only the read-only allowlist runs
+/// here: every mutating command is denied with a typed reason. Use [`executor_with_approval`] to
+/// opt into bounded mutating commands. The caller must invoke this sink off the async frame loop
+/// (the turn loop does).
+pub fn executor(allowed_root: PathBuf, hub: ApprovalHub) -> CommandSink {
     executor_with_web_config(allowed_root, hub, WebExecConfig::from_env())
 }
 
 /// Same terminal executor as [`executor`], with an explicitly injected web configuration.
-/// Web routes stay fail-closed while [`WebExecConfig::is_enabled`] is false.
+/// Web routes stay fail-closed while [`WebExecConfig::is_enabled`] is false; terminal mutation
+/// stays off because no [`ApprovalExecConfig`] is supplied.
 pub fn executor_with_web_config(
     allowed_root: PathBuf,
-    hub: crate::gateway_approval::ApprovalHub,
+    hub: ApprovalHub,
     web_config: WebExecConfig,
+) -> CommandSink {
+    build_executor(allowed_root, hub, web_config, None)
+}
+
+/// Opt-in constructor: adds approval-gated bounded mutating commands to the read-only allowlist.
+/// The web opt-in is still read from [`WEB_OPT_IN_ENV`]; use
+/// [`executor_with_approval_and_web_config`] to inject a web config as well.
+///
+/// A mutating command runs only when it matches the bounded forms checked by
+/// `is_bounded_mutating`, a session is bound to `hub`, the viewer advertises server requests,
+/// and the hub returns a positive answer. Any
+/// other outcome denies. The hub's blocking wait uses `block_in_place` and the gateway's
+/// dedicated reader task answers the frame, so the async frame loop is never stalled.
+pub fn executor_with_approval(
+    allowed_root: PathBuf,
+    hub: ApprovalHub,
+    policy: ApprovalExecConfig,
+) -> CommandSink {
+    build_executor(allowed_root, hub, WebExecConfig::from_env(), Some(policy))
+}
+
+/// Same as [`executor_with_approval`] with an explicitly injected web configuration.
+pub fn executor_with_approval_and_web_config(
+    allowed_root: PathBuf,
+    hub: ApprovalHub,
+    policy: ApprovalExecConfig,
+    web_config: WebExecConfig,
+) -> CommandSink {
+    build_executor(allowed_root, hub, web_config, Some(policy))
+}
+
+fn build_executor(
+    allowed_root: PathBuf,
+    hub: ApprovalHub,
+    web_config: WebExecConfig,
+    approval_policy: Option<ApprovalExecConfig>,
 ) -> CommandSink {
     let web = if web_config.is_enabled() {
         Some(Arc::new(web_config.executor()))
@@ -463,28 +617,6 @@ pub fn executor_with_web_config(
                 "terminal: missing command; policy denied".to_string(),
             ));
         };
-        let read_only = is_read_only(command);
-        if !read_only {
-            let sid = hub.current_session();
-            let answer = hub
-                .request(
-                    "approval",
-                    &sid,
-                    &json!({
-                        "command": command,
-                        "reason": "terminal command requires approval"
-                    }),
-                    Duration::from_secs(300),
-                )
-                .map_err(|error| {
-                    BackendError::Tool(format!("terminal approval failed: {error:?}"))
-                })?;
-            if !approval_granted(&answer) {
-                return Err(BackendError::Tool(
-                    "terminal denied: viewer did not approve the command".to_string(),
-                ));
-            }
-        }
         let workdir = request
             .args
             .get("workdir")
@@ -492,11 +624,61 @@ pub fn executor_with_web_config(
             .filter(|value| !value.is_empty())
             .map(PathBuf::from)
             .unwrap_or_else(|| allowed_root.clone());
-        if !workdir.starts_with(&allowed_root) {
+        if !workdir.starts_with(&allowed_root)
+            || workdir
+                .components()
+                .any(|part| matches!(part, std::path::Component::ParentDir))
+        {
             return Err(BackendError::Tool(
                 "terminal: workdir escapes the workspace root".to_string(),
             ));
         }
+
+        let read_only = is_read_only(command);
+        let needs_approval = if read_only {
+            false
+        } else {
+            let Some(policy) = approval_policy.as_ref() else {
+                return Err(BackendError::Tool(
+                    "terminal denied: mutating commands require an explicit approval opt-in"
+                        .to_string(),
+                ));
+            };
+            if !policy.allows(command) {
+                return Err(BackendError::Tool(
+                    "terminal denied: command is not in the bounded mutating allowlist".to_string(),
+                ));
+            }
+            let sid = hub.current_session();
+            if sid.trim().is_empty() {
+                return Err(BackendError::Tool(
+                    "terminal denied: no session bound to the approval hub".to_string(),
+                ));
+            }
+            if !hub.client_capable() {
+                return Err(BackendError::Tool(
+                    "terminal denied: viewer does not support server requests".to_string(),
+                ));
+            }
+            let answer = hub
+                .request(
+                    "approval",
+                    &sid,
+                    &json!({
+                        "command": command,
+                        "reason": "bounded mutating terminal command requires approval"
+                    }),
+                    policy.approval_timeout,
+                )
+                .map_err(|error| BackendError::Tool(approval_error_reason(&error).to_string()))?;
+            if !approval_granted(&answer) {
+                return Err(BackendError::Tool(
+                    "terminal denied: viewer did not approve the command".to_string(),
+                ));
+            }
+            true
+        };
+
         let timeout = request.args.get("timeout").and_then(Value::as_i64);
         let facts = ToolExecFacts {
             tool: "terminal".to_string(),
@@ -509,14 +691,21 @@ pub fn executor_with_web_config(
             allowed_root: allowed_root.to_string_lossy().into_owned(),
             env: base_env(),
             // Consent was already collected through the hub above; the pure policy still owns
-            // cwd, timeout, allowlist and output gates.
+            // cwd, timeout, allowlist and output gates and can refuse independently.
             capabilities: CapabilityFacts {
-                approval: !read_only,
+                approval: needs_approval,
                 ..CapabilityFacts::default()
             },
-            needs: PromptNeeds::default(),
+            needs: PromptNeeds {
+                approval: needs_approval,
+                ..PromptNeeds::default()
+            },
             answers: AnswerFacts {
-                approval: Some(crate::gateway_tool_exec::ApprovalAnswer::Approved),
+                approval: if needs_approval {
+                    Some(crate::gateway_tool_exec::ApprovalAnswer::Approved)
+                } else {
+                    None
+                },
                 ..AnswerFacts::default()
             },
             toolset_enabled: true,
@@ -543,6 +732,59 @@ pub fn executor_with_web_config(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    static TEST_SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
+
+    fn fresh_root(label: &str) -> PathBuf {
+        let seq = TEST_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let root = std::env::temp_dir().join(format!(
+            "hermes-native-exec-{label}-{}-{seq}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&root).expect("temp root");
+        root
+    }
+
+    /// Run a sink call on a multi-thread Tokio worker while a helper thread answers (or
+    /// deliberately ignores) the one approval frame the sink publishes. The hub waits with
+    /// `block_in_place`; the helper thread stands in for the gateway's dedicated reader task.
+    /// Callers must use `#[tokio::test(flavor = "multi_thread")]` so the worker exists.
+    async fn drive_with_responder<F>(
+        sink: &CommandSink,
+        hub: &ApprovalHub,
+        request: SinkRequest,
+        responder: F,
+    ) -> Result<Value, BackendError>
+    where
+        F: Fn(&Value) -> Option<Value> + Send + 'static,
+    {
+        hub.set_client_capable(true);
+        hub.set_current_session("s-native-exec-test");
+        let answer_hub = hub.clone();
+        let helper = std::thread::spawn(move || {
+            for _ in 0..1_000 {
+                if let Some(frame) = answer_hub.drain_outbox().into_iter().next() {
+                    if let Some(result) = responder(&frame) {
+                        let id = frame
+                            .get("id")
+                            .and_then(Value::as_str)
+                            .unwrap_or_default()
+                            .to_string();
+                        answer_hub.answer(&json!({
+                            "jsonrpc": "2.0",
+                            "id": id,
+                            "result": result
+                        }));
+                    }
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        });
+        let result = sink(&request);
+        let _ = helper.join();
+        result
+    }
 
     #[test]
     fn read_only_allowlist_is_conservative() {
@@ -571,9 +813,12 @@ mod tests {
             crate::gateway_approval::ApprovalHub::new(),
             WebExecConfig::disabled(),
         );
+        // An explicit, generous deadline keeps this trivial command from being killed by the
+        // production 1-second default under parallel test load. The assertion stays on the
+        // stable outcome (return code + output), not on timing.
         let ok = sink(&SinkRequest {
             tool: "terminal",
-            args: json!({"command": "echo native-exec-smoke"}),
+            args: json!({"command": "echo native-exec-smoke", "timeout": 30}),
         })
         .expect("allowlisted command executes");
         assert_eq!(ok["returncode"], 0);
@@ -692,5 +937,247 @@ mod tests {
         ));
         assert!(!reason.contains("supersecret"));
         assert!(reason.contains("safety policy"));
+    }
+
+    #[test]
+    fn mutating_allowlist_is_bounded_and_rejects_shell_syntax() {
+        assert!(is_bounded_mutating("touch notes.txt"));
+        assert!(is_bounded_mutating("mkdir build"));
+        assert!(is_bounded_mutating("mkdir -p build"));
+        assert!(is_bounded_mutating("mkdir -p a b c"));
+        // Destructive verbs, shell chaining, quotes and traversal are never in the set.
+        assert!(!is_bounded_mutating("rm -rf /"));
+        assert!(!is_bounded_mutating("del important.txt"));
+        assert!(!is_bounded_mutating("touch a && del b"));
+        assert!(!is_bounded_mutating("mkdir ../escape"));
+        assert!(!is_bounded_mutating("mkdir /absolute"));
+        assert!(!is_bounded_mutating("mkdir C:escape"));
+        assert!(!is_bounded_mutating("bash -c \"echo hi\""));
+        assert!(!is_bounded_mutating("sh -c 'echo hi'"));
+        assert!(!is_bounded_mutating("mkdir -r build"));
+        assert!(!is_bounded_mutating("touch -p build"));
+        assert!(!is_bounded_mutating("mkdir"));
+        assert!(!is_bounded_mutating("mkdir -p"));
+        assert!(!is_bounded_mutating("touch a b c d e"));
+        assert!(!ApprovalExecConfig::disabled().is_enabled());
+        assert!(ApprovalExecConfig::enabled().is_enabled());
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn positive_approval_runs_a_bounded_mutating_command_in_temp_dir() {
+        let root = fresh_root("approve");
+        let hub = ApprovalHub::new();
+        let sink = executor_with_approval(
+            root.clone(),
+            hub.clone(),
+            ApprovalExecConfig::enabled().with_approval_timeout(Duration::from_secs(2)),
+        );
+        let result = drive_with_responder(
+            &sink,
+            &hub,
+            SinkRequest {
+                tool: "terminal",
+                // Give the bounded command a generous deadline; the 1-second default is
+                // unreliable under parallel load. Assert the real outcome (dir created), not timing.
+                args: json!({"command": "mkdir made", "timeout": 30}),
+            },
+            |_frame: &Value| Some(json!({"approved": true})),
+        )
+        .await
+        .expect("positive approval must run the bounded command");
+        assert_eq!(result["returncode"], 0, "{result}");
+        assert!(
+            root.join("made").is_dir(),
+            "mkdir did not create its target"
+        );
+        std::fs::remove_dir_all(&root).expect("cleanup");
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn denied_and_timed_out_approval_fail_closed_without_executing() {
+        let deny_root = fresh_root("deny");
+        let deny_hub = ApprovalHub::new();
+        let deny_sink = executor_with_approval(
+            deny_root.clone(),
+            deny_hub.clone(),
+            ApprovalExecConfig::enabled().with_approval_timeout(Duration::from_secs(2)),
+        );
+        let denied = drive_with_responder(
+            &deny_sink,
+            &deny_hub,
+            SinkRequest {
+                tool: "terminal",
+                args: json!({"command": "mkdir nope"}),
+            },
+            |_frame: &Value| Some(json!({"approved": false})),
+        )
+        .await
+        .expect_err("a denied viewer must refuse");
+        assert!(
+            tool_reason(&denied).contains("did not approve"),
+            "{}",
+            tool_reason(&denied)
+        );
+        assert!(!deny_root.join("nope").exists(), "denied command still ran");
+
+        let timeout_root = fresh_root("timeout");
+        let timeout_hub = ApprovalHub::new();
+        let timeout_sink = executor_with_approval(
+            timeout_root.clone(),
+            timeout_hub.clone(),
+            ApprovalExecConfig::enabled().with_approval_timeout(Duration::from_millis(30)),
+        );
+        let timed_out = drive_with_responder(
+            &timeout_sink,
+            &timeout_hub,
+            SinkRequest {
+                tool: "terminal",
+                args: json!({"command": "mkdir late"}),
+            },
+            |_frame: &Value| None,
+        )
+        .await
+        .expect_err("a silent viewer must time out");
+        assert!(
+            tool_reason(&timed_out).contains("did not answer in time"),
+            "{}",
+            tool_reason(&timed_out)
+        );
+        assert!(
+            !timeout_root.join("late").exists(),
+            "timed-out command still ran"
+        );
+
+        std::fs::remove_dir_all(&deny_root).expect("cleanup");
+        std::fs::remove_dir_all(&timeout_root).expect("cleanup");
+    }
+
+    #[test]
+    fn mutating_commands_require_an_explicit_opt_in_and_a_viewer_transport() {
+        let root = fresh_root("opt-in");
+        // The default sink has no opt-in; an approving viewer cannot widen it.
+        let hub = ApprovalHub::new();
+        let default_sink =
+            executor_with_web_config(root.clone(), hub.clone(), WebExecConfig::disabled());
+        let error = default_sink(&SinkRequest {
+            tool: "terminal",
+            args: json!({"command": "mkdir blocked"}),
+        })
+        .expect_err("default executor must deny every mutating command");
+        assert!(
+            tool_reason(&error).contains("explicit approval opt-in"),
+            "{}",
+            tool_reason(&error)
+        );
+
+        // Enabling the policy is not enough without a capable viewer transport. Bind a session
+        // so the sink gets past the session gate and reaches the capability gate; `client_capable`
+        // stays false, so it is the viewer transport check that actually denies here.
+        let no_viewer_hub = ApprovalHub::new();
+        no_viewer_hub.set_current_session("s-native-exec-test");
+        let no_viewer =
+            executor_with_approval(root.clone(), no_viewer_hub, ApprovalExecConfig::enabled());
+        let error = no_viewer(&SinkRequest {
+            tool: "terminal",
+            args: json!({"command": "mkdir blocked"}),
+        })
+        .expect_err("no viewer transport must deny");
+        assert!(
+            tool_reason(&error).contains("viewer does not support"),
+            "{}",
+            tool_reason(&error)
+        );
+        assert!(!root.join("blocked").exists());
+        std::fs::remove_dir_all(&root).expect("cleanup");
+    }
+
+    #[test]
+    fn unbounded_command_and_workdir_escape_fail_closed_before_approval() {
+        let root = fresh_root("escape");
+        let hub = ApprovalHub::new();
+        let sink = executor_with_approval(root.clone(), hub.clone(), ApprovalExecConfig::enabled());
+
+        let unbounded = sink(&SinkRequest {
+            tool: "terminal",
+            args: json!({"command": "rm -rf /"}),
+        })
+        .expect_err("unbounded mutating command must deny");
+        assert!(
+            tool_reason(&unbounded).contains("bounded mutating allowlist"),
+            "{}",
+            tool_reason(&unbounded)
+        );
+        assert_eq!(hub.pending_count(), 0, "no approval frame may be sent");
+
+        let escaped = sink(&SinkRequest {
+            tool: "terminal",
+            args: json!({
+                "command": "mkdir ok",
+                "workdir": root.parent().expect("parent").to_string_lossy()
+            }),
+        })
+        .expect_err("workdir outside the root must deny");
+        assert!(
+            tool_reason(&escaped).contains("escapes the workspace root"),
+            "{}",
+            tool_reason(&escaped)
+        );
+
+        let traversal = sink(&SinkRequest {
+            tool: "terminal",
+            args: json!({
+                "command": "mkdir ok",
+                "workdir": root.join("..").to_string_lossy()
+            }),
+        })
+        .expect_err("parent traversal in workdir must deny");
+        assert!(
+            tool_reason(&traversal).contains("escapes the workspace root"),
+            "{}",
+            tool_reason(&traversal)
+        );
+        assert_eq!(hub.pending_count(), 0, "no approval frame may be sent");
+        std::fs::remove_dir_all(&root).expect("cleanup");
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn policy_core_refusal_fails_closed_even_after_approval() {
+        let root = fresh_root("policy");
+        let hub = ApprovalHub::new();
+        let sink = executor_with_approval(
+            root.clone(),
+            hub.clone(),
+            ApprovalExecConfig::enabled().with_approval_timeout(Duration::from_secs(2)),
+        );
+        let error = drive_with_responder(
+            &sink,
+            &hub,
+            SinkRequest {
+                tool: "terminal",
+                args: json!({"command": "mkdir refused", "timeout": 0}),
+            },
+            |_frame: &Value| Some(json!({"approved": true})),
+        )
+        .await
+        .expect_err("the pure policy must refuse a non-positive timeout");
+        let reason = tool_reason(&error);
+        assert!(reason.contains("NonPositiveTimeout"), "{reason}");
+        assert!(!root.join("refused").exists(), "policy denial still ran");
+        std::fs::remove_dir_all(&root).expect("cleanup");
+    }
+
+    #[test]
+    fn approval_errors_never_echo_remote_text() {
+        let remote = approval_error_reason(&ApprovalError::Remote {
+            code: -32000,
+            message: "alice:supersecret".to_string(),
+        });
+        assert!(!remote.contains("supersecret"), "{remote}");
+        assert!(remote.contains("viewer returned an error"), "{remote}");
+        let cancelled = approval_error_reason(&ApprovalError::Cancelled {
+            reason: "alice:supersecret".to_string(),
+        });
+        assert!(!cancelled.contains("supersecret"), "{cancelled}");
+        assert!(cancelled.contains("withdrawn"), "{cancelled}");
     }
 }
