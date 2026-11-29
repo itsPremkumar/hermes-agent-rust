@@ -997,6 +997,9 @@ async fn run() -> Result<()> {
                     turn: Some(turn),
                     store,
                     approval,
+                    config_write: hermes_backend::config_write_service::ConfigWriteService::new(
+                        config.home.clone(),
+                    ),
                 },
             )
             .await?;

@@ -1326,6 +1326,8 @@ Items below are **PENDING** (not forgotten, not complete). Each has the concrete
 
 - 2026-11-29 — WAVE 9 (4 agents): pure cores `gateway_tool_catalog.rs` (47), `gateway_security.rs` (43), `gateway_observability.rs` (44), `gateway_provider_routes.rs` (57). Parent wired modules and fixed 19 compile/clippy/parity defects (unstable `str::as_str`, clamp/formatting lints, RFC3339 offset parsing, snapshot field order, failover reason, and 11 brittle hand-built unit tests replaced by recorded fixture replay). Gates: clippy clean, Rust **1918 tests**; full parity running. All four are PURE — no live call sites. §17.8 0/7.
 
+- 2026-11-29 — LIVE VERTICAL SLICE (config writes): `config_write_service.rs` performs real comment-preserving config.yaml writes via `hermes_config::yaml_edit`, gated by `gateway_dashboard::dispatch` (auth/body/profile) and `gateway_config_writes` (dotted-path/env-route/profile-scope decisions). `gateway_server.rs` now parses HTTP POST/PUT/PATCH/DELETE /api/* with bodies, applies the write, and reads config.yaml back on GET. VERIFIED live: `PUT /api/config {config:{agent:{max_turns:7}}}` returned 200, the file was rewritten with the comment preserved, and `GET /api/config` returned the new value; secret-shaped keys returned 400 with no write. Unit tests cover real write/read/refusal. Scope: set-only, dev token auth, two-level YAML subset; unsets and .env writes fail closed. Gates running.
+
 ## 12. Benchmark results & key findings (evidence for P0.7 / P3.1) â€” see Â§11 for the append-only log
 
 Measured with `migration/bench.py` on this machine (500-tool catalog, 300 queries, Python 3.14.9 + Rust release build):

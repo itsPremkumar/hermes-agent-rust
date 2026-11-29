@@ -1,4 +1,4 @@
-﻿//! Minimal live gateway listener (Phase 1).
+//! Minimal live gateway listener (Phase 1).
 //!
 //! Wraps the pure `gateway_transport` decisions in a real tokio TCP server:
 //! HTTP upgrade on `/api/ws`, then RFC 6455 text frames carrying JSON-RPC.
@@ -11,7 +11,7 @@ use std::io;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use hermes_providers::ApiMode;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -36,9 +36,14 @@ impl ChannelWriter {
 
 type Writer = ChannelWriter;
 
+use crate::config_write_service::ConfigWriteService;
 use crate::gateway_approval::ApprovalHub;
 use crate::gateway_boot::SessionCreateVerdict;
 use crate::gateway_boot::{BootFacts, boot_method_names, dispatch as boot_dispatch};
+use crate::gateway_dashboard::{
+    WriteAuthFacts, WriteFacts, WriteProfileFacts, WriteRequest, WriteTargetFacts,
+    dispatch as dashboard_dispatch,
+};
 use crate::gateway_desktop::{DesktopFacts, desktop_method_names, dispatch as desktop_dispatch};
 use crate::gateway_events::{
     EventContext, GatewayReadyFacts, MessageCompletePayload, MessageDeltaPayload,
@@ -88,6 +93,7 @@ struct BootExtras {
     rest: RestFacts,
     replay: ReplayRing,
     approval: ApprovalHub,
+    config_write: ConfigWriteService,
 }
 
 /// Live resources shared by every connection. Bundled to keep `serve` within the arity cap.
@@ -95,6 +101,7 @@ pub struct ServeExtras {
     pub turn: Option<TurnRuntime>,
     pub store: Arc<SessionStore>,
     pub approval: ApprovalHub,
+    pub config_write: ConfigWriteService,
 }
 
 /// Serve forever on the plan's bind address. Each connection is independent.
@@ -110,6 +117,7 @@ pub async fn serve(
         turn,
         store,
         approval: hub,
+        config_write,
     } = extras;
     let listener = TcpListener::bind(&plan.bind_addr).await?;
     let replay: ReplayRing = Arc::new(Mutex::new(HashMap::new()));
@@ -124,6 +132,7 @@ pub async fn serve(
             rest: rest_facts.clone(),
             replay: replay.clone(),
             approval: hub.clone(),
+            config_write: config_write.clone(),
         };
         let turn = turn.clone();
         let store = store.clone();
@@ -527,6 +536,7 @@ async fn handle(
         rest: rest_facts,
         replay,
         approval,
+        config_write,
     } = extras;
     let mut pending: Vec<u8> = Vec::new();
     let mut chunk = [0u8; 4096];
@@ -545,38 +555,154 @@ async fn handle(
     let head = String::from_utf8_lossy(&pending[..head_len]).into_owned();
     let rest = pending.split_off(head_len);
 
-    // Plain HTTP GET /api/* (Desktop fetches config/sessions/profiles over REST).
+    // Plain HTTP /api/* traffic. GET uses the read-only core; write methods are authorized and
+    // validated by the dashboard core, then the config slice performs a real YAML write.
     let first_line = head.split("\r\n").next().unwrap_or_default();
-    if first_line.starts_with("GET /api/")
+    let mut words = first_line.split_whitespace();
+    let http_method = words.next().unwrap_or("").to_ascii_uppercase();
+    let target = words.next().unwrap_or("").to_string();
+    let is_api = target.starts_with("/api/");
+    let is_write = matches!(http_method.as_str(), "POST" | "PUT" | "PATCH" | "DELETE");
+    if (http_method == "GET" || is_write)
+        && is_api
         && !head.to_ascii_lowercase().contains("upgrade: websocket")
     {
-        let mut parts = first_line.split_whitespace();
-        let _ = parts.next();
-        let target = parts.next().unwrap_or_default();
-        let (path, query) = target.split_once('?').unwrap_or((target, ""));
+        let (path, query) = target.split_once('?').unwrap_or((&target, ""));
         let mut query_obj = serde_json::Map::new();
+        let mut token = String::new();
         for pair in query.split('&') {
             if let Some((key, value)) = pair.split_once('=') {
+                if key == "token" {
+                    token = value.to_string();
+                }
                 query_obj.insert(key.to_string(), Value::String(value.to_string()));
             }
         }
-        let rest_request = RestRequest {
-            method: "GET".to_string(),
-            path: path.to_string(),
-            query: Value::Object(query_obj),
-        };
-        let response = rest_dispatch(&rest_facts, &rest_request);
-        let body = serde_json::to_string(&response.body)
+
+        let response_body: Value;
+        let status: u16;
+        if !is_write {
+            let rest_request = RestRequest {
+                method: http_method.clone(),
+                path: path.to_string(),
+                query: Value::Object(query_obj),
+            };
+            let mut live_rest_facts = rest_facts.clone();
+            if path == "/api/config" {
+                if let Ok(config) = config_write.read_config() {
+                    live_rest_facts.config.config = config;
+                }
+            }
+            let response = rest_dispatch(&live_rest_facts, &rest_request);
+            status = response.status;
+            response_body = response.body;
+        } else {
+            // Read the declared request body (the head read may have stopped mid-body).
+            let content_length = head
+                .lines()
+                .find_map(|line| {
+                    let (name, value) = line.split_once(':')?;
+                    if name.trim().eq_ignore_ascii_case("content-length") {
+                        value.trim().parse::<usize>().ok()
+                    } else {
+                        None
+                    }
+                })
+                .unwrap_or(0)
+                .min(1024 * 1024);
+            let mut body_bytes = rest;
+            while body_bytes.len() < content_length {
+                let mut chunk = [0u8; 4096];
+                let read = socket.read(&mut chunk).await?;
+                if read == 0 {
+                    break;
+                }
+                body_bytes.extend_from_slice(&chunk[..read]);
+            }
+            body_bytes.truncate(content_length);
+            let parsed_body: Value = serde_json::from_slice(&body_bytes).unwrap_or(Value::Null);
+            let write_request = WriteRequest::new(&http_method, path, parsed_body.clone());
+            let profile = parsed_body
+                .get("profile")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string();
+            let write_facts = WriteFacts {
+                auth: WriteAuthFacts {
+                    native_principal: !token.is_empty(),
+                    surface_enabled: true,
+                    ..WriteAuthFacts::default()
+                },
+                profile: WriteProfileFacts {
+                    query: query_obj
+                        .get("profile")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string(),
+                    body: profile.clone(),
+                    multiplex: false,
+                    known: vec!["default".to_string()],
+                },
+                target: WriteTargetFacts {
+                    exists: config_write.config_path().exists(),
+                    ..WriteTargetFacts::default()
+                },
+            };
+            let authorized = dashboard_dispatch(&write_facts, &write_request);
+            if authorized.status != 200 {
+                status = authorized.status;
+                response_body = authorized.body;
+            } else if path != "/api/config" {
+                status = 501;
+                response_body = json!({"detail": "write route not implemented by the Rust slice"});
+            } else {
+                // The dashboard validated `{"config": {...}}`; apply each top-level key as a
+                // real comment-preserving write. Secrets and unsets fail closed in the writer.
+                let entries = parsed_body
+                    .get("config")
+                    .and_then(Value::as_object)
+                    .cloned()
+                    .unwrap_or_default();
+                let mut applied = Vec::new();
+                let mut failure = None;
+                for (key, value) in entries {
+                    let mut write_body = serde_json::Map::new();
+                    let _ = write_body.insert("key".to_string(), Value::String(key.clone()));
+                    let _ = write_body.insert("value".to_string(), value);
+                    match config_write.apply(&Value::Object(write_body), &profile) {
+                        Ok(result) => applied.push(result),
+                        Err(reason) => {
+                            failure = Some(reason);
+                            break;
+                        }
+                    }
+                }
+                if let Some(reason) = failure {
+                    status = 400;
+                    response_body = json!({"detail": reason});
+                } else {
+                    status = 200;
+                    response_body = json!({"ok": true, "applied": applied});
+                }
+            }
+        }
+
+        let body = serde_json::to_string(&response_body)
             .unwrap_or_else(|_| "{\"detail\":\"serialization failed\"}".to_string());
-        let status_text = match response.status {
+        let status_text = match status {
             200 => "OK",
+            201 => "Created",
             400 => "Bad Request",
+            401 => "Unauthorized",
+            403 => "Forbidden",
             404 => "Not Found",
+            409 => "Conflict",
+            501 => "Not Implemented",
             _ => "Internal Server Error",
         };
         let head_response = format!(
             "HTTP/1.1 {} {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-            response.status,
+            status,
             status_text,
             body.len()
         );

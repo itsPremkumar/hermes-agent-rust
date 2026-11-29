@@ -17,6 +17,7 @@ pub mod battery;
 pub mod bot_chain;
 pub mod cli;
 pub mod config;
+pub mod config_write_service;
 pub mod credential_timestamps;
 pub mod cron_runtime;
 pub mod cron_timezone;
