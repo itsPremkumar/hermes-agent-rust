@@ -909,8 +909,10 @@ async fn run() -> Result<()> {
                     ),
                 )),
             };
-            let store =
-                std::sync::Arc::new(hermes_backend::SessionStore::new(config.sessions_dir())?);
+            let store = std::sync::Arc::new(hermes_backend::SessionStore::with_sqlite(
+                config.sessions_dir(),
+                config.home.join("state.db"),
+            )?);
             use hermes_backend::gateway_desktop::{
                 DesktopFacts, ModelOptionsFacts, ProviderRowFact, RuntimeCheckFacts,
             };
@@ -1000,6 +1002,19 @@ async fn run() -> Result<()> {
                     config_write: hermes_backend::config_write_service::ConfigWriteService::new(
                         config.home.clone(),
                     ),
+                    cron: Some(std::sync::Arc::new(
+                        hermes_backend::gateway_cron_api::CronRuntime::new(
+                            profile.clone(),
+                            std::sync::Arc::new(hermes_backend::live_cron::CronStore::new(
+                                hermes_core::cron_store::JobStore::new(
+                                    hermes_core::cron_store::CronStorePaths::for_home(&config.home),
+                                ),
+                            )),
+                            hermes_backend::gateway_cron_api::CronRuntimeConfig::enabled_for_home(
+                                config.home.to_string_lossy().into_owned(),
+                            ),
+                        ),
+                    )),
                 },
             )
             .await?;

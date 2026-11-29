@@ -16,6 +16,7 @@ use serde_json::{Map, Value, json};
 
 use crate::error::{BackendError, Result};
 use crate::llm::ToolSpec;
+use crate::mcp_tool_bridge::{McpBridgeError, McpBridgeFacts, McpToolBridge, McpTransport};
 
 const MAX_TOOL_OUTPUT_CHARS: usize = 20_000;
 const MAX_READ_BYTES: u64 = 1_000_000;
@@ -8179,9 +8180,35 @@ const PLATFORM_TOOL_NAMES: [&str; 11] = [
     "react_to_message",
 ];
 
+// Closed refusal vocabulary for the opt-in MCP seam. `Registry::call` maps
+// these to `BackendError::Tool` with a stable `mcp bridge:` prefix because its
+// public signature predates MCP support and must not change.
+#[derive(Debug, thiserror::Error)]
+pub enum McpRegistryError {
+    #[error("mcp bridge: {0}")]
+    Bridge(#[from] McpBridgeError),
+    #[error("mcp bridge: no transport injected")]
+    NoTransport,
+    #[error("mcp bridge: no async runtime available to drive the call")]
+    NoRuntime,
+    #[error("mcp bridge: current-thread runtime cannot drive a blocking call")]
+    NonMultiThreadRuntime,
+}
+
+// The bridge owns tool facts and name resolution; the transport is injected by
+// the host and never constructed here. `names` is cached at attach time so the
+// borrowed `Registry::names()` signature can include MCP tools without
+// rebuilding an owned list on every call.
+struct McpRegistryState {
+    bridge: McpToolBridge,
+    names: Vec<String>,
+    transport: Option<Arc<dyn McpTransport>>,
+}
+
 pub struct Registry {
     tools: Vec<Box<dyn Tool>>,
     ctx: ToolContext,
+    mcp: Option<McpRegistryState>,
 }
 
 impl Registry {
@@ -8307,35 +8334,130 @@ impl Registry {
                 backend: platform_backend.clone(),
             }));
         }
-        Self { tools, ctx }
+        Self {
+            tools,
+            ctx,
+            mcp: None,
+        }
+    }
+
+    /// Opt in to MCP tools. `bridge` must have been built against this
+    /// registry's builtin names (see `with_mcp_facts`); the collision rule is
+    /// repeated here so a bridge built from a stale name list can never shadow
+    /// a builtin. `transport` is host-owned and optional: with `None`, every
+    /// MCP call fails closed with `McpRegistryError::NoTransport`.
+    pub fn with_mcp(
+        mut self,
+        bridge: McpToolBridge,
+        transport: Option<Arc<dyn McpTransport>>,
+    ) -> std::result::Result<Self, McpRegistryError> {
+        let builtins: HashSet<&str> = self.tools.iter().map(|tool| tool.name()).collect();
+        let names = bridge.names();
+        if names.iter().any(|name| builtins.contains(name.as_str())) {
+            return Err(McpBridgeError::Collision.into());
+        }
+        self.mcp = Some(McpRegistryState {
+            bridge,
+            names,
+            transport,
+        });
+        Ok(self)
+    }
+
+    /// Convenience seam: build the bridge from injected facts while adding
+    /// this registry's builtin names to the collision list automatically, then
+    /// attach it. No config, environment or discovery is consulted here.
+    pub fn with_mcp_facts(
+        self,
+        mut facts: McpBridgeFacts,
+        transport: Option<Arc<dyn McpTransport>>,
+    ) -> std::result::Result<Self, McpRegistryError> {
+        facts
+            .builtin_names
+            .extend(self.tools.iter().map(|tool| tool.name().to_string()));
+        let bridge = McpToolBridge::new(facts)?;
+        self.with_mcp(bridge, transport)
     }
 
     pub fn names(&self) -> Vec<&str> {
-        self.tools.iter().map(|t| t.name()).collect()
+        let mut names: Vec<&str> = self.tools.iter().map(|t| t.name()).collect();
+        if let Some(state) = &self.mcp {
+            names.extend(state.names.iter().map(String::as_str));
+        }
+        names
     }
 
-    /// OpenAI tool definitions for the request.
+    /// OpenAI tool definitions for the request. Builtins keep their
+    /// registration order; MCP specs are appended in the bridge's canonical
+    /// (byte-sorted) order, so identical facts always produce identical output.
     pub fn specs(&self) -> Vec<ToolSpec> {
-        self.tools
+        let mut specs: Vec<ToolSpec> = self
+            .tools
             .iter()
             .map(|t| ToolSpec::new(t.name(), t.description(), t.parameters()))
-            .collect()
+            .collect();
+        if let Some(state) = &self.mcp {
+            specs.extend(state.bridge.tool_specs());
+        }
+        specs
     }
 
     /// Dispatch one tool call. Invalid JSON becomes a typed error rather than
-    /// a panic; output is always bounded before entering model context.
+    /// a panic; output is always bounded before entering model context. A
+    /// builtin always wins over an MCP tool with the same name.
     pub fn call(&self, name: &str, arguments: &str) -> Result<String> {
         let canonical = crate::dispatch::resolve_alias(name);
         let args: Value = serde_json::from_str(arguments)
             .map_err(|e| BackendError::Tool(format!("{canonical}: invalid arguments JSON: {e}")))?;
-        let tool = self
-            .tools
-            .iter()
-            .find(|t| t.name() == canonical)
-            .ok_or_else(|| BackendError::Tool(format!("unknown tool: {canonical}")))?;
-        let args = crate::dispatch::coerce_args(&args, &tool.parameters());
-        let output = tool.execute(&args, &self.ctx)?;
-        Ok(output.chars().take(MAX_TOOL_OUTPUT_CHARS).collect())
+
+        if let Some(tool) = self.tools.iter().find(|t| t.name() == canonical) {
+            let args = crate::dispatch::coerce_args(&args, &tool.parameters());
+            let output = tool.execute(&args, &self.ctx)?;
+            return Ok(output.chars().take(MAX_TOOL_OUTPUT_CHARS).collect());
+        }
+
+        if let Some(state) = &self.mcp {
+            // Only canonical MCP names reach the bridge. An unregistered
+            // `mcp__...` name is refused here instead of falling through to a
+            // generic builtin lookup.
+            if state.bridge.entry(canonical).is_some() || canonical.starts_with("mcp__") {
+                let value = Self::dispatch_mcp(state, canonical, &args)
+                    .map_err(|error| BackendError::Tool(error.to_string()))?;
+                return Ok(py_json_dumps_utf8(&value)
+                    .chars()
+                    .take(MAX_TOOL_OUTPUT_CHARS)
+                    .collect());
+            }
+        }
+
+        Err(BackendError::Tool(format!("unknown tool: {canonical}")))
+    }
+
+    // The only bridge/dispatch seam. Pure name/argument validation comes from
+    // the bridge, the transport and runtime come from the host. No process,
+    // socket, config or environment is touched by this function.
+    fn dispatch_mcp(
+        state: &McpRegistryState,
+        name: &str,
+        args: &Value,
+    ) -> std::result::Result<Value, McpRegistryError> {
+        // `call_plan` refuses unknown names and non-object arguments without
+        // needing a transport or a runtime.
+        state.bridge.call_plan(name, args)?;
+        let transport = state
+            .transport
+            .as_ref()
+            .ok_or(McpRegistryError::NoTransport)?;
+        // Matches the established web bridge: block_in_place hands the worker
+        // back to the multi-thread runtime; a current-thread runtime or a
+        // thread with no runtime takes a typed refusal instead of panicking.
+        let handle =
+            tokio::runtime::Handle::try_current().map_err(|_| McpRegistryError::NoRuntime)?;
+        if handle.runtime_flavor() != tokio::runtime::RuntimeFlavor::MultiThread {
+            return Err(McpRegistryError::NonMultiThreadRuntime);
+        }
+        let future = state.bridge.dispatch(transport.as_ref(), name, args);
+        tokio::task::block_in_place(move || handle.block_on(future)).map_err(McpRegistryError::from)
     }
 }
 
@@ -8381,5 +8503,215 @@ mod tests {
             r.call("read_file", r#"{"path":"../../etc/passwd"}"#)
                 .is_err()
         );
+    }
+
+    // ── Opt-in MCP seam ──────────────────────────────────────────────────────
+
+    use crate::live_mcp_client::McpClientConfig;
+    use crate::mcp_tool_bridge::{
+        McpCallFuture, McpCallPlan, McpServerRegistration, McpTarget, McpToolFact, McpTransport,
+    };
+    use std::time::Duration;
+
+    fn mcp_config() -> McpClientConfig {
+        McpClientConfig {
+            timeout: Duration::from_secs(5),
+            max_output_bytes: 1_000_000,
+            allowed_command_prefixes: vec!["python3".to_string()],
+            allowed_urls: vec!["https://mcp.example.com/v1".to_string()],
+        }
+    }
+
+    fn mcp_schema() -> Value {
+        json!({"type": "object", "properties": {}})
+    }
+
+    fn mcp_facts(tools: Vec<(&str, &str, Value)>) -> McpBridgeFacts {
+        McpBridgeFacts {
+            registrations: vec![McpServerRegistration {
+                server_name: "demo".to_string(),
+                config: mcp_config(),
+                target: McpTarget::Stdio {
+                    command: "python3".to_string(),
+                    args: vec!["server.py".to_string()],
+                },
+                tools: tools
+                    .into_iter()
+                    .map(|(name, description, parameters)| McpToolFact {
+                        name: name.to_string(),
+                        description: description.to_string(),
+                        parameters,
+                    })
+                    .collect(),
+            }],
+            builtin_names: vec!["terminal".to_string()],
+        }
+    }
+
+    // Recording fake in the bridge's own style: no process or socket, only a
+    // captured plan and a canned validated `result`.
+    #[derive(Default)]
+    struct RecordingTransport {
+        calls: Arc<Mutex<Vec<McpCallPlan>>>,
+        result: Value,
+    }
+
+    impl McpTransport for RecordingTransport {
+        fn call(&self, plan: &McpCallPlan) -> McpCallFuture {
+            self.calls
+                .lock()
+                .expect("recording transport lock is not poisoned")
+                .push(plan.clone());
+            let result = self.result.clone();
+            Box::pin(async move { Ok(result) })
+        }
+    }
+
+    fn attached(tools: Vec<(&str, &str, Value)>) -> Registry {
+        registry()
+            .with_mcp_facts(mcp_facts(tools), None)
+            .expect("valid MCP registration")
+    }
+
+    struct ShadowingTool;
+    impl Tool for ShadowingTool {
+        fn name(&self) -> &'static str {
+            "mcp__demo__echo"
+        }
+        fn description(&self) -> &'static str {
+            "deliberate builtin name collision"
+        }
+        fn parameters(&self) -> Value {
+            mcp_schema()
+        }
+        fn execute(&self, _args: &Value, _ctx: &ToolContext) -> Result<String> {
+            Ok("builtin".to_string())
+        }
+    }
+
+    #[test]
+    fn default_registry_has_no_mcp_surface() {
+        let r = registry();
+        assert!(r.mcp.is_none());
+        assert!(r.names().contains(&"echo"));
+        assert!(!r.names().iter().any(|name| name.starts_with("mcp__")));
+        assert_eq!(r.specs().len(), r.names().len());
+        assert_eq!(
+            r.call("echo", r#"{"message":"hi"}"#).expect("echo works"),
+            "hi"
+        );
+        // Same generic refusal as before MCP support existed.
+        assert!(r.call("mcp__demo__echo", "{}").is_err());
+    }
+
+    #[test]
+    fn mcp_specs_append_deterministically() {
+        let forward = attached(vec![
+            ("zeta", "Z", mcp_schema()),
+            ("alpha", "A", mcp_schema()),
+            ("mid", "M", mcp_schema()),
+        ]);
+        let reverse = attached(vec![
+            ("mid", "M", mcp_schema()),
+            ("alpha", "A", mcp_schema()),
+            ("zeta", "Z", mcp_schema()),
+        ]);
+        let expected = vec!["mcp__demo__alpha", "mcp__demo__mid", "mcp__demo__zeta"];
+        for r in [&forward, &reverse] {
+            let specs = r.specs();
+            let spec_names: Vec<&str> = specs
+                .iter()
+                .map(|spec| spec.function.name.as_str())
+                .filter(|name| name.starts_with("mcp__"))
+                .collect();
+            assert_eq!(spec_names, expected);
+            let listed: Vec<&str> = r
+                .names()
+                .into_iter()
+                .filter(|name| name.starts_with("mcp__"))
+                .collect();
+            assert_eq!(listed, expected);
+            assert_eq!(r.specs().len(), r.names().len());
+        }
+    }
+
+    #[test]
+    fn mcp_builtin_collision_is_refused() {
+        // The bridge refuses when the registry supplies the colliding name.
+        let mut facts = mcp_facts(vec![("echo", "Echo", mcp_schema())]);
+        facts.builtin_names.push("mcp__demo__echo".to_string());
+        assert!(matches!(
+            registry().with_mcp_facts(facts, None),
+            Err(McpRegistryError::Bridge(McpBridgeError::Collision))
+        ));
+
+        // A bridge built from a stale name list is refused again at attach
+        // time, so it can never shadow a builtin.
+        let bridge = McpToolBridge::with_builtins(
+            mcp_facts(vec![("echo", "Echo", mcp_schema())]).registrations,
+            Vec::new(),
+        )
+        .expect("bridge without the colliding builtin");
+        let mut shadowed = registry();
+        shadowed.tools.push(Box::new(ShadowingTool));
+        assert!(matches!(
+            shadowed.with_mcp(bridge, None),
+            Err(McpRegistryError::Bridge(McpBridgeError::Collision))
+        ));
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn mcp_calls_fail_closed_without_a_transport() {
+        let r = attached(vec![("echo", "Echo", mcp_schema())]);
+        let err = r.call("mcp__demo__echo", "{}").expect_err("no transport");
+        assert!(err.to_string().contains("no transport injected"), "{err}");
+        let err = r
+            .call("mcp__demo__missing", "{}")
+            .expect_err("unknown tool");
+        assert!(err.to_string().contains("unknown tool"), "{err}");
+        let err = r
+            .call("mcp__demo__echo", "[]")
+            .expect_err("non-object args");
+        assert!(err.to_string().contains("invalid arguments"), "{err}");
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn mcp_call_dispatches_through_the_recording_transport() {
+        let transport = Arc::new(RecordingTransport {
+            result: json!({"content": [{"type": "text", "text": "ok"}]}),
+            ..RecordingTransport::default()
+        });
+        let r = registry()
+            .with_mcp_facts(
+                mcp_facts(vec![("echo", "Echo", mcp_schema())]),
+                Some(transport.clone()),
+            )
+            .expect("valid MCP registration");
+
+        let output = r
+            .call("mcp__demo__echo", r#"{"message":"hi"}"#)
+            .expect("MCP call succeeds");
+        assert_eq!(
+            output,
+            py_json_dumps_utf8(&json!({"content": [{"type": "text", "text": "ok"}]}))
+        );
+
+        let calls = transport.calls.lock().expect("lock");
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].request["method"], "tools/call");
+        assert_eq!(calls[0].request["params"]["name"], "echo");
+        assert_eq!(calls[0].request["params"]["arguments"]["message"], "hi");
+        assert_eq!(calls[0].remote_name, "echo");
+        assert_eq!(calls[0].server_name, "demo");
+        drop(calls);
+
+        // A builtin with the same tool name still wins and never reaches the
+        // transport.
+        assert_eq!(
+            r.call("echo", r#"{"message":"builtin"}"#)
+                .expect("builtin echo works"),
+            "builtin"
+        );
+        assert_eq!(transport.calls.lock().expect("lock").len(), 1);
     }
 }

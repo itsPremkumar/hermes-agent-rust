@@ -40,6 +40,7 @@ use crate::config_write_service::{ConfigWriteService, EnvWriteRequest};
 use crate::gateway_approval::ApprovalHub;
 use crate::gateway_boot::SessionCreateVerdict;
 use crate::gateway_boot::{BootFacts, boot_method_names, dispatch as boot_dispatch};
+use crate::gateway_cron_api::{CronRuntime, cron_method_names, dispatch as cron_dispatch};
 use crate::gateway_dashboard::{
     WriteAuthFacts, WriteFacts, WriteProfileFacts, WriteRequest, WriteTargetFacts,
     dispatch as dashboard_dispatch,
@@ -55,10 +56,10 @@ use crate::gateway_replay::{
 };
 use crate::gateway_rest::{RestFacts, RestRequest, dispatch as rest_dispatch};
 use crate::gateway_transport::{
-    ClientFrame, GatewayFacts, GatewayRpcRequest, ServePlan, UpgradeDecision, dispatch,
-    error_envelope, parse_client_frame, parse_rpc_request, parse_upgrade_request,
-    rejection_response, reply_to_client_frame, server_text_frame, success_envelope,
-    switching_protocols_response, upgrade_decision,
+    ClientFrame, GatewayFacts, GatewayRpcRequest, GatewayRpcResponse, ServePlan, UpgradeDecision,
+    dispatch, error_envelope, method_not_found_envelope, parse_client_frame, parse_rpc_request,
+    parse_upgrade_request, rejection_response, reply_to_client_frame, server_text_frame,
+    success_envelope, switching_protocols_response, upgrade_decision,
 };
 use crate::gateway_turn::{METHOD_PROMPT_SUBMIT, canonical_result};
 use crate::llm::{system_prompt, user_message};
@@ -94,6 +95,8 @@ struct BootExtras {
     replay: ReplayRing,
     approval: ApprovalHub,
     config_write: ConfigWriteService,
+    // Host-bound cron runtime. `None` keeps every `cron.*` method fail-closed.
+    cron: Option<Arc<CronRuntime>>,
 }
 
 /// Live resources shared by every connection. Bundled to keep `serve` within the arity cap.
@@ -102,6 +105,8 @@ pub struct ServeExtras {
     pub store: Arc<SessionStore>,
     pub approval: ApprovalHub,
     pub config_write: ConfigWriteService,
+    // The host binds this to one profile's runtime; `None` is the fail-closed default.
+    pub cron: Option<Arc<CronRuntime>>,
 }
 
 /// Serve forever on the plan's bind address. Each connection is independent.
@@ -118,6 +123,7 @@ pub async fn serve(
         store,
         approval: hub,
         config_write,
+        cron,
     } = extras;
     let listener = TcpListener::bind(&plan.bind_addr).await?;
     let replay: ReplayRing = Arc::new(Mutex::new(HashMap::new()));
@@ -133,6 +139,7 @@ pub async fn serve(
             replay: replay.clone(),
             approval: hub.clone(),
             config_write: config_write.clone(),
+            cron: cron.clone(),
         };
         let turn = turn.clone();
         let store = store.clone();
@@ -522,6 +529,15 @@ fn head_end(bytes: &[u8]) -> Option<usize> {
         .map(|index| index + 4)
 }
 
+// Decide a gated `cron.*` method. With no host-bound runtime, refuse with the same typed
+// method-not-found envelope the core dispatcher would produce — never a fabricated result.
+fn dispatch_cron(runtime: Option<&CronRuntime>, request: &GatewayRpcRequest) -> GatewayRpcResponse {
+    match runtime {
+        Some(runtime) => cron_dispatch(runtime, request).response,
+        None => method_not_found_envelope(&request.id, &request.method),
+    }
+}
+
 async fn handle(
     mut socket: TcpStream,
     plan: ServePlan,
@@ -537,6 +553,7 @@ async fn handle(
         replay,
         approval,
         config_write,
+        cron,
     } = extras;
     let mut pending: Vec<u8> = Vec::new();
     let mut chunk = [0u8; 4096];
@@ -888,6 +905,8 @@ async fn handle(
                         boot_dispatch(&boot_facts, &request).response
                     } else if desktop_method_names().contains(&request.method.as_str()) {
                         desktop_dispatch(&desktop_facts, &request).response
+                    } else if cron_method_names().contains(&request.method.as_str()) {
+                        dispatch_cron(cron.as_deref(), &request)
                     } else {
                         dispatch(&facts, &request).response
                     };
@@ -918,5 +937,96 @@ async fn handle(
             Some(chunk) if !chunk.is_empty() => pending.extend_from_slice(&chunk),
             _ => return Ok(()),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::gateway_cron_api::{
+        CRON_DISABLED_CODE, CRON_PROFILE_REFUSED_CODE, CronRuntimeConfig,
+    };
+    use crate::gateway_transport::JSONRPC_METHOD_NOT_FOUND;
+    use crate::live_cron::CronStore;
+    use hermes_core::cron_store::{CronStorePaths, JobStore};
+    use std::path::Path;
+
+    fn request(method: &str, params: Value) -> GatewayRpcRequest {
+        GatewayRpcRequest {
+            jsonrpc: "2.0".to_string(),
+            id: Value::from(1),
+            method: method.to_string(),
+            params,
+        }
+    }
+
+    // A store handle whose path never needs to exist: every dispatch below refuses in the pure
+    // guard (or the method table) before the store is touched. No ticker and no wall-clock wait.
+    fn runtime(bound_profile: &str, config: CronRuntimeConfig) -> CronRuntime {
+        let paths = CronStorePaths::for_home(Path::new("hermes-cron-dispatch-test-home"));
+        CronRuntime::new(
+            bound_profile,
+            Arc::new(CronStore::new(JobStore::new(paths))),
+            config,
+        )
+    }
+
+    #[test]
+    fn cron_methods_are_recognised_by_the_gate() {
+        assert!(cron_method_names().contains(&"cron.status"));
+        assert!(cron_method_names().contains(&"cron.list"));
+        assert!(!cron_method_names().contains(&"client.capabilities"));
+    }
+
+    #[test]
+    fn no_runtime_refuses_cron_methods_with_typed_method_not_found() {
+        let response = dispatch_cron(None, &request("cron.status", json!({"profile":"alice"})));
+        assert_eq!(response.result, None);
+        assert_eq!(
+            response.error.expect("typed error").code,
+            JSONRPC_METHOD_NOT_FOUND
+        );
+    }
+
+    #[test]
+    fn disabled_runtime_is_not_bypassed_by_the_dispatch_branch() {
+        let runtime = runtime("alice", CronRuntimeConfig::default());
+        let response = dispatch_cron(
+            Some(&runtime),
+            &request("cron.status", json!({"profile":"alice"})),
+        );
+        assert_eq!(response.result, None);
+        assert_eq!(
+            response.error.expect("typed error").code,
+            CRON_DISABLED_CODE
+        );
+    }
+
+    #[test]
+    fn unbound_profile_is_refused_by_the_dispatch_branch() {
+        let runtime = runtime("", CronRuntimeConfig::enabled_for_home("unused-home"));
+        let response = dispatch_cron(
+            Some(&runtime),
+            &request("cron.list", json!({"profile":"alice"})),
+        );
+        assert_eq!(response.result, None);
+        assert_eq!(
+            response.error.expect("typed error").code,
+            CRON_PROFILE_REFUSED_CODE
+        );
+    }
+
+    #[test]
+    fn unknown_cron_method_still_fails_closed_with_a_runtime() {
+        let runtime = runtime("alice", CronRuntimeConfig::enabled_for_home("unused-home"));
+        let response = dispatch_cron(
+            Some(&runtime),
+            &request("cron.nope", json!({"profile":"alice"})),
+        );
+        assert_eq!(response.result, None);
+        assert_eq!(
+            response.error.expect("typed error").code,
+            JSONRPC_METHOD_NOT_FOUND
+        );
     }
 }
