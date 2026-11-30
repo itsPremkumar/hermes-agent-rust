@@ -910,9 +910,28 @@ async fn run() -> Result<()> {
                     ),
                 )),
             };
+            // Bind the served profile explicitly. An invalid *explicit* name fails closed;
+            // the launch profile (None) may have no named-profile marker on a clean install,
+            // so keep the root home in that case rather than inventing one.
+            let scope = hermes_backend::live_profile_scope::ProfileScope::new(config.home.clone());
+            let bundle = match scope.bind_store_bundle(config.profile.as_deref()) {
+                Ok(bundle) => bundle,
+                Err(_reason) if config.profile.is_none() => {
+                    hermes_backend::live_profile_scope::StoreBundle {
+                        home: config.home.clone(),
+                        state_db_path: config.home.join("state.db"),
+                        sessions_dir: config.sessions_dir(),
+                        config_path: config.home.join("config.yaml"),
+                        secrets_path: config.home.join(".env"),
+                    }
+                }
+                Err(reason) => {
+                    return Err(hermes_backend::BackendError::Config(format!("{reason:?}")));
+                }
+            };
             let store = std::sync::Arc::new(hermes_backend::SessionStore::with_sqlite(
-                config.sessions_dir(),
-                config.home.join("state.db"),
+                bundle.sessions_dir.clone(),
+                bundle.state_db_path.clone(),
             )?);
             use hermes_backend::gateway_desktop::{
                 DesktopFacts, ModelOptionsFacts, ProviderRowFact, RuntimeCheckFacts,

@@ -32,6 +32,34 @@ Use any model you want — [Nous Portal](https://portal.nousresearch.com), OpenR
 
 ---
 
+## 🚧 Rust backend rewrite (in progress)
+
+> **⚠️ This fork is a work in progress.** Hermes is being incrementally rewritten in Rust,
+> but this is **not** a finished port — nothing here should be read as a claim that Hermes is
+> "fully Rust". The **Python backend is still the production implementation and the parity
+> oracle**. This is a strangler-style migration, wave by wave; both runtimes coexist today.
+
+A native Rust backend lives under [`rust/`](rust/) as a Cargo workspace: `hermes_core`,
+`hermes_providers`, `hermes_contracts`, `hermes_config`, `hermes_persistence`, `hermes_py`,
+and `hermes_backend`.
+
+**Verified live against the Rust gateway today** (real probes, not stubs):
+
+- WS `/api/ws` JSON-RPC gateway, boot/RPC methods, typed 404s, and `session.events.since` replay.
+- REST GET for config, sessions, profiles, health, and status — plus real `config.yaml` and `.env` secret writes via `PUT /api/config`.
+- Approval transport (`srq-` round trip), token streaming bridge, and a delivery ledger.
+- Web fetch/search executor (opt-in `HERMES_RUST_WEB_ENABLED`), live MCP client/transport, cron runtime + `cron.*` RPC, and SQLite `state.db` session writes.
+- Approval-gated, bounded `mkdir`/`touch` tool execution and an explicit profile-scope binder.
+- The official Desktop app and the original TUI both completing full turns against the Rust gateway via explicit URL env seams.
+
+Scale today: roughly **2,400 Rust tests** and **1,600 Python parity/freshness tests**, with `clippy -D warnings` clean. For authoritative scope, status, and remaining work, see [`RUST_MIGRATION_PLAN.md`](RUST_MIGRATION_PLAN.md) (especially §17.8) and [`website/docs/developer-guide/rust-backend-remaining-work.md`](website/docs/developer-guide/rust-backend-remaining-work.md).
+
+**Honest gate status:** the §17.8 definition-of-complete gates stand at **0/7**. Gates 2 and 3 require switching the production entry points and the process tree off CPython; gate 6 is a maintainer-defined stability window. Until all seven pass, this is a prototype / hybrid runtime — **no "fully Rust" claim is valid**.
+
+**Try it / verify:** point the real frontends at the Rust gateway with `HERMES_DESKTOP_GATEWAY_URL` (Desktop) or `HERMES_TUI_GATEWAY_URL` (TUI). Run `cargo test` from `rust/`; on small machines set `CARGO_BUILD_JOBS=1` (or another low value) to stay within memory.
+
+---
+
 ## Quick Install
 
 ### Linux, macOS, WSL2
