@@ -108,6 +108,7 @@ pub mod live_browser_runner;
 pub mod live_compaction;
 pub mod live_config_writer;
 pub mod live_control_socket;
+pub mod live_control_spawn;
 pub mod live_cron;
 pub mod live_delegation;
 pub mod live_delivery_ledger;

@@ -9,6 +9,7 @@
 use std::collections::HashMap;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -25,8 +26,14 @@ struct ChannelWriter(tokio::sync::mpsc::UnboundedSender<Vec<u8>>);
 
 impl ChannelWriter {
     async fn write_all(&mut self, bytes: &[u8]) -> io::Result<()> {
+        self.send_frame(bytes.to_vec())
+    }
+
+    // The turn's EventSink is synchronous, so it publishes frames with this non-blocking send
+    // into the very same channel the dedicated socket-writing task drains. No second writer.
+    fn send_frame(&self, bytes: Vec<u8>) -> io::Result<()> {
         self.0
-            .send(bytes.to_vec())
+            .send(bytes)
             .map_err(|_| io::Error::other("socket writer closed"))
     }
 
@@ -37,6 +44,7 @@ impl ChannelWriter {
 
 type Writer = ChannelWriter;
 
+use crate::agent_loop::{EventSink, StreamOptions};
 use crate::config_write_service::{ConfigWriteService, EnvWriteRequest};
 use crate::gateway_api_server::{
     ApiServerFacts, ApiServerVerdict, AuthFacts, ChatFacts, ModelFacts, RequestFacts,
@@ -45,6 +53,7 @@ use crate::gateway_api_server::{
 use crate::gateway_approval::ApprovalHub;
 use crate::gateway_boot::SessionCreateVerdict;
 use crate::gateway_boot::{BootFacts, boot_method_names, dispatch as boot_dispatch};
+use crate::gateway_compaction::{DEFAULT_PROTECT_LAST_N, ThresholdFacts};
 use crate::gateway_cron_api::{CronRuntime, cron_method_names, dispatch as cron_dispatch};
 use crate::gateway_dashboard::{
     WriteAuthFacts, WriteFacts, WriteProfileFacts, WriteRequest, WriteTargetFacts,
@@ -67,6 +76,9 @@ use crate::gateway_transport::{
     success_envelope, switching_protocols_response, upgrade_decision,
 };
 use crate::gateway_turn::{METHOD_PROMPT_SUBMIT, canonical_result};
+use crate::live_compaction::{
+    CompactionLlm, CompactionRequest, LlmCompaction, Thresholds, TokenCounter,
+};
 use crate::live_config_writer::{
     ApplyOutcome, ConfigReadSeam, ConfigWriterFacts, EnvSetSeam, SecretPredicate, YamlWriteSeam,
     apply_patch as config_apply_patch,
@@ -76,15 +88,18 @@ use crate::live_profile_scope::ProfileScope;
 use crate::live_session_authority::{
     AuthorityFacts, AuthorityView, CheckVerdict, SessionAuthority, SessionAuthorityError,
 };
+use crate::live_token_stream::{StreamBridge, StreamConfig};
 use crate::llm::{system_prompt, user_message};
 use crate::rpc_handlers_a::{METHOD_NAMES_A, ProfileRowA, RpcFactsA, SessionRowA, dispatch_a};
 use crate::rpc_handlers_b::{
     ApprovalAnswerStatus, ApprovalRefusal, ApprovalView, METHOD_NAMES_B, RpcFactsB, dispatch_b,
 };
 use crate::rpc_handlers_c::{METHOD_NAMES_C, RpcFactsC, dispatch_c};
+use crate::rpc_handlers_d::AgentStatusFactsD;
 use crate::rpc_handlers_d::{
     DelegatesD, DiagnosticsFactsD, METHOD_NAMES_D, RpcFactsD, SystemFactsD, dispatch_d,
 };
+use crate::rpc_handlers_e::{HistoryRowE, RpcFactsE, SessionFactsE, SessionStatusE};
 use crate::{
     LlmClient, Message, Registry, SessionStore, final_answer, new_session_id, run_turn,
     valid_session_id,
@@ -108,6 +123,124 @@ impl TurnRuntime {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Host-injected live turn seams. Nothing here reads an env var, home directory, config or clock:
+// every closure and number is supplied by the host in `main.rs`. `None` keeps the existing
+// non-streaming path byte-for-byte and every compaction decision fail-closed.
+// ---------------------------------------------------------------------------
+
+pub type SharedCompactionLlm =
+    Arc<dyn Fn(CompactionRequest) -> std::result::Result<String, String> + Send + Sync>;
+pub type SharedTokenCounter = Arc<dyn Fn(&[Value]) -> usize + Send + Sync>;
+pub type SharedSeqSource = Arc<dyn Fn(&str) -> u64 + Send + Sync>;
+
+/// Optional facts for the Tier 1 streaming + real-compaction turn path. All fields default to
+/// `None`: a binding alone selects streaming, while an absent summarizer leaves the engine inert.
+#[derive(Clone, Default)]
+pub struct LiveTurnBinding {
+    /// Summarizer closure for the real compaction engine. No summary is ever fabricated here.
+    pub compaction_llm: Option<SharedCompactionLlm>,
+    /// Token counter closure paired with the summarizer.
+    pub token_counter: Option<SharedTokenCounter>,
+    /// All injected thresholds. `None` yields an inert (zero-threshold) engine.
+    pub thresholds: Option<Thresholds>,
+    /// Replay epoch stamped on the turn's canonical events.
+    pub replay_epoch: Option<String>,
+    /// Host-owned "last emitted seq for this session" source; `None` starts at one.
+    pub seq_source: Option<SharedSeqSource>,
+    /// Hard byte cap on emitted delta text; `None` means no cap (the host may bound it).
+    pub byte_cap: Option<usize>,
+}
+
+/// Streaming is only safe when a seam is bound *and* the connection owns a profile: the live
+/// stream bridge refuses unbound profiles, so an unbound connection keeps the classic turn.
+fn streaming_turn_enabled(binding: Option<&LiveTurnBinding>, bound_profile: &str) -> bool {
+    binding.is_some() && !bound_profile.trim().is_empty()
+}
+
+fn inert_thresholds() -> Thresholds {
+    Thresholds::new(
+        ThresholdFacts {
+            model: String::new(),
+            provider: String::new(),
+            model_thresholds: Vec::new(),
+            default_threshold_percent: 0.0,
+            context_length: 0,
+            max_tokens: None,
+            threshold_tokens_cap: None,
+        },
+        DEFAULT_PROTECT_LAST_N,
+        0,
+    )
+}
+
+/// Build the real compaction engine from the host-injected seams. `llm_compaction_or_default`
+/// returns its fail-closed inert engine when either seam is absent, so no summary is fabricated
+/// and a turn with no summarizer keeps the old no-compaction behaviour.
+fn build_compaction_engine(binding: &LiveTurnBinding) -> LlmCompaction {
+    let llm: Option<CompactionLlm> = binding.compaction_llm.as_ref().map(|shared| {
+        let shared = shared.clone();
+        Box::new(move |request: CompactionRequest| shared(request)) as CompactionLlm
+    });
+    let counter: Option<TokenCounter> = binding.token_counter.as_ref().map(|shared| {
+        let shared = shared.clone();
+        Box::new(move |messages: &[Value]| shared(messages)) as TokenCounter
+    });
+    let thresholds = binding.thresholds.clone().unwrap_or_else(inert_thresholds);
+    crate::agent_loop::llm_compaction_or_default(llm, counter, thresholds)
+}
+
+/// EventSink adapter for one streaming turn. `run_with_stream` forwards each provider delta to
+/// `message_delta` and emits exactly one `message_complete` on success; this adapter routes both
+/// into the live `StreamBridge`, which owns the canonical frames and the terminal frame guard.
+/// Phase chatter from the recovery phases reaches `event` and is deliberately dropped: it is not
+/// a client protocol frame.
+struct BridgeSink<'a, S, C, E>
+where
+    S: FnMut(Value) -> std::result::Result<(), E> + Send,
+    C: Fn() -> u128 + Send,
+{
+    bridge: &'a mut StreamBridge<S, C, E>,
+}
+
+impl<S, C, E> EventSink for BridgeSink<'_, S, C, E>
+where
+    S: FnMut(Value) -> std::result::Result<(), E> + Send,
+    C: Fn() -> u128 + Send,
+{
+    fn message_delta(&mut self, _ctx: &EventContext, text: &str) {
+        // Empty deltas are coalesced by the bridge (no seq consumed, no frame emitted).
+        let _ = self.bridge.on_delta(text);
+    }
+
+    fn message_complete(&mut self, _ctx: &EventContext, text: &str) {
+        // The bridge refuses a second or post-error completion; the wire never sees a fake one.
+        let _ = self.bridge.finish(text);
+    }
+}
+
+/// The separate `on_delta` seam is a real observation sink: it keeps the exact text the provider
+/// produced so the handler can use it if the assembled transcript has no final assistant row.
+/// It does not write frames — `run_with_stream` already forwards every delta to `BridgeSink`.
+struct TranscriptSink {
+    text: String,
+}
+
+impl EventSink for TranscriptSink {
+    fn message_delta(&mut self, _ctx: &EventContext, text: &str) {
+        self.text.push_str(text);
+    }
+}
+
+/// Clears the shared in-flight flag when a turn returns by any path, including a typed refusal.
+struct RunningGuard(Arc<AtomicBool>);
+
+impl Drop for RunningGuard {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Relaxed);
+    }
+}
+
 /// Desktop boot facts and REST facts travel together to keep the per-connection handler at seven
 /// arguments (the project caps function arity).
 #[derive(Clone)]
@@ -124,6 +257,8 @@ struct BootExtras {
     delivery: Option<DeliveryBinding>,
     config_writer: Option<LiveConfigWriterBinding>,
     profile_scope: Option<ProfileScope>,
+    // Host-bound streaming/compaction seam; `None` keeps the classic non-streaming turn.
+    turn_stream: Option<LiveTurnBinding>,
     now_ms: i64,
 }
 
@@ -134,6 +269,9 @@ struct LiveFences {
     ledger: Option<Arc<DeliveryLedger>>,
     delivery: Option<DeliveryBinding>,
     bound_profile: String,
+    // Host-bound streaming/compaction seam and the real in-flight-turn flag for `agent.status`.
+    turn_stream: Option<LiveTurnBinding>,
+    agent_running: Arc<AtomicBool>,
     now_ms: i64,
 }
 
@@ -237,6 +375,8 @@ pub struct ServeExtras {
     pub config_writer: Option<LiveConfigWriterBinding>,
     // Resolves `?profile=` into a bound home; `None` makes an explicit profile fail closed.
     pub profile_scope: Option<ProfileScope>,
+    // Host-injected streaming/compaction seams; `None` keeps the classic non-streaming turn.
+    pub turn_stream: Option<LiveTurnBinding>,
 }
 
 /// Serve forever on the plan's bind address. Each connection is independent.
@@ -258,6 +398,7 @@ pub async fn serve(
         delivery: delivery_spec,
         config_writer,
         profile_scope,
+        turn_stream,
     } = extras;
 
     // Open the authority exactly once. A missing path (or a failed open) leaves it unbound so
@@ -329,6 +470,7 @@ pub async fn serve(
             delivery: delivery_binding.clone(),
             config_writer: config_writer.clone(),
             profile_scope: profile_scope.clone(),
+            turn_stream: turn_stream.clone(),
             now_ms,
         };
         let turn = turn.clone();
@@ -361,12 +503,10 @@ fn record_replay_event(ring: &ReplayRing, session_id: &str, frame: Value) {
     events.push(frame);
 }
 
-async fn write_event(
-    socket: &mut Writer,
-    event: crate::gateway_events::GatewayEvent,
-    ring: &ReplayRing,
-) -> io::Result<()> {
-    let wire = event.to_wire();
+// The one replay + serialization path shared by the normal event writer and the streaming sink.
+// Only event *params* are replayed; owner stamps and payload order are whatever the pure wire
+// core built, never a second locally rendered shape.
+fn record_replay_params(ring: &ReplayRing, wire: &Value) {
     if let Some(params) = wire.get("params") {
         if let Some(session_id) = params
             .get("session_id")
@@ -376,9 +516,31 @@ async fn write_event(
             record_replay_event(ring, session_id, params.clone());
         }
     }
-    let text = serde_json::to_string(&wire)
-        .unwrap_or_else(|_| "{\"jsonrpc\":\"2.0\",\"method\":\"event\",\"params\":{}}".to_string());
-    socket.write_all(&server_text_frame(&text)).await
+}
+
+fn event_wire_text(wire: &Value) -> String {
+    serde_json::to_string(wire)
+        .unwrap_or_else(|_| "{\"jsonrpc\":\"2.0\",\"method\":\"event\",\"params\":{}}".to_string())
+}
+
+async fn write_event(
+    socket: &mut Writer,
+    event: crate::gateway_events::GatewayEvent,
+    ring: &ReplayRing,
+) -> io::Result<()> {
+    let wire = event.to_wire();
+    record_replay_params(ring, &wire);
+    socket
+        .write_all(&server_text_frame(&event_wire_text(&wire)))
+        .await
+}
+
+// Synchronous sibling of `write_event` for the turn's EventSink: the canonical frame is already
+// built by `gateway_events` (via `StreamBridge`), so it shares replay recording, text rendering,
+// `server_text_frame` and the connection's single writer channel.
+fn write_event_sync(socket: &Writer, wire: &Value, ring: &ReplayRing) -> io::Result<()> {
+    record_replay_params(ring, wire);
+    socket.send_frame(server_text_frame(&event_wire_text(wire)))
 }
 
 async fn write_rpc(socket: &mut Writer, id: &Value, result: Value) -> io::Result<()> {
@@ -815,6 +977,11 @@ async fn handle_prompt_submit(
     }
     let runtime = turn.expect("refusal checked");
 
+    // The shared flag is real in-flight data for `agent.status`; the guard clears it on every
+    // exit path (typed refusal, turn error, successful completion).
+    fences.agent_running.store(true, Ordering::Relaxed);
+    let _running = RunningGuard(fences.agent_running.clone());
+
     // Admission receipt with canonical reply translation (never a fabricated acceptance).
     let admission_id = request
         .params
@@ -848,6 +1015,170 @@ async fn handle_prompt_submit(
     // Bind the session for any synchronous tool sink that asks the viewer for consent during
     // this turn. The dedicated reader task keeps servicing the answer frame while we wait.
     approval.set_current_session(&session_id);
+
+    // Tier 1 path. A host-bound seam selects live streaming with the real compaction engine;
+    // with no seam (or no bound profile) the classic `run_turn` path below is byte-for-byte
+    // unchanged. The fence is checked before any frame so a refused turn cannot stream a partial
+    // answer to a client that will then be told the turn was stale.
+    let stream = if streaming_turn_enabled(fences.turn_stream.as_ref(), &fences.bound_profile) {
+        fences.turn_stream.as_ref()
+    } else {
+        None
+    };
+    if let Some(binding) = stream {
+        let fence = match check_replay_fence(
+            fences.authority.as_deref(),
+            &session_id,
+            generation,
+            revision,
+            &fences.bound_profile,
+        ) {
+            Ok(CheckVerdict::Admitted(_)) => None,
+            Ok(verdict) => Some(refusal_for_verdict(verdict)),
+            Err(refusal) => Some(refusal),
+        };
+        if let Some(refusal) = fence {
+            write_fence_refusal(socket, &request.id, refusal).await?;
+            return Ok(true);
+        }
+
+        // Every stamp comes from the injected binding or this request. No env/home/clock read.
+        let mut ctx = EventContext {
+            session_id: Some(session_id.clone()),
+            seq: None,
+            replay_epoch: binding
+                .replay_epoch
+                .clone()
+                .or_else(|| Some("rust-gateway".to_string())),
+            authority_epoch: Some(generation),
+            execution_generation: None,
+            admission_id: Some(admission_id.clone()),
+        };
+        if let Some(source) = binding.seq_source.as_ref() {
+            ctx.seq = Some(source(&session_id));
+        }
+        ctx.seq = ctx.next_seq();
+        write_event(
+            socket,
+            notification(
+                "session.info",
+                &ctx,
+                serde_json::json!({ "status": "started", "model": runtime.model }),
+            ),
+            ring,
+        )
+        .await?;
+        ctx.seq = ctx.next_seq();
+        write_event(
+            socket,
+            message_start(&ctx, &MessageStartPayload::default(), None),
+            ring,
+        )
+        .await?;
+
+        let client = LlmClient::with_mode(&runtime.base_url, &runtime.api_key, runtime.api_mode)
+            .map_err(|error| io::Error::other(format!("llm client: {error}")))?;
+        let mut messages: Vec<Message> = vec![
+            Message::text("system", &system_prompt()),
+            user_message(&text),
+        ];
+        let first_seq = ctx.seq.map(|seq| seq.saturating_add(1)).unwrap_or(1);
+        let config = StreamConfig {
+            session_id: Some(session_id.clone()),
+            profile: Some(fences.bound_profile.clone()),
+            first_seq,
+            byte_cap: binding.byte_cap.unwrap_or(usize::MAX),
+            turn_id: None,
+            replay_epoch: ctx.replay_epoch.clone(),
+            admission_id: Some(admission_id.clone()),
+        };
+        // The bridge renders canonical frames; the sender publishes them through the existing
+        // replay + writer path. `run_with_stream` owns deltas and the single terminal frame.
+        // Reborrow the socket immutably so it is free again once the bridge is dropped.
+        let writer: &Writer = &*socket;
+        let sender =
+            move |frame: Value| -> io::Result<()> { write_event_sync(writer, &frame, ring) };
+        let mut bridge = StreamBridge::new(sender, || 0u128, config);
+        let mut sink = BridgeSink {
+            bridge: &mut bridge,
+        };
+        let mut transcript = TranscriptSink {
+            text: String::new(),
+        };
+        let mut on_delta = |delta: &str| {
+            let delta_ctx = EventContext::default();
+            transcript.message_delta(&delta_ctx, delta);
+        };
+        // `run_with_stream`'s `ChatClient::complete_stream` RPITIT seam carries no `+ Send`, so
+        // its future cannot be held across an `.await` in this spawned connection task. Re-enter
+        // the multi-thread runtime on this worker with `block_in_place`: the dedicated reader and
+        // writer tasks keep running on other workers, so approval answers and live frames still
+        // flow while the model streams. No blocking proof or fabricated state is involved.
+        let outcome = tokio::task::block_in_place(|| {
+            // The engine owns non-Send boxed `dyn Fn` seams. Building it inside this
+            // synchronous scope drops it before the fence-refusal `.await` below, so the
+            // spawned connection future stays Send. `block_in_place` is safe here: the
+            // gateway runs on a multi-thread runtime and already relies on it for the
+            // stream call itself.
+            let engine = build_compaction_engine(binding);
+            tokio::runtime::Handle::current().block_on(crate::agent_loop::run_with_stream(
+                &client,
+                &runtime.model,
+                &runtime.registry,
+                &mut messages,
+                runtime.max_turns,
+                &engine,
+                &mut sink,
+                StreamOptions {
+                    first_seq,
+                    context: ctx.clone(),
+                },
+                &mut on_delta,
+            ))
+        })
+        .map_err(|error| io::Error::other(format!("turn failed: {error}")))?;
+        drop(on_delta);
+        let refusal_seen = bridge.last_error();
+        drop(bridge);
+        if refusal_seen.is_some() {
+            tracing::debug!(
+                ?refusal_seen,
+                "a stream frame was refused; no terminal frame fabricated"
+            );
+        }
+
+        let answer = final_answer(&messages)
+            .map(str::to_string)
+            .unwrap_or(transcript.text);
+        if valid_session_id(&session_id) {
+            if let Err(error) = store.save(&session_id, &messages) {
+                tracing::debug!(%error, "session transcript not persisted");
+            }
+        }
+        if let Err(refusal) = commit_turn_fence(
+            fences.authority.as_deref(),
+            &session_id,
+            generation,
+            revision,
+            &fences.bound_profile,
+        ) {
+            write_fence_refusal(socket, &request.id, refusal).await?;
+            return Ok(true);
+        }
+        if let Err(reason) = record_final_obligation(
+            fences.ledger.as_deref(),
+            fences.delivery.as_ref(),
+            &session_id,
+            &admission_id,
+            &answer,
+            &fences.bound_profile,
+            fences.now_ms,
+        ) {
+            tracing::debug!(%reason, "delivery obligation not recorded");
+        }
+        tracing::debug!(finish = ?outcome.finish_reason, "rust gateway streaming turn completed");
+        return Ok(true);
+    }
 
     // Run the real native turn.
     let client = LlmClient::with_mode(&runtime.base_url, &runtime.api_key, runtime.api_mode)
@@ -1045,6 +1376,7 @@ fn build_facts_d(
     desktop_facts: &DesktopFacts,
     rest_facts: &RestFacts,
     bound_profile: &str,
+    agent: Option<AgentStatusFactsD>,
 ) -> RpcFactsD {
     let transport_for_ping = facts.clone();
     let transport_for_caps = facts.clone();
@@ -1070,9 +1402,9 @@ fn build_facts_d(
             gateway_state: rest_facts.status.gateway_state.clone(),
             issues: Vec::new(),
         }),
-        // This listener has no live turn-state or completion probe. Leaving both absent makes
-        // agent.status and completion.status refuse rather than guess a state.
-        agent_status: None,
+        // agent.status is backed by the real configured runtime and in-flight flag below. This
+        // listener has no separate completion probe, so completion.status stays fail-closed.
+        agent_status: agent,
         completion_status: None,
         delegates: DelegatesD {
             gateway_ping: Some(Box::new(move |req| {
@@ -1289,6 +1621,7 @@ async fn handle(
         delivery,
         config_writer,
         profile_scope,
+        turn_stream,
         now_ms,
     } = extras;
     let mut pending: Vec<u8> = Vec::new();
@@ -1551,6 +1884,8 @@ async fn handle(
         ledger: ledger.clone(),
         delivery: delivery.clone(),
         bound_profile: bound_profile.clone(),
+        turn_stream,
+        agent_running: Arc::new(AtomicBool::new(false)),
         now_ms,
     };
 
@@ -1875,12 +2210,23 @@ async fn handle(
                     let response = if batch == Some("d") {
                         // Build and drop D inside this await-free arm: its delegate trait objects
                         // are not Send, so the value must not live across a later `.await`.
+                        let agent = Some(AgentStatusFactsD {
+                            running: fences.agent_running.load(Ordering::Relaxed),
+                            profile: bound_profile.clone(),
+                            session_id: approval.current_session(),
+                            state: if turn.is_some() {
+                                "ready".to_string()
+                            } else {
+                                "unavailable".to_string()
+                            },
+                        });
                         let facts_d = build_facts_d(
                             &facts,
                             &boot_facts,
                             &desktop_facts,
                             &rest_facts,
                             &bound_profile,
+                            agent,
                         );
                         dispatch_d(&facts_d, &request)
                     } else if batch == Some("a") {
@@ -1890,9 +2236,52 @@ async fn handle(
                     } else if batch == Some("c") {
                         dispatch_c(&facts_c, &request)
                     } else if batch == Some("e") {
-                        let facts_e = crate::rpc_handlers_e::RpcFactsE {
+                        // session.status / session.history / session.active are backed by the real
+                        // session store and the in-flight flag. There is no title store, so the
+                        // title stays an honest empty value; all write seams stay absent.
+                        let requested = request
+                            .params
+                            .get("session_id")
+                            .and_then(Value::as_str)
+                            .unwrap_or("");
+                        let session = if valid_session_id(requested) {
+                            requested.to_string()
+                        } else {
+                            approval.current_session()
+                        };
+                        let history = if session.is_empty() {
+                            None
+                        } else {
+                            store.load(&session).ok().map(|messages| {
+                                messages
+                                    .iter()
+                                    .enumerate()
+                                    .map(|(index, message)| HistoryRowE {
+                                        seq: index.saturating_add(1) as u64,
+                                        role: message.role.clone(),
+                                        text: message.text_content().to_string(),
+                                    })
+                                    .collect::<Vec<HistoryRowE>>()
+                            })
+                        };
+                        let facts_e = RpcFactsE {
                             bound_profile: Some(bound_profile.clone()),
-                            ..crate::rpc_handlers_e::RpcFactsE::default()
+                            sessions: Some(SessionFactsE {
+                                session_id: session.clone(),
+                                history,
+                                status: Some(SessionStatusE {
+                                    session_id: session,
+                                    state: if fences.agent_running.load(Ordering::Relaxed) {
+                                        "running".to_string()
+                                    } else {
+                                        "idle".to_string()
+                                    },
+                                    title: String::new(),
+                                }),
+                                active: store.list().ok(),
+                                ..SessionFactsE::default()
+                            }),
+                            ..RpcFactsE::default()
                         };
                         crate::rpc_handlers_e::dispatch_e(&facts_e, &request)
                     } else if boot_method_names().contains(&request.method.as_str()) {
@@ -1937,6 +2326,7 @@ async fn handle(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::agent_loop::CompactionEngine;
     use crate::gateway_cron_api::{
         CRON_DISABLED_CODE, CRON_PROFILE_REFUSED_CODE, CronRuntimeConfig,
     };
@@ -2389,5 +2779,147 @@ mod tests {
         .expect_err("env seam fails");
         assert!(!error.contains(secret), "error leaked a value: {error}");
         assert_eq!(error, "config write failed: secret .env write failed");
+    }
+
+    fn stream_config(first_seq: u64) -> StreamConfig {
+        StreamConfig {
+            session_id: Some("s1".to_string()),
+            profile: Some("alice".to_string()),
+            first_seq,
+            byte_cap: 1024,
+            turn_id: None,
+            replay_epoch: Some("rust-gateway".to_string()),
+            admission_id: Some("adm-1".to_string()),
+        }
+    }
+
+    fn stream_thresholds() -> Thresholds {
+        Thresholds::new(
+            ThresholdFacts {
+                model: "m".to_string(),
+                provider: "openai".to_string(),
+                model_thresholds: Vec::new(),
+                default_threshold_percent: 0.5,
+                context_length: 200_000,
+                max_tokens: None,
+                threshold_tokens_cap: None,
+            },
+            DEFAULT_PROTECT_LAST_N,
+            2_000,
+        )
+    }
+
+    #[test]
+    fn streaming_path_is_selected_only_with_a_seam_and_a_bound_profile() {
+        assert!(!streaming_turn_enabled(None, "alice"));
+        assert!(!streaming_turn_enabled(
+            Some(&LiveTurnBinding::default()),
+            ""
+        ));
+        assert!(!streaming_turn_enabled(
+            Some(&LiveTurnBinding::default()),
+            "   "
+        ));
+        assert!(streaming_turn_enabled(
+            Some(&LiveTurnBinding::default()),
+            "alice"
+        ));
+    }
+
+    #[test]
+    fn bridge_sink_emits_ordered_deltas_and_exactly_one_complete() {
+        let frames = Arc::new(Mutex::new(Vec::new()));
+        let captured = frames.clone();
+        let sender = move |frame: Value| -> io::Result<()> {
+            captured.lock().expect("frames").push(frame);
+            Ok(())
+        };
+        let mut bridge = StreamBridge::new(sender, || 0u128, stream_config(3));
+        {
+            let mut sink = BridgeSink {
+                bridge: &mut bridge,
+            };
+            let ctx = EventContext::new("s1");
+            sink.message_delta(&ctx, "Hel");
+            sink.message_delta(&ctx, "lo");
+            sink.message_delta(&ctx, "");
+            sink.message_complete(&ctx, "Hello");
+            sink.message_complete(&ctx, "again");
+        }
+        let frames = frames.lock().expect("frames");
+        let kinds: Vec<&str> = frames
+            .iter()
+            .map(|frame| frame["params"]["type"].as_str().unwrap_or(""))
+            .collect();
+        assert_eq!(
+            kinds,
+            vec!["message.delta", "message.delta", "message.complete"]
+        );
+        let seqs: Vec<u64> = frames
+            .iter()
+            .map(|frame| frame["params"]["seq"].as_u64().unwrap_or(0))
+            .collect();
+        assert_eq!(seqs, vec![3, 4, 5]);
+        assert_eq!(frames[2]["params"]["payload"]["text"], "Hello");
+        assert!(
+            frames
+                .iter()
+                .all(|frame| frame["params"]["session_id"] == "s1")
+        );
+        assert!(bridge.is_finished());
+    }
+
+    #[test]
+    fn bridge_sink_never_fabricates_a_complete_after_a_send_failure() {
+        let mut bridge = StreamBridge::new(
+            |_frame: Value| -> io::Result<()> { Err(io::Error::other("closed")) },
+            || 0u128,
+            stream_config(1),
+        );
+        {
+            let mut sink = BridgeSink {
+                bridge: &mut bridge,
+            };
+            let ctx = EventContext::new("s1");
+            sink.message_delta(&ctx, "partial");
+            sink.message_complete(&ctx, "partial");
+        }
+        assert!(!bridge.is_finished());
+        assert!(bridge.last_error().is_some());
+    }
+
+    #[test]
+    fn default_turn_path_keeps_the_fail_closed_engine() {
+        let engine = build_compaction_engine(&LiveTurnBinding::default());
+        // The inert default has no summarizer, but the pure trigger core floors the
+        // threshold at the documented MINIMUM_CONTEXT_LENGTH (64k).
+        assert_eq!(engine.threshold_tokens(), 64_000);
+        assert!(!engine.should_compress(1_000_000));
+        let messages = vec![
+            json!({"role": "system", "content": "SYS"}),
+            json!({"role": "user", "content": "hi"}),
+        ];
+        assert!(engine.compress(messages, "auto", 1_000_000, None).is_none());
+    }
+
+    #[test]
+    fn real_engine_selection_without_an_llm_stays_fail_closed() {
+        let no_llm = LiveTurnBinding {
+            token_counter: Some(Arc::new(|messages: &[Value]| messages.len())),
+            thresholds: Some(stream_thresholds()),
+            ..LiveTurnBinding::default()
+        };
+        let engine = build_compaction_engine(&no_llm);
+        assert!(!engine.should_compress(1_000_000));
+
+        let with_llm = LiveTurnBinding {
+            compaction_llm: Some(Arc::new(|_| Ok("summary".to_string()))),
+            token_counter: Some(Arc::new(|messages: &[Value]| messages.len())),
+            thresholds: Some(stream_thresholds()),
+            ..LiveTurnBinding::default()
+        };
+        let engine = build_compaction_engine(&with_llm);
+        assert!(engine.should_compress(1_000_000));
+        assert!(!engine.should_compress(1_000));
     }
 }

@@ -60,6 +60,7 @@
 //!   hermes_backend portal info
 //!   hermes_backend slack manifest
 //!   hermes_backend serve --status
+//!   hermes_backend serve-control --port 8792
 //!   hermes_backend send --list
 //!   hermes_backend secrets bitwarden|onepassword status
 //!   hermes_backend verify --detect-only
@@ -80,6 +81,8 @@
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 // Monotonic-enough ms wall stamp for injected host facts. Every capability shell rejects
@@ -88,6 +91,18 @@ fn host_now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|duration| duration.as_millis() as i64)
+        .unwrap_or(0)
+}
+
+// Plain-u64 reading of the shared formatter for injected facts that need a clock.
+// The stamp carries a `T` separator, so only digits are kept before parsing; a
+// malformed stamp fails closed to 0 and never panics. No environment is read.
+fn host_stamp_ms() -> u64 {
+    hermes_backend::time::now_millis_stamp()
+        .chars()
+        .filter(|ch| ch.is_ascii_digit())
+        .collect::<String>()
+        .parse::<u64>()
         .unwrap_or(0)
 }
 
@@ -342,6 +357,25 @@ enum Command {
         port: u16,
         #[arg(long)]
         ticket_required: bool,
+    },
+    /// Run the live control socket and print its discovery descriptor as JSON.
+    /// All advertised facts come from these flags plus the injected config home.
+    ServeControl {
+        /// Advertised HTTP origin host; never used to derive the home directory.
+        #[arg(long, default_value = "127.0.0.1")]
+        host: String,
+        /// Bind/advertised port. Zero is refused so discovery cannot be bogus.
+        #[arg(long, default_value_t = 8792)]
+        port: u16,
+        /// Explicit profile id; defaults to the launch profile.
+        #[arg(long)]
+        profile: Option<String>,
+        /// Instance id advertised to attaching clients.
+        #[arg(long)]
+        instance: Option<String>,
+        /// Full WS endpoint URL; derived from host/port when omitted.
+        #[arg(long)]
+        endpoint: Option<String>,
     },
     /// Render a gateway-transport serve plan from injected facts (read-only).
     GatewayTransport {
@@ -916,18 +950,55 @@ async fn run() -> Result<()> {
                 model: config.model.clone(),
                 api_mode: config.api_mode(),
                 max_turns: config.max_turns,
-                registry: std::sync::Arc::new(Registry::builtin_with_sink(
-                    ToolContext {
-                        allowed_root: std::env::current_dir()?,
-                        home: config.home.clone(),
-                        read_max_chars: 100_000,
-                    },
-                    hermes_backend::native_exec::executor_with_approval(
-                        std::env::current_dir()?,
-                        approval.clone(),
-                        hermes_backend::native_exec::ApprovalExecConfig::enabled(),
-                    ),
-                )),
+                registry: Arc::new({
+                    // Live runners are host-injected; with no CDP transport / spawn closure they
+                    // stay fail-closed (the built-in stubs refuse), never fake a result.
+                    let child_runner: Option<
+                        std::sync::Arc<dyn hermes_backend::tools::ChildRunner>,
+                    > = None;
+                    let browser_runner: Option<
+                        std::sync::Arc<dyn hermes_backend::tools::BrowserRunner>,
+                    > = None;
+                    let vision_runner: Option<
+                        std::sync::Arc<dyn hermes_backend::tools::VisionAnalyzer>,
+                    > = None;
+                    let media_runner: Option<
+                        std::sync::Arc<dyn hermes_backend::tools::MediaBackend>,
+                    > = None;
+                    let base = Registry::builtin_with_live_runners(
+                        ToolContext {
+                            allowed_root: std::env::current_dir()?,
+                            home: config.home.clone(),
+                            read_max_chars: 100_000,
+                        },
+                        hermes_backend::native_exec::executor_with_approval(
+                            std::env::current_dir()?,
+                            approval.clone(),
+                            hermes_backend::native_exec::ApprovalExecConfig::enabled(),
+                        ),
+                        child_runner,
+                        browser_runner,
+                        vision_runner,
+                        media_runner,
+                    );
+                    // Derive the allowlist from this registry's own names: every builtin
+                    // is admitted for the bound profile, so the gate is active without
+                    // narrowing the served surface. `stable` is TTL-free by design, so
+                    // no clock is read here; the CLI registry above stays ungated.
+                    let bound_profile = config
+                        .profile
+                        .clone()
+                        .unwrap_or_else(|| "default".to_string());
+                    let allowed_names: Vec<String> = base
+                        .names()
+                        .into_iter()
+                        .map(|name| name.to_string())
+                        .collect();
+                    base.with_gate(hermes_backend::tools::ToolGate::stable(
+                        bound_profile,
+                        allowed_names,
+                    ))
+                }),
             };
             // Bind the served profile explicitly. An invalid *explicit* name fails closed;
             // the launch profile (None) may have no named-profile marker on a clean install,
@@ -1036,6 +1107,10 @@ async fn run() -> Result<()> {
                 rest_facts,
                 hermes_backend::gateway_server::ServeExtras {
                     turn: Some(turn),
+                    turn_stream: Some(hermes_backend::gateway_server::LiveTurnBinding {
+                        replay_epoch: Some("rust-gateway".to_string()),
+                        ..hermes_backend::gateway_server::LiveTurnBinding::default()
+                    }),
                     store: store.clone(),
                     approval,
                     config_write: hermes_backend::config_write_service::ConfigWriteService::new(
@@ -1117,6 +1192,87 @@ async fn run() -> Result<()> {
                 },
             )
             .await?;
+        }
+        Command::ServeControl {
+            host,
+            port,
+            profile,
+            instance,
+            endpoint,
+        } => {
+            use hermes_backend::gateway_control::{ControlFacts, RequestShape, control_verb_names};
+            use hermes_backend::live_control_socket::{ControlState, control_bind_for_home};
+            use hermes_backend::live_control_spawn::spawn_control_listener;
+
+            if port == 0 {
+                return Err(hermes_backend::BackendError::Config(
+                    "control listener needs a non-zero port for discovery".to_string(),
+                ));
+            }
+            let home = config.home.clone();
+            let profile_id = profile
+                .or_else(|| config.profile.clone())
+                .unwrap_or_else(|| "default".to_string());
+            let instance_id = instance.unwrap_or_else(|| "rust-gateway".to_string());
+            let ws_url = endpoint.unwrap_or_else(|| format!("ws://{host}:{port}/api/ws"));
+            let api_origin = format!("http://{host}:{port}");
+            let home_label = home.to_string_lossy().into_owned();
+            let now_s = host_stamp_ms() as f64 / 1000.0;
+            let pid = std::process::id() as i64;
+            let served = vec![profile_id.clone()];
+            let capabilities = vec!["session_authority".to_string(), "config_full".to_string()];
+            let facts = ControlFacts {
+                // Request-envelope fields are overlaid per line by the core. Only
+                // host facts it cannot derive itself are injected here.
+                request_shape: RequestShape::Object,
+                supported_verbs: control_verb_names()
+                    .into_iter()
+                    .map(|name| name.to_string())
+                    .collect(),
+                // std sockets expose no peer credential, so ticket minting stays
+                // fail-closed; no subject is fabricated here.
+                peer_subject: None,
+                authority_available: true,
+                kind: "gateway".to_string(),
+                pid,
+                start_time: now_s,
+                hermes_home: home_label.clone(),
+                served_profiles: served.clone(),
+                gateway_running: true,
+                gateway_state: "running".to_string(),
+                status_profile_id: profile_id.clone(),
+                status_instance_id: instance_id.clone(),
+                status_capabilities: capabilities.clone(),
+                answered_at: now_s,
+                answering_pid: pid,
+                status_served_profiles: served.clone(),
+                requested_home: home_label.clone(),
+                resolve_state: "ready".to_string(),
+                resolve_attachable: true,
+                resolve_control: Some("self".to_string()),
+                endpoint_present: true,
+                endpoint_profile_id: profile_id.clone(),
+                endpoint_instance_id: instance_id.clone(),
+                endpoint_api_origin: api_origin,
+                endpoint_capabilities: capabilities,
+                endpoint_control_home: Some(home_label),
+                endpoint_ws_url: ws_url,
+                store_instance_id: instance_id,
+                ticket_served_profiles: served,
+                ticket_capacity_available: true,
+                ..ControlFacts::default()
+            };
+            let bind = control_bind_for_home(&home, port);
+            let state = Arc::new(ControlState::new(facts.clone(), bind.label()));
+            let stop = Arc::new(AtomicBool::new(false));
+            let _handle = spawn_control_listener(home, facts, state.clone(), stop.clone(), port)
+                .map_err(|err| hermes_backend::BackendError::Config(err.to_string()))?;
+            println!("{}", serde_json::to_string(state.discovery_descriptor())?);
+            // No signal crate is available; the injected flag is the graceful stop
+            // path. An OS Ctrl+C ends the process without holding any disk state.
+            while !stop.load(std::sync::atomic::Ordering::Relaxed) {
+                std::thread::sleep(std::time::Duration::from_millis(250));
+            }
         }
         Command::GatewayTransport {
             host,

@@ -15,6 +15,14 @@ use std::sync::{Arc, Mutex};
 use serde_json::{Map, Value, json};
 
 use crate::error::{BackendError, Result};
+use crate::gateway_browser::BrowserSafetyFacts;
+use crate::live_browser_runner::{
+    BrowserAction, BrowserError as LiveBrowserError, BrowserTransport,
+};
+use crate::live_delegation::{
+    ChildWait, ClockFn, DelegationConfig, DelegationRefusal, DelegationRequest, DelegationRuntime,
+    SpawnFn, SubagentHandle, SubagentOutcome, SubagentRequest, Subtask,
+};
 use crate::llm::ToolSpec;
 use crate::mcp_tool_bridge::{McpBridgeError, McpBridgeFacts, McpToolBridge, McpTransport};
 
@@ -54,6 +62,115 @@ pub fn no_executor(request: &SinkRequest) -> Result<Value> {
         "{}: no command executor configured; native side effects are not implemented",
         request.tool
     )))
+}
+
+// ── additive, opt-in terminal guard ──────────────────────────────────────────
+// This is deliberately a *filter*, not a second executor: it never spawns a
+// process, reads config/env or opens a socket. It exists so a host can hand
+// tools.rs an approval-gated sink and still be certain that only the bounded
+// terminal surface reaches it. native_exec remains the approval authority.
+
+/// Shell operators that could reinterpret a command. Mirrors native_exec's
+/// denylist; no command containing one may reach an injected sink.
+const TOOLS_SHELL_METACHARACTERS: &[char] = &['&', '|', ';', '<', '>', '$', '`', '\n', '\r'];
+const TOOLS_MUTATING_VERBS: &[&str] = &["touch", "mkdir"];
+const TOOLS_MAX_MUTATING_ARGS: usize = 4;
+
+fn tools_simple_name(token: &str) -> bool {
+    !token.is_empty()
+        && token != "."
+        && token != ".."
+        && !token.starts_with('-')
+        && !token.contains("..")
+        && token
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '.' | '-'))
+}
+
+/// True only for `touch <name>...` and `mkdir [-p] <name>...` with bare names.
+fn tools_bounded_mutating(command: &str) -> bool {
+    if command
+        .chars()
+        .any(|ch| TOOLS_SHELL_METACHARACTERS.contains(&ch))
+    {
+        return false;
+    }
+    let mut words = command.split_whitespace();
+    let Some(verb) = words.next() else {
+        return false;
+    };
+    if !TOOLS_MUTATING_VERBS.contains(&verb.to_ascii_lowercase().as_str()) {
+        return false;
+    }
+    let args: Vec<&str> = words.collect();
+    if args.is_empty() || args.len() > TOOLS_MAX_MUTATING_ARGS {
+        return false;
+    }
+    if verb.eq_ignore_ascii_case("touch") {
+        return args.iter().all(|arg| tools_simple_name(arg));
+    }
+    let mut names: &[&str] = &args;
+    if names.first() == Some(&"-p") {
+        names = &names[1..];
+    }
+    !names.is_empty() && names.iter().all(|arg| tools_simple_name(arg))
+}
+
+/// The same conservative terminal surface native_exec enforces, as a pure
+/// predicate, so the opt-in guard needs no approval hub of its own.
+fn tools_terminal_command_allowed(command: &str) -> bool {
+    if tools_bounded_mutating(command) {
+        return true;
+    }
+    if command
+        .chars()
+        .any(|ch| TOOLS_SHELL_METACHARACTERS.contains(&ch))
+    {
+        return false;
+    }
+    let mut words = command.split_whitespace();
+    let Some(verb) = words.next() else {
+        return false;
+    };
+    let rest: Vec<&str> = words.collect();
+    match verb.to_ascii_lowercase().as_str() {
+        "pwd" | "whoami" => rest.is_empty(),
+        "echo" | "ls" | "dir" => true,
+        "git" => matches!(
+            rest.first().map(|sub| sub.to_ascii_lowercase()).as_deref(),
+            Some("status" | "log" | "diff" | "branch" | "show" | "rev-parse")
+        ),
+        "python" | "python3" | "node" | "cargo" => {
+            !rest.is_empty()
+                && rest
+                    .iter()
+                    .all(|word| matches!(*word, "--version" | "-V" | "-v"))
+        }
+        _ => false,
+    }
+}
+
+/// Opt-in wrapper: only the bounded terminal surface reaches `inner`. Non-terminal
+/// requests (web routes) are forwarded untouched, so their own policy still owns
+/// the decision. This lowers nothing in the host sink and spawns no process here;
+/// approval remains the host sink's responsibility.
+pub fn bounded_terminal_sink(inner: CommandSink) -> CommandSink {
+    Arc::new(move |request: &SinkRequest| {
+        if request.tool != "terminal" {
+            return (*inner)(request);
+        }
+        let Some(command) = request.args.get("command").and_then(Value::as_str) else {
+            return Err(BackendError::Tool(
+                "terminal: missing command; policy denied".to_string(),
+            ));
+        };
+        if !tools_terminal_command_allowed(command) {
+            return Err(BackendError::Tool(
+                "terminal denied: command is outside the bounded allowlist".to_string(),
+            ));
+        }
+        (*inner)(request)
+    })
 }
 
 pub trait Tool: Send + Sync {
@@ -3878,6 +3995,192 @@ fn child_batch_from_raw(raw: &Value) -> Result<ChildBatchOutcome> {
     })
 }
 
+// ── live child-run adapter ───────────────────────────────────────────────────
+// The live shell's `ChildWait`/`SpawnFn` boxes have no `Send` bound, so a
+// `DelegationRuntime` cannot be held behind the `ChildRunner: Send + Sync` seam.
+// This adapter holds Send+Sync-owned closures instead and rebuilds the runtime
+// for each (one-shot) batch. Every process/thread/env fact stays host-owned.
+
+/// Send + Sync-owned closure types behind the live child-run adapter. Named
+/// aliases keep the seam's signatures readable without changing the trait objects.
+pub type ChildJoinFn = Arc<dyn Fn(&SubagentHandle) -> Result<SubagentOutcome> + Send + Sync>;
+pub type ChildPollFn = Arc<dyn Fn(&SubagentHandle, i64) -> Option<SubagentOutcome> + Send + Sync>;
+pub type ChildSpawnFn = Arc<dyn Fn(SubagentRequest) -> Result<SubagentHandle> + Send + Sync>;
+pub type ChildClockFn = Arc<dyn Fn() -> i64 + Send + Sync>;
+
+/// Send + Sync mirror of `live_delegation::ChildWait`.
+pub enum LiveChildWait {
+    Join(ChildJoinFn),
+    Poll { poll: ChildPollFn, max_polls: usize },
+}
+
+/// Real `ChildRunner` over the live delegation shell. No process is spawned in
+/// tools.rs: the spawn/clock/wait closures and all decision facts are injected.
+/// A `DelegationConfig::default()` has `max_fanout == 0`, so an incomplete opt-in
+/// still refuses every spawn.
+pub struct LiveChildRunner {
+    config: DelegationConfig,
+    spawn: ChildSpawnFn,
+    now: ChildClockFn,
+    wait: LiveChildWait,
+}
+
+impl LiveChildRunner {
+    pub fn new(
+        config: DelegationConfig,
+        spawn: ChildSpawnFn,
+        now: ChildClockFn,
+        wait: LiveChildWait,
+    ) -> Self {
+        Self {
+            config,
+            spawn,
+            now,
+            wait,
+        }
+    }
+}
+
+/// `DelegationConfig` has no `Clone` derive in the live shell and this module may
+/// not change it; copy the public fields so one adapter can serve repeated turns.
+fn copy_delegation_config(source: &DelegationConfig) -> DelegationConfig {
+    DelegationConfig {
+        max_fanout: source.max_fanout,
+        max_concurrent_children: source.max_concurrent_children,
+        max_spawn_depth: source.max_spawn_depth,
+        default_provider: source.default_provider.clone(),
+        default_model: source.default_model.clone(),
+        allowed_providers: source.allowed_providers.clone(),
+        allowed_models: source.allowed_models.clone(),
+        max_turns_per_child: source.max_turns_per_child,
+        max_tokens_per_child: source.max_tokens_per_child,
+        available_capabilities: source.available_capabilities.clone(),
+        gateway_mode: source.gateway_mode,
+        interim_enabled: source.interim_enabled,
+        non_messaging_surface: source.non_messaging_surface,
+        async_delivery_supported: source.async_delivery_supported,
+        oneshot_session: source.oneshot_session,
+        oneshot_max_children: source.oneshot_max_children,
+        spawn_paused: source.spawn_paused,
+        orchestrator_enabled: source.orchestrator_enabled,
+        profile_bound: source.profile_bound,
+        multiplex_active: source.multiplex_active,
+        inherit_credentials: source.inherit_credentials,
+        own_profile_home: source.own_profile_home.clone(),
+        parent_pool_exists: source.parent_pool_exists,
+        same_provider_route: source.same_provider_route,
+        endpoint_matches: source.endpoint_matches,
+        custom_endpoint: source.custom_endpoint,
+        custom_endpoint_registered: source.custom_endpoint_registered,
+        finite_turn: source.finite_turn,
+        session_env_single_query: source.session_env_single_query,
+        external_backend: source.external_backend,
+        child_timeout_ms: source.child_timeout_ms,
+        tolerate_partial_failures: source.tolerate_partial_failures,
+        independent_completions: source.independent_completions,
+        initial_active_slots: source.initial_active_slots.clone(),
+    }
+}
+
+/// One normalized delegate_task task -> one live `Subtask`. Provider/model/turn
+/// and token fields are config-only in the served schema, so they stay `None`
+/// and the live shell applies its injected defaults and caps.
+fn subtask_from_value(index: usize, task: &Value) -> Subtask {
+    Subtask {
+        task_index: index,
+        goal: task
+            .get("goal")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string(),
+        context: task
+            .get("context")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string(),
+        group: None,
+        provider: None,
+        model: None,
+        max_iterations: None,
+        max_tokens: None,
+    }
+}
+
+fn delegation_refusal_error(refusal: DelegationRefusal) -> BackendError {
+    BackendError::Tool(format!("delegate_task: {}", refusal.as_str()))
+}
+
+impl ChildRunner for LiveChildRunner {
+    fn run(&self, tasks: &[Value]) -> Result<ChildBatchOutcome> {
+        let spawn: SpawnFn = {
+            let owned = self.spawn.clone();
+            Box::new(move |request| (*owned)(request))
+        };
+        let now: ClockFn = {
+            let owned = self.now.clone();
+            Box::new(move || (*owned)())
+        };
+        let wait = match &self.wait {
+            LiveChildWait::Join(join) => {
+                let owned = join.clone();
+                ChildWait::Join(Box::new(move |handle| (*owned)(handle)))
+            }
+            LiveChildWait::Poll { poll, max_polls } => {
+                let owned = poll.clone();
+                let max_polls = *max_polls;
+                ChildWait::Poll {
+                    poll: Box::new(move |handle, at| (*owned)(handle, at)),
+                    max_polls,
+                }
+            }
+        };
+        let mut runtime =
+            DelegationRuntime::new(copy_delegation_config(&self.config), spawn, now, wait);
+        let request = DelegationRequest {
+            call_id: "native-delegate".to_string(),
+            depth: 0,
+            parent_chain: Vec::new(),
+            tasks: tasks
+                .iter()
+                .enumerate()
+                .map(|(index, task)| subtask_from_value(index, task))
+                .collect(),
+            profile_home: None,
+            oneshot_spent: 0,
+            spawn_paused: false,
+            background_requested: false,
+            required_capabilities: Vec::new(),
+        };
+        let plan = runtime.delegate(&request);
+        if let Some(refusal) = plan.refusal {
+            return Err(delegation_refusal_error(refusal));
+        }
+        let fanout = runtime.collect(&plan.children);
+        if let Some(refusal) = fanout.refusal {
+            return Err(delegation_refusal_error(refusal));
+        }
+        let mut entries = Vec::with_capacity(fanout.results.len());
+        let mut subagent_ids = HashMap::new();
+        for child in &fanout.results {
+            subagent_ids.insert(child.task_index.to_string(), child.subagent_id.clone());
+            entries.push(json!({
+                "task_index": child.task_index,
+                "subagent_id": child.subagent_id,
+                "summary": child.summary,
+                "status": child.status,
+                "exit_reason": child.exit_reason,
+                "truncated": child.truncated,
+                "note": serde_json::to_value(child.note).unwrap_or(Value::Null),
+            }));
+        }
+        Ok(ChildBatchOutcome {
+            entries,
+            subagent_ids,
+            total_duration_seconds: fanout.total_duration_ms as f64 / 1000.0,
+        })
+    }
+}
+
 // ── pure derivations ────────────────────────────────────────────────────────
 
 /// Python `_normalize_role`: 'leaf' | 'orchestrator'; None/empty/unknown -> 'leaf'.
@@ -5150,6 +5453,140 @@ struct SinkVisionAnalyzer {
 impl VisionAnalyzer for SinkVisionAnalyzer {
     fn analyze(&self, request: &SinkRequest) -> Result<Value> {
         (self.sink)(request)
+    }
+}
+
+// ── live browser adapter ─────────────────────────────────────────────────────
+
+/// Deterministic SinkRequest -> BrowserAction mapping. Only the six verbs the
+/// live shell recognizes are admitted; a request without a supported verb or a
+/// usable code/expression is refused with a closed error before any transport
+/// call. No URL, path or credential is copied into the error.
+fn browser_action_from_request(
+    request: &SinkRequest,
+) -> std::result::Result<BrowserAction, LiveBrowserError> {
+    let args = &request.args;
+    let requested = args
+        .get("action")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_ascii_lowercase();
+    let has_code = args
+        .get("code")
+        .and_then(Value::as_str)
+        .is_some_and(|code| !code.trim().is_empty());
+    let has_expression = args
+        .get("expression")
+        .and_then(Value::as_str)
+        .is_some_and(|expression| !expression.trim().is_empty());
+    let verb = if crate::live_browser_runner::SUPPORTED_ACTIONS.contains(&requested.as_str()) {
+        requested
+    } else if has_code || has_expression {
+        "evaluate".to_string()
+    } else {
+        return Err(LiveBrowserError::UnknownAction);
+    };
+    let params = match verb.as_str() {
+        "navigate" => {
+            let url_fallback = args
+                .get("code")
+                .and_then(Value::as_str)
+                .and_then(|code| code_url_literals(code).into_iter().next());
+            let url = args
+                .get("url")
+                .and_then(Value::as_str)
+                .unwrap_or(url_fallback.as_deref().unwrap_or(""))
+                .trim()
+                .to_string();
+            if url.is_empty() {
+                return Err(LiveBrowserError::MissingParam);
+            }
+            json!({"url": url})
+        }
+        "evaluate" => {
+            let expression = args
+                .get("expression")
+                .and_then(Value::as_str)
+                .or_else(|| args.get("code").and_then(Value::as_str))
+                .unwrap_or("")
+                .trim()
+                .to_string();
+            if expression.is_empty() {
+                return Err(LiveBrowserError::MissingParam);
+            }
+            json!({"expression": expression, "returnByValue": true})
+        }
+        _ => args
+            .get("params")
+            .cloned()
+            .filter(Value::is_object)
+            .unwrap_or_else(|| json!({})),
+    };
+    Ok(BrowserAction::new(verb, params))
+}
+
+/// Real `BrowserRunner` over the live CDP shell. The transport and every safety
+/// fact are host-owned; this module never dials an endpoint or reads config.
+/// The default remains `NoBrowserRunner`.
+pub struct LiveBrowserRunner {
+    inner: crate::live_browser_runner::BrowserRunner,
+    facts: BrowserSafetyFacts,
+}
+
+impl LiveBrowserRunner {
+    pub fn new(
+        inner: crate::live_browser_runner::BrowserRunner,
+        facts: BrowserSafetyFacts,
+    ) -> Self {
+        Self { inner, facts }
+    }
+
+    pub fn with_transport(
+        transport: Arc<dyn BrowserTransport>,
+        facts: BrowserSafetyFacts,
+        max_result_chars: usize,
+    ) -> Self {
+        Self::new(
+            crate::live_browser_runner::BrowserRunner::new(transport, max_result_chars),
+            facts,
+        )
+    }
+}
+
+impl BrowserRunner for LiveBrowserRunner {
+    fn run(&self, request: &SinkRequest) -> Result<Value> {
+        let action = browser_action_from_request(request)
+            .map_err(|error| BackendError::Tool(format!("browser: {}", error.as_str())))?;
+        let result = self
+            .inner
+            .execute(&action, &self.facts)
+            .map_err(|error| BackendError::Tool(format!("browser: {}", error.as_str())))?;
+        Ok(result.as_value())
+    }
+}
+
+// ── closure-backed vision adapter ────────────────────────────────────────────
+
+/// Send + Sync-owned host analyze closure injected into `ClosureVisionAnalyzer`.
+pub type VisionAnalyzeFn = Arc<dyn Fn(&SinkRequest) -> Result<Value> + Send + Sync>;
+
+/// Real `VisionAnalyzer` over a host-owned closure. No network or file read is
+/// performed here; the injected closure owns materialization and model calls.
+/// The default stays `NoVisionAnalyzer`.
+pub struct ClosureVisionAnalyzer {
+    analyze: VisionAnalyzeFn,
+}
+
+impl ClosureVisionAnalyzer {
+    pub fn new(analyze: VisionAnalyzeFn) -> Self {
+        Self { analyze }
+    }
+}
+
+impl VisionAnalyzer for ClosureVisionAnalyzer {
+    fn analyze(&self, request: &SinkRequest) -> Result<Value> {
+        (*self.analyze)(request)
     }
 }
 
@@ -6579,6 +7016,28 @@ impl MediaBackend for SinkMediaBackend {
             tool: request.tool,
             args: request.args.clone(),
         })
+    }
+}
+
+/// Send + Sync-owned host call closure injected into `ClosureMediaBackend`.
+pub type MediaCallFn = Arc<dyn Fn(&MediaRequest) -> Result<Value> + Send + Sync>;
+
+/// Real `MediaBackend` over a host-owned closure (image/video generation and
+/// search). No network or file write happens here; the default stays
+/// `NoMediaBackend`.
+pub struct ClosureMediaBackend {
+    call: MediaCallFn,
+}
+
+impl ClosureMediaBackend {
+    pub fn new(call: MediaCallFn) -> Self {
+        Self { call }
+    }
+}
+
+impl MediaBackend for ClosureMediaBackend {
+    fn call(&self, request: &MediaRequest) -> Result<Value> {
+        (*self.call)(request)
     }
 }
 
@@ -8369,6 +8828,51 @@ impl Registry {
         )
     }
 
+    /// Opt-in: build a registry with real adapters on the side-effecting seams.
+    /// `None` on any seam keeps that seam's fail-closed stub, so a partial opt-in
+    /// can never accidentally enable a capability. Every adapter is host-owned;
+    /// this constructor performs no I/O, config or environment read.
+    pub fn builtin_with_live_runners(
+        ctx: ToolContext,
+        sink: CommandSink,
+        child_runner: Option<Arc<dyn ChildRunner>>,
+        browser_runner: Option<Arc<dyn BrowserRunner>>,
+        vision_analyzer: Option<Arc<dyn VisionAnalyzer>>,
+        media_backend: Option<Arc<dyn MediaBackend>>,
+    ) -> Self {
+        Self::build(
+            ctx,
+            sink,
+            child_runner.unwrap_or_else(|| Arc::new(NoChildRunner)),
+            browser_runner.unwrap_or_else(|| Arc::new(NoBrowserRunner)),
+            vision_analyzer.unwrap_or_else(|| Arc::new(NoVisionAnalyzer)),
+            Arc::new(NoKanbanStore),
+            media_backend.unwrap_or_else(|| Arc::new(NoMediaBackend)),
+            Arc::new(NoDesktopUiBackend),
+            Arc::new(NoPlatformToolBackend),
+        )
+    }
+
+    /// Additive terminal opt-in: the injected sink is wrapped in
+    /// `bounded_terminal_sink`, so `terminal` can only reach it with the bounded
+    /// read-only/mutating surface. All other side-effecting seams stay closed.
+    /// The sink itself should still be approval-gated by the host (e.g.
+    /// `native_exec::executor_with_approval`); wrapping it here never widens its
+    /// own policy.
+    pub fn builtin_with_terminal_sink(ctx: ToolContext, sink: CommandSink) -> Self {
+        Self::build(
+            ctx,
+            bounded_terminal_sink(sink),
+            Arc::new(NoChildRunner),
+            Arc::new(NoBrowserRunner),
+            Arc::new(NoVisionAnalyzer),
+            Arc::new(NoKanbanStore),
+            Arc::new(NoMediaBackend),
+            Arc::new(NoDesktopUiBackend),
+            Arc::new(NoPlatformToolBackend),
+        )
+    }
+
     // Private constructor: the eight parameters are injected seams, not
     // independent configuration knobs, so a bundle struct would only add a
     // redundant layer of indirection.
@@ -9076,5 +9580,371 @@ mod tests {
             "builtin"
         );
         assert_eq!(transport.calls.lock().expect("lock").len(), 1);
+    }
+}
+
+// ── live adapter tests: fake closures/transports, no process/socket/network ──
+
+#[cfg(test)]
+mod live_adapter_tests {
+    use super::*;
+    use crate::live_browser_runner::BrowserError as LiveBrowserError;
+    use crate::live_delegation::{SubagentHandle, SubagentOutcome, SubagentRequest};
+    use crate::live_mcp_client::McpClientConfig;
+    use crate::mcp_tool_bridge::{McpServerRegistration, McpTarget, McpToolFact};
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::time::Duration;
+
+    fn test_ctx() -> ToolContext {
+        ToolContext {
+            allowed_root: std::env::current_dir().expect("cwd is available"),
+            home: PathBuf::from("/tmp/hermes"),
+            read_max_chars: 100_000,
+        }
+    }
+
+    // ── child runner ──────────────────────────────────────────────────────────
+
+    fn live_child_config() -> DelegationConfig {
+        DelegationConfig {
+            max_fanout: 4,
+            max_concurrent_children: 4,
+            max_spawn_depth: 2,
+            default_provider: "p".to_string(),
+            default_model: "m".to_string(),
+            allowed_providers: vec!["p".to_string()],
+            allowed_models: vec!["m".to_string()],
+            max_turns_per_child: 12,
+            spawn_paused: false,
+            child_timeout_ms: 1_000,
+            ..DelegationConfig::default()
+        }
+    }
+
+    fn recording_child_runner() -> Arc<LiveChildRunner> {
+        let spawn: Arc<dyn Fn(SubagentRequest) -> Result<SubagentHandle> + Send + Sync> =
+            Arc::new(|request| {
+                Ok(SubagentHandle {
+                    id: format!("child-{}", request.task_index),
+                    call_id: request.call_id,
+                    task_index: request.task_index,
+                    group: request.group,
+                    started_ms: 0,
+                    deadline_ms: request.deadline_ms,
+                })
+            });
+        let now: Arc<dyn Fn() -> i64 + Send + Sync> = Arc::new(|| 0);
+        let wait = LiveChildWait::Join(Arc::new(|handle: &SubagentHandle| {
+            Ok(SubagentOutcome {
+                task_index: handle.task_index,
+                summary: format!("summary-{}", handle.task_index),
+                interrupted: false,
+                stale_stop: false,
+                failed: false,
+                completed: true,
+                usable_summary: true,
+                missed_steer: None,
+            })
+        }));
+        Arc::new(LiveChildRunner::new(live_child_config(), spawn, now, wait))
+    }
+
+    const SPAWN_ARGS: &str = r#"{"tasks":[{"goal":"do a specific self-contained job number 0"}]}"#;
+
+    #[test]
+    fn live_child_routes_and_default_refuses() {
+        let r = Registry::builtin_with_live_runners(
+            test_ctx(),
+            Arc::new(no_executor),
+            Some(recording_child_runner()),
+            None,
+            None,
+            None,
+        );
+        let out = r
+            .call("delegate_task", SPAWN_ARGS)
+            .expect("live delegate runs");
+        assert!(out.contains("summary-0"), "{out}");
+        assert!(out.contains("child-0"), "{out}");
+
+        let default = Registry::builtin(test_ctx());
+        let err = default
+            .call("delegate_task", SPAWN_ARGS)
+            .expect_err("default refuses");
+        assert!(err.to_string().contains("no child runner"), "{err}");
+    }
+
+    #[test]
+    fn child_refusal_is_a_static_code_without_goal_text() {
+        let spawn: Arc<dyn Fn(SubagentRequest) -> Result<SubagentHandle> + Send + Sync> =
+            Arc::new(|_| Err(BackendError::Tool("never called".to_string())));
+        let now: Arc<dyn Fn() -> i64 + Send + Sync> = Arc::new(|| 0);
+        let wait = LiveChildWait::Join(Arc::new(|_: &SubagentHandle| {
+            Err(BackendError::Tool("never called".to_string()))
+        }));
+        // Default config has max_fanout 0: the runtime refuses before spawn.
+        let runner = LiveChildRunner::new(DelegationConfig::default(), spawn, now, wait);
+        let err = runner
+            .run(&[json!({"goal": "SECRET-GOAL must never be echoed"})])
+            .expect_err("default config refuses");
+        let text = err.to_string();
+        assert!(text.contains("no_runtime"), "{text}");
+        assert!(!text.contains("SECRET-GOAL"), "{text}");
+    }
+
+    // ── browser runner ────────────────────────────────────────────────────────
+
+    #[derive(Default)]
+    struct FakeBrowserTransport {
+        calls: Mutex<Vec<(String, Value)>>,
+    }
+
+    impl BrowserTransport for FakeBrowserTransport {
+        fn call(
+            &self,
+            method: &str,
+            params: Value,
+        ) -> std::result::Result<Value, LiveBrowserError> {
+            self.calls
+                .lock()
+                .expect("lock")
+                .push((method.to_string(), params));
+            Ok(json!({"ok": true}))
+        }
+    }
+
+    fn admitted_browser_facts() -> BrowserSafetyFacts {
+        BrowserSafetyFacts::from_value(&json!({
+            "endpoint": "ws://127.0.0.1:9222/devtools/browser/id",
+            "ct_verified": true,
+            "ct_targets": [{"target_id": "t-1", "type": "page", "url": "https://example.com/"}],
+            "ct_target_id": "t-1",
+            "us_url": "https://example.com/",
+            "us_scheme": "https",
+            "us_host": "example.com",
+            "us_dns_ok": true,
+            "cc_method": "Page.navigate",
+            "cc_endpoint_valid": true,
+            "cc_guard_active": true,
+        }))
+    }
+
+    #[test]
+    fn live_browser_routes_once_and_default_refuses() {
+        let transport = Arc::new(FakeBrowserTransport::default());
+        let runner =
+            LiveBrowserRunner::with_transport(transport.clone(), admitted_browser_facts(), 1_000);
+        let raw = runner
+            .run(&SinkRequest {
+                tool: "browser_exec",
+                args: json!({
+                    "action": "navigate",
+                    "url": "https://example.com/",
+                    "code": "await page.goto('https://example.com/')"
+                }),
+            })
+            .expect("navigate routed");
+        assert_eq!(raw["action"].as_str(), Some("navigate"));
+        assert_eq!(raw["method"].as_str(), Some("Page.navigate"));
+        assert_eq!(transport.calls.lock().expect("lock").len(), 1);
+
+        let default = Registry::builtin(test_ctx());
+        let err = default
+            .call(
+                "browser_exec",
+                r#"{"code":"await page.goto('https://example.com/')"}"#,
+            )
+            .expect_err("default refuses");
+        assert!(err.to_string().contains("no browser runner"), "{err}");
+    }
+
+    #[test]
+    fn browser_error_is_closed_and_never_echoes_secrets() {
+        // No transport: every action refuses with a static code.
+        let runner = LiveBrowserRunner::new(
+            crate::live_browser_runner::BrowserRunner::default(),
+            admitted_browser_facts(),
+        );
+        let err = runner
+            .run(&SinkRequest {
+                tool: "browser_exec",
+                args: json!({
+                    "action": "navigate",
+                    "url": "https://alice:SUPERSECRET@example.com/"
+                }),
+            })
+            .expect_err("no transport");
+        let text = err.to_string();
+        assert!(text.contains("no_browser_transport"), "{text}");
+        assert!(!text.contains("SUPERSECRET"), "{text}");
+
+        // No supported verb and no code/expression: static closed error.
+        let err = browser_action_from_request(&SinkRequest {
+            tool: "browser_exec",
+            args: json!({"note": "token=SUPERSECRET"}),
+        })
+        .expect_err("unknown action");
+        assert!(!err.as_str().contains("SUPERSECRET"));
+    }
+
+    // ── vision / image-gen ────────────────────────────────────────────────────
+
+    #[test]
+    fn vision_and_media_closures_are_opt_in() {
+        let analyzer = Arc::new(ClosureVisionAnalyzer::new(Arc::new(
+            |request: &SinkRequest| {
+                assert_eq!(request.tool, "vision_analyze");
+                Ok(json!({"analysis": "a cat", "scale_note": Value::Null}))
+            },
+        )));
+        let raw = analyzer
+            .analyze(&SinkRequest {
+                tool: "vision_analyze",
+                args: json!({"source": "https://example.com/cat.png"}),
+            })
+            .expect("opt-in analyzer runs");
+        assert_eq!(raw["analysis"].as_str(), Some("a cat"));
+
+        let media = ClosureMediaBackend::new(Arc::new(|request: &MediaRequest| {
+            assert_eq!(request.tool, "image_generate");
+            Ok(json!({"url": "https://example.com/out.png"}))
+        }));
+        let raw = media
+            .call(&MediaRequest {
+                tool: "image_generate",
+                args: json!({"prompt": "a cat"}),
+            })
+            .expect("opt-in media runs");
+        assert!(raw["url"].as_str().is_some());
+
+        // Defaults stay closed.
+        assert!(
+            NoVisionAnalyzer
+                .analyze(&SinkRequest {
+                    tool: "vision_analyze",
+                    args: json!({}),
+                })
+                .is_err()
+        );
+        assert!(
+            NoMediaBackend
+                .call(&MediaRequest {
+                    tool: "image_generate",
+                    args: json!({}),
+                })
+                .is_err()
+        );
+    }
+
+    // ── terminal guard ────────────────────────────────────────────────────────
+
+    fn terminal_request(command: &str) -> SinkRequest {
+        SinkRequest {
+            tool: "terminal",
+            args: json!({"command": command}),
+        }
+    }
+
+    #[test]
+    fn terminal_bounded_mutating_requires_guard_and_approval() {
+        let approved = Arc::new(AtomicBool::new(false));
+        let flag = approved.clone();
+        let inner: CommandSink = Arc::new(move |_request: &SinkRequest| {
+            if !flag.load(Ordering::SeqCst) {
+                return Err(BackendError::Tool(
+                    "terminal denied: viewer did not approve".to_string(),
+                ));
+            }
+            Ok(json!({"output": "ok", "returncode": 0}))
+        });
+        let sink = bounded_terminal_sink(inner);
+
+        // Bounded commands are still refused until the host sink approves.
+        assert!(sink(&terminal_request("touch note.txt")).is_err());
+        approved.store(true, Ordering::SeqCst);
+
+        assert!(sink(&terminal_request("touch note.txt")).is_ok());
+        assert!(sink(&terminal_request("mkdir -p build")).is_ok());
+        assert!(sink(&terminal_request("echo hi")).is_ok());
+
+        // The guard itself refuses traversal, metacharacters, arbitrary verbs
+        // and option-injected paths, even with approval available.
+        assert!(sink(&terminal_request("touch ../secret")).is_err());
+        assert!(sink(&terminal_request("touch a && rm b")).is_err());
+        assert!(sink(&terminal_request("rm -rf /")).is_err());
+        assert!(sink(&terminal_request("touch -rf /tmp/x")).is_err());
+
+        // The registry path uses the same guard.
+        let r = Registry::builtin_with_terminal_sink(
+            test_ctx(),
+            Arc::new(|_request: &SinkRequest| Ok(json!({"output": "ok", "returncode": 0}))),
+        );
+        assert!(
+            r.call("terminal", r#"{"command":"touch note.txt"}"#)
+                .is_ok()
+        );
+        assert!(
+            r.call("terminal", r#"{"command":"touch ../secret"}"#)
+                .is_err()
+        );
+    }
+
+    // ── gate + MCP interaction (verification of the existing seam) ───────────
+
+    fn mcp_registry() -> Registry {
+        Registry::builtin(test_ctx())
+            .with_mcp_facts(
+                McpBridgeFacts {
+                    registrations: vec![McpServerRegistration {
+                        server_name: "demo".to_string(),
+                        config: McpClientConfig {
+                            timeout: Duration::from_secs(5),
+                            max_output_bytes: 1_000_000,
+                            allowed_command_prefixes: vec!["python3".to_string()],
+                            allowed_urls: vec!["https://mcp.example.com/v1".to_string()],
+                        },
+                        target: McpTarget::Stdio {
+                            command: "python3".to_string(),
+                            args: vec!["server.py".to_string()],
+                        },
+                        tools: vec![McpToolFact {
+                            name: "echo".to_string(),
+                            description: "MCP echo".to_string(),
+                            parameters: json!({"type": "object", "properties": {}}),
+                        }],
+                    }],
+                    builtin_names: Vec::new(),
+                },
+                None,
+            )
+            .expect("valid MCP registration")
+    }
+
+    #[test]
+    fn gate_filters_mcp_names_specs_and_calls() {
+        let admitted = mcp_registry().with_gate(ToolGate::stable(
+            "alice".to_string(),
+            vec!["mcp__demo__echo".to_string()],
+        ));
+        assert!(admitted.names().contains(&"mcp__demo__echo"));
+        assert!(
+            admitted
+                .specs()
+                .iter()
+                .any(|spec| spec.function.name == "mcp__demo__echo")
+        );
+
+        let denied = mcp_registry().with_gate(ToolGate::stable("alice".to_string(), Vec::new()));
+        assert!(!denied.names().iter().any(|name| name.starts_with("mcp__")));
+        assert!(
+            !denied
+                .specs()
+                .iter()
+                .any(|spec| spec.function.name.starts_with("mcp__"))
+        );
+        let err = denied
+            .call("mcp__demo__echo", "{}")
+            .expect_err("gate refuses the MCP call before dispatch");
+        assert!(err.to_string().contains("tool gate"), "{err}");
     }
 }
