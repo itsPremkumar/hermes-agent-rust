@@ -18,8 +18,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::error::{BackendError, Result};
+use crate::gateway_events::{
+    EventContext, MessageCompletePayload, MessageDeltaPayload, TurnStatus, message_complete,
+    message_delta,
+};
+use crate::live_compaction::{CompactionLlm, LlmCompaction, Thresholds, TokenCounter};
 use crate::llm::{
-    ChatResponse, LlmClient, Message, ToolCall, ToolSpec, canonicalize_tool_call_arguments,
+    ChatResponse, Choice, LlmClient, Message, ToolCall, ToolSpec, canonicalize_tool_call_arguments,
     estimate_tokens_rough, normalize_finish_reason, repair_tool_call_arguments,
     serialized_messages_bytes,
 };
@@ -34,6 +39,24 @@ pub trait ChatClient {
         messages: &[Message],
         tools: &[ToolSpec],
     ) -> impl std::future::Future<Output = Result<ChatResponse>> + Send;
+
+    /// Additive streaming variant. `on_delta` is called zero or more times with
+    /// incremental text **before** the returned response resolves. The default
+    /// keeps the non-streaming behaviour and emits nothing, so every existing
+    /// `complete`-only implementation (tests, recorded clients) stays valid.
+    fn complete_stream<F>(
+        &self,
+        model: &str,
+        messages: &[Message],
+        tools: &[ToolSpec],
+        on_delta: &mut F,
+    ) -> impl std::future::Future<Output = Result<ChatResponse>>
+    where
+        F: FnMut(&str),
+    {
+        let _ = on_delta;
+        self.complete(model, messages, tools)
+    }
 }
 
 impl ChatClient for LlmClient {
@@ -44,6 +67,35 @@ impl ChatClient for LlmClient {
         tools: &[ToolSpec],
     ) -> impl std::future::Future<Output = Result<ChatResponse>> + Send {
         LlmClient::complete(self, model, messages, tools)
+    }
+
+    // `complete_stream` is a public RPITIT seam whose returned future intentionally
+    // carries no `+ Send` bound (unlike `complete`). Rewriting it as `async fn`
+    // changes how that opaque future's auto-trait bounds are expressed, which can
+    // break downstream callers; keep the explicit `impl Future` signature.
+    #[allow(clippy::manual_async_fn)]
+    fn complete_stream<F>(
+        &self,
+        model: &str,
+        messages: &[Message],
+        tools: &[ToolSpec],
+        on_delta: &mut F,
+    ) -> impl std::future::Future<Output = Result<ChatResponse>>
+    where
+        F: FnMut(&str),
+    {
+        async move {
+            let full = LlmClient::chat_stream(self, model, messages, tools, on_delta).await?;
+            // The transport exposes only the assembled text on a stream, not
+            // tool calls / finish reason. Never invent a finish reason: the
+            // streamed answer is an assistant text row with an unknown reason.
+            Ok(ChatResponse {
+                choices: vec![Choice {
+                    message: Message::text("assistant", &full),
+                    finish_reason: None,
+                }],
+            })
+        }
     }
 }
 
@@ -115,6 +167,41 @@ pub trait EventSink {
     }
     fn cleanup_task_resources(&mut self, task_id: &str) {
         self.event(json!(["cleanup", task_id]));
+    }
+
+    /// Canonical `message.delta` observation with the allocated seq. The host
+    /// may route these frames to a WebSocket writer or ignore them and use the
+    /// injected delta callback instead; either way the wire shape is identical
+    /// to `gateway_events::message_delta`.
+    fn message_delta(&mut self, ctx: &EventContext, text: &str) {
+        self.event(
+            message_delta(
+                ctx,
+                &MessageDeltaPayload {
+                    text: Some(text.to_string()),
+                    ..MessageDeltaPayload::default()
+                },
+                None,
+            )
+            .to_wire(),
+        );
+    }
+
+    /// Canonical `message.complete` observation. The turn calls this at most
+    /// once, never on an error path (no fabricated completion).
+    fn message_complete(&mut self, ctx: &EventContext, text: &str) {
+        self.event(
+            message_complete(
+                ctx,
+                &MessageCompletePayload {
+                    text: Value::String(text.to_string()),
+                    status: Some(TurnStatus::Complete),
+                    ..MessageCompletePayload::default()
+                },
+                None,
+            )
+            .to_wire(),
+        );
     }
 }
 
@@ -1223,7 +1310,7 @@ fn compression_warrants_another_preflight_pass(
 pub fn run_preflight_gate(
     input: &PreflightGateInput,
     messages: Vec<Value>,
-    engine: &impl CompactionEngine,
+    engine: &(impl CompactionEngine + ?Sized),
     sink: &mut impl EventSink,
 ) -> PreflightGateVerdict {
     let mut v = PreflightGateVerdict {
@@ -1287,7 +1374,7 @@ pub fn run_preflight_gate(
 fn run_preflight_compression(
     input: &PreflightGateInput,
     messages: Vec<Value>,
-    engine: &impl CompactionEngine,
+    engine: &(impl CompactionEngine + ?Sized),
     sink: &mut impl EventSink,
     provider_overflow_preflight: bool,
     mut v: PreflightGateVerdict,
@@ -1552,7 +1639,7 @@ fn overflow_deferred_result(session_id: &str, api_calls: i64, final_response: &s
 /// BEFORE the generic 4xx handler, context-length errors BEFORE non-retryable 4xx).
 pub fn recover_from_overflow(
     input: &OverflowInput,
-    engine: &impl CompactionEngine,
+    engine: &(impl CompactionEngine + ?Sized),
     sink: &mut impl EventSink,
 ) -> OverflowVerdict {
     let mut st = OverflowVerdict {
@@ -1619,7 +1706,7 @@ fn count_attempt(
 /// summary-failure cooldown is bypassed because the provider proved the request doesn't fit).
 fn overflow_compress(
     input: &OverflowInput,
-    engine: &impl CompactionEngine,
+    engine: &(impl CompactionEngine + ?Sized),
     sink: &mut impl EventSink,
     st: &mut OverflowVerdict,
     overflow_reason: &str,
@@ -1672,7 +1759,7 @@ fn score_compress_progress(sink: &mut impl EventSink, before: usize, after: usiz
 /// token estimate (#88960/#47339). Owner: `agent/turn_overflow.py::_recover_payload_too_large`.
 fn recover_payload_too_large(
     input: &OverflowInput,
-    engine: &impl CompactionEngine,
+    engine: &(impl CompactionEngine + ?Sized),
     sink: &mut impl EventSink,
     st: &mut OverflowVerdict,
 ) -> OverflowVerdict {
@@ -1759,7 +1846,7 @@ impl OverflowVerdict {
 /// (+ `_clamp_output_cap`, `_adopt_provider_context_limit`).
 fn recover_context_length(
     input: &OverflowInput,
-    engine: &impl CompactionEngine,
+    engine: &(impl CompactionEngine + ?Sized),
     sink: &mut impl EventSink,
     error_lower: String,
     mut st: OverflowVerdict,
@@ -1907,7 +1994,7 @@ fn recover_context_length(
 /// Output-cap clamp. Owner: `agent/turn_overflow.py::_clamp_output_cap`.
 fn clamp_output_cap(
     input: &OverflowInput,
-    engine: &impl CompactionEngine,
+    engine: &(impl CompactionEngine + ?Sized),
     sink: &mut impl EventSink,
     mut st: OverflowVerdict,
     available_out: u64,
@@ -2781,7 +2868,9 @@ fn messages_to_values(messages: &[Message]) -> Vec<Value> {
 }
 
 /// Run one complete user turn. `messages` is mutated with assistant and tool
-/// rows so callers can persist the full transcript.
+/// rows so callers can persist the full transcript. The five-argument entry
+/// point keeps the historical no-compaction / no-streaming behaviour; callers
+/// that have a summarizer use [`run_with_engine`] or [`run_with_stream`].
 pub async fn run(
     client: &impl ChatClient,
     model: &str,
@@ -2799,6 +2888,242 @@ pub async fn run(
         &mut NullSink,
     )
     .await
+}
+
+/// Backward-compatible `run` with an injected compaction engine. Accepts
+/// `&dyn CompactionEngine` (the parameter is `?Sized`) as well as a concrete
+/// engine; the sink and streaming defaults stay unchanged.
+pub async fn run_with_engine(
+    client: &impl ChatClient,
+    model: &str,
+    registry: &Registry,
+    messages: &mut Vec<Message>,
+    max_turns: usize,
+    engine: &(impl CompactionEngine + ?Sized),
+) -> Result<TurnOutcome> {
+    run_with_recovery(
+        client,
+        model,
+        registry,
+        messages,
+        max_turns,
+        engine,
+        &mut NullSink,
+    )
+    .await
+}
+
+/// Build the real [`LlmCompaction`] engine from injected seams. If the LLM
+/// client or the token counter is absent, this returns the fail-closed default
+/// (no client, no summary, no compaction) rather than inventing a summary.
+pub fn llm_compaction_or_default(
+    llm: Option<CompactionLlm>,
+    counter: Option<TokenCounter>,
+    thresholds: Thresholds,
+) -> LlmCompaction {
+    match (llm, counter) {
+        (Some(llm), Some(counter)) => LlmCompaction::with_default_markers(llm, counter, thresholds),
+        _ => LlmCompaction::default(),
+    }
+}
+
+/// Seeding for the canonical events a streaming turn records on its sink.
+/// `first_seq` is the seq of the first `message.delta`; zero is coerced to one
+/// so no frame carries a null stamp. `context` may carry the bound
+/// session/admission facts; the turn only owns the seq allocation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StreamOptions {
+    pub first_seq: u64,
+    pub context: EventContext,
+}
+
+impl Default for StreamOptions {
+    fn default() -> Self {
+        Self {
+            first_seq: 1,
+            context: EventContext::default(),
+        }
+    }
+}
+
+/// Emit the single terminal observation. Kept separate from the delta hook so
+/// the hook's mutable borrows end before the turn writes any other sink event.
+fn emit_complete_event<S: EventSink>(
+    sink: &mut S,
+    context: &EventContext,
+    seq: &mut u64,
+    text: &str,
+) {
+    let mut ctx = context.clone();
+    ctx.seq = Some(*seq);
+    *seq = seq.saturating_add(1);
+    sink.message_complete(&ctx, text);
+}
+
+/// Run one user turn with mid-turn streaming. Every provider delta is delivered
+/// to `on_delta` as it arrives and recorded as a canonical `message.delta` on
+/// `sink`; exactly one canonical `message.complete` is recorded when the turn
+/// finishes with an answer. Error paths emit no completion, so a partial stream
+/// can never masquerade as a finished turn.
+///
+/// The delta callback is the host's seam (e.g. a `StreamBridge` bound to the
+/// WebSocket writer). The sink observations are canonical-shaped and carry
+/// monotonic seq; hosts may route or ignore them as they prefer. Callers that
+/// do not want streaming should use [`run`] / [`run_with_recovery`], which
+/// keep the original non-streaming call path.
+// This seam deliberately injects every collaborator (client, registry, engine,
+// sink and the delta hook) so the loop stays testable without globals; callers
+// depend on this signature, so do not reshape it just to satisfy the arity lint.
+#[allow(clippy::too_many_arguments)]
+pub async fn run_with_stream<S, F>(
+    client: &impl ChatClient,
+    model: &str,
+    registry: &Registry,
+    messages: &mut Vec<Message>,
+    max_turns: usize,
+    engine: &(impl CompactionEngine + ?Sized),
+    sink: &mut S,
+    options: StreamOptions,
+    on_delta: &mut F,
+) -> Result<TurnOutcome>
+where
+    S: EventSink,
+    F: FnMut(&str),
+{
+    if max_turns == 0 {
+        return Err(BackendError::Llm(
+            "max_turns must be at least 1".to_string(),
+        ));
+    }
+    let mut seq = options.first_seq.max(1);
+
+    for _ in 0..max_turns {
+        let specs: Vec<ToolSpec> = registry.specs();
+        let request = assemble_request_copy(messages)?;
+        // The hook's mutable borrows of `sink`, `seq` and `on_delta` end here,
+        // before any recovery phase or terminal event uses them again.
+        let streamed = {
+            let mut hook = |delta: &str| {
+                let mut ctx = options.context.clone();
+                ctx.seq = Some(seq);
+                seq = seq.saturating_add(1);
+                sink.message_delta(&ctx, delta);
+                on_delta(delta);
+            };
+            client
+                .complete_stream(model, &request, &specs, &mut hook)
+                .await
+        };
+        let response = match streamed {
+            Ok(response) => response,
+            Err(err) => return handle_transport_error(err, messages, engine, sink),
+        };
+        let Some(choice) = response.choices.first() else {
+            return Err(BackendError::Llm(
+                "response contained no choices".to_string(),
+            ));
+        };
+
+        let finish_reason = normalize_finish_reason(choice.finish_reason.as_deref());
+        let has_tool_calls = choice
+            .message
+            .tool_calls
+            .as_ref()
+            .is_some_and(|calls| !calls.is_empty());
+
+        if finish_reason.as_deref() == Some("length") {
+            let assistant = choice.message.clone();
+            let input = TruncationInput {
+                response_content: {
+                    let text = assistant.text_content();
+                    (!text.is_empty()).then(|| text.to_string())
+                },
+                has_tool_calls,
+                response_id: String::new(),
+                finish_reason: finish_reason.unwrap_or_else(|| "length".to_string()),
+                usage_prompt_tokens: None,
+                context_length: engine.context_length(),
+                api_mode: "chat_completions".to_string(),
+                length_continue_retries: 0,
+                truncated_response_parts: Vec::new(),
+                truncated_tool_call_retries: 0,
+                api_kwargs: json!({"max_tokens": 4096}),
+                messages: messages_to_values(messages),
+                max_tokens: 4096,
+                api_call_count: 1,
+                normalized_response_is_none: false,
+            };
+            let verdict = recover_from_truncation(&input, sink);
+            match verdict.action.as_str() {
+                "break" => {
+                    replace_messages(messages, &verdict.messages)?;
+                    continue;
+                }
+                "continue" => continue,
+                _ => {
+                    replace_messages(messages, &verdict.messages)?;
+                    let final_text = verdict
+                        .result
+                        .as_ref()
+                        .and_then(|r| r.get("final_response"))
+                        .and_then(Value::as_str)
+                        .filter(|text| !text.is_empty())
+                        .map(str::to_string);
+                    if let Some(text) = &final_text {
+                        let tail_is_assistant = messages
+                            .last()
+                            .is_some_and(|m| m.role == "assistant" && !m.text_content().is_empty());
+                        if !tail_is_assistant {
+                            messages.push(Message::text("assistant", text));
+                        }
+                    }
+                    emit_complete_event(
+                        sink,
+                        &options.context,
+                        &mut seq,
+                        final_text.as_deref().unwrap_or(""),
+                    );
+                    return Ok(TurnOutcome {
+                        total_messages: messages.len(),
+                        finish_reason: Some("length".to_string()),
+                    });
+                }
+            }
+        }
+
+        let assistant = choice.message.clone();
+        let answer = assistant.text_content().to_string();
+        let calls: Vec<ToolCall> = assistant.tool_calls.clone().unwrap_or_default();
+        let finish_reason = choice.finish_reason.clone();
+        let has_tool_calls = !calls.is_empty();
+
+        messages.push(assistant);
+        if !has_tool_calls {
+            emit_complete_event(sink, &options.context, &mut seq, &answer);
+            return Ok(TurnOutcome {
+                total_messages: messages.len(),
+                finish_reason,
+            });
+        }
+
+        for call in calls {
+            let output = match registry.call(&call.function.name, &call.function.arguments) {
+                Ok(value) => value,
+                Err(err) => {
+                    let text = format!("{err}");
+                    format!(
+                        "[TOOL_ERROR] {}",
+                        hermes_core::short_error_text(&text, "tool error", 500)
+                    )
+                }
+            };
+            messages.push(Message::tool(call.id, output));
+        }
+    }
+
+    Err(BackendError::Llm(format!(
+        "max turns ({max_turns}) exceeded without a final answer"
+    )))
 }
 
 /// Build the sanitized, canonicalized wire copy of the transcript.
@@ -2823,7 +3148,7 @@ pub async fn run_with_recovery(
     registry: &Registry,
     messages: &mut Vec<Message>,
     max_turns: usize,
-    engine: &impl CompactionEngine,
+    engine: &(impl CompactionEngine + ?Sized),
     sink: &mut impl EventSink,
 ) -> Result<TurnOutcome> {
     if max_turns == 0 {
@@ -2954,7 +3279,7 @@ pub async fn run_with_recovery(
 fn handle_transport_error(
     err: BackendError,
     messages: &mut Vec<Message>,
-    engine: &impl CompactionEngine,
+    engine: &(impl CompactionEngine + ?Sized),
     sink: &mut impl EventSink,
 ) -> Result<TurnOutcome> {
     let text = err.to_string();
@@ -3263,5 +3588,279 @@ pub fn plan_truncation(messages: &[Value], budget: usize) -> TruncationPlan {
         dropped_count: dropped,
         estimated_tokens: total,
         within_budget: total <= budget,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::RefCell;
+    use std::collections::VecDeque;
+    use std::path::PathBuf;
+
+    use crate::gateway_compaction::ThresholdFacts;
+    use crate::live_compaction::CHECKPOINT_MARKER;
+    use crate::tools::ToolContext;
+
+    fn registry() -> Registry {
+        Registry::builtin(ToolContext {
+            allowed_root: PathBuf::from("/workspace"),
+            home: PathBuf::from("/hermes-home"),
+            read_max_chars: 1_000,
+        })
+    }
+
+    fn reply(text: &str) -> ChatResponse {
+        ChatResponse {
+            choices: vec![Choice {
+                message: Message::text("assistant", text),
+                finish_reason: Some("stop".to_string()),
+            }],
+        }
+    }
+
+    #[derive(Default)]
+    struct RecordingSink {
+        events: Vec<Value>,
+    }
+
+    impl EventSink for RecordingSink {
+        fn event(&mut self, event: Value) {
+            self.events.push(event);
+        }
+    }
+
+    fn event_type(event: &Value) -> &str {
+        event["params"]["type"].as_str().unwrap_or("")
+    }
+
+    fn event_text(event: &Value) -> Option<&str> {
+        event["params"]["payload"]["text"].as_str()
+    }
+
+    // A fake provider: scripted deltas are delivered through the same
+    // `FnMut(&str)` callback the real LlmClient receives, with no network.
+    struct FakeStreamClient {
+        scripts: RefCell<VecDeque<Vec<String>>>,
+        fallback: String,
+    }
+
+    impl FakeStreamClient {
+        fn new(scripts: Vec<Vec<String>>, fallback: &str) -> Self {
+            Self {
+                scripts: RefCell::new(scripts.into()),
+                fallback: fallback.to_string(),
+            }
+        }
+    }
+
+    impl ChatClient for FakeStreamClient {
+        fn complete(
+            &self,
+            _model: &str,
+            _messages: &[Message],
+            _tools: &[ToolSpec],
+        ) -> impl std::future::Future<Output = Result<ChatResponse>> + Send {
+            let response = reply(&self.fallback);
+            async move { Ok(response) }
+        }
+
+        fn complete_stream<F>(
+            &self,
+            _model: &str,
+            _messages: &[Message],
+            _tools: &[ToolSpec],
+            on_delta: &mut F,
+        ) -> impl std::future::Future<Output = Result<ChatResponse>>
+        where
+            F: FnMut(&str),
+        {
+            let deltas = self.scripts.borrow_mut().pop_front().unwrap_or_default();
+            async move {
+                let mut full = String::new();
+                for delta in &deltas {
+                    on_delta(delta);
+                    full.push_str(delta);
+                }
+                Ok(reply(&full))
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn streaming_turn_emits_incremental_deltas_then_one_complete() {
+        let client = FakeStreamClient::new(
+            vec![vec!["Hel".into(), "lo".into(), " world".into()]],
+            "unused",
+        );
+        let mut messages = vec![Message::text("system", "SYS"), Message::text("user", "go")];
+        let mut sink = RecordingSink::default();
+        let mut forwarded = Vec::new();
+        let outcome = run_with_stream(
+            &client,
+            "m",
+            &registry(),
+            &mut messages,
+            3,
+            &NoCompaction,
+            &mut sink,
+            StreamOptions::default(),
+            &mut |delta: &str| forwarded.push(delta.to_string()),
+        )
+        .await
+        .expect("turn completed");
+
+        assert_eq!(outcome.finish_reason.as_deref(), Some("stop"));
+        assert_eq!(final_answer(&messages), Some("Hello world"));
+        assert_eq!(forwarded, vec!["Hel", "lo", " world"]);
+
+        let kinds: Vec<&str> = sink.events.iter().map(event_type).collect();
+        assert_eq!(
+            kinds,
+            vec![
+                "message.delta",
+                "message.delta",
+                "message.delta",
+                "message.complete"
+            ]
+        );
+        let texts: Vec<Option<&str>> = sink.events.iter().map(event_text).collect();
+        assert_eq!(
+            texts,
+            vec![Some("Hel"), Some("lo"), Some(" world"), Some("Hello world")]
+        );
+        let seqs: Vec<Option<u64>> = sink
+            .events
+            .iter()
+            .map(|e| e["params"]["seq"].as_u64())
+            .collect();
+        assert_eq!(seqs, vec![Some(1), Some(2), Some(3), Some(4)]);
+        // Exactly one completion, and every delta precedes it: no post-finish delta.
+        assert_eq!(
+            kinds.iter().filter(|k| **k == "message.complete").count(),
+            1
+        );
+        assert!(kinds.iter().position(|k| *k == "message.complete").unwrap() > 2);
+    }
+
+    #[tokio::test]
+    async fn stream_error_emits_no_completion() {
+        struct FailingClient;
+        impl ChatClient for FailingClient {
+            // `complete` is a public RPITIT seam declaring `+ Send` on its future.
+            // An `async fn` impl does not reliably preserve that opaque future's
+            // `Send` bound, so keep the explicit `impl Future + Send` signature.
+            #[allow(clippy::manual_async_fn)]
+            fn complete(
+                &self,
+                _model: &str,
+                _messages: &[Message],
+                _tools: &[ToolSpec],
+            ) -> impl std::future::Future<Output = Result<ChatResponse>> + Send {
+                async { Err(BackendError::Llm("down".to_string())) }
+            }
+            fn complete_stream<F>(
+                &self,
+                _model: &str,
+                _messages: &[Message],
+                _tools: &[ToolSpec],
+                on_delta: &mut F,
+            ) -> impl std::future::Future<Output = Result<ChatResponse>>
+            where
+                F: FnMut(&str),
+            {
+                on_delta("partial");
+                async { Err(BackendError::Llm("down".to_string())) }
+            }
+        }
+
+        let mut messages = vec![Message::text("user", "go")];
+        let mut sink = RecordingSink::default();
+        let failed = run_with_stream(
+            &FailingClient,
+            "m",
+            &registry(),
+            &mut messages,
+            1,
+            &NoCompaction,
+            &mut sink,
+            StreamOptions::default(),
+            &mut |_delta: &str| {},
+        )
+        .await;
+        assert!(failed.is_err());
+        let kinds: Vec<&str> = sink.events.iter().map(event_type).collect();
+        assert_eq!(kinds, vec!["message.delta"]);
+        assert!(!kinds.contains(&"message.complete"));
+    }
+
+    fn thresholds() -> Thresholds {
+        Thresholds::new(
+            ThresholdFacts {
+                model: "test-model".to_string(),
+                provider: "openai".to_string(),
+                model_thresholds: Vec::new(),
+                default_threshold_percent: 0.5,
+                context_length: 200_000,
+                max_tokens: None,
+                threshold_tokens_cap: None,
+            },
+            3,
+            2_000,
+        )
+    }
+
+    #[test]
+    fn compaction_helper_selects_real_engine_or_fails_closed() {
+        let real = llm_compaction_or_default(
+            Some(Box::new(|_| Ok("summary".to_string()))),
+            Some(Box::new(|messages: &[Value]| messages.len())),
+            thresholds(),
+        );
+        assert!(real.should_compress(1_000_000));
+        assert!(!real.should_compress(1_000));
+
+        let inert = llm_compaction_or_default(None, None, thresholds());
+        assert!(!inert.should_compress(1_000_000));
+        let messages = vec![
+            json!({"role": "system", "content": "SYS"}),
+            json!({"role": "user", "content": "question"}),
+        ];
+        assert!(inert.compress(messages, "auto", 1_000_000, None).is_none());
+    }
+
+    #[tokio::test]
+    async fn streamless_run_accepts_dyn_compaction_engine() {
+        let engine: &dyn CompactionEngine = &NoCompaction;
+        let client = FakeStreamClient::new(vec![], "ok");
+        let mut messages = vec![Message::text("system", "SYS"), Message::text("user", "go")];
+        let outcome = run_with_engine(&client, "m", &registry(), &mut messages, 2, engine)
+            .await
+            .expect("turn completed");
+        assert_eq!(outcome.finish_reason.as_deref(), Some("stop"));
+        assert_eq!(final_answer(&messages), Some("ok"));
+    }
+
+    #[test]
+    fn llm_error_never_fabricates_a_summary() {
+        let engine = llm_compaction_or_default(
+            Some(Box::new(|_| Err("provider down".to_string()))),
+            Some(Box::new(|messages: &[Value]| messages.len())),
+            thresholds(),
+        );
+        let mut messages = vec![json!({"role": "system", "content": "SYS KEEP-ME"})];
+        for i in 0..10 {
+            messages.push(json!({
+                "role": if i % 2 == 0 { "user" } else { "assistant" },
+                "content": format!("turn {i}"),
+            }));
+        }
+        let compacted = engine.compress(messages.clone(), "auto", 150_000, None);
+        assert!(compacted.is_none());
+        let blob: String = messages
+            .iter()
+            .filter_map(|m| m["content"].as_str())
+            .collect();
+        assert!(!blob.contains(CHECKPOINT_MARKER));
     }
 }

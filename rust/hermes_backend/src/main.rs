@@ -78,8 +78,27 @@
 //! (`NotImplemented`, no output, no side effects). They carry no clap flags
 //! because this binary never performs their live actions.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+// Monotonic-enough ms wall stamp for injected host facts. Every capability shell rejects
+// backwards movement, so all bindings built for one boot share this single read.
+fn host_now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_millis() as i64)
+        .unwrap_or(0)
+}
+
+// Resolve a named profile's home from the injected launch root. Unknown/empty stays at the
+// root so the binding remains fail-closed rather than inventing a path.
+fn config_root_for_profile(root: &Path, profile: &str) -> PathBuf {
+    if profile.is_empty() || profile == "default" {
+        return root.to_path_buf();
+    }
+    root.join("profiles").join(profile)
+}
 
 use clap::{Parser, Subcommand};
 use tracing::Level;
@@ -1017,7 +1036,7 @@ async fn run() -> Result<()> {
                 rest_facts,
                 hermes_backend::gateway_server::ServeExtras {
                     turn: Some(turn),
-                    store,
+                    store: store.clone(),
                     approval,
                     config_write: hermes_backend::config_write_service::ConfigWriteService::new(
                         config.home.clone(),
@@ -1034,6 +1053,66 @@ async fn run() -> Result<()> {
                                 config.home.to_string_lossy().into_owned(),
                             ),
                         ),
+                    )),
+                    authority: Some(hermes_backend::gateway_server::AuthoritySpec {
+                        path: config.home.join("session_authority.db"),
+                        profile: profile.clone(),
+                        sessions: store.list().unwrap_or_default(),
+                        now_ms: host_now_ms(),
+                    }),
+                    delivery: Some(hermes_backend::gateway_server::DeliverySpec {
+                        path: config.home.join("delivery_ledger.db"),
+                        facts: hermes_backend::live_delivery_ledger::DeliveryFacts {
+                            now_ms: host_now_ms(),
+                            profile: profile.clone(),
+                            owner: hermes_backend::gateway_delivery::OwnerStampFacts {
+                                pid: std::process::id() as i64,
+                                started_at: Some(host_now_ms()),
+                            },
+                            alive_owners: Vec::new(),
+                            deliverable_platforms: Vec::new(),
+                            deliverable_targets: Vec::new(),
+                            dead_target_ids: Vec::new(),
+                        },
+                        binding: hermes_backend::gateway_server::DeliveryBinding::default(),
+                    }),
+                    config_writer: Some(hermes_backend::gateway_server::LiveConfigWriterBinding {
+                        root: config.home.clone(),
+                        allowed_keys: vec![
+                            "model".to_string(),
+                            "agent.max_turns".to_string(),
+                            "agent.max_tokens".to_string(),
+                        ],
+                        now_ms: host_now_ms(),
+                        config_read: std::sync::Arc::new(|path| {
+                            std::fs::read_to_string(path).map_err(|error| error.to_string())
+                        }),
+                        yaml_write: std::sync::Arc::new(|path, bytes| {
+                            let text =
+                                std::str::from_utf8(bytes).map_err(|error| error.to_string())?;
+                            hermes_config::yaml_edit::atomic_write(path, text)
+                                .map_err(|error| error.to_string())
+                        }),
+                        env_set: {
+                            let root = config.home.clone();
+                            std::sync::Arc::new(move |key, value, profile| {
+                                let home = config_root_for_profile(&root, profile);
+                                hermes_backend::live_env_writer::EnvWriter::new(
+                                    home,
+                                    if profile.is_empty() {
+                                        None
+                                    } else {
+                                        Some(profile.to_string())
+                                    },
+                                )
+                                .set_secret(key, value)
+                                .map_err(|error| error.to_string())
+                            })
+                        },
+                        secret_predicate: None,
+                    }),
+                    profile_scope: Some(hermes_backend::live_profile_scope::ProfileScope::new(
+                        config.home.clone(),
                     )),
                 },
             )

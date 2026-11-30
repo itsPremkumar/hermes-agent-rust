@@ -4,6 +4,7 @@
 //! providers, tool schemas, and message envelopes stay compatible.
 
 use std::collections::BTreeSet;
+use std::sync::atomic::AtomicBool;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -150,14 +151,7 @@ impl LlmClient {
         messages: &[Message],
         tools: &[ToolSpec],
     ) -> Result<ChatResponse> {
-        let values: Vec<Value> = messages
-            .iter()
-            .map(serde_json::to_value)
-            .collect::<std::result::Result<_, _>>()?;
-        let specs: Vec<Value> = tools
-            .iter()
-            .map(serde_json::to_value)
-            .collect::<std::result::Result<_, _>>()?;
+        let (values, specs) = wire_parts(messages, tools)?;
         let response = self
             .transport
             .with_model(model)
@@ -166,6 +160,66 @@ impl LlmClient {
             .map_err(|e| BackendError::Llm(e.to_string()))?;
         Ok(serde_json::from_value(response)?)
     }
+
+    /// Streaming chat completion. Each text delta from the provider is handed to
+    /// `on_delta` as it arrives (mid-turn), before the full text is returned.
+    ///
+    /// Message/tool conversion is shared with [`Self::chat`] through
+    /// [`wire_parts`], so the wire shape is identical on both paths. The
+    /// transport's cancellation flag is created locally: a never-cancelled turn
+    /// (cancellation is owned by the host, which may wrap this method).
+    pub async fn chat_stream<F>(
+        &self,
+        model: &str,
+        messages: &[Message],
+        tools: &[ToolSpec],
+        on_delta: &mut F,
+    ) -> Result<String>
+    where
+        F: FnMut(&str),
+    {
+        let (values, specs) = wire_parts(messages, tools)?;
+        let cancelled = AtomicBool::new(false);
+        self.transport
+            .with_model(model)
+            .chat_stream(&values, Some(&specs), on_delta, &cancelled)
+            .await
+            .map_err(|e| BackendError::Llm(e.to_string()))
+    }
+}
+
+/// The one wire conversion shared by `chat` and `chat_stream`. Keeping it in a
+/// single place is what makes the streaming path byte-identical to the
+/// non-streaming path (no second, drifting serializer).
+fn wire_parts(messages: &[Message], tools: &[ToolSpec]) -> Result<(Vec<Value>, Vec<Value>)> {
+    let values = messages
+        .iter()
+        .map(serde_json::to_value)
+        .collect::<std::result::Result<_, _>>()?;
+    let specs = tools
+        .iter()
+        .map(serde_json::to_value)
+        .collect::<std::result::Result<_, _>>()?;
+    Ok((values, specs))
+}
+
+/// Testable core of the streaming callback path. Performs the same conversion
+/// as `chat`/`chat_stream`, then drives a synchronous stand-in for the provider
+/// with the identical `FnMut(&str)` callback. The async transport call itself
+/// is a thin `await` over this shape, so a fake provider can exercise the
+/// conversion and callback delivery without network or credentials.
+#[cfg(test)]
+pub(crate) fn drive_stream_with<F>(
+    messages: &[Message],
+    tools: &[ToolSpec],
+    on_delta: &mut F,
+    provider: impl FnOnce(&[Value], Option<&[Value]>, &mut F) -> std::result::Result<String, String>,
+) -> Result<String>
+where
+    F: FnMut(&str),
+{
+    let (values, specs) = wire_parts(messages, tools)?;
+    provider(&values, Some(&specs), on_delta).map_err(BackendError::Llm)
 }
 
 /// Build the canonical system prompt for the Rust backend core.
@@ -1105,5 +1159,51 @@ mod tests {
     fn tool_message_carries_call_id() {
         let m = Message::tool("call_1".to_string(), "ok".to_string());
         assert_eq!(m.tool_call_id.as_deref(), Some("call_1"));
+    }
+
+    // A fake provider drives the callback path with recorded deltas; no network
+    // and no credentials. This is the same conversion + callback seam that
+    // `LlmClient::chat_stream` drives through the async transport.
+    #[test]
+    fn stream_callback_receives_fake_provider_deltas() {
+        let messages = vec![Message::text("system", "SYS"), Message::text("user", "go")];
+        let tools = vec![ToolSpec::new("echo", "echo text", empty_schema())];
+        let mut seen = Vec::new();
+        let full = drive_stream_with(
+            &messages,
+            &tools,
+            &mut |delta: &str| seen.push(delta.to_string()),
+            |values, specs, callback| {
+                // Conversion is the shared one: wire rows carry the same shape
+                // `chat` would send (tool specs included).
+                assert_eq!(values.len(), 2);
+                assert_eq!(values[0]["role"], "system");
+                let specs = specs.expect("tool specs present");
+                assert_eq!(specs.len(), 1);
+                assert_eq!(specs[0]["function"]["name"], "echo");
+                callback("Hel");
+                callback("lo");
+                callback(" world");
+                Ok("Hello world".to_string())
+            },
+        )
+        .expect("fake stream succeeded");
+
+        assert_eq!(full, "Hello world");
+        assert_eq!(seen, vec!["Hel", "lo", " world"]);
+    }
+
+    #[test]
+    fn stream_provider_error_yields_no_deltas() {
+        let messages = vec![Message::text("user", "go")];
+        let mut seen = Vec::new();
+        let result = drive_stream_with(
+            &messages,
+            &[],
+            &mut |delta: &str| seen.push(delta.to_string()),
+            |_values, _specs, _callback| Err("provider down".to_string()),
+        );
+        assert!(result.is_err());
+        assert!(seen.is_empty());
     }
 }

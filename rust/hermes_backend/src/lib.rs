@@ -133,6 +133,7 @@ pub mod rpc_handlers_a;
 pub mod rpc_handlers_b;
 pub mod rpc_handlers_c;
 pub mod rpc_handlers_d;
+pub mod rpc_handlers_e;
 pub mod runtime_cwd;
 pub mod runtime_scope;
 pub mod runtime_self_protection;

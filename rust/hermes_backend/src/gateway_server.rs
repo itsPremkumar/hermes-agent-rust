@@ -8,6 +8,7 @@
 
 use std::collections::HashMap;
 use std::io;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -66,6 +67,15 @@ use crate::gateway_transport::{
     success_envelope, switching_protocols_response, upgrade_decision,
 };
 use crate::gateway_turn::{METHOD_PROMPT_SUBMIT, canonical_result};
+use crate::live_config_writer::{
+    ApplyOutcome, ConfigReadSeam, ConfigWriterFacts, EnvSetSeam, SecretPredicate, YamlWriteSeam,
+    apply_patch as config_apply_patch,
+};
+use crate::live_delivery_ledger::{DeliveryFacts, DeliveryLedger, Obligation};
+use crate::live_profile_scope::ProfileScope;
+use crate::live_session_authority::{
+    AuthorityFacts, AuthorityView, CheckVerdict, SessionAuthority, SessionAuthorityError,
+};
 use crate::llm::{system_prompt, user_message};
 use crate::rpc_handlers_a::{METHOD_NAMES_A, ProfileRowA, RpcFactsA, SessionRowA, dispatch_a};
 use crate::rpc_handlers_b::{
@@ -109,6 +119,106 @@ struct BootExtras {
     config_write: ConfigWriteService,
     // Host-bound cron runtime. `None` keeps every `cron.*` method fail-closed.
     cron: Option<Arc<CronRuntime>>,
+    authority: Option<Arc<SessionAuthority>>,
+    ledger: Option<Arc<DeliveryLedger>>,
+    delivery: Option<DeliveryBinding>,
+    config_writer: Option<LiveConfigWriterBinding>,
+    profile_scope: Option<ProfileScope>,
+    now_ms: i64,
+}
+
+// The per-connection facts the replay/turn fences and the delivery obligation need. Bundled so
+// the existing handlers stay within the project's arity cap.
+struct LiveFences {
+    authority: Option<Arc<SessionAuthority>>,
+    ledger: Option<Arc<DeliveryLedger>>,
+    delivery: Option<DeliveryBinding>,
+    bound_profile: String,
+    now_ms: i64,
+}
+
+// ---------------------------------------------------------------------------
+// Host-injected bindings for the live authority / ledger / scope / config seam.
+// Every path, clock reading and write closure below comes from the host. Nothing in this file
+// derives a home, reads an environment variable or reads a wall clock; an absent binding keeps
+// the corresponding operation fail-closed.
+// ---------------------------------------------------------------------------
+
+/// Boot spec for the durable session authority. The host supplies the db path, the profile whose
+/// rows are seeded at boot, the session ids to seed and one clock reading. `serve` opens the
+/// authority exactly once; a failed open leaves it unbound so every fence refuses.
+#[derive(Clone)]
+pub struct AuthoritySpec {
+    pub path: PathBuf,
+    pub profile: String,
+    pub sessions: Vec<String>,
+    pub now_ms: i64,
+}
+
+/// Static description of the send egress an obligation will be recorded against. The host binds
+/// these facts; an empty platform/chat pair records nothing (no fabricated obligation).
+#[derive(Clone, Default)]
+pub struct DeliveryBinding {
+    pub platform: String,
+    pub chat_id: String,
+    pub thread_id: Option<String>,
+}
+
+/// Boot spec for the crash-safe delivery ledger. The host supplies the db path, the recovery
+/// facts (including its own scope/owner/platform facts) and the egress description. `serve`
+/// calls `DeliveryLedger::open_with_recovery` exactly once at boot.
+#[derive(Clone)]
+pub struct DeliverySpec {
+    pub path: PathBuf,
+    pub facts: DeliveryFacts,
+    pub binding: DeliveryBinding,
+}
+
+type SharedConfigRead = Arc<dyn Fn(&Path) -> Result<String, String> + Send + Sync>;
+type SharedYamlWrite = Arc<dyn Fn(&Path, &[u8]) -> Result<(), String> + Send + Sync>;
+type SharedEnvSet = Arc<dyn Fn(&str, &str, &str) -> Result<(), String> + Send + Sync>;
+type SharedSecretPredicate = Arc<dyn Fn(&str) -> bool + Send + Sync>;
+
+/// Host-owned seams for `live_config_writer::apply_patch`. Arcs make the binding cloneable across
+/// connections; `facts` rebuilds the Box<dyn Fn> seam shapes the pure writer expects.
+#[derive(Clone)]
+pub struct LiveConfigWriterBinding {
+    pub root: PathBuf,
+    pub allowed_keys: Vec<String>,
+    pub now_ms: i64,
+    pub config_read: SharedConfigRead,
+    pub yaml_write: SharedYamlWrite,
+    pub env_set: SharedEnvSet,
+    pub secret_predicate: Option<SharedSecretPredicate>,
+}
+
+impl LiveConfigWriterBinding {
+    // Rebuild one per-call facts bundle. `current_config` is Null: the injected `config_read`
+    // seam is the single authority for the current document, so no stale snapshot is fabricated.
+    fn facts(&self, bound_profile: &str) -> ConfigWriterFacts {
+        let read = self.config_read.clone();
+        let config_read: ConfigReadSeam = Box::new(move |path| read(path));
+        let write = self.yaml_write.clone();
+        let yaml_write: YamlWriteSeam = Box::new(move |path, bytes| write(path, bytes));
+        let env = self.env_set.clone();
+        let env_set: EnvSetSeam = Box::new(move |name, value, profile| env(name, value, profile));
+        let predicate: SharedSecretPredicate = match &self.secret_predicate {
+            Some(predicate) => predicate.clone(),
+            None => Arc::new(crate::gateway_config_writes::is_secret_config_key),
+        };
+        let secret_predicate: SecretPredicate = Box::new(move |key| predicate(key));
+        ConfigWriterFacts {
+            root: self.root.clone(),
+            bound_profile: bound_profile.to_string(),
+            allowed_keys: self.allowed_keys.clone(),
+            secret_predicate,
+            current_config: Value::Null,
+            config_read,
+            env_set,
+            yaml_write,
+            clock_ms: self.now_ms,
+        }
+    }
 }
 
 /// Live resources shared by every connection. Bundled to keep `serve` within the arity cap.
@@ -119,6 +229,14 @@ pub struct ServeExtras {
     pub config_write: ConfigWriteService,
     // The host binds this to one profile's runtime; `None` is the fail-closed default.
     pub cron: Option<Arc<CronRuntime>>,
+    // Durable session authority: opened once at boot from `authority`.
+    pub authority: Option<AuthoritySpec>,
+    // Durable delivery ledger: opened with recovery once at boot from `delivery`.
+    pub delivery: Option<DeliverySpec>,
+    // Single-writer config seams; `None` makes `config.set` fail closed.
+    pub config_writer: Option<LiveConfigWriterBinding>,
+    // Resolves `?profile=` into a bound home; `None` makes an explicit profile fail closed.
+    pub profile_scope: Option<ProfileScope>,
 }
 
 /// Serve forever on the plan's bind address. Each connection is independent.
@@ -136,7 +254,61 @@ pub async fn serve(
         approval: hub,
         config_write,
         cron,
+        authority: authority_spec,
+        delivery: delivery_spec,
+        config_writer,
+        profile_scope,
     } = extras;
+
+    // Open the authority exactly once. A missing path (or a failed open) leaves it unbound so
+    // replay and turn fences refuse rather than inventing a generation.
+    let authority = authority_spec.and_then(|spec| {
+        let facts = AuthorityFacts {
+            now_ms: spec.now_ms,
+        };
+        match SessionAuthority::open(&spec.path, &facts) {
+            Ok(authority) => {
+                if !spec.profile.trim().is_empty() {
+                    for session_id in &spec.sessions {
+                        if let Err(error) = authority.register(session_id, &spec.profile, &facts) {
+                            tracing::debug!(%error, "session authority seed refused");
+                        }
+                    }
+                }
+                Some(Arc::new(authority))
+            }
+            Err(error) => {
+                tracing::debug!(%error, "session authority unavailable; fences fail closed");
+                None
+            }
+        }
+    });
+
+    // Open the ledger with a boot recovery sweep exactly once. An absent path skips obligations
+    // silently; a failed open leaves the ledger unbound rather than fabricating a delivery.
+    let (ledger, delivery_binding, now_ms) = match delivery_spec {
+        Some(spec) => {
+            let now = spec.facts.now_ms;
+            match DeliveryLedger::open_with_recovery(&spec.path, &spec.facts) {
+                Ok((ledger, report)) => {
+                    tracing::debug!(
+                        requeued = report.requeued,
+                        adopted = report.adopted,
+                        abandoned = report.abandoned,
+                        left = report.left,
+                        "delivery ledger recovered",
+                    );
+                    (Some(Arc::new(ledger)), Some(spec.binding), now)
+                }
+                Err(error) => {
+                    tracing::debug!(%error, "delivery ledger unavailable; obligations skipped");
+                    (None, None, now)
+                }
+            }
+        }
+        None => (None, None, 0),
+    };
+
     let listener = TcpListener::bind(&plan.bind_addr).await?;
     let replay: ReplayRing = Arc::new(Mutex::new(HashMap::new()));
     tracing::info!(bind = %plan.bind_addr, "rust gateway listening");
@@ -152,6 +324,12 @@ pub async fn serve(
             approval: hub.clone(),
             config_write: config_write.clone(),
             cron: cron.clone(),
+            authority: authority.clone(),
+            ledger: ledger.clone(),
+            delivery: delivery_binding.clone(),
+            config_writer: config_writer.clone(),
+            profile_scope: profile_scope.clone(),
+            now_ms,
         };
         let turn = turn.clone();
         let store = store.clone();
@@ -214,6 +392,7 @@ async fn handle_session_method(
     socket: &mut Writer,
     request: &GatewayRpcRequest,
     store: &SessionStore,
+    fences: &LiveFences,
 ) -> io::Result<bool> {
     match request.method.as_str() {
         "session.create" => {
@@ -231,6 +410,12 @@ async fn handle_session_method(
             store
                 .save(&id, &[])
                 .map_err(|error| io::Error::other(format!("session save: {error}")))?;
+            ensure_authority_row(
+                fences.authority.as_deref(),
+                &id,
+                &fences.bound_profile,
+                fences.now_ms,
+            );
             let verdict = SessionCreateVerdict {
                 session_id: id.clone(),
                 stored_session_id: id,
@@ -250,6 +435,12 @@ async fn handle_session_method(
                 .unwrap_or("")
                 .to_string();
             let messages = store.load(&session_id).unwrap_or_default();
+            ensure_authority_row(
+                fences.authority.as_deref(),
+                &session_id,
+                &fences.bound_profile,
+                fences.now_ms,
+            );
             let result = serde_json::json!({
                 "session_id": session_id,
                 "stored_session_id": session_id,
@@ -289,11 +480,213 @@ async fn handle_session_method(
 
 /// Replay the frames a reconnecting client missed. Only event **params** are replayed Ã¢â‚¬â€ the
 /// client re-wraps them in its own envelope, matching `tui_gateway/event_replay.py:189`.
-/// Returns `true` when the method was handled.
+// Returns `true` when the method was handled.
+// ---------------------------------------------------------------------------
+// Authority fences. Every refusal uses a fixed code and a static message; neither a session id,
+// a generation, a store error nor a profile name is ever echoed to the wire.
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct FenceRefusal {
+    code: i32,
+    message: &'static str,
+}
+
+const AUTHORITY_UNAVAILABLE: FenceRefusal = FenceRefusal {
+    code: -32020,
+    message: "session authority unavailable",
+};
+const AUTHORITY_STALE: FenceRefusal = FenceRefusal {
+    code: -32021,
+    message: "session generation or revision is stale",
+};
+const AUTHORITY_UNKNOWN: FenceRefusal = FenceRefusal {
+    code: -32022,
+    message: "session is unknown to this authority",
+};
+const AUTHORITY_FOREIGN: FenceRefusal = FenceRefusal {
+    code: -32023,
+    message: "session belongs to another profile",
+};
+const AUTHORITY_STORE: FenceRefusal = FenceRefusal {
+    code: -32024,
+    message: "session authority store refused the operation",
+};
+const AUTHORITY_UNBOUND: FenceRefusal = FenceRefusal {
+    code: -32025,
+    message: "no bound profile for this connection",
+};
+
+fn authority_error_refusal(error: &SessionAuthorityError) -> FenceRefusal {
+    match error {
+        SessionAuthorityError::CorruptStore
+        | SessionAuthorityError::StoreRejected
+        | SessionAuthorityError::ClockSkew => AUTHORITY_STORE,
+        SessionAuthorityError::StaleGeneration
+        | SessionAuthorityError::StaleRevision
+        | SessionAuthorityError::InactiveSession => AUTHORITY_STALE,
+        SessionAuthorityError::UnknownSession => AUTHORITY_UNKNOWN,
+        SessionAuthorityError::ForeignProfile => AUTHORITY_FOREIGN,
+    }
+}
+
+// Materialize a durable row for a session this listener just created or resumed. A foreign
+// profile cannot take over an existing row; a failed registration leaves later fences refused.
+fn ensure_authority_row(
+    authority: Option<&SessionAuthority>,
+    session_id: &str,
+    profile: &str,
+    now_ms: i64,
+) {
+    let Some(authority) = authority else {
+        return;
+    };
+    if profile.trim().is_empty() {
+        return;
+    }
+    let facts = AuthorityFacts { now_ms };
+    if let Err(error) = authority.register(session_id, profile, &facts) {
+        tracing::debug!(%error, "session authority row not registered");
+    }
+}
+
+// A reconnect is admitted only by the durable row; absent backing is a typed refusal.
+fn check_replay_fence(
+    authority: Option<&SessionAuthority>,
+    session_id: &str,
+    generation: i64,
+    revision: i64,
+    profile: &str,
+) -> Result<CheckVerdict, FenceRefusal> {
+    if profile.trim().is_empty() {
+        return Err(AUTHORITY_UNBOUND);
+    }
+    let Some(authority) = authority else {
+        return Err(AUTHORITY_UNAVAILABLE);
+    };
+    authority
+        .check(session_id, generation, revision, profile)
+        .map_err(|error| authority_error_refusal(&error))
+}
+
+// Commit one turn boundary under the presented generation/revision. `settle_next` refuses a
+// stale fence without a blind increment; a second commit with the same stamps is also refused.
+fn commit_turn_fence(
+    authority: Option<&SessionAuthority>,
+    session_id: &str,
+    generation: i64,
+    revision: i64,
+    profile: &str,
+) -> Result<AuthorityView, FenceRefusal> {
+    if profile.trim().is_empty() {
+        return Err(AUTHORITY_UNBOUND);
+    }
+    let Some(authority) = authority else {
+        return Err(AUTHORITY_UNAVAILABLE);
+    };
+    authority
+        .settle_next(session_id, generation, revision, profile)
+        .map_err(|error| authority_error_refusal(&error))
+}
+
+fn refusal_for_verdict(verdict: CheckVerdict) -> FenceRefusal {
+    match verdict {
+        CheckVerdict::Admitted(_) => AUTHORITY_UNAVAILABLE,
+        CheckVerdict::Stale => AUTHORITY_STALE,
+        CheckVerdict::Unknown => AUTHORITY_UNKNOWN,
+        CheckVerdict::Foreign => AUTHORITY_FOREIGN,
+    }
+}
+
+async fn write_fence_refusal(
+    socket: &mut Writer,
+    id: &Value,
+    refusal: FenceRefusal,
+) -> io::Result<()> {
+    let error = error_envelope(id, refusal.code, refusal.message);
+    let wire = serde_json::to_string(&error).unwrap_or_else(|_| {
+        "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32603,\"message\":\"serialization failed\"}}".to_string()
+    });
+    socket.write_all(&server_text_frame(&wire)).await
+}
+
+// Record one delivery obligation for a finalized reply. Recording is idempotent by the
+// deterministic id, so a re-finalized reply cannot create a second row. With no ledger or no
+// injected egress facts this is a silent no-op, never a fabricated obligation.
+fn record_final_obligation(
+    ledger: Option<&DeliveryLedger>,
+    binding: Option<&DeliveryBinding>,
+    session_id: &str,
+    admission_id: &str,
+    answer: &str,
+    profile: &str,
+    now_ms: i64,
+) -> Result<Option<String>, &'static str> {
+    let (ledger, binding) = match (ledger, binding) {
+        (Some(ledger), Some(binding)) => (ledger, binding),
+        _ => return Ok(None),
+    };
+    if binding.platform.trim().is_empty() || binding.chat_id.trim().is_empty() {
+        return Ok(None);
+    }
+    let obligation = Obligation::new(
+        session_id.to_string(),
+        admission_id.to_string(),
+        answer.to_string(),
+        json!({ "kind": "message.complete", "status": "complete" }),
+        binding.platform.clone(),
+        binding.chat_id.clone(),
+        binding.thread_id.clone(),
+        profile.to_string(),
+        now_ms,
+    );
+    ledger
+        .record(&obligation)
+        .map(Some)
+        .map_err(|_| "delivery obligation was refused")
+}
+
+// Translate the batch-A `{"key": ..., "value": ...}` write body into the patch map the single
+// writer consumes. Unsets have no representation there and fail closed. No value is ever copied
+// into an error string.
+fn apply_config_set(
+    binding: &LiveConfigWriterBinding,
+    body: &Value,
+    profile: &str,
+) -> Result<Value, String> {
+    let key = body
+        .get("key")
+        .or_else(|| body.get("path"))
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim();
+    if key.is_empty() {
+        return Err("config write requires a non-empty key".to_string());
+    }
+    if body.get("remove").and_then(Value::as_bool) == Some(true)
+        || body.get("unset").and_then(Value::as_bool) == Some(true)
+    {
+        return Err("config unset is not supported by the single writer".to_string());
+    }
+    let Some(value) = body.get("value").filter(|value| !value.is_null()) else {
+        return Err("config write requires a value".to_string());
+    };
+    let mut patch_map = Map::new();
+    let _ = patch_map.insert(key.to_string(), value.clone());
+    let patch = Value::Object(patch_map);
+    let outcome = config_apply_patch(&patch, &binding.facts(profile));
+    match &outcome {
+        ApplyOutcome::Applied { .. } | ApplyOutcome::NoOp { .. } => Ok(outcome.to_value()),
+        ApplyOutcome::Refused(refusal) => Err(refusal.reason().to_string()),
+        ApplyOutcome::Failed(failure) => Err(failure.reason().to_string()),
+    }
+}
+
 async fn handle_events_since(
     socket: &mut Writer,
     request: &GatewayRpcRequest,
     ring: &ReplayRing,
+    fences: &LiveFences,
 ) -> io::Result<bool> {
     if request.method != METHOD_EVENTS_SINCE {
         return Ok(false);
@@ -309,6 +702,40 @@ async fn handle_events_since(
         .get("last_seen")
         .and_then(Value::as_u64)
         .unwrap_or(0);
+    let generation = request
+        .params
+        .get("generation")
+        .and_then(Value::as_i64)
+        .unwrap_or(0);
+    let revision = request
+        .params
+        .get("revision")
+        .and_then(Value::as_i64)
+        .unwrap_or(0);
+    // An explicit name in the request may never widen the connection's bound scope.
+    if let Some(requested) = request.params.get("profile").and_then(Value::as_str) {
+        if !requested.trim().is_empty() && requested.trim() != fences.bound_profile.trim() {
+            write_fence_refusal(socket, &request.id, AUTHORITY_FOREIGN).await?;
+            return Ok(true);
+        }
+    }
+    let verdict = match check_replay_fence(
+        fences.authority.as_deref(),
+        &session_id,
+        generation,
+        revision,
+        &fences.bound_profile,
+    ) {
+        Ok(verdict) => verdict,
+        Err(refusal) => {
+            write_fence_refusal(socket, &request.id, refusal).await?;
+            return Ok(true);
+        }
+    };
+    if !matches!(&verdict, CheckVerdict::Admitted(_)) {
+        write_fence_refusal(socket, &request.id, refusal_for_verdict(verdict)).await?;
+        return Ok(true);
+    }
     let (events, evicted_through) = {
         let Ok(map) = ring.lock() else {
             return Ok(true);
@@ -336,6 +763,7 @@ async fn handle_prompt_submit(
     store: &SessionStore,
     ring: &ReplayRing,
     approval: &ApprovalHub,
+    fences: &LiveFences,
 ) -> io::Result<bool> {
     if request.method != METHOD_PROMPT_SUBMIT {
         return Ok(false);
@@ -353,6 +781,22 @@ async fn handle_prompt_submit(
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_string();
+    let generation = request
+        .params
+        .get("generation")
+        .and_then(Value::as_i64)
+        .unwrap_or(0);
+    let revision = request
+        .params
+        .get("revision")
+        .and_then(Value::as_i64)
+        .unwrap_or(0);
+    if let Some(requested) = request.params.get("profile").and_then(Value::as_str) {
+        if !requested.trim().is_empty() && requested.trim() != fences.bound_profile.trim() {
+            write_fence_refusal(socket, &request.id, AUTHORITY_FOREIGN).await?;
+            return Ok(true);
+        }
+    }
 
     let refusal = match turn {
         None => Some("Rust gateway has no LLM runtime configured"),
@@ -384,8 +828,9 @@ async fn handle_prompt_submit(
         "sequence": 1,
         "status": "queued",
         "outcome": Value::Null,
-        "authority_epoch": 0,
-        "execution_generation": Value::Null,
+        "authority_epoch": generation,
+        "execution_generation": generation,
+        "revision": revision,
         "input_id": request.params.get("input_id").cloned().unwrap_or(Value::Null),
         "target_profile_home": "",
         "target_session_id": session_id,
@@ -427,12 +872,25 @@ async fn handle_prompt_submit(
         }
     }
 
+    // The turn commits one durable boundary under the presented generation/revision. A stale or
+    // foreign fence refuses here, before any final event or delivery obligation is emitted.
+    if let Err(refusal) = commit_turn_fence(
+        fences.authority.as_deref(),
+        &session_id,
+        generation,
+        revision,
+        &fences.bound_profile,
+    ) {
+        write_fence_refusal(socket, &request.id, refusal).await?;
+        return Ok(true);
+    }
+
     // Event sequence: session.info -> message.start -> message.delta -> message.complete.
     let mut ctx = EventContext {
         session_id: Some(session_id.clone()),
         seq: None,
         replay_epoch: Some("rust-gateway".to_string()),
-        authority_epoch: Some(0),
+        authority_epoch: Some(generation),
         execution_generation: None,
         admission_id: Some(admission_id.clone()),
     };
@@ -492,7 +950,7 @@ async fn handle_prompt_submit(
         message_complete(
             &ctx,
             &MessageCompletePayload {
-                text: Value::String(answer),
+                text: Value::String(answer.clone()),
                 status: Some(crate::gateway_events::TurnStatus::Complete),
                 ..MessageCompletePayload::default()
             },
@@ -501,6 +959,19 @@ async fn handle_prompt_submit(
         ring,
     )
     .await?;
+
+    // Finalization: record the delivery obligation once. Absent backing is a silent no-op.
+    if let Err(reason) = record_final_obligation(
+        fences.ledger.as_deref(),
+        fences.delivery.as_ref(),
+        &session_id,
+        &admission_id,
+        &answer,
+        &fences.bound_profile,
+        fences.now_ms,
+    ) {
+        tracing::debug!(%reason, "delivery obligation not recorded");
+    }
     tracing::debug!(finish = ?outcome.finish_reason, "rust gateway turn completed");
     Ok(true)
 }
@@ -555,6 +1026,8 @@ fn rpc_batch_owner(method: &str) -> Option<&'static str> {
         Some("b")
     } else if METHOD_NAMES_C.contains(&method) {
         Some("c")
+    } else if crate::rpc_handlers_e::METHOD_NAMES_E.contains(&method) {
+        Some("e")
     } else {
         None
     }
@@ -811,6 +1284,12 @@ async fn handle(
         approval,
         config_write,
         cron,
+        authority,
+        ledger,
+        delivery,
+        config_writer,
+        profile_scope,
+        now_ms,
     } = extras;
     let mut pending: Vec<u8> = Vec::new();
     let mut chunk = [0u8; 4096];
@@ -1049,16 +1528,43 @@ async fn handle(
     }
     tracing::debug!(path = %request.path, "gateway client upgraded");
 
-    // The connection's profile comes from the already-parsed `?profile=` upgrade query. An absent
-    // query stays unbound: every profile-scoped batch refuses instead of silently inheriting this
-    // process's launch profile (one process serves many profiles).
-    let bound_profile = request.query.profile.clone().unwrap_or_default();
+    // Resolve the already-parsed `?profile=` through the injected live scope. An explicit but
+    // invalid, unknown or unscoped name is never downgraded to the launch profile: it stays
+    // unbound, so every profile-scoped batch and both fences refuse. No scope bound at all means
+    // an explicit name cannot be honoured, so it also stays unbound.
+    let (bound_profile, bound_home) = match profile_scope.as_ref() {
+        Some(scope) => {
+            let explicit = request
+                .query
+                .profile
+                .as_deref()
+                .filter(|name| !name.trim().is_empty());
+            match scope.resolve(explicit) {
+                Ok(bound) => (bound.profile_id().to_string(), Some(bound)),
+                Err(_) => (String::new(), None),
+            }
+        }
+        None => (String::new(), None),
+    };
+    let fences = LiveFences {
+        authority: authority.clone(),
+        ledger: ledger.clone(),
+        delivery: delivery.clone(),
+        bound_profile: bound_profile.clone(),
+        now_ms,
+    };
 
     // Batch A reads the live config writer and the live session store. The store exposes ids
     // only, so display fields come from a matching injected REST row when one exists and use the
     // row's honest defaults otherwise. No session/profile write seam is wired here, so those
     // mutating methods fail closed.
-    let writer_for_a = config_write.clone();
+    let config_writer_for_a = config_writer.clone();
+    let config_for_a = bound_home.as_ref().and_then(|bound| {
+        let binding = config_writer.as_ref()?;
+        let text = (binding.config_read)(&bound.config_path()).ok()?;
+        let node = hermes_config::yaml_scan::scan(&text).ok()?;
+        Some(node.data.to_json())
+    });
     let sessions_for_a = match store.list() {
         Ok(ids) => {
             let roster = &rest_facts.sessions.rows;
@@ -1086,7 +1592,7 @@ async fn handle(
         Err(_) => None,
     };
     let facts_a = RpcFactsA {
-        config: config_write.read_config().ok(),
+        config: config_for_a,
         profiles: Some(
             rest_facts
                 .profiles
@@ -1102,10 +1608,10 @@ async fn handle(
         ),
         sessions: sessions_for_a,
         config_write: Some(Box::new(move |body: &Value, profile: &str| {
-            let write_request = EnvWriteRequest::new(body.clone(), profile.to_string());
-            writer_for_a
-                .apply_with_env(&write_request)
-                .map_err(|error| error.to_string())
+            let Some(binding) = config_writer_for_a.as_ref() else {
+                return Err("config writer unavailable".to_string());
+            };
+            apply_config_set(binding, body, profile)
         })),
         session_write: None,
         profile_write: None,
@@ -1280,7 +1786,8 @@ async fn handle(
                     {
                         approval.set_client_capable(true);
                     }
-                    if handle_session_method(&mut socket, &request, store.as_ref()).await? {
+                    if handle_session_method(&mut socket, &request, store.as_ref(), &fences).await?
+                    {
                         continue;
                     }
                     if handle_prompt_submit(
@@ -1290,12 +1797,13 @@ async fn handle(
                         store.as_ref(),
                         &replay,
                         &approval,
+                        &fences,
                     )
                     .await?
                     {
                         continue;
                     }
-                    if handle_events_since(&mut socket, &request, &replay).await? {
+                    if handle_events_since(&mut socket, &request, &replay, &fences).await? {
                         continue;
                     }
                     // Batch B binds the session the approval hub is currently serving; with no
@@ -1381,6 +1889,12 @@ async fn handle(
                         dispatch_b(&facts_b, &request)
                     } else if batch == Some("c") {
                         dispatch_c(&facts_c, &request)
+                    } else if batch == Some("e") {
+                        let facts_e = crate::rpc_handlers_e::RpcFactsE {
+                            bound_profile: Some(bound_profile.clone()),
+                            ..crate::rpc_handlers_e::RpcFactsE::default()
+                        };
+                        crate::rpc_handlers_e::dispatch_e(&facts_e, &request)
                     } else if boot_method_names().contains(&request.method.as_str()) {
                         boot_dispatch(&boot_facts, &request).response
                     } else if desktop_method_names().contains(&request.method.as_str()) {
@@ -1426,10 +1940,12 @@ mod tests {
     use crate::gateway_cron_api::{
         CRON_DISABLED_CODE, CRON_PROFILE_REFUSED_CODE, CronRuntimeConfig,
     };
+    use crate::gateway_delivery::ObligationState;
     use crate::gateway_transport::JSONRPC_METHOD_NOT_FOUND;
     use crate::live_cron::CronStore;
     use hermes_core::cron_store::{CronStorePaths, JobStore};
     use std::path::Path;
+    use std::sync::atomic::{AtomicU64, Ordering};
 
     fn request(method: &str, params: Value) -> GatewayRpcRequest {
         GatewayRpcRequest {
@@ -1622,7 +2138,7 @@ mod tests {
         assert_eq!(rpc_batch_owner("plugins.list"), Some("c"));
         assert_eq!(rpc_batch_owner("cron.list"), Some("c"));
         // Names owned only by the original tables must still fall through to them.
-        assert_eq!(rpc_batch_owner("setup.status"), None);
+        assert_eq!(rpc_batch_owner("setup.status"), Some("e"));
         assert_eq!(rpc_batch_owner("free_tier.status"), None);
         assert_eq!(rpc_batch_owner("gateway.capabilities"), None);
         assert_eq!(rpc_batch_owner("ping"), None);
@@ -1638,5 +2154,240 @@ mod tests {
             response.error.expect("typed error").code,
             JSONRPC_METHOD_NOT_FOUND
         );
+    }
+
+    static NEXT_DB: AtomicU64 = AtomicU64::new(0);
+
+    fn temp_db(tag: &str) -> PathBuf {
+        let n = NEXT_DB.fetch_add(1, Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!(
+            "hermes-gateway-taskc-{tag}-{}-{n}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        dir.join("taskc.db")
+    }
+
+    fn cleanup(path: &Path) {
+        if let Some(dir) = path.parent() {
+            std::fs::remove_dir_all(dir).ok();
+        }
+    }
+
+    fn seeded_authority(db: &Path, profile: &str) -> SessionAuthority {
+        let facts = AuthorityFacts { now_ms: 1_000 };
+        let authority = SessionAuthority::open(db, &facts).expect("open authority");
+        authority
+            .register("s1", profile, &facts)
+            .expect("register session");
+        authority
+            .activate("s1", profile, &facts)
+            .expect("activate session");
+        authority
+    }
+
+    #[test]
+    fn stale_generation_and_revision_are_refused_by_both_fences() {
+        let db = temp_db("stale");
+        let authority = seeded_authority(&db, "alice");
+        assert_eq!(
+            check_replay_fence(Some(&authority), "s1", 0, 0, "alice").expect("check"),
+            CheckVerdict::Stale
+        );
+        assert_eq!(
+            check_replay_fence(Some(&authority), "s1", 1, 1, "alice").expect("check"),
+            CheckVerdict::Stale
+        );
+        assert_eq!(
+            commit_turn_fence(Some(&authority), "s1", 0, 0, "alice")
+                .unwrap_err()
+                .code,
+            AUTHORITY_STALE.code
+        );
+        assert_eq!(
+            commit_turn_fence(Some(&authority), "s1", 1, 1, "alice")
+                .unwrap_err()
+                .code,
+            AUTHORITY_STALE.code
+        );
+        assert_eq!(
+            check_replay_fence(None, "s1", 1, 0, "alice")
+                .unwrap_err()
+                .code,
+            AUTHORITY_UNAVAILABLE.code
+        );
+        assert_eq!(
+            check_replay_fence(Some(&authority), "missing", 1, 0, "alice").expect("check"),
+            CheckVerdict::Unknown
+        );
+        // A valid commit advances the revision exactly once; replaying the old stamp is stale.
+        commit_turn_fence(Some(&authority), "s1", 1, 0, "alice").expect("commit");
+        assert_eq!(
+            check_replay_fence(Some(&authority), "s1", 1, 0, "alice").expect("check"),
+            CheckVerdict::Stale
+        );
+        assert!(matches!(
+            check_replay_fence(Some(&authority), "s1", 1, 1, "alice").expect("check"),
+            CheckVerdict::Admitted(view) if view.generation == 1 && view.revision == 1
+        ));
+        cleanup(&db);
+    }
+
+    #[test]
+    fn foreign_profile_is_refused_by_both_fences() {
+        let db = temp_db("foreign");
+        let authority = seeded_authority(&db, "alice");
+        assert_eq!(
+            check_replay_fence(Some(&authority), "s1", 1, 0, "bob").expect("check"),
+            CheckVerdict::Foreign
+        );
+        assert_eq!(
+            commit_turn_fence(Some(&authority), "s1", 1, 0, "bob")
+                .unwrap_err()
+                .code,
+            AUTHORITY_FOREIGN.code
+        );
+        cleanup(&db);
+    }
+
+    #[test]
+    fn obligation_is_recorded_once_and_absent_backing_records_nothing() {
+        let db = temp_db("obligation");
+        let ledger = DeliveryLedger::open(&db).expect("open ledger");
+        let binding = DeliveryBinding {
+            platform: "telegram".to_string(),
+            chat_id: "c1".to_string(),
+            thread_id: None,
+        };
+        let first = record_final_obligation(
+            Some(&ledger),
+            Some(&binding),
+            "s1",
+            "adm-1",
+            "hello",
+            "alice",
+            1_000,
+        )
+        .expect("record")
+        .expect("id");
+        let second = record_final_obligation(
+            Some(&ledger),
+            Some(&binding),
+            "s1",
+            "adm-1",
+            "hello",
+            "alice",
+            1_000,
+        )
+        .expect("re-record")
+        .expect("id");
+        assert_eq!(first, second);
+        assert_eq!(
+            ledger
+                .obligation(&first, "alice")
+                .expect("lookup")
+                .expect("row")
+                .state,
+            ObligationState::Pending
+        );
+        let count = hermes_persistence::bridge::read_sql(
+            &db,
+            "SELECT COUNT(*) AS n FROM live_delivery_obligations",
+        )
+        .expect("count");
+        assert_eq!(count[0]["n"].as_i64(), Some(1));
+        assert!(
+            record_final_obligation(Some(&ledger), None, "s1", "adm-2", "hello", "alice", 1_000,)
+                .expect("no ledger binding")
+                .is_none()
+        );
+        cleanup(&db);
+    }
+
+    fn config_binding(
+        env_calls: Arc<Mutex<Vec<(String, String, String)>>>,
+        yaml_calls: Arc<Mutex<usize>>,
+        env_error: Option<String>,
+    ) -> LiveConfigWriterBinding {
+        LiveConfigWriterBinding {
+            root: PathBuf::from("injected-home"),
+            allowed_keys: vec!["MY_TOKEN".to_string()],
+            now_ms: 42,
+            config_read: Arc::new(|_| Ok("# keep me\nmodel: old\n".to_string())),
+            yaml_write: Arc::new(move |_, _| {
+                *yaml_calls.lock().expect("yaml lock") += 1;
+                Ok(())
+            }),
+            env_set: Arc::new(move |name, value, profile| {
+                env_calls.lock().expect("env lock").push((
+                    name.to_string(),
+                    value.to_string(),
+                    profile.to_string(),
+                ));
+                match &env_error {
+                    Some(error) => Err(error.clone()),
+                    None => Ok(()),
+                }
+            }),
+            secret_predicate: None,
+        }
+    }
+
+    #[test]
+    fn config_secret_routes_to_env_never_to_yaml() {
+        let secret = "sk-OPAQUE-DO-NOT-ECHO-7731";
+        let env_calls: Arc<Mutex<Vec<(String, String, String)>>> = Arc::new(Mutex::new(Vec::new()));
+        let yaml_calls = Arc::new(Mutex::new(0usize));
+        let binding = config_binding(env_calls.clone(), yaml_calls.clone(), None);
+
+        let result = apply_config_set(
+            &binding,
+            &json!({"key": "MY_TOKEN", "value": secret}),
+            "alice",
+        )
+        .expect("secret write");
+        assert_eq!(*yaml_calls.lock().expect("yaml"), 0);
+        assert_eq!(
+            env_calls.lock().expect("env").clone(),
+            vec![(
+                "MY_TOKEN".to_string(),
+                secret.to_string(),
+                "alice".to_string()
+            )]
+        );
+        assert!(
+            !serde_json::to_string(&result)
+                .expect("json")
+                .contains(secret)
+        );
+        // An unset has no single-writer representation and fails closed before any seam.
+        assert!(
+            apply_config_set(
+                &binding,
+                &json!({"key": "MY_TOKEN", "remove": true}),
+                "alice",
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn config_write_errors_never_echo_the_submitted_secret() {
+        let secret = "sk-OPAQUE-DO-NOT-ECHO-7731";
+        let env_calls: Arc<Mutex<Vec<(String, String, String)>>> = Arc::new(Mutex::new(Vec::new()));
+        let yaml_calls = Arc::new(Mutex::new(0usize));
+        let binding = config_binding(
+            env_calls,
+            yaml_calls,
+            Some(format!("failed to write {secret}")),
+        );
+        let error = apply_config_set(
+            &binding,
+            &json!({"key": "MY_TOKEN", "value": secret}),
+            "alice",
+        )
+        .expect_err("env seam fails");
+        assert!(!error.contains(secret), "error leaked a value: {error}");
+        assert_eq!(error, "config write failed: secret .env write failed");
     }
 }

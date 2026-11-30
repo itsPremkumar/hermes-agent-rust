@@ -5,7 +5,7 @@
 //! JSON schema. Dispatch is fallible and bounded so a hostile tool result can
 //! never bloat model context across retries.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::net::{IpAddr, Ipv4Addr};
 use std::path::{Path, PathBuf};
@@ -8205,10 +8205,130 @@ struct McpRegistryState {
     transport: Option<Arc<dyn McpTransport>>,
 }
 
+// ── Profile/session-bound tool surface gate ────────────────────────────────────
+//
+// Default choice: NO GATE. A freshly built Registry keeps the full surface and
+// dispatches exactly as before, so every existing constructor stays
+// byte-identical. Gating is strictly opt-in via `Registry::with_gate`. Once a
+// gate is installed it is FAIL CLOSED: an invalid bound profile, an elapsed TTL
+// or a name outside the admitted set makes the tool invisible to `names`/`specs`
+// and un-callable in `call` (a typed refusal, never a fake execution).
+//
+// Every fact is injected by the embedding host. Nothing here reads the process
+// environment, config, filesystem or a wall clock: the host supplies a clock
+// closure, a profile id and the entitled names. A secondary profile therefore
+// cannot borrow the launch profile's surface by accident. Name ordering and
+// profile validity reuse the pure cores in `gateway_tool_catalog` and
+// `gateway_profile_scope`; this module only composes those decisions.
+
+// Opaque, stable reasons a gated tool was refused. No path, secret, argument
+// value or profile home is ever carried, so these are safe to surface to a
+// model or a log. This is the typed reason produced by the gating seam.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ToolGateRefusal {
+    // The gate is bound to an invalid profile id.
+    InvalidProfile,
+    // The surface TTL elapsed; the host must re-gate with fresh facts.
+    Expired,
+    // The name is not in this profile/session's entitled surface.
+    NotEntitled,
+}
+
+impl ToolGateRefusal {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::InvalidProfile => "invalid_profile",
+            Self::Expired => "expired_regate_required",
+            Self::NotEntitled => "not_entitled",
+        }
+    }
+}
+
+// Injected facts for one profile/session-bound tool surface. `allowed_names`
+// is reduced at construction to a canonical (sorted, unique) set by the pure
+// `ordering_decision` core, so duplicates or unknown spellings never widen the
+// surface. `ttl_ms == 0` means stable for the turn (never expires). `now` is the
+// host's monotonic clock in milliseconds and is the only time source consulted.
+// `allow_mid_turn_swap` must be set by the host at a genuine turn boundary for a
+// second gate to replace a still-live first one.
+#[derive(Clone)]
+pub struct ToolGate {
+    bound_profile: String,
+    allowed: BTreeSet<String>,
+    ttl_ms: u64,
+    issued_at_ms: u64,
+    now: Arc<dyn Fn() -> u64 + Send + Sync>,
+    allow_mid_turn_swap: bool,
+}
+
+impl ToolGate {
+    // A surface stable for the whole turn: no TTL expiry, no mid-turn swap.
+    pub fn stable(bound_profile: String, allowed_names: Vec<String>) -> Self {
+        Self::new(bound_profile, allowed_names, 0, 0, Arc::new(|| 0), false)
+    }
+
+    // Full injected constructor. Every value comes from the host.
+    pub fn new(
+        bound_profile: String,
+        allowed_names: Vec<String>,
+        ttl_ms: u64,
+        issued_at_ms: u64,
+        now: Arc<dyn Fn() -> u64 + Send + Sync>,
+        allow_mid_turn_swap: bool,
+    ) -> Self {
+        // Resolve legacy aliases first so a host spelling and a model spelling
+        // of the same tool cannot drift apart, then apply the pure ordering
+        // core (sorted, de-duplicated) to both facts and call-side lookups.
+        let resolved: Vec<String> = allowed_names
+            .iter()
+            .map(|name| crate::dispatch::resolve_alias(name).to_string())
+            .collect();
+        let canonical = crate::gateway_tool_catalog::ordering_decision(&resolved);
+        Self {
+            bound_profile,
+            allowed: canonical.model_visible.into_iter().collect(),
+            ttl_ms,
+            issued_at_ms,
+            now,
+            allow_mid_turn_swap,
+        }
+    }
+
+    fn is_expired(&self, now_ms: u64) -> bool {
+        self.ttl_ms > 0 && now_ms >= self.issued_at_ms.saturating_add(self.ttl_ms)
+    }
+
+    // Why the surface itself is closed, before any name is inspected.
+    fn open_reason(&self, now_ms: u64) -> Option<ToolGateRefusal> {
+        if !crate::gateway_profile_scope::valid_profile_id(&self.bound_profile) {
+            return Some(ToolGateRefusal::InvalidProfile);
+        }
+        if self.is_expired(now_ms) {
+            return Some(ToolGateRefusal::Expired);
+        }
+        None
+    }
+}
+
+// Pure decision seam: why `name` is refused by `gate` at `now_ms`, or `None`
+// when it is admitted. `now_ms` is read by the caller so this function performs
+// no clock read, and alias resolution stops an alias from bypassing the gate.
+pub fn tool_gate_decision(gate: &ToolGate, name: &str, now_ms: u64) -> Option<ToolGateRefusal> {
+    if let Some(reason) = gate.open_reason(now_ms) {
+        return Some(reason);
+    }
+    let canonical = crate::dispatch::resolve_alias(name);
+    if !gate.allowed.contains(canonical) {
+        return Some(ToolGateRefusal::NotEntitled);
+    }
+    None
+}
+
 pub struct Registry {
     tools: Vec<Box<dyn Tool>>,
     ctx: ToolContext,
     mcp: Option<McpRegistryState>,
+    gate: Option<ToolGate>,
 }
 
 impl Registry {
@@ -8338,6 +8458,7 @@ impl Registry {
             tools,
             ctx,
             mcp: None,
+            gate: None,
         }
     }
 
@@ -8379,34 +8500,93 @@ impl Registry {
         self.with_mcp(bridge, transport)
     }
 
+    // Bind this registry to a profile/session tool surface. Additive: a registry
+    // built without a gate keeps the full surface and dispatches exactly as
+    // before. A second gate may replace the first only when it is bound to the
+    // SAME profile and either the old surface has expired (the re-gate point)
+    // or the new facts carry allow_mid_turn_swap. A foreign-profile gate is
+    // always refused. Otherwise the first surface is kept, so an unadmitted
+    // swap can never invalidate the cached prompt prefix.
+    pub fn with_gate(mut self, gate: ToolGate) -> Self {
+        if let Some(current) = &self.gate {
+            let now = (current.now)();
+            let expired = current.is_expired(now);
+            let same_profile = gate.bound_profile == current.bound_profile;
+            if !same_profile || (!expired && !gate.allow_mid_turn_swap) {
+                return self;
+            }
+        }
+        self.gate = Some(gate);
+        self
+    }
+
+    // Pure typed reason this name would be refused by the current gate, or
+    // `None` when it would pass. No path, secret or argument is included.
+    pub fn gate_refusal(&self, name: &str) -> Option<ToolGateRefusal> {
+        let gate = self.gate.as_ref()?;
+        tool_gate_decision(gate, name, (gate.now)())
+    }
+
+    // The admitted name set for this instant. `None` means ungated (no
+    // filtering); `Some(empty)` means fail closed (invalid profile or TTL).
+    fn gate_snapshot(&self) -> Option<HashSet<&str>> {
+        let gate = self.gate.as_ref()?;
+        if gate.open_reason((gate.now)()).is_some() {
+            return Some(HashSet::new());
+        }
+        Some(gate.allowed.iter().map(String::as_str).collect())
+    }
+
     pub fn names(&self) -> Vec<&str> {
         let mut names: Vec<&str> = self.tools.iter().map(|t| t.name()).collect();
         if let Some(state) = &self.mcp {
             names.extend(state.names.iter().map(String::as_str));
         }
-        names
+        match self.gate_snapshot() {
+            None => names,
+            Some(admitted) => names
+                .into_iter()
+                .filter(|name| admitted.contains(*name))
+                .collect(),
+        }
     }
 
-    /// OpenAI tool definitions for the request. Builtins keep their
-    /// registration order; MCP specs are appended in the bridge's canonical
-    /// (byte-sorted) order, so identical facts always produce identical output.
+    // OpenAI tool definitions for the request. Builtins keep their
+    // registration order; MCP specs are appended in the bridge's canonical
+    // (byte-sorted) order, so identical facts always produce identical output.
+    // A gate filters this same ordered list; it never reorders or invents specs.
     pub fn specs(&self) -> Vec<ToolSpec> {
+        let admitted = self.gate_snapshot();
         let mut specs: Vec<ToolSpec> = self
             .tools
             .iter()
+            .filter(|t| admitted.as_ref().is_none_or(|set| set.contains(t.name())))
             .map(|t| ToolSpec::new(t.name(), t.description(), t.parameters()))
             .collect();
         if let Some(state) = &self.mcp {
-            specs.extend(state.bridge.tool_specs());
+            specs.extend(state.bridge.tool_specs().into_iter().filter(|spec| {
+                admitted
+                    .as_ref()
+                    .is_none_or(|set| set.contains(spec.function.name.as_str()))
+            }));
         }
         specs
     }
 
-    /// Dispatch one tool call. Invalid JSON becomes a typed error rather than
-    /// a panic; output is always bounded before entering model context. A
-    /// builtin always wins over an MCP tool with the same name.
+    // Dispatch one tool call. Invalid JSON becomes a typed error rather than
+    // a panic; output is always bounded before entering model context. A
+    // builtin always wins over an MCP tool with the same name. When a gate is
+    // installed, admission is checked BEFORE argument parsing or execution:
+    // a foreign or expired tool is refused with a typed reason and no fake
+    // execution takes place.
     pub fn call(&self, name: &str, arguments: &str) -> Result<String> {
         let canonical = crate::dispatch::resolve_alias(name);
+        if let Some(refusal) = self.gate_refusal(canonical) {
+            return Err(BackendError::Tool(format!(
+                "tool gate: {}",
+                refusal.as_str()
+            )));
+        }
         let args: Value = serde_json::from_str(arguments)
             .map_err(|e| BackendError::Tool(format!("{canonical}: invalid arguments JSON: {e}")))?;
 
@@ -8502,6 +8682,189 @@ mod tests {
         assert!(
             r.call("read_file", r#"{"path":"../../etc/passwd"}"#)
                 .is_err()
+        );
+    }
+
+    // ── Profile/session-bound tool surface gate ──────────────────────────────
+
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    fn clocked_gate(
+        profile: &str,
+        allowed: &[&str],
+        ttl_ms: u64,
+        issued_at_ms: u64,
+        clock: Arc<AtomicU64>,
+        allow_swap: bool,
+    ) -> ToolGate {
+        ToolGate::new(
+            profile.to_string(),
+            allowed.iter().map(|n| (*n).to_string()).collect(),
+            ttl_ms,
+            issued_at_ms,
+            Arc::new(move || clock.load(Ordering::SeqCst)),
+            allow_swap,
+        )
+    }
+
+    #[test]
+    fn allowed_surface_is_visible_in_registration_order() {
+        let r = registry().with_gate(ToolGate::stable(
+            "alice".to_string(),
+            vec!["echo".to_string(), "read_file".to_string()],
+        ));
+        let names = r.names();
+        assert!(names.contains(&"echo"));
+        assert!(names.contains(&"read_file"));
+        assert!(!names.contains(&"write_file"));
+        assert_eq!(r.specs().len(), names.len());
+        let echo = names
+            .iter()
+            .position(|n| *n == "echo")
+            .expect("echo present");
+        let read = names
+            .iter()
+            .position(|n| *n == "read_file")
+            .expect("read_file present");
+        assert!(echo < read);
+    }
+
+    #[test]
+    fn gated_surface_matches_filtered_ungated_surface() {
+        let allowed = ["echo", "write_file", "current_time"];
+        let ungated: Vec<String> = registry()
+            .names()
+            .iter()
+            .map(|n| (*n).to_string())
+            .collect();
+        let gated = registry().with_gate(ToolGate::stable(
+            "alice".to_string(),
+            allowed.iter().map(|n| (*n).to_string()).collect(),
+        ));
+        let expected: Vec<&str> = ungated
+            .iter()
+            .filter(|n| allowed.contains(&n.as_str()))
+            .map(String::as_str)
+            .collect();
+        assert_eq!(gated.names(), expected);
+    }
+
+    #[test]
+    fn foreign_profile_tool_is_invisible_and_uncallable() {
+        let r = registry().with_gate(ToolGate::stable(
+            "alice".to_string(),
+            vec!["echo".to_string()],
+        ));
+        assert!(!r.names().contains(&"write_file"));
+        assert!(!r.specs().iter().any(|s| s.function.name == "write_file"));
+        assert_eq!(
+            r.gate_refusal("write_file"),
+            Some(ToolGateRefusal::NotEntitled)
+        );
+        assert!(r.call("write_file", "{}").is_err());
+    }
+
+    #[test]
+    fn invalid_profile_fails_closed() {
+        let r = registry().with_gate(ToolGate::stable(
+            "Bad Profile!".to_string(),
+            vec!["echo".to_string()],
+        ));
+        assert!(r.names().is_empty());
+        assert!(r.specs().is_empty());
+        assert_eq!(
+            r.gate_refusal("echo"),
+            Some(ToolGateRefusal::InvalidProfile)
+        );
+        assert!(r.call("echo", "{}").is_err());
+    }
+
+    #[test]
+    fn expired_ttl_forces_regate() {
+        let clock = Arc::new(AtomicU64::new(0));
+        let r = registry().with_gate(clocked_gate(
+            "alice",
+            &["echo"],
+            100,
+            0,
+            clock.clone(),
+            false,
+        ));
+        assert_eq!(r.names(), vec!["echo"]);
+        assert!(r.call("echo", r#"{"message":"hi"}"#).is_ok());
+
+        clock.store(100, Ordering::SeqCst);
+        assert!(r.names().is_empty());
+        assert!(r.specs().is_empty());
+        assert_eq!(r.gate_refusal("echo"), Some(ToolGateRefusal::Expired));
+        let err = r.call("echo", "{}").unwrap_err().to_string();
+        assert!(err.contains("expired_regate_required"));
+
+        let fresh = clocked_gate(
+            "alice",
+            &["echo", "read_file"],
+            100,
+            100,
+            clock.clone(),
+            false,
+        );
+        let r = r.with_gate(fresh);
+        assert_eq!(r.names(), vec!["echo", "read_file"]);
+        assert!(r.call("echo", r#"{"message":"hi"}"#).is_ok());
+    }
+
+    #[test]
+    fn mid_turn_swap_requires_injected_admission() {
+        let clock = Arc::new(AtomicU64::new(0));
+        let r = registry().with_gate(clocked_gate("alice", &["echo"], 0, 0, clock.clone(), false));
+        let before: Vec<String> = r.names().iter().map(|n| (*n).to_string()).collect();
+
+        let attempted = clocked_gate("alice", &["echo", "write_file"], 0, 0, clock.clone(), false);
+        let r = r.with_gate(attempted);
+        let after: Vec<String> = r.names().iter().map(|n| (*n).to_string()).collect();
+        assert_eq!(before, after);
+        assert!(!after.iter().any(|n| n == "write_file"));
+
+        let admitted = clocked_gate("alice", &["echo", "write_file"], 0, 0, clock.clone(), true);
+        let r = r.with_gate(admitted);
+        assert!(r.names().contains(&"write_file"));
+
+        let foreign = clocked_gate("bob", &["echo"], 0, 0, clock.clone(), true);
+        let r = r.with_gate(foreign);
+        assert!(r.names().contains(&"write_file"));
+    }
+
+    #[test]
+    fn gated_refusal_has_no_secret_or_path() {
+        let r = registry().with_gate(ToolGate::stable(
+            "alice".to_string(),
+            vec!["echo".to_string()],
+        ));
+        let err = r
+            .call(
+                "write_file",
+                r#"{"path":"/home/launch/profiles/alice/.env","content":"sk-super-secret"}"#,
+            )
+            .unwrap_err()
+            .to_string();
+        assert_eq!(err, "tool error: tool gate: not_entitled");
+        assert!(!err.contains("/home"));
+        assert!(!err.contains("alice"));
+        assert!(!err.contains("secret"));
+        assert!(!err.contains(".env"));
+    }
+
+    #[test]
+    fn default_registry_is_unchanged() {
+        let r = registry();
+        let names = r.names();
+        assert!(names.contains(&"echo"));
+        assert!(names.contains(&"write_file"));
+        assert_eq!(r.specs().len(), names.len());
+        assert!(r.gate_refusal("echo").is_none());
+        assert_eq!(
+            r.call("echo", r#"{"message":"hi"}"#).expect("echo works"),
+            "hi"
         );
     }
 
