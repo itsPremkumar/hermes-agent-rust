@@ -1336,6 +1336,14 @@ Items below are **PENDING** (not forgotten, not complete). Each has the concrete
 
 - 2026-11-29 — WAVE 14 (4 agents, live wiring): `native_exec` now routes web_fetch/web_extract/web_search through the real `WebExecutor` behind `HERMES_RUST_WEB_ENABLED` (default OFF) with block_in_place bridge and redacted URLs; `ConfigWriteService::apply_with_env` writes allowed secrets atomically via `live_env_writer` (wired into `PUT /api/config`); new `mcp_tool_bridge` (fail-closed MCP tool specs + dispatch seam); new `gateway_cron_api` (cancellable cron runtime + typed cron.* RPC, profile-isolated, disabled by default — not yet wired into gateway_server). Clippy running. §17.8 0/7.
 
+- 2026-11-30 — WAVE 15 (4 agents, live capability shells): `live_profile_scope` (explicit profile binding, credential strip), `live_control_socket` (identify/status/resolve + one-use tickets, Mint explicit), `live_delivery_ledger` (SQLite obligations, at-most-once claim, retry backoff, recovery sweep), `live_token_stream` (incremental message.delta bridge). Wired into lib.rs + main.rs (profile-scoped sessions). Clippy clean, live smoke green. All fail-closed by default; call sites still largely unwired. §17.8 0/7.
+
+- 2026-11-30 — WAVE 16 (4 agents): `live_delegation` (subagent fan-out shell), `live_browser_runner` (CDP transport seam), `live_compaction` (LLM-backed CompactionEngine), `live_plugin_runner` (frozen-ctx plugin invocation). All wired into lib.rs; fail-closed without host transports. §17.8 0/7.
+
+- 2026-11-30 — WAVE 17 (4 agents, RPC surface): 45 real JSON-RPC handlers across `rpc_handlers_a/b/c/d` (config/session/profile, session-control/approval, tools/plugins/skills/cron, system/diagnostics). Fail-closed on missing backing; secrets never echoed. Declared in lib.rs; call-site wiring in progress. Rust gate: clippy clean, 2560 tests. §17.8 0/7.
+
+- 2026-11-30 — WAVE 18 (4 agents): `live_irc`, `live_email` (platform transport shells), `live_config_writer` (single-writer YAML/secret split), `live_session_authority` (durable generation/revision fences). Wired + clippy clean; integration into gateway call sites remains. §17.8 0/7.
+
 ## 12. Benchmark results & key findings (evidence for P0.7 / P3.1) â€” see Â§11 for the append-only log
 
 Measured with `migration/bench.py` on this machine (500-tool catalog, 300 queries, Python 3.14.9 + Rust release build):

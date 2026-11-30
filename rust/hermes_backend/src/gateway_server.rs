@@ -67,6 +67,14 @@ use crate::gateway_transport::{
 };
 use crate::gateway_turn::{METHOD_PROMPT_SUBMIT, canonical_result};
 use crate::llm::{system_prompt, user_message};
+use crate::rpc_handlers_a::{METHOD_NAMES_A, ProfileRowA, RpcFactsA, SessionRowA, dispatch_a};
+use crate::rpc_handlers_b::{
+    ApprovalAnswerStatus, ApprovalRefusal, ApprovalView, METHOD_NAMES_B, RpcFactsB, dispatch_b,
+};
+use crate::rpc_handlers_c::{METHOD_NAMES_C, RpcFactsC, dispatch_c};
+use crate::rpc_handlers_d::{
+    DelegatesD, DiagnosticsFactsD, METHOD_NAMES_D, RpcFactsD, SystemFactsD, dispatch_d,
+};
 use crate::{
     LlmClient, Message, Registry, SessionStore, final_answer, new_session_id, run_turn,
     valid_session_id,
@@ -533,6 +541,92 @@ fn head_end(bytes: &[u8]) -> Option<usize> {
         .map(|index| index + 4)
 }
 
+// The single ownership predicate for the four new batches. The live dispatch chain below gates
+// every branch on this helper, so the table-completeness tests exercise the exact call-site rule,
+// not a parallel copy that could drift. Order is significant: D delegates the six canonical names
+// it shares with the older tables, and A owns the config/session/profile spellings that used to
+// fall through to boot/desktop/transport.
+fn rpc_batch_owner(method: &str) -> Option<&'static str> {
+    if METHOD_NAMES_D.contains(&method) {
+        Some("d")
+    } else if METHOD_NAMES_A.contains(&method) {
+        Some("a")
+    } else if METHOD_NAMES_B.contains(&method) {
+        Some("b")
+    } else if METHOD_NAMES_C.contains(&method) {
+        Some("c")
+    } else {
+        None
+    }
+}
+
+// Build batch D's facts from the listener's existing fact bundles. Kept in a helper so the
+// resulting value can be built, used and dropped inside one await-free branch: `DelegatesD` holds
+// plain `Box<dyn Fn>` (no Send bound), so a live `RpcFactsD` must never cross an `.await` in the
+// spawned connection task. The six canonical names delegate to the same dispatchers the older
+// branches call, so their wire shapes are unchanged. The side-effecting verbs have no live
+// backing here and stay fail-closed.
+fn build_facts_d(
+    facts: &GatewayFacts,
+    boot_facts: &BootFacts,
+    desktop_facts: &DesktopFacts,
+    rest_facts: &RestFacts,
+    bound_profile: &str,
+) -> RpcFactsD {
+    let transport_for_ping = facts.clone();
+    let transport_for_caps = facts.clone();
+    let boot_for_describe = boot_facts.clone();
+    let boot_for_catalog = boot_facts.clone();
+    let desktop_for_check = desktop_facts.clone();
+    let desktop_for_options = desktop_facts.clone();
+    RpcFactsD {
+        transport: facts.clone(),
+        boot: boot_facts.clone(),
+        desktop: desktop_facts.clone(),
+        system: SystemFactsD {
+            version: rest_facts.status.version.clone(),
+            display_version: rest_facts.health.display_version.clone(),
+            commit: rest_facts.health.commit.clone(),
+            profile: bound_profile.to_string(),
+        },
+        diagnostics: Some(DiagnosticsFactsD {
+            ok: rest_facts.status.gateway_running,
+            version: rest_facts.status.version.clone(),
+            commit: rest_facts.health.commit.clone(),
+            profile: bound_profile.to_string(),
+            gateway_state: rest_facts.status.gateway_state.clone(),
+            issues: Vec::new(),
+        }),
+        // This listener has no live turn-state or completion probe. Leaving both absent makes
+        // agent.status and completion.status refuse rather than guess a state.
+        agent_status: None,
+        completion_status: None,
+        delegates: DelegatesD {
+            gateway_ping: Some(Box::new(move |req| {
+                dispatch(&transport_for_ping, req).response
+            })),
+            runtime_describe: Some(Box::new(move |req| {
+                boot_dispatch(&boot_for_describe, req).response
+            })),
+            setup_runtime_check: Some(Box::new(move |req| {
+                desktop_dispatch(&desktop_for_check, req).response
+            })),
+            model_options: Some(Box::new(move |req| {
+                desktop_dispatch(&desktop_for_options, req).response
+            })),
+            commands_catalog: Some(Box::new(move |req| {
+                boot_dispatch(&boot_for_catalog, req).response
+            })),
+            client_capabilities: Some(Box::new(move |req| {
+                dispatch(&transport_for_caps, req).response
+            })),
+        },
+        logs_tail: None,
+        update_check: None,
+        agent_stop: None,
+    }
+}
+
 // Decide a gated `cron.*` method. With no host-bound runtime, refuse with the same typed
 // method-not-found envelope the core dispatcher would produce — never a fabricated result.
 fn dispatch_cron(runtime: Option<&CronRuntime>, request: &GatewayRpcRequest) -> GatewayRpcResponse {
@@ -955,6 +1049,107 @@ async fn handle(
     }
     tracing::debug!(path = %request.path, "gateway client upgraded");
 
+    // The connection's profile comes from the already-parsed `?profile=` upgrade query. An absent
+    // query stays unbound: every profile-scoped batch refuses instead of silently inheriting this
+    // process's launch profile (one process serves many profiles).
+    let bound_profile = request.query.profile.clone().unwrap_or_default();
+
+    // Batch A reads the live config writer and the live session store. The store exposes ids
+    // only, so display fields come from a matching injected REST row when one exists and use the
+    // row's honest defaults otherwise. No session/profile write seam is wired here, so those
+    // mutating methods fail closed.
+    let writer_for_a = config_write.clone();
+    let sessions_for_a = match store.list() {
+        Ok(ids) => {
+            let roster = &rest_facts.sessions.rows;
+            Some(
+                ids.into_iter()
+                    .map(|id| {
+                        roster
+                            .iter()
+                            .find(|row| row.id == id)
+                            .map(|row| SessionRowA {
+                                id: row.id.clone(),
+                                title: row.title.clone(),
+                                preview: row.preview.clone(),
+                                message_count: row.message_count,
+                                hidden: row.hidden,
+                            })
+                            .unwrap_or_else(|| SessionRowA {
+                                id,
+                                ..SessionRowA::default()
+                            })
+                    })
+                    .collect(),
+            )
+        }
+        Err(_) => None,
+    };
+    let facts_a = RpcFactsA {
+        config: config_write.read_config().ok(),
+        profiles: Some(
+            rest_facts
+                .profiles
+                .profiles
+                .iter()
+                .map(|row| ProfileRowA {
+                    name: row.name.clone(),
+                    display_name: row.display_name.clone(),
+                    is_default: row.is_default,
+                    model: row.model.as_str().map(str::to_string),
+                })
+                .collect(),
+        ),
+        sessions: sessions_for_a,
+        config_write: Some(Box::new(move |body: &Value, profile: &str| {
+            let write_request = EnvWriteRequest::new(body.clone(), profile.to_string());
+            writer_for_a
+                .apply_with_env(&write_request)
+                .map_err(|error| error.to_string())
+        })),
+        session_write: None,
+        profile_write: None,
+        bound_profile: bound_profile.clone(),
+    };
+
+    // Batch C serves tool names from the injected toolset inventory and the plugin roster from
+    // the injected desktop facts. No live skill catalog, skill activator or tool executor exists
+    // here, so those seams stay absent and their methods refuse. cron.list/status delegate to
+    // the existing host-bound runtime through the same helper the older cron branch uses.
+    let cron_for_c = cron.clone();
+    let tool_names_for_c: Vec<String> = facts
+        .toolsets
+        .iter()
+        .filter_map(|toolset| toolset.tools.as_ref())
+        .flat_map(|tools| tools.iter().cloned())
+        .collect();
+    let plugin_rows_for_c: Vec<Value> = desktop_facts
+        .plugins
+        .plugins
+        .iter()
+        .map(|row| {
+            json!({
+                "name": row.name.clone(),
+                "key": row.key.clone(),
+                "version": row.version.clone(),
+                "enabled": row.enabled,
+            })
+        })
+        .collect();
+    let facts_c = RpcFactsC {
+        bound_profile: Some(bound_profile.clone()),
+        tool_names: if tool_names_for_c.is_empty() {
+            None
+        } else {
+            Some(tool_names_for_c)
+        },
+        plugin_catalog: Some(Value::Array(plugin_rows_for_c)),
+        cron_dispatch: Some(Box::new(move |req| {
+            dispatch_cron(cron_for_c.as_deref(), req)
+        })),
+        ..RpcFactsC::default()
+    };
+
     // The load-bearing first server frame: canonical wire with session authority.
     let ready = gateway_ready(&GatewayReadyFacts {
         transport: ReadyTransport::WebSocket,
@@ -1103,7 +1298,90 @@ async fn handle(
                     if handle_events_since(&mut socket, &request, &replay).await? {
                         continue;
                     }
-                    let response = if boot_method_names().contains(&request.method.as_str()) {
+                    // Batch B binds the session the approval hub is currently serving; with no
+                    // turn in flight the id is empty and session-scoped methods refuse. There is
+                    // no generation/revision counter in this listener, so both stamps are 0 and
+                    // any caller-supplied fence is stale before any backing closure is touched.
+                    // approvals.list/answer are projected from the hub; control, wake and prompt
+                    // seams stay absent (prompt.submit is already handled above).
+                    let hub_for_answer = approval.clone();
+                    let hub_for_list = approval.clone();
+                    let facts_b = RpcFactsB {
+                        current_session_id: approval.current_session(),
+                        current_generation: 0,
+                        current_revision: 0,
+                        bound_profile_id: bound_profile.clone(),
+                        control: None,
+                        prompt_submit: None,
+                        wake: None,
+                        approval_answer: Some(Box::new(
+                            move |sid: &str, id: &str, answer: &Value| -> ApprovalAnswerStatus {
+                                let was_open = hub_for_answer
+                                    .open_requests(sid)
+                                    .iter()
+                                    .any(|row| row.get("id").and_then(Value::as_str) == Some(id));
+                                if !was_open {
+                                    return ApprovalAnswerStatus::Unknown;
+                                }
+                                let frame = json!({
+                                    "jsonrpc": "2.0",
+                                    "id": id,
+                                    "result": answer.clone(),
+                                });
+                                hub_for_answer.answer_on("", &frame);
+                                if hub_for_answer
+                                    .open_requests(sid)
+                                    .iter()
+                                    .any(|row| row.get("id").and_then(Value::as_str) == Some(id))
+                                {
+                                    ApprovalAnswerStatus::Refused(ApprovalRefusal::Unavailable)
+                                } else {
+                                    ApprovalAnswerStatus::Settled
+                                }
+                            },
+                        )),
+                        approval_list: Some(Box::new(move |sid: &str| -> Vec<ApprovalView> {
+                            hub_for_list
+                                .open_requests(sid)
+                                .into_iter()
+                                .map(|row| ApprovalView {
+                                    id: row
+                                        .get("id")
+                                        .and_then(Value::as_str)
+                                        .unwrap_or_default()
+                                        .to_string(),
+                                    method: row
+                                        .get("method")
+                                        .and_then(Value::as_str)
+                                        .unwrap_or_default()
+                                        .to_string(),
+                                    status: "open".to_string(),
+                                })
+                                .collect()
+                        })),
+                    };
+
+                    // Four new batches first (D, A, B, C), then the original tables as final
+                    // fallbacks. `rpc_batch_owner` is the one predicate used by every new branch.
+                    let batch = rpc_batch_owner(&request.method);
+                    let response = if batch == Some("d") {
+                        // Build and drop D inside this await-free arm: its delegate trait objects
+                        // are not Send, so the value must not live across a later `.await`.
+                        let facts_d = build_facts_d(
+                            &facts,
+                            &boot_facts,
+                            &desktop_facts,
+                            &rest_facts,
+                            &bound_profile,
+                        );
+                        dispatch_d(&facts_d, &request)
+                    } else if batch == Some("a") {
+                        dispatch_a(&facts_a, &request)
+                    } else if batch == Some("b") {
+                        dispatch_b(&facts_b, &request)
+                    } else if batch == Some("c") {
+                        dispatch_c(&facts_c, &request)
+                    } else if boot_method_names().contains(&request.method.as_str()) {
                         boot_dispatch(&boot_facts, &request).response
                     } else if desktop_method_names().contains(&request.method.as_str()) {
                         desktop_dispatch(&desktop_facts, &request).response
@@ -1307,5 +1585,58 @@ mod tests {
         ));
         assert_eq!(admitted.gate, "admitted");
         assert_eq!(admitted.route.name, "list_jobs");
+    }
+
+    #[test]
+    fn rpc_batch_owner_recognises_every_new_method() {
+        for method in METHOD_NAMES_D {
+            assert_eq!(rpc_batch_owner(method), Some("d"), "{method}");
+        }
+        for method in METHOD_NAMES_A {
+            assert_eq!(rpc_batch_owner(method), Some("a"), "{method}");
+        }
+        for method in METHOD_NAMES_B {
+            assert_eq!(rpc_batch_owner(method), Some("b"), "{method}");
+        }
+        for method in METHOD_NAMES_C {
+            assert_eq!(rpc_batch_owner(method), Some("c"), "{method}");
+        }
+        assert_eq!(rpc_batch_owner("not.a.batch.method"), None);
+    }
+
+    #[test]
+    fn rpc_batch_owner_priority_matches_the_live_branch_order() {
+        // D's six canonical names must win over the older tables it delegates to.
+        assert_eq!(rpc_batch_owner("gateway.ping"), Some("d"));
+        assert_eq!(rpc_batch_owner("client.capabilities"), Some("d"));
+        assert_eq!(rpc_batch_owner("runtime.describe"), Some("d"));
+        assert_eq!(rpc_batch_owner("commands.catalog"), Some("d"));
+        assert_eq!(rpc_batch_owner("setup.runtime_check"), Some("d"));
+        assert_eq!(rpc_batch_owner("model.options"), Some("d"));
+        // A wins the overlapping read spellings; C wins plugins/cron; B wins wake.
+        assert_eq!(rpc_batch_owner("config.get"), Some("a"));
+        assert_eq!(rpc_batch_owner("config.show"), Some("a"));
+        assert_eq!(rpc_batch_owner("profiles.list"), Some("a"));
+        assert_eq!(rpc_batch_owner("sessions.list"), Some("a"));
+        assert_eq!(rpc_batch_owner("wake.start"), Some("b"));
+        assert_eq!(rpc_batch_owner("plugins.list"), Some("c"));
+        assert_eq!(rpc_batch_owner("cron.list"), Some("c"));
+        // Names owned only by the original tables must still fall through to them.
+        assert_eq!(rpc_batch_owner("setup.status"), None);
+        assert_eq!(rpc_batch_owner("free_tier.status"), None);
+        assert_eq!(rpc_batch_owner("gateway.capabilities"), None);
+        assert_eq!(rpc_batch_owner("ping"), None);
+    }
+
+    #[test]
+    fn unowned_method_still_falls_through_to_method_not_found() {
+        let request = request("not.a.batch.method", json!({}));
+        assert_eq!(rpc_batch_owner(&request.method), None);
+        let response = dispatch(&GatewayFacts::default(), &request).response;
+        assert_eq!(response.result, None);
+        assert_eq!(
+            response.error.expect("typed error").code,
+            JSONRPC_METHOD_NOT_FOUND
+        );
     }
 }
