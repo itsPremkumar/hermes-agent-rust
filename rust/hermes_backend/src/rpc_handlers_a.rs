@@ -98,6 +98,7 @@ pub struct ProfileRowA {
 
 /// Every fact a batch-A handler reads. `None` on a backing field is an explicit "unavailable"
 /// signal and always produces a typed refusal, never an empty list or a synthesized record.
+#[derive(Default)]
 pub struct RpcFactsA {
     /// Optional injected config projection, already scoped to the served profile by the host.
     pub config: Option<Value>,
@@ -113,20 +114,6 @@ pub struct RpcFactsA {
     pub profile_write: Option<WriteSeamA>,
     /// The profile this connection is bound to. Empty means unbound: every method refuses.
     pub bound_profile: String,
-}
-
-impl Default for RpcFactsA {
-    fn default() -> Self {
-        Self {
-            config: None,
-            profiles: None,
-            sessions: None,
-            config_write: None,
-            session_write: None,
-            profile_write: None,
-            bound_profile: String::new(),
-        }
-    }
 }
 
 // --------------------------------------------------------------------------- #
@@ -267,7 +254,11 @@ fn config_get(facts: &RpcFactsA, request: &GatewayRpcRequest) -> Result<Value, R
         .config
         .as_ref()
         .ok_or_else(|| domain("config backing unavailable"))?;
-    let key = request.params.get("key").and_then(Value::as_str).unwrap_or("full");
+    let key = request
+        .params
+        .get("key")
+        .and_then(Value::as_str)
+        .unwrap_or("full");
     if key.is_empty() || key == "full" {
         // The shared projection allowlists top-level keys and masks secret-shaped leaves.
         let projected = project_full_config(config);
@@ -275,8 +266,7 @@ fn config_get(facts: &RpcFactsA, request: &GatewayRpcRequest) -> Result<Value, R
         let inner = inner.unwrap_or(projected);
         return Ok(json!({ "config": inner }));
     }
-    let value = lookup_dotted(config, key)
-        .ok_or_else(|| domain("config key not available"))?;
+    let value = lookup_dotted(config, key).ok_or_else(|| domain("config key not available"))?;
     let leaf = key.rsplit('.').next().unwrap_or(key);
     Ok(json!({ "key": key, "value": redact_leaf(leaf, value) }))
 }
@@ -473,7 +463,9 @@ pub fn dispatch_a(facts: &RpcFactsA, request: &GatewayRpcRequest) -> GatewayRpcR
         }
         if let Some(requested) = request.params.get("profile").and_then(Value::as_str) {
             if !requested.trim().is_empty() && requested.trim() != facts.bound_profile.trim() {
-                return Err(domain("profile mismatch: request targets a different profile"));
+                return Err(domain(
+                    "profile mismatch: request targets a different profile",
+                ));
             }
         }
         handler(facts, request)
@@ -627,7 +619,10 @@ mod tests {
     fn cross_profile_request_is_refused() {
         let response = dispatch_a(
             &happy_facts(),
-            &request(METHOD_CONFIG_GET, json!({ "key": "full", "profile": "bob" })),
+            &request(
+                METHOD_CONFIG_GET,
+                json!({ "key": "full", "profile": "bob" }),
+            ),
         );
         assert_eq!(error_code(&response), DOMAIN_REFUSAL_CODE);
         assert!(response.result.is_none());
@@ -695,7 +690,10 @@ mod tests {
         let facts = happy_facts();
         let response = dispatch_a(
             &facts,
-            &request(METHOD_CONFIG_SET, json!({ "key": "model", "value": SECRET })),
+            &request(
+                METHOD_CONFIG_SET,
+                json!({ "key": "model", "value": SECRET }),
+            ),
         );
         let text = response_text(&response);
         assert!(response.result.is_some());
@@ -716,7 +714,10 @@ mod tests {
         ));
         let response = dispatch_a(
             &facts,
-            &request(METHOD_CONFIG_SET, json!({ "key": "model", "value": SECRET })),
+            &request(
+                METHOD_CONFIG_SET,
+                json!({ "key": "model", "value": SECRET }),
+            ),
         );
         assert_eq!(error_code(&response), DOMAIN_REFUSAL_CODE);
         assert!(
@@ -733,7 +734,12 @@ mod tests {
             &facts,
             &request(METHOD_SESSIONS_LIST, json!({ "include_hidden": false })),
         );
-        assert_eq!(listed.result.as_ref().expect("result")["sessions"].as_array().map(Vec::len), Some(1));
+        assert_eq!(
+            listed.result.as_ref().expect("result")["sessions"]
+                .as_array()
+                .map(Vec::len),
+            Some(1)
+        );
         let got = dispatch_a(
             &facts,
             &request(METHOD_SESSIONS_GET, json!({ "session_id": "s-1" })),
@@ -755,6 +761,9 @@ mod tests {
             &facts,
             &request(METHOD_PROFILES_CREATE, json!({ "name": "carol" })),
         );
-        assert_eq!(created.result.as_ref().expect("result")["name"], json!("carol"));
+        assert_eq!(
+            created.result.as_ref().expect("result")["name"],
+            json!("carol")
+        );
     }
 }

@@ -45,7 +45,7 @@ pub const METHOD_SKILLS_ACTIVATE: &str = "skills.activate";
 // Cron names are reused from the module that actually implements them.
 use crate::gateway_cron_api::{METHOD_CRON_LIST, METHOD_CRON_STATUS};
 
-/// Every method this dispatch branch owns, in table order.
+// Every method this dispatch branch owns, in table order.
 pub const METHOD_NAMES_C: &[&str] = &[
     METHOD_TOOLS_LIST,
     METHOD_TOOLS_DESCRIBE,
@@ -69,28 +69,28 @@ pub const RPC_C_DISABLED: i32 = -32105;
 
 // --- Injected capability shapes -------------------------------------------------------------
 
-/// The verdict an injected tool executor returns. `Refused` is a policy decision
-/// made by the host; this module never re-decides it.
+// The verdict an injected tool executor returns. `Refused` is a policy decision
+// made by the host; this module never re-decides it.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ToolCallVerdictC {
     Allowed(Value),
     Refused,
 }
 
-/// Host-injected tool executor: canonical tool name plus its arguments object.
+// Host-injected tool executor: canonical tool name plus its arguments object.
 pub type ToolCallC = Box<dyn Fn(&str, &Value) -> ToolCallVerdictC + Send + Sync>;
-/// Host-injected plugin installer. `None` means install is not enabled.
+// Host-injected plugin installer. `None` means install is not enabled.
 pub type PluginInstallC = Box<dyn Fn(&str) -> Option<Value> + Send + Sync>;
-/// Host-injected skill activator. `None` means activation is not enabled.
+// Host-injected skill activator. `None` means activation is not enabled.
 pub type SkillActivateC = Box<dyn Fn(&str) -> Option<Value> + Send + Sync>;
-/// Host-injected cron dispatcher. The whole `cron.*` request is handed to it.
+// Host-injected cron dispatcher. The whole `cron.*` request is handed to it.
 pub type CronDispatchC = Box<dyn Fn(&GatewayRpcRequest) -> GatewayRpcResponse + Send + Sync>;
 
-/// Every fact a C-family handler reads. The caller injects all of it; there is
-/// no constructor that reads from the process or the filesystem.
+// Every fact a C-family handler reads. The caller injects all of it; there is
+// no constructor that reads from the process or the filesystem.
 #[derive(Default)]
 pub struct RpcFactsC {
-    /// The profile this dispatch branch is bound to. Empty/absent closes every method.
+    // The profile this dispatch branch is bound to. Empty/absent closes every method.
     pub bound_profile: Option<String>,
 
     // Tools. Either specs (OpenAI-shaped) or bare names back tools.list; both
@@ -249,7 +249,7 @@ fn tool_known(facts: &RpcFactsC, name: &str) -> bool {
         || facts
             .tool_names
             .as_ref()
-            .map_or(false, |names| names.iter().any(|known| known == name))
+            .is_some_and(|names| names.iter().any(|known| known == name))
 }
 
 // --- Per-method handlers --------------------------------------------------------------------
@@ -262,7 +262,12 @@ fn tools_list_c(facts: &RpcFactsC, _request: &GatewayRpcRequest) -> Result<Value
         facts
             .tool_names
             .as_ref()
-            .map(|names| names.iter().map(|name| json!({ "name": name })).collect())
+            .map(|names| {
+                names
+                    .iter()
+                    .map(|name| json!({ "name": name }))
+                    .collect::<Vec<Value>>()
+            })
             .unwrap_or_default()
     };
     Ok(json!({ "tools": rows }))
@@ -348,9 +353,7 @@ fn cron_c(facts: &RpcFactsC, request: &GatewayRpcRequest) -> Result<Value, Refus
     let dispatcher = facts.cron_dispatch.as_ref().ok_or(RefusalC::NoBacking)?;
     let GatewayRpcResponse { result, error, .. } = dispatcher(request);
     match error {
-        Some(GatewayRpcError { code, message, .. }) => {
-            Err(RefusalC::Delegated { code, message })
-        }
+        Some(GatewayRpcError { code, message, .. }) => Err(RefusalC::Delegated { code, message }),
         None => Ok(result.unwrap_or(Value::Null)),
     }
 }
@@ -370,8 +373,8 @@ const METHODS_C: &[(&str, HandlerC)] = &[
     (METHOD_CRON_STATUS, cron_c),
 ];
 
-/// Dispatch one validated request into a ready-to-frame JSON-RPC envelope.
-/// Every refusal is typed and closed; an unowned method is -32601.
+// Dispatch one validated request into a ready-to-frame JSON-RPC envelope.
+// Every refusal is typed and closed; an unowned method is -32601.
 pub fn dispatch_c(facts: &RpcFactsC, request: &GatewayRpcRequest) -> GatewayRpcResponse {
     let handler = METHODS_C
         .iter()
@@ -411,7 +414,9 @@ mod tests {
                 },
             })]),
             tool_names: Some(vec!["echo".to_string()]),
-            tool_call: Some(Box::new(|_name, _args| ToolCallVerdictC::Allowed(json!({ "ok": 1 })))),
+            tool_call: Some(Box::new(|_name, _args| {
+                ToolCallVerdictC::Allowed(json!({ "ok": 1 }))
+            })),
             // Paths in injected catalogs must never reach a result.
             plugin_catalog: Some(json!([{
                 "name": "demo-plugin",
@@ -502,9 +507,11 @@ mod tests {
             &request(METHOD_PLUGINS_DESCRIBE, json!({ "name": "demo-plugin" })),
         );
         assert_eq!(result(&described)["kind"], "backend");
-        assert!(!serde_json::to_string(result(&described))
-            .expect("serializable")
-            .contains("source"));
+        assert!(
+            !serde_json::to_string(result(&described))
+                .expect("serializable")
+                .contains("source")
+        );
     }
 
     #[test]
@@ -521,9 +528,11 @@ mod tests {
         let facts = full_facts();
         let list = dispatch_c(&facts, &request(METHOD_SKILLS_LIST, json!({})));
         assert_eq!(result(&list)["skills"][0]["name"], "demo-skill");
-        assert!(!serde_json::to_string(result(&list))
-            .expect("serializable")
-            .contains("/secret/home"));
+        assert!(
+            !serde_json::to_string(result(&list))
+                .expect("serializable")
+                .contains("/secret/home")
+        );
 
         let activated = dispatch_c(
             &facts,
@@ -552,7 +561,10 @@ mod tests {
             &request(METHOD_CRON_STATUS, json!({ "profile": "alice" })),
         );
         assert_eq!(code(&response), -32002);
-        assert_eq!(response.error.as_ref().expect("error").message, "Profile is not bound");
+        assert_eq!(
+            response.error.as_ref().expect("error").message,
+            "Profile is not bound"
+        );
     }
 
     #[test]
@@ -647,13 +659,16 @@ mod tests {
         assert_eq!(METHODS_C.len(), METHOD_NAMES_C.len());
         let mut seen = Vec::new();
         for (name, _) in METHODS_C {
-            assert!(METHOD_NAMES_C.contains(name), "{name} missing from the public table");
+            assert!(
+                METHOD_NAMES_C.contains(name),
+                "{name} missing from the public table"
+            );
             assert!(!seen.contains(name), "duplicate method {name}");
             seen.push(*name);
         }
         let facts = full_facts();
         for method in METHOD_NAMES_C {
-            let params = match method {
+            let params = match *method {
                 METHOD_PLUGINS_DESCRIBE | METHOD_PLUGINS_INSTALL => {
                     json!({ "name": "demo-plugin" })
                 }
@@ -669,6 +684,9 @@ mod tests {
     fn unowned_method_is_method_not_found() {
         let response = dispatch_c(&full_facts(), &request("not.a.method", json!({})));
         assert_eq!(code(&response), JSONRPC_METHOD_NOT_FOUND);
-        assert_eq!(response.error.as_ref().expect("error").message, "Method not found");
+        assert_eq!(
+            response.error.as_ref().expect("error").message,
+            "Method not found"
+        );
     }
 }

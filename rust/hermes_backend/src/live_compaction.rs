@@ -696,7 +696,9 @@ mod tests {
     #[test]
     fn default_is_fail_closed() {
         let engine = LlmCompaction::default();
-        assert_eq!(engine.threshold_tokens(), 0);
+        // The inert default has no client/counter, but `trigger_verdict` still
+        // floors the threshold at the documented MINIMUM_CONTEXT_LENGTH (64k).
+        assert_eq!(engine.threshold_tokens(), 64_000);
         assert_eq!(engine.context_length(), 0);
         assert!(!engine.should_compress(1_000_000));
         let messages = sample_messages();

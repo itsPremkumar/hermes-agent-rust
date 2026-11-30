@@ -47,13 +47,13 @@
 #![forbid(unsafe_code)]
 
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::json;
 
 use crate::gateway_boot::{BootFacts, dispatch as boot_dispatch};
 use crate::gateway_desktop::{DesktopFacts, dispatch as desktop_dispatch};
 use crate::gateway_transport::{
-    GatewayFacts, GatewayRpcRequest, GatewayRpcResponse, JSONRPC_INVALID_PARAMS, error_envelope,
-    method_not_found_envelope, success_envelope, dispatch as transport_dispatch,
+    GatewayFacts, GatewayRpcRequest, GatewayRpcResponse, JSONRPC_INVALID_PARAMS,
+    dispatch as transport_dispatch, error_envelope, method_not_found_envelope, success_envelope,
 };
 use crate::gateway_turn::COMPLETION_STATUSES;
 
@@ -217,7 +217,7 @@ fn pick<'a>(primary: &'a str, fallback: &'a str) -> &'a str {
 
 /// Look up a method's injected backing slot. Returns `None` for methods with no backing slot
 /// (the read-only family owned directly by this module).
-fn delegate_for(facts: &RpcFactsD, method: &str) -> Option<&Delegate> {
+fn delegate_for<'a>(facts: &'a RpcFactsD, method: &str) -> Option<&'a Delegate> {
     match method {
         METHOD_GATEWAY_PING => Some(&facts.delegates.gateway_ping),
         METHOD_RUNTIME_DESCRIBE => Some(&facts.delegates.runtime_describe),
@@ -268,41 +268,59 @@ fn diagnostics_status(facts: &RpcFactsD, request: &GatewayRpcRequest) -> Gateway
     let commit = pick(&d.commit, &facts.system.commit);
     let profile = pick(&d.profile, &facts.system.profile);
     if version.is_empty() && commit.is_empty() {
-        return refusal(request, "no injected version or commit; refusing to invent one");
+        return refusal(
+            request,
+            "no injected version or commit; refusing to invent one",
+        );
     }
-    success_envelope(&request.id, json!({
-        "ok": d.ok,
-        "version": version,
-        "display_version": &facts.system.display_version,
-        "commit": commit,
-        "profile": profile,
-        "gateway_state": &d.gateway_state,
-        "issues": &d.issues,
-    }))
+    success_envelope(
+        &request.id,
+        json!({
+            "ok": d.ok,
+            "version": version,
+            "display_version": &facts.system.display_version,
+            "commit": commit,
+            "profile": profile,
+            "gateway_state": &d.gateway_state,
+            "issues": &d.issues,
+        }),
+    )
 }
 
 fn logs_tail(_facts: &RpcFactsD, request: &GatewayRpcRequest) -> GatewayRpcResponse {
-    refusal(request, "side-effecting logs.tail has no injected backing closure")
+    refusal(
+        request,
+        "side-effecting logs.tail has no injected backing closure",
+    )
 }
 
 fn update_check(_facts: &RpcFactsD, request: &GatewayRpcRequest) -> GatewayRpcResponse {
-    refusal(request, "side-effecting update.check has no injected backing closure")
+    refusal(
+        request,
+        "side-effecting update.check has no injected backing closure",
+    )
 }
 
 fn agent_status(facts: &RpcFactsD, request: &GatewayRpcRequest) -> GatewayRpcResponse {
     let Some(a) = facts.agent_status.as_ref() else {
         return refusal(request, "no injected agent status facts");
     };
-    success_envelope(&request.id, json!({
-        "running": a.running,
-        "profile": &a.profile,
-        "session_id": &a.session_id,
-        "state": &a.state,
-    }))
+    success_envelope(
+        &request.id,
+        json!({
+            "running": a.running,
+            "profile": &a.profile,
+            "session_id": &a.session_id,
+            "state": &a.state,
+        }),
+    )
 }
 
 fn agent_stop(_facts: &RpcFactsD, request: &GatewayRpcRequest) -> GatewayRpcResponse {
-    refusal(request, "side-effecting agent.stop has no injected backing closure")
+    refusal(
+        request,
+        "side-effecting agent.stop has no injected backing closure",
+    )
 }
 
 fn completion_status(facts: &RpcFactsD, request: &GatewayRpcRequest) -> GatewayRpcResponse {
@@ -316,11 +334,14 @@ fn completion_status(facts: &RpcFactsD, request: &GatewayRpcRequest) -> GatewayR
             &format!("Invalid completion status: {}", c.status),
         );
     }
-    success_envelope(&request.id, json!({
-        "status": &c.status,
-        "session_id": &c.session_id,
-        "finish_reason": &c.finish_reason,
-    }))
+    success_envelope(
+        &request.id,
+        json!({
+            "status": &c.status,
+            "session_id": &c.session_id,
+            "finish_reason": &c.finish_reason,
+        }),
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -351,7 +372,7 @@ pub fn dispatch_d(facts: &RpcFactsD, request: &GatewayRpcRequest) -> GatewayRpcR
     if let Some(slot) = delegate_for(facts, &request.method)
         && let Some(handler) = slot.as_ref()
     {
-        return (&**handler)(request);
+        return (**handler)(request);
     }
     match D_METHODS.iter().find(|(name, _)| *name == request.method) {
         Some((_, handler)) => handler(facts, request),
@@ -365,6 +386,7 @@ mod tests {
     use crate::gateway_boot::{CommandsCatalogFacts, RuntimeDescribeFacts};
     use crate::gateway_desktop::{ModelOptionsFacts, RuntimeCheckFacts};
     use crate::gateway_transport::JSONRPC_METHOD_NOT_FOUND;
+    use serde_json::Value;
 
     fn req(method: &str, params: Value) -> GatewayRpcRequest {
         GatewayRpcRequest {
@@ -376,81 +398,84 @@ mod tests {
     }
 
     fn facts() -> RpcFactsD {
-        let mut facts = RpcFactsD::default();
-        facts.transport = GatewayFacts {
-            pong: true,
-            server_requests: vec!["srq-1".to_string()],
-            ..Default::default()
-        };
-        facts.boot = BootFacts {
-            runtime: RuntimeDescribeFacts {
-                instance_id: "i-1".to_string(),
-                profile_id: "default".to_string(),
-                authority_epoch: 7,
+        RpcFactsD {
+            transport: GatewayFacts {
+                pong: true,
+                server_requests: vec!["srq-1".to_string()],
                 ..Default::default()
             },
-            commands: CommandsCatalogFacts::from_value(&json!({
-                "entries": [{
-                    "name": "/help",
-                    "description": "Help",
-                    "category": "Core",
-                    "aliases": ["/h"],
-                    "args_hint": "",
-                    "visible": true
-                }]
+            boot: BootFacts {
+                runtime: RuntimeDescribeFacts {
+                    instance_id: "i-1".to_string(),
+                    profile_id: "default".to_string(),
+                    authority_epoch: 7,
+                    ..Default::default()
+                },
+                commands: CommandsCatalogFacts::from_value(&json!({
+                    "entries": [{
+                        "name": "/help",
+                        "description": "Help",
+                        "category": "Core",
+                        "aliases": ["/h"],
+                        "args_hint": "",
+                        "visible": true
+                    }]
+                })),
+                ..Default::default()
+            },
+            desktop: DesktopFacts {
+                runtime_check: RuntimeCheckFacts {
+                    profile_exists: true,
+                    provider_configured: true,
+                    credentials_present: true,
+                    provider: "nous".to_string(),
+                    model: "test-model".to_string(),
+                    source: "startup".to_string(),
+                    ..Default::default()
+                },
+                model_options: ModelOptionsFacts {
+                    current_model: "test-model".to_string(),
+                    current_provider: "nous".to_string(),
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
+            system: SystemFactsD {
+                version: "1.2.3".to_string(),
+                display_version: "1.2.3+ui".to_string(),
+                commit: "abc123".to_string(),
+                profile: "default".to_string(),
+            },
+            diagnostics: Some(DiagnosticsFactsD {
+                ok: true,
+                version: "1.2.3".to_string(),
+                commit: "abc123".to_string(),
+                profile: "default".to_string(),
+                gateway_state: "running".to_string(),
+                issues: Vec::new(),
+            }),
+            agent_status: Some(AgentStatusFactsD {
+                running: true,
+                profile: "default".to_string(),
+                session_id: "s-1".to_string(),
+                state: "idle".to_string(),
+            }),
+            completion_status: Some(CompletionStatusFactsD {
+                status: "complete".to_string(),
+                session_id: "s-1".to_string(),
+                finish_reason: "stop".to_string(),
+            }),
+            logs_tail: Some(Box::new(|request| {
+                success_envelope(&request.id, json!({"lines": []}))
+            })),
+            update_check: Some(Box::new(|request| {
+                success_envelope(&request.id, json!({"update_available": false}))
+            })),
+            agent_stop: Some(Box::new(|request| {
+                success_envelope(&request.id, json!({"stopped": true}))
             })),
             ..Default::default()
-        };
-        facts.desktop = DesktopFacts {
-            runtime_check: RuntimeCheckFacts {
-                profile_exists: true,
-                provider_configured: true,
-                credentials_present: true,
-                provider: "nous".to_string(),
-                model: "test-model".to_string(),
-                source: "startup".to_string(),
-                ..Default::default()
-            },
-            model_options: ModelOptionsFacts {
-                current_model: "test-model".to_string(),
-                current_provider: "nous".to_string(),
-                ..Default::default()
-            },
-            ..Default::default()
-        };
-        facts.system = SystemFactsD {
-            version: "1.2.3".to_string(),
-            display_version: "1.2.3+ui".to_string(),
-            commit: "abc123".to_string(),
-            profile: "default".to_string(),
-        };
-        facts.diagnostics = Some(DiagnosticsFactsD {
-            ok: true,
-            version: "1.2.3".to_string(),
-            commit: "abc123".to_string(),
-            profile: "default".to_string(),
-            gateway_state: "running".to_string(),
-            issues: Vec::new(),
-        });
-        facts.agent_status = Some(AgentStatusFactsD {
-            running: true,
-            profile: "default".to_string(),
-            session_id: "s-1".to_string(),
-            state: "idle".to_string(),
-        });
-        facts.completion_status = Some(CompletionStatusFactsD {
-            status: "complete".to_string(),
-            session_id: "s-1".to_string(),
-            finish_reason: "stop".to_string(),
-        });
-        facts.logs_tail =
-            Some(Box::new(|request| success_envelope(&request.id, json!({"lines": []}))));
-        facts.update_check = Some(Box::new(|request| {
-            success_envelope(&request.id, json!({"update_available": false}))
-        }));
-        facts.agent_stop =
-            Some(Box::new(|request| success_envelope(&request.id, json!({"stopped": true}))));
-        facts
+        }
     }
 
     fn inject_delegate(facts: &mut RpcFactsD, method: &str) {
@@ -550,11 +575,13 @@ mod tests {
 
     #[test]
     fn diagnostics_refuses_without_an_injected_stamp() {
-        let mut f = RpcFactsD::default();
-        f.diagnostics = Some(DiagnosticsFactsD {
-            ok: true,
+        let f = RpcFactsD {
+            diagnostics: Some(DiagnosticsFactsD {
+                ok: true,
+                ..Default::default()
+            }),
             ..Default::default()
-        });
+        };
         let response = dispatch_d(&f, &req(METHOD_DIAGNOSTICS_STATUS, json!({})));
         assert_eq!(
             response.error.as_ref().map(|error| error.code),
@@ -564,11 +591,13 @@ mod tests {
 
     #[test]
     fn invalid_completion_status_is_invalid_params() {
-        let mut f = RpcFactsD::default();
-        f.completion_status = Some(CompletionStatusFactsD {
-            status: "bogus".to_string(),
+        let f = RpcFactsD {
+            completion_status: Some(CompletionStatusFactsD {
+                status: "bogus".to_string(),
+                ..Default::default()
+            }),
             ..Default::default()
-        });
+        };
         let response = dispatch_d(&f, &req(METHOD_COMPLETION_STATUS, json!({})));
         assert_eq!(
             response.error.as_ref().map(|error| error.code),

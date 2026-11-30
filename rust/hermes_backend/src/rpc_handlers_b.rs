@@ -301,19 +301,25 @@ fn run_prompt(facts: &RpcFactsB, req: &GatewayRpcRequest) -> GatewayRpcResponse 
 // The wake closure owns the real detector state and the result shape (for
 // example {"started": true, "phrase": ...} or {"stopped": true}); dispatch only
 // binds the profile and decides whether the seam exists.
-fn run_wake(facts: &RpcFactsB, req: &GatewayRpcRequest, method: &'static str) -> GatewayRpcResponse {
+fn run_wake(
+    facts: &RpcFactsB,
+    req: &GatewayRpcRequest,
+    method: &'static str,
+) -> GatewayRpcResponse {
     let Some(wake) = facts.wake.as_ref() else {
         return missing_backing(req, "wake state");
     };
-    success_envelope(&req.id, wake.as_ref()(method, facts.bound_profile_id.trim()))
+    success_envelope(
+        &req.id,
+        wake.as_ref()(method, facts.bound_profile_id.trim()),
+    )
 }
 
 fn run_approvals_list(facts: &RpcFactsB, req: &GatewayRpcRequest) -> GatewayRpcResponse {
     let Some(list) = facts.approval_list.as_ref() else {
         return missing_backing(req, "approval list");
     };
-    let rows: Vec<Value> = list
-        .as_ref()(facts.current_session_id.as_str())
+    let rows: Vec<Value> = list.as_ref()(facts.current_session_id.as_str())
         .into_iter()
         .map(|view| {
             json!({
@@ -342,36 +348,25 @@ fn run_approvals_answer(facts: &RpcFactsB, req: &GatewayRpcRequest) -> GatewayRp
         .and_then(Value::as_str)
         .filter(|text| !text.trim().is_empty())
     else {
-        return error_envelope(
-            &req.id,
-            JSONRPC_INVALID_PARAMS,
-            "approval_id is required",
-        );
+        return error_envelope(&req.id, JSONRPC_INVALID_PARAMS, "approval_id is required");
     };
     let Some(answer) = facts.approval_answer.as_ref() else {
         return missing_backing(req, "approval answer");
     };
     let answer_value = req.params.get("answer").cloned().unwrap_or(Value::Null);
     match answer.as_ref()(facts.current_session_id.as_str(), id, &answer_value) {
-        ApprovalAnswerStatus::Settled => success_envelope(
-            &req.id,
-            json!({ "approval_id": id, "settled": true }),
-        ),
-        ApprovalAnswerStatus::Unknown => error_envelope(
-            &req.id,
-            RPC_B_UNKNOWN_APPROVAL,
-            "unknown approval id",
-        ),
-        ApprovalAnswerStatus::AlreadySettled => error_envelope(
-            &req.id,
-            RPC_B_ALREADY_SETTLED,
-            "approval already settled",
-        ),
-        ApprovalAnswerStatus::Refused(reason) => error_envelope(
-            &req.id,
-            RPC_B_BACKING_REFUSED,
-            reason.message(),
-        ),
+        ApprovalAnswerStatus::Settled => {
+            success_envelope(&req.id, json!({ "approval_id": id, "settled": true }))
+        }
+        ApprovalAnswerStatus::Unknown => {
+            error_envelope(&req.id, RPC_B_UNKNOWN_APPROVAL, "unknown approval id")
+        }
+        ApprovalAnswerStatus::AlreadySettled => {
+            error_envelope(&req.id, RPC_B_ALREADY_SETTLED, "approval already settled")
+        }
+        ApprovalAnswerStatus::Refused(reason) => {
+            error_envelope(&req.id, RPC_B_BACKING_REFUSED, reason.message())
+        }
     }
 }
 
@@ -478,7 +473,10 @@ mod tests {
     fn unowned_method_is_method_not_found() {
         let response = dispatch_b(&base(), &request("session.nope", json!({})));
         assert!(response.result.is_none());
-        assert_eq!(response.error.expect("error").code, JSONRPC_METHOD_NOT_FOUND);
+        assert_eq!(
+            response.error.expect("error").code,
+            JSONRPC_METHOD_NOT_FOUND
+        );
     }
 
     #[test]
@@ -496,7 +494,11 @@ mod tests {
         for method in methods {
             let response = dispatch_b(&facts, &request(method, json!({})));
             assert!(response.error.is_none(), "{method} refused");
-            assert_eq!(response.result, Some(json!({ "ok": method })), "{method} drifted");
+            assert_eq!(
+                response.result,
+                Some(json!({ "ok": method })),
+                "{method} drifted"
+            );
         }
         let seen = calls.lock().expect("lock");
         assert_eq!(seen.len(), 7);
@@ -514,10 +516,7 @@ mod tests {
             METHOD_APPROVALS_LIST,
             METHOD_APPROVALS_ANSWER,
         ] {
-            let response = dispatch_b(
-                &facts,
-                &request(method, json!({ "approval_id": "apr-1" })),
-            );
+            let response = dispatch_b(&facts, &request(method, json!({ "approval_id": "apr-1" })));
             assert_eq!(
                 response.error.expect("error").code,
                 RPC_B_NO_ACTIVE_SESSION,
@@ -542,10 +541,7 @@ mod tests {
             &facts,
             &request(METHOD_SESSION_RESET, json!({ "revision": 6 })),
         );
-        assert_eq!(
-            stale_revision.error.expect("error").code,
-            RPC_B_STALE_FENCE
-        );
+        assert_eq!(stale_revision.error.expect("error").code, RPC_B_STALE_FENCE);
         let wrong_type = dispatch_b(
             &facts,
             &request(METHOD_SESSION_RESET, json!({ "generation": "3" })),
@@ -569,10 +565,7 @@ mod tests {
             &facts,
             &request(METHOD_SESSION_ACTIVATE, json!({ "profile_id": "bob" })),
         );
-        assert_eq!(
-            foreign.error.expect("error").code,
-            RPC_B_PROFILE_REFUSED
-        );
+        assert_eq!(foreign.error.expect("error").code, RPC_B_PROFILE_REFUSED);
         let mut unbound = facts;
         unbound.bound_profile_id = String::new();
         let response = dispatch_b(&unbound, &request(METHOD_SESSION_ACTIVATE, json!({})));
@@ -633,10 +626,7 @@ mod tests {
             reason: ControlRefusal::Busy,
         }));
         let refused = dispatch_b(&facts, &request(METHOD_PROMPT_SUBMIT, json!({})));
-        assert_eq!(
-            refused.error.expect("error").code,
-            RPC_B_BACKING_REFUSED
-        );
+        assert_eq!(refused.error.expect("error").code, RPC_B_BACKING_REFUSED);
     }
 
     #[test]
