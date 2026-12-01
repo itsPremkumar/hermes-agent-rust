@@ -83,11 +83,15 @@ use crate::live_config_writer::{
     ApplyOutcome, ConfigReadSeam, ConfigWriterFacts, EnvSetSeam, SecretPredicate, YamlWriteSeam,
     apply_patch as config_apply_patch,
 };
+use crate::live_dashboard_rest::DashboardRest;
 use crate::live_delivery_ledger::{DeliveryFacts, DeliveryLedger, Obligation};
 use crate::live_profile_scope::ProfileScope;
 use crate::live_session_authority::{
     AuthorityFacts, AuthorityView, CheckVerdict, SessionAuthority, SessionAuthorityError,
 };
+use crate::live_skill_injector::{SkillInjector, TurnFacts as SkillTurnFacts};
+use crate::live_slash_runtime::{SlashFacts, SlashResult, SlashRuntime};
+use crate::live_ticket_gate::TicketGate;
 use crate::live_token_stream::{StreamBridge, StreamConfig};
 use crate::llm::{system_prompt, user_message};
 use crate::rpc_handlers_a::{METHOD_NAMES_A, ProfileRowA, RpcFactsA, SessionRowA, dispatch_a};
@@ -100,6 +104,9 @@ use crate::rpc_handlers_d::{
     DelegatesD, DiagnosticsFactsD, METHOD_NAMES_D, RpcFactsD, SystemFactsD, dispatch_d,
 };
 use crate::rpc_handlers_e::{HistoryRowE, RpcFactsE, SessionFactsE, SessionStatusE};
+use crate::wire_gateway_bindings::{
+    WireRefusal, admit_upgrade, apply_turn_injection, maybe_execute,
+};
 use crate::{
     LlmClient, Message, Registry, SessionStore, final_answer, new_session_id, run_turn,
     valid_session_id,
@@ -259,6 +266,12 @@ struct BootExtras {
     profile_scope: Option<ProfileScope>,
     // Host-bound streaming/compaction seam; `None` keeps the classic non-streaming turn.
     turn_stream: Option<LiveTurnBinding>,
+    // Host-bound wire seams. `None` on any of them keeps the corresponding legacy path
+    // byte-for-byte; non-Clone surfaces are shared with each connection through an `Arc`.
+    ticket_gate: Option<Arc<TicketGate>>,
+    dashboard_rest: Option<Arc<DashboardRest>>,
+    skill_injector: Option<SkillInjector>,
+    slash_runtime: Option<SlashRuntime>,
     now_ms: i64,
 }
 
@@ -271,6 +284,10 @@ struct LiveFences {
     bound_profile: String,
     // Host-bound streaming/compaction seam and the real in-flight-turn flag for `agent.status`.
     turn_stream: Option<LiveTurnBinding>,
+    // Host-bound turn seams: the injector is mutable because one turn id injects at most once;
+    // the slash runtime is immutable because its executor is already shared internally.
+    skill_injector: Option<SkillInjector>,
+    slash_runtime: Option<SlashRuntime>,
     agent_running: Arc<AtomicBool>,
     now_ms: i64,
 }
@@ -377,6 +394,12 @@ pub struct ServeExtras {
     pub profile_scope: Option<ProfileScope>,
     // Host-injected streaming/compaction seams; `None` keeps the classic non-streaming turn.
     pub turn_stream: Option<LiveTurnBinding>,
+    // Host-bound wire helpers. Each `None` leaves its legacy path byte-for-byte unchanged.
+    // The parent constructs all four in `main.rs` from the live host facts.
+    pub ticket_gate: Option<TicketGate>,
+    pub dashboard_rest: Option<DashboardRest>,
+    pub skill_injector: Option<SkillInjector>,
+    pub slash_runtime: Option<SlashRuntime>,
 }
 
 /// Serve forever on the plan's bind address. Each connection is independent.
@@ -399,7 +422,16 @@ pub async fn serve(
         config_writer,
         profile_scope,
         turn_stream,
+        ticket_gate,
+        dashboard_rest,
+        skill_injector,
+        slash_runtime,
     } = extras;
+
+    // TicketGate and DashboardRest own boxed seams and are not `Clone`; share them across
+    // connections rather than duplicating an authority. The two turn seams clone cheaply.
+    let ticket_gate = ticket_gate.map(Arc::new);
+    let dashboard_rest = dashboard_rest.map(Arc::new);
 
     // Open the authority exactly once. A missing path (or a failed open) leaves it unbound so
     // replay and turn fences refuse rather than inventing a generation.
@@ -471,6 +503,10 @@ pub async fn serve(
             config_writer: config_writer.clone(),
             profile_scope: profile_scope.clone(),
             turn_stream: turn_stream.clone(),
+            ticket_gate: ticket_gate.clone(),
+            dashboard_rest: dashboard_rest.clone(),
+            skill_injector: skill_injector.clone(),
+            slash_runtime: slash_runtime.clone(),
             now_ms,
         };
         let turn = turn.clone();
@@ -547,6 +583,36 @@ async fn write_rpc(socket: &mut Writer, id: &Value, result: Value) -> io::Result
     let wire = serde_json::to_string(&success_envelope(id, result))
         .unwrap_or_else(|_| "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32603,\"message\":\"serialization failed\"}}".to_string());
     socket.write_all(&server_text_frame(&wire)).await
+}
+
+// The single REST response writer, shared by the legacy paths and the host-bound dashboard
+// surface. It renders exactly the head and body the inline writer used to emit. Both call
+// sites are the plain-HTTP branch of `handle`, where the socket is still a `TcpStream`.
+async fn write_http_response(socket: &mut TcpStream, status: u16, body: &Value) -> io::Result<()> {
+    let body = serde_json::to_string(body)
+        .unwrap_or_else(|_| "{\"detail\":\"serialization failed\"}".to_string());
+    let status_text = match status {
+        200 => "OK",
+        201 => "Created",
+        400 => "Bad Request",
+        401 => "Unauthorized",
+        403 => "Forbidden",
+        404 => "Not Found",
+        405 => "Method Not Allowed",
+        409 => "Conflict",
+        413 => "Request body too large",
+        501 => "Not Implemented",
+        _ => "Internal Server Error",
+    };
+    let head_response = format!(
+        "HTTP/1.1 {} {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        status,
+        status_text,
+        body.len()
+    );
+    socket.write_all(head_response.as_bytes()).await?;
+    socket.write_all(body.as_bytes()).await?;
+    socket.shutdown().await
 }
 
 /// `session.create` / `session.list` backed by the real JSON session store.
@@ -916,6 +982,61 @@ async fn handle_events_since(
     Ok(true)
 }
 
+// Build the turn's message vector. A bound skill injector appends exactly one canonical user
+// row for this admission id before the turn starts; with no injector the original vector is
+// returned byte-for-byte. Prior rows are never rewritten, so the cached prefix stays stable.
+fn turn_messages(
+    text: &str,
+    injector: Option<&mut SkillInjector>,
+    turn_id: &str,
+    now_ms: i64,
+) -> Vec<Message> {
+    let messages = vec![
+        Message::text("system", &system_prompt()),
+        user_message(text),
+    ];
+    match injector {
+        Some(injector) => apply_turn_injection(
+            injector,
+            messages,
+            &SkillTurnFacts {
+                turn_id: turn_id.to_string(),
+                now_ms,
+            },
+        ),
+        None => messages,
+    }
+}
+
+// A slash executor's value is the only source of a slash answer. A string is used verbatim;
+// any other non-null value is serialized. Empty/null output is not an answer, so the turn
+// falls through to the LLM instead of fabricating one.
+fn slash_output_text(output: &Value) -> Option<String> {
+    match output {
+        Value::String(text) if !text.is_empty() => Some(text.clone()),
+        Value::String(_) | Value::Null => None,
+        other => serde_json::to_string(other).ok(),
+    }
+}
+
+// A bound slash runtime may answer a slash line itself. The parser/gate/executor are the wire
+// helper's decision; this listener only recognises the leading slash and accepts an executed
+// output. Refusals, failures and non-slash text never produce an answer here.
+fn slash_turn_answer(runtime: Option<&SlashRuntime>, text: &str, profile: &str) -> Option<String> {
+    if !text.trim_start().starts_with('/') {
+        return None;
+    }
+    let runtime = runtime?;
+    let facts = SlashFacts {
+        actor_profile: (!profile.trim().is_empty()).then(|| profile.to_string()),
+        ..SlashFacts::default()
+    };
+    match maybe_execute(runtime, text, &facts) {
+        SlashResult::Executed { output } => slash_output_text(&output),
+        _ => None,
+    }
+}
+
 /// One `prompt.submit`: typed receipt, real turn through `run_turn`, then events.
 /// Returns `true` when the method was handled (including typed refusals).
 async fn handle_prompt_submit(
@@ -925,7 +1046,7 @@ async fn handle_prompt_submit(
     store: &SessionStore,
     ring: &ReplayRing,
     approval: &ApprovalHub,
-    fences: &LiveFences,
+    fences: &mut LiveFences,
 ) -> io::Result<bool> {
     if request.method != METHOD_PROMPT_SUBMIT {
         return Ok(false);
@@ -1012,6 +1133,11 @@ async fn handle_prompt_submit(
         .unwrap_or_else(|_| "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32603,\"message\":\"serialization failed\"}}".to_string());
     socket.write_all(&server_text_frame(&wire)).await?;
 
+    // A bound slash runtime answers a slash line itself. A refusal or an executor failure
+    // yields no answer, so the normal (LLM) turn still runs and nothing is fabricated.
+    let slash_answer =
+        slash_turn_answer(fences.slash_runtime.as_ref(), &text, &fences.bound_profile);
+
     // Bind the session for any synchronous tool sink that asks the viewer for consent during
     // this turn. The dedicated reader task keeps servicing the answer frame while we wait.
     approval.set_current_session(&session_id);
@@ -1020,7 +1146,11 @@ async fn handle_prompt_submit(
     // with no seam (or no bound profile) the classic `run_turn` path below is byte-for-byte
     // unchanged. The fence is checked before any frame so a refused turn cannot stream a partial
     // answer to a client that will then be told the turn was stale.
-    let stream = if streaming_turn_enabled(fences.turn_stream.as_ref(), &fences.bound_profile) {
+    // A slash answer skips the LLM entirely, including the streaming path: the client still
+    // receives the canonical events, but no model call and no invented delta is involved.
+    let stream = if slash_answer.is_none()
+        && streaming_turn_enabled(fences.turn_stream.as_ref(), &fences.bound_profile)
+    {
         fences.turn_stream.as_ref()
     } else {
         None
@@ -1078,10 +1208,12 @@ async fn handle_prompt_submit(
 
         let client = LlmClient::with_mode(&runtime.base_url, &runtime.api_key, runtime.api_mode)
             .map_err(|error| io::Error::other(format!("llm client: {error}")))?;
-        let mut messages: Vec<Message> = vec![
-            Message::text("system", &system_prompt()),
-            user_message(&text),
-        ];
+        let mut messages = turn_messages(
+            &text,
+            fences.skill_injector.as_mut(),
+            &admission_id,
+            fences.now_ms,
+        );
         let first_seq = ctx.seq.map(|seq| seq.saturating_add(1)).unwrap_or(1);
         let config = StreamConfig {
             session_id: Some(session_id.clone()),
@@ -1180,23 +1312,34 @@ async fn handle_prompt_submit(
         return Ok(true);
     }
 
-    // Run the real native turn.
-    let client = LlmClient::with_mode(&runtime.base_url, &runtime.api_key, runtime.api_mode)
-        .map_err(|error| io::Error::other(format!("llm client: {error}")))?;
-    let mut messages: Vec<Message> = vec![
-        Message::text("system", &system_prompt()),
-        user_message(&text),
-    ];
-    let outcome = run_turn(
-        &client,
-        &runtime.model,
-        &runtime.registry,
-        &mut messages,
-        runtime.max_turns,
-    )
-    .await
-    .map_err(|error| io::Error::other(format!("turn failed: {error}")))?;
-    let answer = final_answer(&messages).unwrap_or("").to_string();
+    // Run the real native turn, unless a bound slash runtime already answered the line. The
+    // messages are still built (and any bound injector still applied once) before that choice.
+    let mut messages = turn_messages(
+        &text,
+        fences.skill_injector.as_mut(),
+        &admission_id,
+        fences.now_ms,
+    );
+    let outcome = match slash_answer.as_ref() {
+        Some(_) => None,
+        None => {
+            let client =
+                LlmClient::with_mode(&runtime.base_url, &runtime.api_key, runtime.api_mode)
+                    .map_err(|error| io::Error::other(format!("llm client: {error}")))?;
+            Some(
+                run_turn(
+                    &client,
+                    &runtime.model,
+                    &runtime.registry,
+                    &mut messages,
+                    runtime.max_turns,
+                )
+                .await
+                .map_err(|error| io::Error::other(format!("turn failed: {error}")))?,
+            )
+        }
+    };
+    let answer = slash_answer.unwrap_or_else(|| final_answer(&messages).unwrap_or("").to_string());
     if valid_session_id(&session_id) {
         if let Err(error) = store.save(&session_id, &messages) {
             tracing::debug!(%error, "session transcript not persisted");
@@ -1303,7 +1446,7 @@ async fn handle_prompt_submit(
     ) {
         tracing::debug!(%reason, "delivery obligation not recorded");
     }
-    tracing::debug!(finish = ?outcome.finish_reason, "rust gateway turn completed");
+    tracing::debug!(finish = ?outcome.as_ref().map(|outcome| &outcome.finish_reason), "rust gateway turn completed");
     Ok(true)
 }
 
@@ -1481,6 +1624,30 @@ fn http_header<'a>(head: &'a str, name: &str) -> &'a str {
         .unwrap_or("")
 }
 
+// Redeem one upgrade through the host-bound ticket gate. With no gate bound this is a typed
+// no-op, so the existing (unbound) upgrade path is untouched -- no ticket is inspected and no
+// refusal is possible. `raw_subprotocol` is the whole Sec-WebSocket-Protocol header value;
+// only the wire helper parses ticket tokens out of it.
+fn admit_upgrade_gate(
+    gate: Option<&TicketGate>,
+    raw_subprotocol: Option<&str>,
+    query_ticket: Option<&str>,
+    profile: Option<&str>,
+) -> Result<Option<String>, WireRefusal> {
+    match gate {
+        Some(gate) => admit_upgrade(gate, raw_subprotocol, query_ticket, profile).map(Some),
+        None => Ok(None),
+    }
+}
+
+// The host-bound dashboard REST surface answers exactly the write routes in its catalog.
+// Reads and unlisted paths stay on the listener's existing REST decisions.
+fn dashboard_rest_handles(method: &str, path: &str) -> bool {
+    DashboardRest::route_defs()
+        .iter()
+        .any(|route| route.method == method && route.path == path)
+}
+
 /// Build the pure core's injected facts from live listener data only. No env, home, config or
 /// clock read happens here: the profile roster comes from `RestFacts`, the credential gate
 /// from the serve plan and the presented token from the already-parsed query string.
@@ -1622,6 +1789,10 @@ async fn handle(
         config_writer,
         profile_scope,
         turn_stream,
+        ticket_gate,
+        dashboard_rest,
+        skill_injector,
+        slash_runtime,
         now_ms,
     } = extras;
     let mut pending: Vec<u8> = Vec::new();
@@ -1744,6 +1915,18 @@ async fn handle(
             }
             body_bytes.truncate(content_length);
             let parsed_body: Value = serde_json::from_slice(&body_bytes).unwrap_or(Value::Null);
+
+            // A bound dashboard REST surface owns every catalogued write route: its injected
+            // auth decision and write seams decide the status/body. Reads and unlisted paths
+            // keep the existing listener paths below, byte-for-byte when no surface is bound.
+            if dashboard_rest_handles(&http_method, path) {
+                if let Some(rest) = dashboard_rest.as_ref() {
+                    let outcome =
+                        rest.dispatch(&http_method, path, &parsed_body, &Value::Object(query_obj));
+                    return write_http_response(&mut socket, outcome.status, &outcome.body).await;
+                }
+            }
+
             let write_request = WriteRequest::new(&http_method, path, parsed_body.clone());
             let profile = parsed_body
                 .get("profile")
@@ -1811,30 +1994,7 @@ async fn handle(
             }
         }
 
-        let body = serde_json::to_string(&response_body)
-            .unwrap_or_else(|_| "{\"detail\":\"serialization failed\"}".to_string());
-        let status_text = match status {
-            200 => "OK",
-            201 => "Created",
-            400 => "Bad Request",
-            401 => "Unauthorized",
-            403 => "Forbidden",
-            404 => "Not Found",
-            405 => "Method Not Allowed",
-            409 => "Conflict",
-            413 => "Request body too large",
-            501 => "Not Implemented",
-            _ => "Internal Server Error",
-        };
-        let head_response = format!(
-            "HTTP/1.1 {} {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-            status,
-            status_text,
-            body.len()
-        );
-        socket.write_all(head_response.as_bytes()).await?;
-        socket.write_all(body.as_bytes()).await?;
-        return socket.shutdown().await;
+        return write_http_response(&mut socket, status, &response_body).await;
     }
 
     let request = match parse_upgrade_request(&head) {
@@ -1846,6 +2006,28 @@ async fn handle(
             return socket.shutdown().await;
         }
     };
+
+    // Ticket admission belongs to the host-bound gate when one is present. The whole
+    // Sec-WebSocket-Protocol value is passed through (the parsed request keeps only its first
+    // token); the gate never lets a ticket value into a refusal or a log. With no gate bound
+    // this is a typed no-op and the upgrade below is byte-for-byte unchanged.
+    let raw = http_header(&head, "sec-websocket-protocol");
+    let raw_subprotocol = (!raw.is_empty()).then_some(raw);
+    let gate_profile = match admit_upgrade_gate(
+        ticket_gate.as_deref(),
+        raw_subprotocol,
+        request.query.ticket.as_deref(),
+        request.query.profile.as_deref(),
+    ) {
+        Ok(profile) => profile,
+        Err(refusal) => {
+            socket
+                .write_all(rejection_response(&refusal.upgrade_reject()).as_bytes())
+                .await?;
+            return socket.shutdown().await;
+        }
+    };
+
     match upgrade_decision(&request, &plan) {
         UpgradeDecision::Reject(reject) => {
             socket
@@ -1867,24 +2049,39 @@ async fn handle(
     // an explicit name cannot be honoured, so it also stays unbound.
     let (bound_profile, bound_home) = match profile_scope.as_ref() {
         Some(scope) => {
-            let explicit = request
-                .query
-                .profile
+            // A gate-admitted identity is authoritative for this connection. Resolve its home
+            // through the same scope instead of silently borrowing the launch profile's home;
+            // with no gate this is exactly the query-profile resolution above.
+            let explicit = gate_profile
                 .as_deref()
-                .filter(|name| !name.trim().is_empty());
+                .filter(|name| !name.trim().is_empty())
+                .or_else(|| {
+                    request
+                        .query
+                        .profile
+                        .as_deref()
+                        .filter(|name| !name.trim().is_empty())
+                });
             match scope.resolve(explicit) {
-                Ok(bound) => (bound.profile_id().to_string(), Some(bound)),
-                Err(_) => (String::new(), None),
+                Ok(bound) => (
+                    gate_profile
+                        .clone()
+                        .unwrap_or_else(|| bound.profile_id().to_string()),
+                    Some(bound),
+                ),
+                Err(_) => (gate_profile.clone().unwrap_or_default(), None),
             }
         }
-        None => (String::new(), None),
+        None => (gate_profile.clone().unwrap_or_default(), None),
     };
-    let fences = LiveFences {
+    let mut fences = LiveFences {
         authority: authority.clone(),
         ledger: ledger.clone(),
         delivery: delivery.clone(),
         bound_profile: bound_profile.clone(),
         turn_stream,
+        skill_injector,
+        slash_runtime,
         agent_running: Arc::new(AtomicBool::new(false)),
         now_ms,
     };
@@ -2091,7 +2288,7 @@ async fn handle(
             };
             match frame {
                 ClientFrame::Text(text) => {
-                    // A serverâ†’client request answer has no `method`, so it never parses as a
+                    // A serverâ†'client request answer has no `method`, so it never parses as a
                     // client RPC. Route it to the approval hub before the normal dispatcher.
                     if let Ok(value) = serde_json::from_str::<Value>(&text) {
                         let is_answer = value.get("method").is_none()
@@ -2132,7 +2329,7 @@ async fn handle(
                         store.as_ref(),
                         &replay,
                         &approval,
-                        &fences,
+                        &mut fences,
                     )
                     .await?
                     {
@@ -2331,8 +2528,15 @@ mod tests {
         CRON_DISABLED_CODE, CRON_PROFILE_REFUSED_CODE, CronRuntimeConfig,
     };
     use crate::gateway_delivery::ObligationState;
+    use crate::gateway_tickets::TicketScope;
     use crate::gateway_transport::JSONRPC_METHOD_NOT_FOUND;
+    use crate::live_control_socket::TicketStore;
     use crate::live_cron::CronStore;
+    use crate::live_dashboard_rest::{AuthDecision, WriteSeam};
+    use crate::live_skill_injector::ProfileScope as SkillProfileScope;
+    use crate::live_slash_runtime::{CommandSpec, SlashError};
+    use crate::live_ticket_gate::{TicketRefusal, mint_request};
+    use crate::wire_gateway_bindings::{WireUpgradeRefusal, build_slash_runtime};
     use hermes_core::cron_store::{CronStorePaths, JobStore};
     use std::path::Path;
     use std::sync::atomic::{AtomicU64, Ordering};
@@ -2921,5 +3125,212 @@ mod tests {
         let engine = build_compaction_engine(&with_llm);
         assert!(engine.should_compress(1_000_000));
         assert!(!engine.should_compress(1_000));
+    }
+
+    // --- Wire-helper call sites -------------------------------------------
+
+    fn ticket_gate_facts() -> crate::gateway_control::ControlFacts {
+        crate::gateway_control::ControlFacts {
+            ticket_served_profiles: vec!["default".to_string()],
+            ticket_profile_id: "default".to_string(),
+            ticket_purpose: "interactive".to_string(),
+            ticket_subject: "uid:501".to_string(),
+            ticket_scope: "host".to_string(),
+            ticket_scope_present: true,
+            ticket_capacity_available: true,
+            ..crate::gateway_control::ControlFacts::default()
+        }
+    }
+
+    fn bound_gate(ticket: &str) -> TicketGate {
+        let store = Arc::new(TicketStore::new(8));
+        mint_request(&store, ticket, &ticket_gate_facts(), 1000.0).expect("mint");
+        crate::wire_gateway_bindings::build_ticket_gate(
+            store,
+            vec!["default".to_string()],
+            TicketScope::Host,
+            "interactive",
+            1001.0,
+        )
+    }
+
+    #[test]
+    fn upgrade_gate_bound_vs_unbound() {
+        const TICKET: &str = "hgt-server-1-use";
+        let protocol = format!("hermes-gateway-v1, hermes-gateway-ticket.{TICKET}");
+        // Unbound: no ticket is inspected, no refusal possible.
+        assert_eq!(
+            admit_upgrade_gate(None, Some(&protocol), None, None).expect("unbound no-op"),
+            None
+        );
+        let gate = bound_gate(TICKET);
+        // Bound: the gate returns the admitted profile (never the ticket).
+        assert_eq!(
+            admit_upgrade_gate(Some(&gate), Some(&protocol), None, None)
+                .expect("admitted")
+                .as_deref(),
+            Some("default")
+        );
+        // The grant is one-use: the replay refuses.
+        assert!(admit_upgrade_gate(Some(&gate), Some(&protocol), None, None).is_err());
+    }
+
+    #[test]
+    fn ticket_refusal_shape_is_payload_free() {
+        const SECRET: &str = "sk-SERVER-TICKET-DO-NOT-ECHO";
+        let gate = bound_gate("hgt-server-shape");
+        let refusal = admit_upgrade_gate(Some(&gate), None, Some(SECRET), None)
+            .expect_err("unknown ticket refused");
+        assert_eq!(refusal.ticket_refusal(), Some(TicketRefusal::Unknown));
+        let reject = refusal.upgrade_reject();
+        // The mapper stays credential-free: the closed class is an invalid protocol header.
+        assert_eq!(
+            reject,
+            crate::gateway_transport::UpgradeReject::InvalidHeader("sec-websocket-protocol")
+        );
+        let _ = WireUpgradeRefusal::InvalidHeader.as_str();
+        let rendered = format!(
+            "{:?} {} {} {} {}",
+            refusal,
+            refusal,
+            refusal.as_str(),
+            refusal.message(),
+            rejection_response(&reject)
+        );
+        assert!(
+            !rendered.contains(SECRET),
+            "refusal leaked a ticket: {rendered}"
+        );
+    }
+
+    #[test]
+    fn dashboard_route_delegates_only_catalog_writes() {
+        let allow: AuthDecision = Box::new(|_| true);
+        let seam: WriteSeam = Box::new(|body: &Value, profile: &str| {
+            Ok(json!({"ok": true, "profile": profile, "model": body["config"]["model"]}))
+        });
+        let rest = Arc::new(crate::wire_gateway_bindings::build_dashboard_rest(
+            allow,
+            "default",
+            Some(seam),
+            None,
+            None,
+            None,
+        ));
+
+        // Delegated write: the seam's value is returned verbatim (minus secret masking).
+        assert!(dashboard_rest_handles("PUT", "/api/config"));
+        let outcome = rest.dispatch(
+            "PUT",
+            "/api/config",
+            &json!({"config": {"model": "gpt"}}),
+            &json!({}),
+        );
+        assert_eq!(outcome.status, 200);
+        assert_eq!(outcome.body["model"], json!("gpt"));
+        // A read route is not owned by the dashboard surface.
+        assert!(!dashboard_rest_handles("GET", "/api/config"));
+        assert!(!dashboard_rest_handles("PUT", "/api/unknown"));
+    }
+
+    #[test]
+    fn skill_injection_is_applied_once_via_the_turn_builder() {
+        let catalog = json!([{
+            "name": "deploy",
+            "source": "official",
+            "body": "DEPLOY BODY SERVER",
+            "home": "/homes/server",
+            "keywords": ["deploy"],
+            "frontmatter": {
+                "has_fence": true,
+                "name": "deploy",
+                "dir_name": "deploy",
+                "description": "Do one useful thing.",
+                "required_fields_present": true,
+                "has_tags": true
+            },
+            "path": {"skill_root": "/homes/server/skills/deploy", "relative_path": "SKILL.md"},
+            "activation": {"platform": "win32"}
+        }]);
+        let mut injector = crate::wire_gateway_bindings::build_skill_injector(
+            catalog,
+            SkillProfileScope {
+                profile: "default".to_string(),
+                home: "/homes/server".to_string(),
+                project: String::new(),
+            },
+            Vec::new(),
+        );
+        let first = turn_messages(
+            "please deploy now",
+            Some(&mut injector),
+            "adm-server-1",
+            100,
+        );
+        assert_eq!(first.len(), 3);
+        assert!(first[2].text_content().contains("DEPLOY BODY SERVER"));
+        // A replay with the same turn id appends nothing: the injected count stays at one.
+        let replay = turn_messages(
+            "please deploy now",
+            Some(&mut injector),
+            "adm-server-1",
+            100,
+        );
+        // On a replay with the same turn id `apply` appends nothing: replay equals the base.
+        assert_eq!(replay.len(), 2);
+        assert_eq!(injector.injected_count(), 1);
+        // Unbound builder leaves the original vector untouched.
+        let plain = turn_messages("hello", None, "adm-server-2", 100);
+        assert_eq!(plain.len(), 2);
+    }
+
+    #[test]
+    fn slash_answer_skips_the_llm_only_on_executor_success() {
+        let mut registry = std::collections::BTreeMap::new();
+        registry.insert("echo".to_string(), CommandSpec::any());
+        let runtime = build_slash_runtime("default", registry, |name, _args, _profile| {
+            if name == "echo" {
+                Ok(json!({"ok": true}))
+            } else {
+                Err(SlashError::ExecutorFailed)
+            }
+        });
+        // Executed -> verbatim string/JSON answer, so the caller may skip the model.
+        assert_eq!(
+            slash_turn_answer(Some(&runtime), "/echo hi", "default"),
+            Some(json!({"ok": true}).to_string())
+        );
+        // Refusal (unknown) / failure yield no answer, so the LLM turn still runs.
+        assert_eq!(
+            slash_turn_answer(Some(&runtime), "/missing", "default"),
+            None
+        );
+        // An unbound runtime and a non-slash line are ignored.
+        assert_eq!(slash_turn_answer(None, "/echo hi", "default"), None);
+        assert_eq!(
+            slash_turn_answer(Some(&runtime), "plain text", "default"),
+            None
+        );
+    }
+
+    #[test]
+    fn wire_errors_never_echo_secrets() {
+        const SECRET: &str = "sk-SERVER-DASH-SECRET";
+        let allow: AuthDecision = Box::new(|_| true);
+        let rest = crate::wire_gateway_bindings::build_dashboard_rest(
+            allow, "default", None, None, None, None,
+        );
+        let outcome = rest.dispatch(
+            "PUT",
+            "/api/config",
+            &json!({"config": {"api_key": SECRET}}),
+            &json!({}),
+        );
+        assert_eq!(outcome.status, 403);
+        let text = serde_json::to_string(&outcome.body).unwrap_or_default();
+        assert!(
+            !text.contains(SECRET),
+            "dashboard error leaked a secret: {text}"
+        );
     }
 }

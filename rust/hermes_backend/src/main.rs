@@ -60,6 +60,7 @@
 //!   hermes_backend portal info
 //!   hermes_backend slack manifest
 //!   hermes_backend serve --status
+//!   hermes_backend serve-platforms [--profile <id>]
 //!   hermes_backend serve-control --port 8792
 //!   hermes_backend send --list
 //!   hermes_backend secrets bitwarden|onepassword status
@@ -357,6 +358,14 @@ enum Command {
         port: u16,
         #[arg(long)]
         ticket_required: bool,
+    },
+    /// Opt-in bootstrap of the live platform clients. Admits no platform by
+    /// default: this CLI has no scoped secret seam, so no token provider is
+    /// fabricated and ingress wiring stays with the parent host.
+    ServePlatforms {
+        /// Bound profile used to stamp an adapter; defaults to `default`.
+        #[arg(long)]
+        profile: Option<String>,
     },
     /// Run the live control socket and print its discovery descriptor as JSON.
     /// All advertised facts come from these flags plus the injected config home.
@@ -662,6 +671,13 @@ async fn run() -> Result<()> {
     let parsed_cli = Cli::parse();
     let config = Config::from_env()?;
     let root = std::env::current_dir()?;
+    // Boot the durable persistence guards through the host wire helper. `open`
+    // only creates/verifies its private tables; no `claim_generation` probe is
+    // attempted because that CAS mutates durable state and would change boot
+    // behaviour. The handle stays unused until a host turn path binds it.
+    let _persistence_guards = hermes_backend::wire_gateway_bindings::build_persistence_guards(
+        config.home.join("guards.db"),
+    );
     let context = ToolContext {
         allowed_root: root,
         home: config.home.clone(),
@@ -951,53 +967,46 @@ async fn run() -> Result<()> {
                 api_mode: config.api_mode(),
                 max_turns: config.max_turns,
                 registry: Arc::new({
-                    // Live runners are host-injected; with no CDP transport / spawn closure they
-                    // stay fail-closed (the built-in stubs refuse), never fake a result.
-                    let child_runner: Option<
-                        std::sync::Arc<dyn hermes_backend::tools::ChildRunner>,
-                    > = None;
-                    let browser_runner: Option<
-                        std::sync::Arc<dyn hermes_backend::tools::BrowserRunner>,
-                    > = None;
-                    let vision_runner: Option<
-                        std::sync::Arc<dyn hermes_backend::tools::VisionAnalyzer>,
-                    > = None;
-                    let media_runner: Option<
-                        std::sync::Arc<dyn hermes_backend::tools::MediaBackend>,
-                    > = None;
-                    let base = Registry::builtin_with_live_runners(
-                        ToolContext {
-                            allowed_root: std::env::current_dir()?,
-                            home: config.home.clone(),
-                            read_max_chars: 100_000,
-                        },
-                        hermes_backend::native_exec::executor_with_approval(
-                            std::env::current_dir()?,
-                            approval.clone(),
-                            hermes_backend::native_exec::ApprovalExecConfig::enabled(),
-                        ),
-                        child_runner,
-                        browser_runner,
-                        vision_runner,
-                        media_runner,
-                    );
-                    // Derive the allowlist from this registry's own names: every builtin
-                    // is admitted for the bound profile, so the gate is active without
-                    // narrowing the served surface. `stable` is TTL-free by design, so
-                    // no clock is read here; the CLI registry above stays ungated.
+                    // The wire builder owns web gating, MCP collision checks and the
+                    // profile-bound gate. No live transport/spawn/seam is injected here,
+                    // so every optional capability stays on its fail-closed stub; the
+                    // sink keeps the existing approval-gated executor for non-web routes.
+                    // `web_opt_in` is false: this CLI exposes no explicit web flag or
+                    // config field, and no environment is read to invent one.
+                    let allowed_root = std::env::current_dir()?;
                     let bound_profile = config
                         .profile
                         .clone()
                         .unwrap_or_else(|| "default".to_string());
-                    let allowed_names: Vec<String> = base
-                        .names()
-                        .into_iter()
-                        .map(|name| name.to_string())
-                        .collect();
-                    base.with_gate(hermes_backend::tools::ToolGate::stable(
+                    let sink = hermes_backend::native_exec::executor_with_approval(
+                        allowed_root.clone(),
+                        approval.clone(),
+                        hermes_backend::native_exec::ApprovalExecConfig::enabled(),
+                    );
+                    let base = Registry::builtin_with_live_runners(
+                        ToolContext {
+                            allowed_root: allowed_root.clone(),
+                            home: config.home.clone(),
+                            read_max_chars: 100_000,
+                        },
+                        sink.clone(),
+                        None,
+                        None,
+                        None,
+                        None,
+                    );
+                    let facts = hermes_backend::wire_tool_session::ToolRuntimeFacts {
                         bound_profile,
-                        allowed_names,
-                    ))
+                        allowed_root,
+                        home: config.home.clone(),
+                        read_max_chars: 100_000,
+                        web_opt_in: false,
+                        ..hermes_backend::wire_tool_session::ToolRuntimeFacts::default()
+                    };
+                    hermes_backend::wire_tool_session::build_tool_runtime(facts, base, sink)
+                        .map_err(|reason| {
+                            hermes_backend::BackendError::Config(format!("{reason:?}"))
+                        })?
                 }),
             };
             // Bind the served profile explicitly. An invalid *explicit* name fails closed;
@@ -1099,6 +1108,42 @@ async fn run() -> Result<()> {
                 },
                 ..RestFacts::default()
             };
+            // Bind the profile-scoped session authority + delivery ledger through the
+            // wire helper (it opens/verifies both stores at profile-derived paths). On
+            // refusal keep the original fail-closed literals so boot never invents a
+            // store path or a delivery capability.
+            let (authority_binding, delivery_binding) =
+                match hermes_backend::wire_tool_session::build_session_bindings(
+                    &config.home,
+                    &profile,
+                    host_now_ms(),
+                ) {
+                    Ok(bindings) => (Some(bindings.authority), Some(bindings.delivery)),
+                    Err(_) => (
+                        Some(hermes_backend::gateway_server::AuthoritySpec {
+                            path: config.home.join("session_authority.db"),
+                            profile: profile.clone(),
+                            sessions: store.list().unwrap_or_default(),
+                            now_ms: host_now_ms(),
+                        }),
+                        Some(hermes_backend::gateway_server::DeliverySpec {
+                            path: config.home.join("delivery_ledger.db"),
+                            facts: hermes_backend::live_delivery_ledger::DeliveryFacts {
+                                now_ms: host_now_ms(),
+                                profile: profile.clone(),
+                                owner: hermes_backend::gateway_delivery::OwnerStampFacts {
+                                    pid: std::process::id() as i64,
+                                    started_at: Some(host_now_ms()),
+                                },
+                                alive_owners: Vec::new(),
+                                deliverable_platforms: Vec::new(),
+                                deliverable_targets: Vec::new(),
+                                dead_target_ids: Vec::new(),
+                            },
+                            binding: hermes_backend::gateway_server::DeliveryBinding::default(),
+                        }),
+                    ),
+                };
             serve(
                 plan,
                 facts,
@@ -1129,28 +1174,8 @@ async fn run() -> Result<()> {
                             ),
                         ),
                     )),
-                    authority: Some(hermes_backend::gateway_server::AuthoritySpec {
-                        path: config.home.join("session_authority.db"),
-                        profile: profile.clone(),
-                        sessions: store.list().unwrap_or_default(),
-                        now_ms: host_now_ms(),
-                    }),
-                    delivery: Some(hermes_backend::gateway_server::DeliverySpec {
-                        path: config.home.join("delivery_ledger.db"),
-                        facts: hermes_backend::live_delivery_ledger::DeliveryFacts {
-                            now_ms: host_now_ms(),
-                            profile: profile.clone(),
-                            owner: hermes_backend::gateway_delivery::OwnerStampFacts {
-                                pid: std::process::id() as i64,
-                                started_at: Some(host_now_ms()),
-                            },
-                            alive_owners: Vec::new(),
-                            deliverable_platforms: Vec::new(),
-                            deliverable_targets: Vec::new(),
-                            dead_target_ids: Vec::new(),
-                        },
-                        binding: hermes_backend::gateway_server::DeliveryBinding::default(),
-                    }),
+                    authority: authority_binding,
+                    delivery: delivery_binding,
                     config_writer: Some(hermes_backend::gateway_server::LiveConfigWriterBinding {
                         root: config.home.clone(),
                         allowed_keys: vec![
@@ -1189,9 +1214,30 @@ async fn run() -> Result<()> {
                     profile_scope: Some(hermes_backend::live_profile_scope::ProfileScope::new(
                         config.home.clone(),
                     )),
+                    ticket_gate: None,
+                    dashboard_rest: None,
+                    skill_injector: None,
+                    slash_runtime: None,
                 },
             )
             .await?;
+        }
+        Command::ServePlatforms { profile } => {
+            use hermes_backend::wire_platform_clients::{PlatformBootstrapFacts, bootstrap};
+            let bound_profile = profile.unwrap_or_else(|| "default".to_string());
+            // Fail closed: no explicit platform ids and no scoped token provider are
+            // injected here, so the bootstrap registers nothing. The parent host owns
+            // ingress and must supply real `PlatformClientSpec`s to admit a platform.
+            let facts = PlatformBootstrapFacts {
+                bound_profile,
+                allowed_platforms: Vec::new(),
+                ..PlatformBootstrapFacts::default()
+            };
+            let router = bootstrap(facts)
+                .map_err(|reason| hermes_backend::BackendError::Config(format!("{reason:?}")))?;
+            println!("registered platforms: {}", router.platforms().join(","));
+            // The router is local to this command: wiring it into a shared host state
+            // (and starting poll loops) stays with the parent, which owns the ingress.
         }
         Command::ServeControl {
             host,
