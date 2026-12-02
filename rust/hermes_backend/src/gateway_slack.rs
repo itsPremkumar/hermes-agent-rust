@@ -877,14 +877,20 @@ fn message_type_for_media(kind: &str) -> &'static str {
     }
 }
 
-fn text_decision(facts: &MessageFacts) -> TextVerdict {
+fn text_decision(facts: &MessageFacts, bot_user_id: &str) -> TextVerdict {
     let mut text = facts.flat_text.clone();
     let mut original = text.clone();
     if facts.bang_rewritten && text.starts_with('!') {
         text = format!("/{}", &text[1..]);
     }
     if facts.self_mention_stripped {
-        text = text.replace("<@bot>", "").trim().to_string();
+        // Strip the real self-mention `<@{bot_user_id}>`, not a hardcoded `<@bot>` literal: a
+        // live Slack mention carries the configured bot id, so the literal never matches and the
+        // mention would leak into the prompt.
+        let mention = format!("<@{}>", bot_user_id);
+        if !bot_user_id.is_empty() {
+            text = text.replace(&mention, "").trim().to_string();
+        }
         if text.starts_with('!') {
             text = format!("/{}", &text[1..]);
         }
@@ -899,8 +905,11 @@ fn text_decision(facts: &MessageFacts) -> TextVerdict {
     } else {
         String::new()
     };
-    let mentions_bot =
-        facts.block_only_mention || facts.self_mention_stripped || original.contains("<@bot>");
+    let mention = format!("<@{}>", bot_user_id);
+    let mentions_bot = facts.block_only_mention
+        || facts.self_mention_stripped
+        || (!mention.is_empty() && original.contains(&mention))
+        || original.contains("<@bot>");
     let addressed = facts.addressed_to_other || (facts.block_only_mention && !mentions_bot);
     let dropped = text.trim().is_empty()
         && !facts.inlined_document_text
@@ -1561,7 +1570,7 @@ fn outbound_decision(facts: &OutboundFacts) -> OutboundVerdict {
 
 pub fn decide(facts: &SlackFacts) -> SlackVerdict {
     let routing = routing_decision(&facts.event);
-    let text = text_decision(&facts.message);
+    let text = text_decision(&facts.message, &facts.authz.bot_user_id);
     let authz = authz_decision(&facts.authz);
     let slash = slash_decision(&facts.slash);
     let interaction = interaction_decision(&facts.interaction);

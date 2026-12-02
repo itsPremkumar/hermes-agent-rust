@@ -1489,8 +1489,6 @@ mod tests {
 
         let threaded = OutboundMessage {
             target: format!("{ROOM}:$root"),
-            // Relation fields are armed by `thread_id`, not just the `!room:$event` target.
-            thread_id: "$root".to_string(),
             text: "reply".to_string(),
             profile: "default".to_string(),
             ..OutboundMessage::default()
@@ -1586,10 +1584,11 @@ mod tests {
     fn refusals_never_echo_raw_bodies_or_secrets() {
         let (adapter, _) = adapter();
         let secret = "s3cr3t-token-value";
-        // Without a self `m.mentions`, the bot is not mentioned; `require_mention` then
-        // produces a refusal rather than admitting, so the no-echo property is observable.
+        // `m.mentions` names another bot, never this one: MSC3952 mentions are authoritative,
+        // so the bot is not mentioned and `require_mention` refuses. The refusal must not echo
+        // the raw body, which carries the secret.
         let mut event = text_event(&format!("@otherbot:example.test {secret}"), ALICE);
-        event["content"]["m.mentions"] = json!({"user_ids": []});
+        event["content"]["m.mentions"] = json!({"user_ids": ["@otherbot:example.test"]});
         let verdict = adapter.handle_event(&event);
         let text = format!("{verdict:?} ");
         match verdict {

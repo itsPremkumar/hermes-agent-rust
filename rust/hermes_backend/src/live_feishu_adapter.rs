@@ -1117,11 +1117,21 @@ impl FeishuAdapter {
             (String::new(), String::new())
         };
         let user_id = sender_ids.first().cloned().unwrap_or_default();
+        // A synthetic event's text IS its synthetic text: Python dispatches reactions and card
+        // clicks as a *separate* `MessageEvent(text=synthetic_text)` (`reaction:added:THUMBSUP`,
+        // `/card <tag> <json>`), so the agent must see that, not the underlying message content.
+        // Kinds Python builds a bespoke prompt for (meeting invite, drive comment) leave
+        // `synthetic_text` empty and keep the mention-stripped message text.
+        let text = if verdict.routing.synthetic_text.is_empty() {
+            verdict.mentions.text.clone()
+        } else {
+            verdict.routing.synthetic_text.clone()
+        };
         IngressVerdict::Admitted(AdmittedIngress {
             kind: verdict.routing.kind.clone(),
             chat_id: parsed.event.chat_id.clone(),
             thread_id: verdict.reply.session_thread_id.clone(),
-            text: verdict.mentions.text.clone(),
+            text,
             command,
             command_value,
             card_tag: {
@@ -1524,8 +1534,8 @@ mod tests {
             other => panic!("expected an admitted mention, got {other:?}"),
         };
         assert_eq!(ingress.text, "deploy now");
-        // `is_command` requires a leading `/`; bare `deploy` recovers no command.
-        // (Mention stripping itself works.) Production not changed.
+        // A command needs a leading `/` (Python `MessageEvent.is_command`), so a bare
+        // `deploy` recovers no command; the `/status` case below recovers one.
         assert_eq!(ingress.command, "");
 
         let mut command = base_event();
@@ -1552,9 +1562,8 @@ mod tests {
             other => panic!("expected an admitted reaction, got {other:?}"),
         };
         assert_eq!(ingress.kind, "reaction");
-        // `text` is the mention-stripped message; `routing.synthetic_text`
-        // (`reaction:added:THUMBSUP`) is not used for `text`. Production not changed.
-        assert_eq!(ingress.text, "hello");
+        // Synthetic events carry their synthetic text, not the underlying message content.
+        assert_eq!(ingress.text, "reaction:added:THUMBSUP");
         assert!(ingress.synthetic);
         assert!(!fake.lookups.borrow().is_empty());
 

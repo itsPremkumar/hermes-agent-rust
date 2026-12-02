@@ -1188,7 +1188,10 @@ pub fn resolve_send_target(facts: &SendTargetFacts) -> SendTargetDecision {
     if !facts.reply_to_event_id.is_empty() {
         relation_fields.push("m.in_reply_to".to_string());
     }
-    if !facts.thread_id.is_empty() {
+    // A `!room:$event` ref is a THREAD ref: Python's `_parse_send_target` returns the event
+    // id as the caller's `thread_id`, and `_apply_relation_metadata` then arms `m.thread` from
+    // it. Arming only on an explicit `thread_id` would drop the relation for the target form.
+    if !facts.thread_id.is_empty() || event_id.is_some() {
         for field in ["rel_type", "event_id", "is_falling_back"] {
             relation_fields.push(field.to_string());
         }

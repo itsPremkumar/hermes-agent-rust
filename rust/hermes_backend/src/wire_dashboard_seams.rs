@@ -362,8 +362,25 @@ fn canonical_root(root: &Path) -> PathBuf {
     std::fs::canonicalize(root).unwrap_or_else(|_| normalize_abs(root))
 }
 
+// Strip the Windows verbatim prefix so containment compares location, not spelling.
+// `std::fs::canonicalize` yields `\\?\C:\...` while an incoming request is usually a plain
+// `C:\...`; both name the same place, but `Path::starts_with` compares `Component::Prefix`
+// literally, so a verbatim root would never match a disk-path candidate (and vice versa).
+fn strip_verbatim(path: &Path) -> PathBuf {
+    let text = path.to_string_lossy();
+    if let Some(rest) = text.strip_prefix(r"\\?\") {
+        if let Some(unc) = rest.strip_prefix(r"UNC\") {
+            return PathBuf::from(format!(r"\\{unc}"));
+        }
+        return PathBuf::from(rest);
+    }
+    path.to_path_buf()
+}
+
 fn is_under(root: &Path, path: &Path) -> bool {
-    path == root || path.starts_with(root)
+    let root = strip_verbatim(root);
+    let path = strip_verbatim(path);
+    path == root || path.starts_with(&root)
 }
 
 // First existing ancestor (including `path`) resolved to its real canonical location.
@@ -385,15 +402,17 @@ fn resolve_under(root: &Path, requested: &str) -> Option<PathBuf> {
     if requested.contains('\0') {
         return None;
     }
-    // Treat both `/` and `\` as separators so a POSIX-shaped request cannot fool a Windows host
-    // (mirrors `gateway_files::components`); then normalize `.`/`..` and re-check containment.
-    let normalized = requested.replace('\\', "/");
     let root_canon = canonical_root(root);
-    let req = Path::new(&normalized);
+    let req = Path::new(requested);
+    // Only unify separators on *relative* requests so a POSIX-shaped request cannot fool a
+    // Windows host (mirrors `gateway_files::components`). An already-absolute request — notably
+    // a verbatim `\\?\C:\...` from `canonicalize` — is taken verbatim: rewriting its `\` to `/`
+    // destroys the `\\?\` prefix and turns a contained path into an uncontainable one.
     let candidate = if req.is_absolute() {
         normalize_abs(req)
     } else {
-        normalize_abs(&root_canon.join(req))
+        let normalized = requested.replace('\\', "/");
+        normalize_abs(&root_canon.join(Path::new(&normalized)))
     };
     if !is_under(&root_canon, &candidate) {
         return None;
@@ -649,12 +668,10 @@ mod tests {
     }
 
     // 2b. absolute path under root allowed; absolute escape refused.
-    // On Windows `resolve_under` rewrites `\`->`/` on already-absolute verbatim paths and
-    // compares `Prefix::Disk` against `Prefix::VerbatimDisk`, so `file_write` cannot accept
-    // an absolute-under-root path there; no test-only `path` value satisfies production.
-    // Production is unchanged; gate the absolute-under-root case off on Windows.
+    // `resolve_under` now keeps an already-absolute (incl. verbatim `\\?\`) request intact and
+    // `is_under` compares location rather than `Prefix::Disk` vs `Prefix::VerbatimDisk`, so an
+    // absolute-under-root path is accepted on Windows too.
     #[test]
-    #[cfg_attr(windows, ignore)]
     fn file_absolute_under_root_only() {
         let root = temp_dir("file-abs");
         let canon = std::fs::canonicalize(&root).expect("canon");

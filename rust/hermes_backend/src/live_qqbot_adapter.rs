@@ -575,13 +575,14 @@ fn reason_to_error(reason: &str) -> QqbotError {
             QqbotError::MalformedEvent
         }
         "unbound_profile" | "parked_profile" | "profile_mismatch" => QqbotError::UnboundProfile,
-        "unknown_channel" => QqbotError::UnauthorizedChannel,
+        "unknown_channel" | "group_not_allowed" | "unknown_chat_type" | "missing_target" => {
+            QqbotError::UnauthorizedChannel
+        }
         "wrong_bot_intake" | "wrong_bot_delivery" => QqbotError::WrongBot,
-        "group_not_allowed" | "sender_not_allowed" | "dm_not_admitted" | "dm_not_opted_in"
-        | "group_policy" | "dm_policy" | "route_disabled" => QqbotError::UnauthorizedUser,
+        "sender_not_allowed" | "dm_not_admitted" | "dm_not_opted_in" | "group_policy"
+        | "dm_policy" | "route_disabled" => QqbotError::UnauthorizedUser,
         "guild_media_unsupported" => QqbotError::UnsupportedMedia,
         "not_connected" => QqbotError::NoTransport,
-        "unknown_chat_type" | "missing_target" => QqbotError::UnauthorizedChannel,
         _ => QqbotError::Declined,
     }
 }
@@ -1456,11 +1457,12 @@ mod tests {
 
         let mut raw = event("GUILD_MESSAGE_CREATE");
         raw["d"]["channel_id"] = json!("ch-2");
-        // `channel_known` (via allowed guild) passes; the group allowlist then refuses
-        // with `group_not_allowed` -> UnauthorizedUser, still fail-closed.
+        // `channel_known` passes via the allowed guild, so admission falls through to the
+        // group allowlist: `ch-2` is not a known target and `group_not_allowed` is a
+        // channel refusal, not a sender refusal.
         assert_eq!(
             adapter.handle_event(&raw),
-            IngressVerdict::Refused(QqbotError::UnauthorizedUser)
+            IngressVerdict::Refused(QqbotError::UnauthorizedChannel)
         );
 
         let mut raw = event("GUILD_MESSAGE_CREATE");

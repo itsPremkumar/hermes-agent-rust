@@ -482,8 +482,11 @@ fn s(raw: &Value, key: &str) -> String {
         .to_string()
 }
 
+// `raw` is already the injected `_hermes` object (callers bind `activity.get("_hermes")`), so a
+// field is read directly off it. Looking up `_hermes` again here would double-deref to
+// `activity._hermes._hermes.<key>` and silently read nothing for a correctly-stamped activity.
 fn host_field<'a>(raw: &'a Value, key: &str) -> Option<&'a Value> {
-    raw.get("_hermes").and_then(|host| host.get(key))
+    raw.get(key)
 }
 
 fn host_str(raw: &Value, key: &str) -> String {
@@ -1815,7 +1818,6 @@ mod tests {
             "recipient": {"id": "28:app-123"},
             "conversation": {"id": "19:thread@tacv2", "conversationType": "personal"},
             "_hermes": {
-                "_hermes": {
                 "kind": "meeting",
                 "meeting_id": "meeting-9",
                 "artifact_types": ["transcript"],
@@ -1824,7 +1826,6 @@ mod tests {
                 "artifact_download": [true],
                 "artifact_stamps": ["2026-01-02"],
                 "transcript_chars": 500
-                }
             }
         });
         let admitted = match adapter.handle_activity(&activity) {
@@ -1853,8 +1854,8 @@ mod tests {
     fn wrong_bot_is_refused_from_both_seams() {
         let (adapter, _) = adapter();
         let mut stamped = message_activity("hello");
-        // `host_field` reads inside `_hermes`; nest the injected facts one level deeper.
-        stamped["_hermes"] = json!({"_hermes": {"bot_id": "28:other-app"}});
+        // `host_field` reads the injected `_hermes` object directly; stamp it at one level.
+        stamped["_hermes"] = json!({"bot_id": "28:other-app"});
         assert_eq!(
             adapter.handle_activity(&stamped),
             IngressVerdict::Refused(TeamsError::WrongBot)
@@ -1878,10 +1879,8 @@ mod tests {
             "type": "message",
             "value": [{"id": "receipt-1", "resource": "chats/19:thread", "clientState": "state"}],
             "_hermes": {
-                "_hermes": {
                 "kind": "webhook", "signature": "bad-signature",
                 "client_state_valid": true, "scheduler_bound": true
-                }
             }
         });
         assert_eq!(
@@ -1898,10 +1897,8 @@ mod tests {
             "type": "message",
             "value": [{"id": "receipt-1", "resource": "chats/19:thread", "clientState": "state"}],
             "_hermes": {
-                "_hermes": {
                 "kind": "webhook", "signature": "good-signature",
                 "subscription_id": "sub-1", "client_state_valid": true, "scheduler_bound": true
-                }
             }
         });
         let admitted = match adapter.handle_activity(&activity) {
@@ -2015,7 +2012,7 @@ mod tests {
         let adapter = TeamsAdapter::with_transport(config(), transport);
 
         let mut stamped = message_activity(secret);
-        stamped["_hermes"] = json!({"_hermes": {"bot_id": secret}});
+        stamped["_hermes"] = json!({"bot_id": secret});
         let verdict = adapter.handle_activity(&stamped);
         let error = match &verdict {
             IngressVerdict::Refused(error) => *error,

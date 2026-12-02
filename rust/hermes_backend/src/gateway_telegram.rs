@@ -233,6 +233,10 @@ pub struct AuthFacts {
     pub delivery_profile: String,
     pub delivery_adapter_present: bool,
     pub chat_known: bool,
+    /// True when the facts were synthesized by the adapter for its OWN outbound dispatch.
+    /// There is no inbound sender, so the `allow_from` rung (which admits *human* senders)
+    /// does not apply; every profile, chat, bot and delivery guard still does.
+    pub internal_origin: bool,
 }
 
 impl AuthFacts {
@@ -262,6 +266,7 @@ impl AuthFacts {
             delivery_profile: string(raw, "delivery_profile"),
             delivery_adapter_present: boolean(raw, "delivery_adapter_present"),
             chat_known: boolean(raw, "chat_known"),
+            internal_origin: boolean(raw, "internal_origin"),
         }
     }
 }
@@ -819,9 +824,13 @@ fn auth_decision(facts: &AuthFacts) -> AuthVerdict {
         allow.extend(facts.group_allow_from.iter().cloned());
     }
     let allow_present = facts.allow_from_present || (is_group && facts.group_allow_from_present);
-    let admit_reason = if allow_present
-        && (contains(&allow, &facts.user_id) || contains(&allow, "*"))
-    {
+    let admit_reason = if facts.internal_origin {
+        // The adapter's own outbound dispatch: there is no inbound sender to authorize, so
+        // the `allow_from` / env / pairing rungs (which exist to admit *human* senders) are
+        // not consulted. Python never builds an auth context for an outbound send at all.
+        // Every guard above still ran: scope, known chat, served profile and sender presence.
+        "internal_origin_grant"
+    } else if allow_present && (contains(&allow, &facts.user_id) || contains(&allow, "*")) {
         "allowlist_grant"
     } else if !facts.env_allowed_users.is_empty()
         && contains(&facts.env_allowed_users, &facts.user_id)

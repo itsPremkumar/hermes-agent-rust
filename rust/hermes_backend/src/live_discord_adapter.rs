@@ -256,12 +256,21 @@ fn coerce_allow(raw: &[String]) -> Vec<String> {
     values
 }
 
-// Mirror of the pure core's `strip_discord_mentions`: consume `<@id>`, `<@!id>`,
-// `<@&id>` and `<#id>` forms, then collapse whitespace. Never echoes the raw
-// body into an error; this is the admitted text only.
+// Consume `<@id>`, `<@!id>`, `<@&id>` and `<#id>` forms, then collapse whitespace. Never
+// echoes the raw body into an error; this is the admitted text only.
+// Python `_self_is_explicitly_mentioned` + `normalized_content.replace(f"<@{bot_id}>", "")`:
+// the receiving bot's own mention is removed by EXACT id first — a real Discord id is numeric,
+// but the token is not guaranteed to be digits-only, so a `\d+`-shaped stripper alone is not
+// Python parity. Other users' digit-id mentions are then stripped.
 #[allow(dead_code)]
-fn strip_mentions(text: &str) -> String {
-    let chars: Vec<char> = text.chars().collect();
+fn strip_mentions(text: &str, bot_id: &str) -> String {
+    let mut owned = text.to_string();
+    if !bot_id.is_empty() {
+        owned = owned
+            .replace(&format!("<@{bot_id}>"), "")
+            .replace(&format!("<@!{bot_id}>"), "");
+    }
+    let chars: Vec<char> = owned.chars().collect();
     let mut out: Vec<char> = Vec::new();
     let mut index = 0usize;
     while index < chars.len() {
@@ -658,7 +667,7 @@ impl DiscordAdapter {
             String::new()
         };
         IngressVerdict::Admitted(InboundEvent {
-            text: strip_mentions(&raw_text),
+            text: strip_mentions(&raw_text, self.config.bot_id.trim()),
             channel_id: verdict.identity.chat_id.clone(),
             thread_id: verdict.identity.session_thread_id.clone(),
             parent_id: verdict.identity.parent_chat_id.clone(),
@@ -983,7 +992,7 @@ mod tests {
     fn base_event() -> Value {
         json!({
             "bot_id": "bot-1",
-            "content": "<@123456789> deploy now",
+            "content": "<@bot-1> deploy now",
             "event": {
                 "kind": "message", "message_id": "m1", "channel_id": "c1", "guild_id": "g1",
                 "message_type": "default", "has_actor": true, "self_authored": false,

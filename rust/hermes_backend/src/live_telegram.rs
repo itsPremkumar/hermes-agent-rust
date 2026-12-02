@@ -707,6 +707,9 @@ fn extract_media(message: Option<&Value>) -> (String, i64, bool, bool) {
     (String::new(), 0, false, caption_present)
 }
 
+// `internal_origin` distinguishes the adapter's own synthesized outbound dispatch from an
+// inbound human sender; see `gateway_telegram::AuthFacts::internal_origin`.
+#[allow(clippy::too_many_arguments)]
 fn auth_value(
     config: &TelegramConfig,
     user_id: String,
@@ -715,6 +718,7 @@ fn auth_value(
     mentioned_bot: bool,
     chat_known: bool,
     transport_present: bool,
+    internal_origin: bool,
 ) -> Value {
     json!({
         "user_id": user_id,
@@ -741,6 +745,7 @@ fn auth_value(
         "delivery_profile": config.delivery_profile,
         "delivery_adapter_present": transport_present,
         "chat_known": chat_known,
+        "internal_origin": internal_origin,
     })
 }
 
@@ -845,6 +850,7 @@ fn facts_for_update(
         mentioned_bot,
         known,
         transport_present,
+        false,
     );
 
     let identity = json!({
@@ -1052,6 +1058,7 @@ impl TelegramAdapter {
             "dm".to_string(),
             false,
             false,
+            true,
             true,
             true,
         );
@@ -1269,8 +1276,10 @@ mod tests {
         let mut config = TelegramConfig::new("bot1", "hermes_bot", "default");
         config.chats_configured = true;
         config.allowed_chats = vec!["12345".to_string()];
-        // Admit the synthetic dispatch sender used by `TelegramAdapter::dispatch`.
-        config.allow_from = vec!["42".to_string(), DISPATCH_SENDER.to_string()];
+        // Deliberately does NOT list `DISPATCH_SENDER`: the adapter's own outbound dispatch
+        // must clear the sender allowlist on its `internal_origin`, exactly as Python never
+        // applies `allow_from` to an outbound send.
+        config.allow_from = vec!["42".to_string()];
         config.allow_from_present = true;
         config.command_entries = vec![("confirm".to_string(), "Confirm".to_string())];
         config

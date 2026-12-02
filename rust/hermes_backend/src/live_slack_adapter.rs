@@ -1286,9 +1286,8 @@ mod tests {
             other => panic!("expected admission, got {other:?}"),
         };
         assert_eq!(admitted.kind, "app_mention");
-        // Production strips only literal `<@bot>`, not the real `<@{bot_user_id}>`;
-        // admission is still gated on `<@Ubot>`. Assert actual (production not changed).
-        assert_eq!(admitted.text, "<@Ubot> hello there");
+        // The real self-mention `<@{bot_user_id}>` is stripped from the prompt text.
+        assert_eq!(admitted.text, "hello there");
         assert_eq!(admitted.channel_id, "C01234567");
         assert_eq!(admitted.thread_ts, "171.000001");
         assert_eq!(admitted.user_id, "Ualice");
