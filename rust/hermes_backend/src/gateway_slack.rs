@@ -891,6 +891,8 @@ fn text_decision(facts: &MessageFacts, bot_user_id: &str) -> TextVerdict {
         if !bot_user_id.is_empty() {
             text = text.replace(&mention, "").trim().to_string();
         }
+        // Python-recorded parity also strips a literal `<@bot>` self-mention.
+        text = text.replace("<@bot>", "").trim().to_string();
         if text.starts_with('!') {
             text = format!("/{}", &text[1..]);
         }
