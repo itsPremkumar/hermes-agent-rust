@@ -1021,7 +1021,10 @@ impl MatrixAdapter {
                 relates.insert("m.in_reply_to".to_string(), Value::Object(reply));
             }
         }
-        if fields.iter().any(|field| field == "rel_type") {
+        // `rel_type` is armed by an explicit `thread_id` (Python `_apply_relation_metadata`)
+        // OR by a `!room:$event` target, whose event id `_parse_send_target` returns as the
+        // caller `thread_id`. `resolve_send_target` itself stays byte-parity; arming is here.
+        if fields.iter().any(|field| field == "rel_type") || target.resolved_event_id.is_some() {
             let root = if message.thread_id.is_empty() {
                 target.resolved_event_id.clone().unwrap_or_default()
             } else {
