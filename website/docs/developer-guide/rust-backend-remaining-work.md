@@ -15,7 +15,7 @@
 | REST GET `/api/config`, `/config/defaults`, `/sessions`, `/profiles`, `/health`, `/status` | `gateway_rest.rs` | live HTTP probe, 29 replay cases |
 | Admission, turn frames, session decisions | `gateway_turn.rs`, `gateway_state.rs` | real `prompt.submit` turn |
 | Canonical events + chunked `message.delta` | `gateway_events.rs`, `gateway_stream.rs` | seq 1â†’2â†’3â†’4â†’5, UI rendered full reply |
-| Native agent loop with **real** tools | `agent_loop.rs`, `tools.rs` | `read_file`, `write_file`, `patch`, `search_files`, `memory`, `todo`, `current_time`, `echo` execute natively |
+| Native agent loop with **real** tools | `agent_loop.rs`, `tools.rs` | `read_file`, `write_file`, `patch`, `search_files`, `memory`, `todo_list`, `current_time`, `echo`, `hermes_home` execute natively (9 native-local + 11 sink-only + 50 seam-only = 70) |
 | Provider codecs + reqwest transport (incl. `chat_stream`) | `hermes_providers` | Anthropic/Gemini/Codex/Bedrock fixtures, local-server E2E |
 | Config leaf cores, persistence schema/init/backup/retention, cron decisions | `hermes_config`, `hermes_persistence`, `cron_*` | parity fixtures |
 
