@@ -413,9 +413,30 @@ pub fn auxiliary_task_config(facts: &TaskConfigFacts) -> TaskConfigVerdict {
 
 impl TaskConfigVerdict {
     /// `json.dumps(config, sort_keys=True, ensure_ascii=False, separators=(",", ":"))`
-    /// as recorded by the fixture generator. `serde_json`'s default map is key
-    /// ordered, so its compact serialization matches byte for byte.
+    /// as recorded by the fixture generator. Keys are sorted recursively here
+    /// rather than relying on `serde_json`'s default map: when any workspace
+    /// crate enables `serde_json/preserve_order`, feature unification switches
+    /// `Map` to insertion order, which would silently drop `sort_keys=True`.
     pub fn config_canonical(&self) -> String {
-        serde_json::to_string(&self.config).unwrap_or_default()
+        serde_json::to_string(&sorted_json_keys(&self.config)).unwrap_or_default()
+    }
+}
+
+/// Recursively sort object keys, matching Python `json.dumps(sort_keys=True)`.
+fn sorted_json_keys(value: &serde_json::Value) -> serde_json::Value {
+    match value {
+        serde_json::Value::Object(map) => {
+            let mut keys: Vec<&String> = map.keys().collect();
+            keys.sort();
+            let mut sorted = serde_json::Map::with_capacity(map.len());
+            for key in keys {
+                sorted.insert(key.clone(), sorted_json_keys(&map[key]));
+            }
+            serde_json::Value::Object(sorted)
+        }
+        serde_json::Value::Array(items) => {
+            serde_json::Value::Array(items.iter().map(sorted_json_keys).collect())
+        }
+        other => other.clone(),
     }
 }

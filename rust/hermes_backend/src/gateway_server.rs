@@ -6,7 +6,7 @@
 //! with `MethodNotFound`. No TLS, origin check, ticket redemption, events,
 //! fragmentation or streaming Ã¢â‚¬â€ see `website/docs/developer-guide/rust-gateway-wiring.md`.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -70,10 +70,11 @@ use crate::gateway_replay::{
 };
 use crate::gateway_rest::{RestFacts, RestRequest, dispatch as rest_dispatch};
 use crate::gateway_transport::{
-    ClientFrame, GatewayFacts, GatewayRpcRequest, GatewayRpcResponse, ServePlan, UpgradeDecision,
-    dispatch, error_envelope, method_not_found_envelope, parse_client_frame, parse_rpc_request,
-    parse_upgrade_request, rejection_response, reply_to_client_frame, server_text_frame,
-    success_envelope, switching_protocols_response, upgrade_decision,
+    ClientFrame, GatewayFacts, GatewayRpcRequest, GatewayRpcResponse, JSONRPC_INVALID_PARAMS,
+    ServePlan, UpgradeDecision, dispatch, error_envelope, method_not_found_envelope,
+    parse_client_frame, parse_rpc_request, parse_upgrade_request, rejection_response,
+    reply_to_client_frame, server_text_frame, success_envelope, switching_protocols_response,
+    upgrade_decision,
 };
 use crate::gateway_turn::{METHOD_PROMPT_SUBMIT, canonical_result};
 use crate::live_compaction::{
@@ -105,7 +106,7 @@ use crate::rpc_handlers_d::{
 };
 use crate::rpc_handlers_e::{HistoryRowE, RpcFactsE, SessionFactsE, SessionStatusE};
 use crate::wire_gateway_bindings::{
-    WireRefusal, admit_upgrade, apply_turn_injection, maybe_execute,
+    WireRefusal, admit_upgrade, apply_turn_injection, command_dispatch, maybe_execute,
 };
 use crate::{
     LlmClient, Message, Registry, SessionStore, final_answer, new_session_id, run_turn,
@@ -1017,6 +1018,64 @@ fn slash_output_text(output: &Value) -> Option<String> {
         Value::String(_) | Value::Null => None,
         other => serde_json::to_string(other).ok(),
     }
+}
+
+/// `command.dispatch` `{name,arg}` method name (also catalogued in `hermes_contracts`).
+/// Mutating slash dispatch served here in `hermes_backend`, NOT in the deterministic
+/// `hermes_contracts::rpc_dispatch` (`write_methods_remain_unimplemented`).
+pub const METHOD_COMMAND_DISPATCH: &str = "command.dispatch";
+
+/// Server-error code for `command.dispatch` with no backing slash runtime. Honest
+/// no-backing refusal; `executed` is never claimed without a real `SlashRuntime::execute`.
+const RPC_COMMAND_DISPATCH_NO_BACKING: i32 = -32000;
+
+// `command.dispatch` `{name,arg}` -> bound `SlashRuntime`.
+//
+// Research-verified dispatch site: NOT `handle_session_method`. The live RPC loop
+// dispatches on `rpc_batch_owner(&request.method)` -> `dispatch_d`/`dispatch_a`/
+// `dispatch_b`/`dispatch_c`/`dispatch_e` -> `boot_dispatch`/`desktop_dispatch`/
+// `dispatch_cron` -> `dispatch(&facts,&request)`. `command.dispatch` is in none of
+// those tables, so this own-name arm runs first; `commands.catalog` is the separate
+// read-only arm served by `gateway_boot` + `rpc_handlers_d::METHOD_COMMANDS_CATALOG`.
+// `SlashRuntime` access: `fences.slash_runtime` (`Option<SlashRuntime>`, immutable,
+// executor shared internally); bound profile: `fences.bound_profile`. `SlashFacts`
+// is built from the bound profile (actor == bound profile; capabilities empty).
+// Response shape: `success_envelope` `result(...)` / `error_envelope`.
+//
+// JSON-RPC param shape validation is local; no secret echo; no request `profile`
+// is trusted (profile authority is `fences.bound_profile` vs `SlashRuntime::profile`).
+fn command_dispatch_response(
+    request: &GatewayRpcRequest,
+    fences: &LiveFences,
+) -> GatewayRpcResponse {
+    let id = &request.id;
+    let invalid_params = || error_envelope(id, JSONRPC_INVALID_PARAMS, "invalid_params");
+    let Some(params) = request.params.as_object() else {
+        return invalid_params();
+    };
+    let name = match params.get("name") {
+        Some(Value::String(name)) => name.clone(),
+        _ => return invalid_params(),
+    };
+    let arg = match params.get("arg") {
+        None | Some(Value::Null) => String::new(),
+        Some(Value::String(arg)) => arg.clone(),
+        Some(_) => return invalid_params(),
+    };
+    // Honest no-backing refusal: `command.dispatch` never fabricates execution.
+    let Some(runtime) = fences.slash_runtime.as_ref() else {
+        return error_envelope(
+            id,
+            RPC_COMMAND_DISPATCH_NO_BACKING,
+            "command.dispatch has no backing slash runtime",
+        );
+    };
+    let facts = SlashFacts {
+        capabilities: BTreeSet::new(),
+        actor_profile: (!fences.bound_profile.trim().is_empty())
+            .then(|| fences.bound_profile.clone()),
+    };
+    command_dispatch(runtime, id, &name, &arg, &facts)
 }
 
 // A bound slash runtime may answer a slash line itself. The parser/gate/executor are the wire
@@ -2404,7 +2463,11 @@ async fn handle(
                     // Four new batches first (D, A, B, C), then the original tables as final
                     // fallbacks. `rpc_batch_owner` is the one predicate used by every new branch.
                     let batch = rpc_batch_owner(&request.method);
-                    let response = if batch == Some("d") {
+                    let response = if request.method == METHOD_COMMAND_DISPATCH {
+                        // `command.dispatch` `{name,arg}` -> bound slash runtime; not a
+                        // `rpc_batch_owner` member and not served in contracts.
+                        command_dispatch_response(&request, &fences)
+                    } else if batch == Some("d") {
                         // Build and drop D inside this await-free arm: its delegate trait objects
                         // are not Send, so the value must not live across a later `.await`.
                         let agent = Some(AgentStatusFactsD {

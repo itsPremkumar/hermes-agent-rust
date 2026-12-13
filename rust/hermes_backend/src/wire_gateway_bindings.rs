@@ -27,12 +27,18 @@ use std::sync::Arc;
 use serde_json::Value;
 
 use crate::gateway_tickets::TicketScope;
-use crate::gateway_transport::UpgradeReject;
+use crate::gateway_transport::{
+    GatewayRpcError, GatewayRpcResponse, JSONRPC_INVALID_PARAMS, JSONRPC_VERSION, UpgradeReject,
+    success_envelope,
+};
 use crate::live_control_socket::TicketStore;
 use crate::live_dashboard_rest::{AuthDecision, DashboardRest, WriteSeam};
 use crate::live_persistence_guards::{PersistenceGuards, PersistenceGuardsError};
 use crate::live_skill_injector::{ProfileScope, SkillInjector, TurnFacts};
-use crate::live_slash_runtime::{CommandSpec, SlashError, SlashFacts, SlashResult, SlashRuntime};
+use crate::live_slash_runtime::{
+    CommandSpec, SlashError, SlashFacts, SlashRefusal, SlashResult, SlashRuntime,
+    command_dispatch_admission,
+};
 use crate::live_ticket_gate::{
     TicketAdmission, TicketGate, TicketRefusal, upgrade_reject as ticket_upgrade_reject,
 };
@@ -322,6 +328,142 @@ where
 pub fn maybe_execute(runtime: &SlashRuntime, raw_text: &str, facts: &SlashFacts) -> SlashResult {
     let parse = runtime.parse(raw_text);
     runtime.execute(&parse, facts)
+}
+
+// --------------------------------------------------------------------------- #
+// `command.dispatch` RPC -> existing slash runtime
+// --------------------------------------------------------------------------- #
+
+/// Catalogued `command.dispatch` method name (`hermes_contracts::rpc_methods::METHODS`).
+///
+/// `command.dispatch` `{name,arg}` is a MUTATING method served by `hermes_backend`
+/// against the bound [`SlashRuntime`]; it is intentionally NOT registered in
+/// `hermes_contracts::rpc_dispatch` (`write_methods_remain_unimplemented`).
+pub const COMMAND_DISPATCH_METHOD: &str = "command.dispatch";
+
+/// Server-error code for a closed slash refusal / executor failure. The class is
+/// named by a static string; no input, profile, secret or executor text rides along.
+pub const RPC_COMMAND_DISPATCH_REFUSED: i32 = -32000;
+
+/// Build the raw slash line exactly as `command_dispatch_admission` does, so the
+/// pure admission and the live execution re-parse the same bytes.
+fn raw_command_line(trimmed_name: &str, arg: &str) -> String {
+    if arg.is_empty() {
+        format!("/{trimmed_name}")
+    } else {
+        format!("/{trimmed_name} {arg}")
+    }
+}
+
+/// Static, closed message for a [`SlashError`]; carries no executor text.
+fn slash_error_message(error: SlashError) -> &'static str {
+    match error {
+        SlashError::ExecutorFailed => "slash executor failed",
+        SlashError::ExecutorRefused => "slash executor refused",
+    }
+}
+
+/// JSON-RPC code for a [`SlashRefusal`]. `invalid_params` uses `-32602`; every
+/// other closed refusal uses the server-error code. No numeric maps to a fake success.
+fn refusal_code(refusal: SlashRefusal) -> i32 {
+    match refusal {
+        SlashRefusal::EmptyCommand | SlashRefusal::Malformed => JSONRPC_INVALID_PARAMS,
+        _ => RPC_COMMAND_DISPATCH_REFUSED,
+    }
+}
+
+fn command_dispatch_error(
+    id: &Value,
+    code: i32,
+    message: &'static str,
+    data: Value,
+) -> GatewayRpcResponse {
+    GatewayRpcResponse {
+        jsonrpc: JSONRPC_VERSION.to_string(),
+        id: id.clone(),
+        result: None,
+        error: Some(GatewayRpcError {
+            code,
+            message: message.to_string(),
+            data: Some(data),
+        }),
+    }
+}
+
+fn command_dispatch_refused(id: &Value, refusal: SlashRefusal) -> GatewayRpcResponse {
+    let class = refusal.as_str();
+    command_dispatch_error(
+        id,
+        refusal_code(refusal),
+        class,
+        serde_json::json!({ "dispatched": false, "executed": false, "refused": class }),
+    )
+}
+
+/// `command.dispatch` `{name,arg}` -> [`SlashRuntime`], honestly.
+///
+/// Two layers, both reusing the SAME pure gate (no reimplemented executor, no
+/// second admission):
+///   1. [`command_dispatch_admission`] (Part A): pure, no I/O, no executor, no
+///      secret echo; yields the `CommandDispatchTarget { canonical, args }`. A
+///      refusal short-circuits; the executor is NOT called.
+///   2. [`maybe_execute`]: the real `SlashRuntime::execute`, called exactly once
+///      after admission; its `SlashResult` is mapped verbatim.
+///
+/// `SlashResult` mapping (no fabricated success, `executed:true` ONLY when a real
+/// `SlashRuntime::execute` returned `Ok`):
+///   * `SlashResult::Executed { output }` -> `success_envelope`, `dispatched:true`,
+///     `executed:true`, verbatim `output`, `canonical`, `args`.
+///   * `SlashResult::Refused(SlashRefusal)` -> typed error, message = `as_str()`
+///     (`unsupported_command` / `invalid_params` / `profile_mismatch` /
+///     `permission_denied`), `dispatched:false`, `executed:false`.
+///   * `SlashResult::Failed(SlashError)` -> typed error, static message,
+///     `dispatched:true`, `executed:false`.
+///
+/// `facts` are the caller's (`SlashFacts` from the bound profile); `name`/`arg`
+/// are never echoed in an error; `id` is echoed verbatim.
+pub fn command_dispatch(
+    runtime: &SlashRuntime,
+    id: &Value,
+    name: &str,
+    arg: &str,
+    facts: &SlashFacts,
+) -> GatewayRpcResponse {
+    let trimmed_name = name.trim();
+    // (1) Part A pure admission on this runtime's own profile + registry.
+    let admission = command_dispatch_admission(
+        trimmed_name,
+        arg,
+        facts,
+        runtime.profile(),
+        runtime.registry(),
+    );
+    let target = match admission {
+        Ok(target) => target,
+        Err(refusal) => return command_dispatch_refused(id, refusal),
+    };
+    // (2) Real execution through the existing slash runtime.
+    let raw = raw_command_line(trimmed_name, arg);
+    match maybe_execute(runtime, &raw, facts) {
+        SlashResult::Executed { output } => success_envelope(
+            id,
+            serde_json::json!({
+                "method": COMMAND_DISPATCH_METHOD,
+                "canonical": target.canonical,
+                "args": target.args,
+                "dispatched": true,
+                "executed": true,
+                "output": output,
+            }),
+        ),
+        SlashResult::Refused(refusal) => command_dispatch_refused(id, refusal),
+        SlashResult::Failed(error) => command_dispatch_error(
+            id,
+            RPC_COMMAND_DISPATCH_REFUSED,
+            slash_error_message(error),
+            serde_json::json!({ "dispatched": true, "executed": false, "failed": slash_error_message(error) }),
+        ),
+    }
 }
 
 // --------------------------------------------------------------------------- #

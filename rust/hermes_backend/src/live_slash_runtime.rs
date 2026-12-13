@@ -291,6 +291,43 @@ pub fn gate<'a>(
     Ok((canonical.as_str(), spec))
 }
 
+/// A `command.dispatch` admission target: canonical command + parsed arg tokens.
+///
+/// `command.dispatch` (`name`/`arg`) is dispatched instead of `slash.exec`
+/// (`command`). This is ONLY the pure admission half; it does NOT claim
+/// execution. Real execution is [`SlashRuntime::execute`] (injected executor,
+/// called exactly once after the same `gate`). Mutating-method admission is
+/// intentionally NOT served by `hermes_contracts::rpc_dispatch`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CommandDispatchTarget {
+    pub canonical: String,
+    pub args: Vec<String>,
+}
+
+/// Resolve a `command.dispatch`-style call to an admitted target WITHOUT running
+/// anything. Reuses [`parse_slash`] + [`gate`]; no I/O, no executor, no secret
+/// echo. `name` + optional `arg` are combined into a single slash line.
+pub fn command_dispatch_admission(
+    name: &str,
+    arg: &str,
+    facts: &SlashFacts,
+    profile: &str,
+    registry: &BTreeMap<String, CommandSpec>,
+) -> Result<CommandDispatchTarget, SlashRefusal> {
+    let trimmed_name = name.trim();
+    let combined = if arg.is_empty() {
+        format!("/{trimmed_name}")
+    } else {
+        format!("/{trimmed_name} {arg}")
+    };
+    let parse = parse_slash(&combined);
+    let (canonical, _spec) = gate(&parse, facts, profile, registry)?;
+    Ok(CommandDispatchTarget {
+        canonical: canonical.to_string(),
+        args: parse.args,
+    })
+}
+
 // ---------------------------------------------------------------------------
 // Live runtime
 // ---------------------------------------------------------------------------
@@ -336,6 +373,13 @@ impl SlashRuntime {
     // Sorted by construction (BTreeMap): deterministic for completion / tests.
     pub fn command_names(&self) -> Vec<&str> {
         self.registry.keys().map(String::as_str).collect()
+    }
+
+    // Read-only view of the injected name -> requirement registry. The same table
+    // `gate` consults; exposed so pure callers (e.g. `command_dispatch_admission`)
+    // can reuse this runtime's authority without a second registry.
+    pub fn registry(&self) -> &BTreeMap<String, CommandSpec> {
+        &self.registry
     }
 
     // Pure parse: no registry, facts or executor involvement.
@@ -511,6 +555,83 @@ mod tests {
         assert!(!format!("{result:?}").contains(secret));
         assert!(!format!("{}", SlashError::ExecutorFailed).contains(secret));
         assert!(!format!("{:?}", SlashRefusal::MissingCapability).contains(secret));
+    }
+
+    #[test]
+    fn command_dispatch_admission_reuses_gate_without_executing() {
+        // command.dispatch (name/arg) admission is pure; no executor, no claim.
+        let runtime_registry = registry();
+        let admitted = facts(&[], None);
+        // known + name/arg split + quote-aware tokens
+        let ok = command_dispatch_admission(
+            "echo",
+            "hello \"two words\"",
+            &admitted,
+            "default",
+            &runtime_registry,
+        );
+        assert_eq!(
+            ok,
+            Ok(CommandDispatchTarget {
+                canonical: "echo".to_string(),
+                args: vec!["hello".to_string(), "two words".to_string()]
+            })
+        );
+        // bare name, empty arg
+        assert_eq!(
+            command_dispatch_admission("status", "", &admitted, "default", &runtime_registry),
+            Ok(CommandDispatchTarget {
+                canonical: "status".to_string(),
+                args: vec![]
+            })
+        );
+        // case-insensitive canonicalization (gate lowercases)
+        assert!(
+            command_dispatch_admission("ECHO", "x", &admitted, "default", &runtime_registry)
+                .is_ok()
+        );
+        // unknown -> UnknownCommand; malformed quote -> Malformed; secret not echoed
+        assert_eq!(
+            command_dispatch_admission("nope", "", &admitted, "default", &runtime_registry),
+            Err(SlashRefusal::UnknownCommand)
+        );
+        let malformed = command_dispatch_admission(
+            "echo",
+            "\"unterminated sk-SECRET",
+            &admitted,
+            "default",
+            &runtime_registry,
+        );
+        assert_eq!(malformed, Err(SlashRefusal::Malformed));
+        assert!(!format!("{malformed:?}").contains("sk-SECRET"));
+        // profile/capability still enforced by the SAME gate
+        assert_eq!(
+            command_dispatch_admission("whoami", "", &admitted, "default", &runtime_registry),
+            Err(SlashRefusal::MissingCapability)
+        );
+        assert_eq!(
+            command_dispatch_admission(
+                "whoami",
+                "",
+                &facts(&["session:read"], None),
+                "default",
+                &runtime_registry
+            ),
+            Ok(CommandDispatchTarget {
+                canonical: "whoami".to_string(),
+                args: vec![]
+            })
+        );
+        assert_eq!(
+            command_dispatch_admission(
+                "whoami",
+                "",
+                &facts(&["session:read"], Some("other")),
+                "default",
+                &runtime_registry
+            ),
+            Err(SlashRefusal::WrongProfile)
+        );
     }
 
     #[test]

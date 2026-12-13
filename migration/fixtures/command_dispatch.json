@@ -1,0 +1,166 @@
+{
+  "schema": "hermes-command-dispatch-v1",
+  "method": "command.dispatch",
+  "source": "hermes_backend::wire_gateway_bindings::command_dispatch (live SlashRuntime; injected registry + in-memory executor)",
+  "partial": "No secrets; no side effects; no real ~/.hermes; no state.db; temp/copy only; injected facts; closed no-secret SlashResult.",
+  "profile": "default",
+  "refusal_vocabulary": {
+    "unknown": "unsupported_command",
+    "malformed": "invalid_params",
+    "profile": "profile_mismatch",
+    "capability": "permission_denied"
+  },
+  "honesty": "executed:true only when a real SlashRuntime::execute returned Ok; dispatched reflects whether the executor ran; no fabricated success",
+  "cases": [
+    {
+      "name": "executed_bare",
+      "request": {
+        "name": "status",
+        "arg": ""
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "method": "command.dispatch",
+          "canonical": "status",
+          "args": [],
+          "dispatched": true,
+          "executed": true,
+          "output": {
+            "ran": "status",
+            "args": []
+          }
+        }
+      }
+    },
+    {
+      "name": "executed_with_args",
+      "request": {
+        "name": "echo",
+        "arg": "hello \"two words\""
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "method": "command.dispatch",
+          "canonical": "echo",
+          "args": [
+            "hello",
+            "two words"
+          ],
+          "dispatched": true,
+          "executed": true,
+          "output": {
+            "ran": "echo",
+            "args": [
+              "hello",
+              "two words"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "unknown_unsupported_command",
+      "request": {
+        "name": "not-a-command",
+        "arg": ""
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "error": {
+          "code": -32000,
+          "message": "unsupported_command",
+          "data": {
+            "dispatched": false,
+            "executed": false,
+            "refused": "unsupported_command"
+          }
+        }
+      }
+    },
+    {
+      "name": "malformed_invalid_params",
+      "request": {
+        "name": "echo",
+        "arg": "\"unterminated"
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "error": {
+          "code": -32602,
+          "message": "invalid_params",
+          "data": {
+            "dispatched": false,
+            "executed": false,
+            "refused": "invalid_params"
+          }
+        }
+      }
+    },
+    {
+      "name": "profile_mismatch",
+      "request": {
+        "name": "echo",
+        "arg": "x"
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "error": {
+          "code": -32000,
+          "message": "profile_mismatch",
+          "data": {
+            "dispatched": false,
+            "executed": false,
+            "refused": "profile_mismatch"
+          }
+        }
+      }
+    },
+    {
+      "name": "permission_denied_capability",
+      "request": {
+        "name": "whoami",
+        "arg": ""
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "error": {
+          "code": -32000,
+          "message": "permission_denied",
+          "data": {
+            "dispatched": false,
+            "executed": false,
+            "refused": "permission_denied"
+          }
+        }
+      }
+    },
+    {
+      "name": "executor_failed",
+      "request": {
+        "name": "echo",
+        "arg": "x"
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "error": {
+          "code": -32000,
+          "message": "slash executor failed",
+          "data": {
+            "dispatched": true,
+            "executed": false,
+            "failed": "slash executor failed"
+          }
+        }
+      }
+    }
+  ]
+}

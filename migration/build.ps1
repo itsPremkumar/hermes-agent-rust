@@ -20,8 +20,14 @@ $env:CARGO_INCREMENTAL = '0'
 Write-Host '[1/3] cargo gates (fmt, clippy, deny, test, builds)' -ForegroundColor Cyan
 Push-Location $rustDir
 try {
-    cargo fmt --all -- --check
-    if ($LASTEXITCODE -ne 0) { throw 'cargo fmt --check failed' }
+    # `cargo fmt --all` on one Windows invocation can exceed the OS command-line
+    # length limit on this multi-crate workspace (os error 206). Format each
+    # workspace member separately; identical coverage, smaller argv per call.
+    $fmtPackages = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages.name
+    foreach ($fmtPkg in $fmtPackages) {
+        cargo fmt -p $fmtPkg -- --check
+        if ($LASTEXITCODE -ne 0) { throw "cargo fmt --check failed ($fmtPkg)" }
+    }
     cargo clippy --workspace --all-targets -- -D warnings
     if ($LASTEXITCODE -ne 0) { throw 'cargo clippy failed' }
     # NOTE: no 2>&1 — PowerShell would treat cargo's stderr warnings as
